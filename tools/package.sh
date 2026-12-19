@@ -1,11 +1,11 @@
 #!/bin/sh
 # 配布用の zip を作る: tools/package.sh <出力フォルダ>
-#   <出力フォルダ>/hopla-0.0.1-windows.zip と hopla-0.0.1-source.zip ができる
+#   <出力フォルダ>/hopla-<版>-windows.zip と hopla-<版>-source.zip ができる (版は src/runtime.h の HOPLA_VERSION)
 # 先に ./build.sh windows を済ませておくこと
 set -e
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$(mkdir -p "$1" && cd "$1" && pwd)
-VER=0.0.1
+VER=$(sed -n 's/^#define HOPLA_VERSION "\(.*\)"/\1/p' $ROOT/src/runtime.h)
 TMP=$(mktemp -d)
 W=$TMP/hopla-$VER-windows
 mkdir -p $W/sample-code
