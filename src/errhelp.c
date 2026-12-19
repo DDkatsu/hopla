@@ -65,6 +65,29 @@ static bool findWide(const char *s, char *out, size_t n) {
     return false;
 }
 
+// ほかの言語 (C・JavaScript・Python など) の書き方で、Lua に無い演算子を探す。
+// 見つかったら説明の種類を返し、op にその記号を入れる
+static const char *otherLangOp(const char *msg, const char *code, char *op, size_t n) {
+    bool syntax = strstr(msg, "syntax error near") || strstr(msg, "unexpected symbol near") || strstr(msg, "expected near");
+    if (!syntax) return NULL;
+    // 文字列とコメントを除いた行で探す
+    char c[512]; size_t w = 0; bool inStr = false; char q = 0;
+    for (int i = 0; code[i] && w + 1 < sizeof c; i++) {
+        if (!inStr && code[i] == '-' && code[i + 1] == '-') break;
+        if (!inStr && (code[i] == '"' || code[i] == '\'')) { inStr = true; q = code[i]; continue; }
+        if (inStr) { if (code[i] == '\\' && code[i + 1]) i++; else if (code[i] == q) inStr = false; continue; }
+        c[w++] = code[i];
+    }
+    c[w] = 0;
+    static const struct { const char *op, *id; } T_[] = {
+        { "+=", "op_assign" }, { "-=", "op_assign" }, { "*=", "op_assign" }, { "/=", "op_assign" },
+        { "++", "op_incr" }, { "!=", "op_neq" }, { "&&", "op_and" }, { "||", "op_or" }, { "!", "op_not" },
+    };
+    for (size_t i = 0; i < sizeof T_ / sizeof T_[0]; i++)
+        if (strstr(c, T_[i].op)) { snprintf(op, n, "%s", T_[i].op); return T_[i].id; }
+    return NULL;
+}
+
 static void analyze(const char *msg, const char *rootDir, const char *srcText, ErrInfo *e);
 void err_analyze(const char *msg, const char *rootDir, ErrInfo *e) { analyze(msg, rootDir, NULL, e); }
 void err_analyze_text(const char *msg, const char *srcText, ErrInfo *e) { analyze(msg, NULL, srcText, e); }
@@ -123,6 +146,9 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         else snprintf(e->name, sizeof e->name, "%s", wide);
     }
     else if (HAS("near '<\\") && (HAS("unexpected symbol") || HAS("expected"))) ID("fullwidth");
+    else if (e->code[0] && otherLangOp(m, e->code, nm, sizeof nm)) { ID(otherLangOp(m, e->code, nm, sizeof nm)); snprintf(e->name, sizeof e->name, "%s", nm); }
+    else if (HAS("table index is nil")) ID("index_key_nil");
+    else if (HAS("attempt to divide by zero") || HAS("attempt to perform 'n%%0'")) ID("div_zero");
     else if (HAS("attempt to call a nil value")) {
         if (quoted(m, "(global", nm, sizeof nm)) { ID("call_nil_global"); snprintf(e->name, sizeof e->name, "%s", nm); }
         else if (quoted(m, "(method", nm, sizeof nm) || quoted(m, "(field", nm, sizeof nm)) { ID("call_nil_field"); snprintf(e->name, sizeof e->name, "%s", nm); }
