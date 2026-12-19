@@ -36,12 +36,16 @@ static const Vector3 LIGHT = { 0.35f, 0.85f, 0.4f };   // 正規化は使うと�
 typedef struct { char *path; Model m; } ModelEntry;
 static ModelEntry *models = NULL; static int modelCount = 0, modelCap = 0;
 static Shader cutSh; static int cutState = 0;   // 0 未読み込み 1 使える -1 失敗
+static Shader litSh; static int litState = 0;   // 3Dモデル用: 光の向きで明るさを変え、霧を混ぜる
+static int litLoc[4];                           // lightDir camPos fogColor fogRange
 
 void three_reset(void) {
     for (int i = 0; i < modelCount; i++) { UnloadModel(models[i].m); free(models[i].path); }
     free(models); models = NULL; modelCount = modelCap = 0;
     if (cutState == 1) UnloadShader(cutSh);
     cutState = 0;
+    if (litState == 1) UnloadShader(litSh);
+    litState = 0;
     in3d = false; haveLast = false;
 }
 
@@ -57,6 +61,48 @@ static bool useCut(void) {
         cutState = (cutSh.id != 0 && cutSh.id != rlGetShaderIdDefault()) ? 1 : -1;
     }
     return cutState == 1;
+}
+
+static bool useLit(void) {
+    if (litState == 0) {
+        bool es2 = rlGetVersion() == RL_OPENGL_ES_20;
+        const char *vs = es2 ?
+            "#version 100\nattribute vec3 vertexPosition;\nattribute vec2 vertexTexCoord;\nattribute vec3 vertexNormal;\nattribute vec4 vertexColor;\n"
+            "uniform mat4 mvp;\nuniform mat4 matModel;\nuniform mat4 matNormal;\n"
+            "varying vec2 fragTexCoord;\nvarying vec4 fragColor;\nvarying vec3 fragNormal;\nvarying vec3 fragPos;\n" :
+            "#version 330\nin vec3 vertexPosition;\nin vec2 vertexTexCoord;\nin vec3 vertexNormal;\nin vec4 vertexColor;\n"
+            "uniform mat4 mvp;\nuniform mat4 matModel;\nuniform mat4 matNormal;\n"
+            "out vec2 fragTexCoord;\nout vec4 fragColor;\nout vec3 fragNormal;\nout vec3 fragPos;\n";
+        const char *vsBody =
+            "void main(){ fragTexCoord = vertexTexCoord; fragColor = vertexColor;\n"
+            " fragNormal = normalize(vec3(matNormal * vec4(vertexNormal, 0.0)));\n"
+            " fragPos = vec3(matModel * vec4(vertexPosition, 1.0));\n"
+            " gl_Position = mvp * vec4(vertexPosition, 1.0); }\n";
+        const char *fs = es2 ?
+            "#version 100\nprecision mediump float;\nvarying vec2 fragTexCoord;\nvarying vec4 fragColor;\nvarying vec3 fragNormal;\nvarying vec3 fragPos;\n"
+            "uniform sampler2D texture0;\nuniform vec4 colDiffuse;\n#define TEX texture2D\n#define OUT gl_FragColor\n" :
+            "#version 330\nin vec2 fragTexCoord;\nin vec4 fragColor;\nin vec3 fragNormal;\nin vec3 fragPos;\n"
+            "uniform sampler2D texture0;\nuniform vec4 colDiffuse;\nout vec4 finalColor;\n#define TEX texture\n#define OUT finalColor\n";
+        const char *fsBody =
+            "uniform vec3 lightDir;\nuniform vec3 camPos;\nuniform vec4 fogColor;\nuniform vec2 fogRange;\n"
+            "void main(){ vec4 c = TEX(texture0, fragTexCoord) * colDiffuse * fragColor;\n"
+            " if (c.a < 0.1) discard;\n"
+            " vec3 n = normalize(fragNormal); vec3 toCam = camPos - fragPos;\n"
+            " if (dot(n, toCam) < 0.0) n = -n;\n"   // 裏から見ても表と同じ明るさ
+            " float k = 0.58 + 0.42 * max(dot(n, lightDir), 0.0);\n"
+            " c.rgb *= k;\n"
+            " if (fogRange.y > fogRange.x) { float f = clamp((length(toCam) - fogRange.x) / (fogRange.y - fogRange.x), 0.0, 1.0); c.rgb = mix(c.rgb, fogColor.rgb, f); }\n"
+            " OUT = c; }\n";
+        char v[2048], f[2048];
+        snprintf(v, sizeof v, "%s%s", vs, vsBody); snprintf(f, sizeof f, "%s%s", fs, fsBody);
+        litSh = LoadShaderFromMemory(v, f);
+        litState = (litSh.id != 0 && litSh.id != rlGetShaderIdDefault()) ? 1 : -1;
+        if (litState == 1) {
+            litLoc[0] = GetShaderLocation(litSh, "lightDir"); litLoc[1] = GetShaderLocation(litSh, "camPos");
+            litLoc[2] = GetShaderLocation(litSh, "fogColor"); litLoc[3] = GetShaderLocation(litSh, "fogRange");
+        }
+    }
+    return litState == 1;
 }
 
 // ---- 色の計算 ----
@@ -359,6 +405,24 @@ static int l_billboard(lua_State *l) {
     return 0;
 }
 // raylib 5.5 の OBJ 読み込みは 法線 (vn) が無いファイルで落ちる。その時は法線を足した写しを横に作って読む
+// 法線の無かったモデルに、三角形ごとの向きから法線を作る (陰影が付くように)
+static void flatNormals(Model *m) {
+    for (int k = 0; k < m->meshCount; k++) {
+        Mesh *me = &m->meshes[k];
+        if (!me->vertices || !me->normals || me->vertexCount < 3) continue;
+        int tris = me->indices ? me->triangleCount : me->vertexCount / 3;
+        for (int t = 0; t < tris; t++) {
+            int i0 = me->indices ? me->indices[t * 3] : t * 3, i1 = me->indices ? me->indices[t * 3 + 1] : t * 3 + 1, i2 = me->indices ? me->indices[t * 3 + 2] : t * 3 + 2;
+            Vector3 a = { me->vertices[i0 * 3], me->vertices[i0 * 3 + 1], me->vertices[i0 * 3 + 2] };
+            Vector3 b = { me->vertices[i1 * 3], me->vertices[i1 * 3 + 1], me->vertices[i1 * 3 + 2] };
+            Vector3 c = { me->vertices[i2 * 3], me->vertices[i2 * 3 + 1], me->vertices[i2 * 3 + 2] };
+            Vector3 n = Vector3Normalize(Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(c, a)));
+            int ids[3] = { i0, i1, i2 };
+            for (int q = 0; q < 3; q++) { me->normals[ids[q] * 3] = n.x; me->normals[ids[q] * 3 + 1] = n.y; me->normals[ids[q] * 3 + 2] = n.z; }
+        }
+        UpdateMeshBuffer(*me, 2, me->normals, me->vertexCount * 3 * sizeof(float), 0);   // 2 = 法線のバッファ
+    }
+}
 static Model loadModelSafe(const char *full) {
     const char *ext = GetFileExtension(full);
     if (!ext || (strcmp(ext, ".obj") != 0 && strcmp(ext, ".OBJ") != 0)) return LoadModel(full);
@@ -400,7 +464,7 @@ static Model loadModelSafe(const char *full) {
     char tmp[2200];
     snprintf(tmp, sizeof tmp, "%s/.hopla_tmp_%s", GetDirectoryPath(full), GetFileName(full));
     Model m;
-    if (SaveFileText(tmp, out)) { m = LoadModel(tmp); remove(tmp); }
+    if (SaveFileText(tmp, out)) { m = LoadModel(tmp); remove(tmp); flatNormals(&m); }
     else m = LoadModel(full);
     free(out);
     return m;
@@ -424,10 +488,20 @@ static int l_model(lua_State *l) {
     Vector3 p = { num(l,2), num(l,3), num(l,4) };
     float s = (float)luaL_optnumber(l, 5, 1);
     float yaw = (float)luaL_optnumber(l, 6, 0) * DEG2RAD, pitch = (float)luaL_optnumber(l, 7, 0) * DEG2RAD, roll = (float)luaL_optnumber(l, 8, 0) * DEG2RAD;
-    Color c = fogAt(g_color(l, 9, WHITE), p);
+    Color c = g_color(l, 9, WHITE);
     // yaw は右回り (begin_3d と同じ向き)
     m->transform = MatrixMultiply(MatrixMultiply(MatrixRotateZ(-roll), MatrixRotateX(pitch)), MatrixRotateY(-yaw));
-    DrawModel(*m, p, s, c);
+    if (useLit()) {
+        Vector3 L = Vector3Normalize(LIGHT);
+        Vector4 fc = ColorNormalize(fogColor);
+        float fr[2] = { fogStart, fogOn ? fogEnd : fogStart };   // 霧なしは 終わり <= 始まり
+        SetShaderValue(litSh, litLoc[0], &L, SHADER_UNIFORM_VEC3);
+        SetShaderValue(litSh, litLoc[1], &camPos, SHADER_UNIFORM_VEC3);
+        SetShaderValue(litSh, litLoc[2], &fc, SHADER_UNIFORM_VEC4);
+        SetShaderValue(litSh, litLoc[3], fr, SHADER_UNIFORM_VEC2);
+        for (int i = 0; i < m->materialCount; i++) m->materials[i].shader = litSh;
+        DrawModel(*m, p, s, c);
+    } else DrawModel(*m, p, s, fogAt(c, p));
     return 0;
 }
 
