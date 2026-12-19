@@ -1,0 +1,108 @@
+// エディタのオプションの読み書き
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include "raylib.h"
+#include "lua.h"
+#include "lauxlib.h"
+#include "lualib.h"
+#include "settings.h"
+#include "platform.h"
+
+Settings g_set = { "", 0, 1.0f, 18, 16, true, true, true, true, false };
+
+const char *settings_dir(void) {
+    static char buf[1200];
+#if defined(HOPLA_IOS)
+    snprintf(buf, sizeof buf, "%s", plat_documents_dir());
+#else
+    snprintf(buf, sizeof buf, "%s/Hopla", plat_documents_dir());
+#endif
+    return buf;
+}
+
+static const char *path(void) {
+    static char buf[1300];
+    snprintf(buf, sizeof buf, "%s/settings.lua", settings_dir());
+    return buf;
+}
+
+static float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+
+void settings_load(void) {
+    char *text = LoadFileText(path());
+    if (!text) return;
+    lua_State *l = luaL_newstate();
+    if (luaL_loadbufferx(l, text, strlen(text), "=settings", "t") == LUA_OK) {
+        lua_newtable(l); lua_setupvalue(l, -2, 1);
+        if (lua_pcall(l, 0, 1, 0) == LUA_OK && lua_istable(l, -1)) {
+            lua_getfield(l, -1, "language");
+            if (lua_isstring(l, -1)) snprintf(g_set.lang, sizeof g_set.lang, "%s", lua_tostring(l, -1));
+            lua_pop(l, 1);
+#define NUM(k, dst, a, b) lua_getfield(l, -1, k); if (lua_isnumber(l, -1)) dst = clampf((float)lua_tonumber(l, -1), a, b); lua_pop(l, 1);
+#define BOOL(k, dst) lua_getfield(l, -1, k); if (lua_isboolean(l, -1)) dst = lua_toboolean(l, -1); lua_pop(l, 1);
+            NUM("ui_scale", g_set.uiScale, 0, 3);
+            if (g_set.uiScale > 0 && g_set.uiScale < 0.75f) g_set.uiScale = 0.75f;
+            NUM("text_scale", g_set.textScale, 0.8f, 1.4f);
+            float cf = (float)g_set.codeFont; NUM("code_font", cf, 12, 36); g_set.codeFont = (int)cf;
+            float gr = (float)g_set.grid; NUM("grid", gr, 4, 128); g_set.grid = (int)gr;
+            BOOL("autosave", g_set.autosave);
+            BOOL("show_tips", g_set.showTips);
+            BOOL("check_before_run", g_set.checkBeforeRun);
+            BOOL("autocomplete", g_set.autocomplete);
+            BOOL("welcome_done", g_set.welcomeDone);
+        }
+    }
+    lua_close(l);
+    UnloadFileText(text);
+}
+
+void settings_save(void) {
+    MakeDirectory(settings_dir());
+    char buf[2048];
+    snprintf(buf, sizeof buf,
+        "-- Hopla のオプション / Hopla options\n"
+        "return {\n"
+        "  language = \"%s\",\n  ui_scale = %g,\n  text_scale = %g,\n  code_font = %d,\n  grid = %d,\n"
+        "  autosave = %s,\n  show_tips = %s,\n  check_before_run = %s,\n  autocomplete = %s,\n  welcome_done = %s,\n}\n",
+        g_set.lang, g_set.uiScale, g_set.textScale, g_set.codeFont, g_set.grid,
+        g_set.autosave ? "true" : "false", g_set.showTips ? "true" : "false", g_set.checkBeforeRun ? "true" : "false",
+        g_set.autocomplete ? "true" : "false", g_set.welcomeDone ? "true" : "false");
+    SaveFileText(path(), buf);
+}
+
+float settings_ui_scale(void) {
+    if (g_set.uiScale > 0) return g_set.uiScale;
+    float s = plat_dpi_scale();
+    return s < 1 ? 1 : s > 3 ? 3 : s;
+}
+
+// ---- 画面の大きさ ----
+#include "rlgl.h"
+float g_uiScale = 1.0f;
+void ui_apply_scale(void) { rlScalef(g_uiScale, g_uiScale, 1); }
+
+#define CLIP_MAX 16
+static Rectangle clipStack[CLIP_MAX]; static int clipN = 0;
+static void applyClip(Rectangle r) {
+    float s = g_uiScale;
+    int x = (int)(r.x * s), y = (int)(r.y * s), w = (int)(r.width * s + 0.5f), h = (int)(r.height * s + 0.5f);
+    if (w < 0) w = 0; if (h < 0) h = 0;
+    BeginScissorMode(x, y, w, h);
+}
+void ui_clip_begin(float x, float y, float w, float h) {
+    Rectangle r = { x, y, w, h };
+    if (clipN > 0) {   // 外側の切り抜きと重なる部分だけにする
+        Rectangle o = clipStack[clipN - 1];
+        float x0 = fmaxf(r.x, o.x), y0 = fmaxf(r.y, o.y);
+        float x1 = fminf(r.x + r.width, o.x + o.width), y1 = fminf(r.y + r.height, o.y + o.height);
+        r = (Rectangle){ x0, y0, fmaxf(0, x1 - x0), fmaxf(0, y1 - y0) };
+    }
+    if (clipN < CLIP_MAX) clipStack[clipN++] = r;
+    applyClip(r);
+}
+void ui_clip_end(void) {
+    if (clipN > 0) clipN--;
+    if (clipN > 0) applyClip(clipStack[clipN - 1]);
+    else EndScissorMode();
+}

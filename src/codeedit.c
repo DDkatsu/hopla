@@ -1,0 +1,871 @@
+// Hopla 内蔵のスクリプトエディタ
+// 外部のテキストエディタが無くてもスクリプトを書けるようにする。
+// 初心者向けの手助け: 入力候補 / 命令の説明 / 書き間違いのその場チェック / 全角文字の警告 / F1 でヘルプ
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdbool.h>
+#include <math.h>
+#include "raylib.h"
+#include "lua.h"
+#include "lauxlib.h"
+#include "font.h"
+#include "codeedit.h"
+#include "i18n.h"
+#include "settings.h"
+#include "errhelp.h"
+#include "apidoc.h"
+
+static const Color K_CYAN   = { 0x00, 0x92, 0xB8, 255 };
+static const Color K_CYAN_D = { 0x00, 0x76, 0x96, 255 };
+static const Color K_LIGHT  = { 0xE4, 0xF5, 0xFA, 255 };
+static const Color K_BORDER = { 0xD3, 0xE4, 0xE9, 255 };
+static const Color K_TEXT   = { 0x1F, 0x2D, 0x33, 255 };
+static const Color K_SUB    = { 0x6B, 0x80, 0x88, 255 };
+static const Color K_KW     = { 0xB0, 0x3A, 0x9A, 255 };   // キーワード
+static const Color K_STR    = { 0x2E, 0x8B, 0x3E, 255 };   // 文字列
+static const Color K_NUM    = { 0xD0, 0x6A, 0x00, 255 };   // 数字
+static const Color K_COM    = { 0x8A, 0x9C, 0xA3, 255 };   // コメント
+static const Color K_API    = { 0x00, 0x76, 0x96, 255 };   // Hopla の命令
+static const Color K_ERR    = { 0xE0, 0x4F, 0x5F, 255 };
+static const Color K_WARN   = { 0xE0, 0x9A, 0x00, 255 };
+
+static float FS = 18.0f;          // 文字の大きさ (オプションで変わる)
+static float LH = 26.0f;          // 行の高さ
+
+static bool isOpen = false;
+static char path[1024], title[256];
+static char **lines = NULL; static int lineCount = 0, lineCap = 0;
+static int cl = 0, cc = 0;           // カーソルの行と列 (バイト位置)
+static float scrollY = 0, scrollX = 0;
+static bool modified = false;
+static double caretT = 0;
+static char status[300] = ""; static double statusT = -10;
+static char *undoBuf[60]; static int undoN = 0;
+static int lastEditKind = 0; static double lastEditT = 0;
+static int pressedBtn = -1;
+static bool dragScroll = false; static float dragStartY = 0, dragStartScroll = 0; static bool dragMovedK = false;
+
+// 書き間違いのチェック
+static bool checkDirty = true; static double lastEditT2 = 0;
+static bool synBad = false; static ErrInfo synErr;
+static int markLine = -1; static char markNote[256];     // ゲームの実行で起きたエラーの行 (0 始まり)
+typedef struct { int line, from, to; int kind; char name[48]; char suggest[48]; } Warn;   // kind 0 知らない命令 1 全角文字
+#define MAX_WARN 64
+static Warn warns[MAX_WARN]; static int warnCount = 0;
+// 入力候補
+static bool acOpen = false; static int acSel = 0;
+static const char *acItems[8]; static int acCount = 0; static int acFrom = 0;
+static char helpWord[64] = ""; static char helpPage[16] = "api";
+
+static void touched(void) {
+    modified = true; checkDirty = true; lastEditT2 = GetTime(); markLine = -1;
+}
+
+// ---------------- 行の管理 ----------------
+static void freeLines(void) { for (int i = 0; i < lineCount; i++) free(lines[i]); lineCount = 0; }
+static void pushLine(const char *s, size_t n) {
+    if (lineCount == lineCap) { lineCap = lineCap ? lineCap * 2 : 128; lines = realloc(lines, sizeof(char *) * lineCap); }
+    char *l = malloc(n + 1); memcpy(l, s, n); l[n] = 0;
+    lines[lineCount++] = l;
+}
+static void insertLine(int at, const char *s) {
+    pushLine("", 0);
+    memmove(&lines[at + 1], &lines[at], sizeof(char *) * (lineCount - 1 - at));
+    lines[at] = strdup(s);
+}
+static void removeLine(int at) {
+    free(lines[at]);
+    memmove(&lines[at], &lines[at + 1], sizeof(char *) * (lineCount - 1 - at));
+    lineCount--;
+}
+
+static void setText(const char *t) {
+    freeLines();
+    const char *p = t;
+    while (1) {
+        const char *nl = strchr(p, '\n');
+        size_t n = nl ? (size_t)(nl - p) : strlen(p);
+        // タブは空白2つ、CR は捨てる
+        char buf[4096]; size_t k = 0;
+        for (size_t i = 0; i < n && k < sizeof buf - 3; i++) {
+            if (p[i] == '\r') continue;
+            if (p[i] == '\t') { buf[k++] = ' '; buf[k++] = ' '; continue; }
+            buf[k++] = p[i];
+        }
+        pushLine(buf, k);
+        if (!nl) break;
+        p = nl + 1;
+    }
+    if (lineCount == 0) pushLine("", 0);
+}
+
+static char *getText(void) {
+    size_t total = 1;
+    for (int i = 0; i < lineCount; i++) total += strlen(lines[i]) + 1;
+    char *t = malloc(total), *w = t;
+    for (int i = 0; i < lineCount; i++) {
+        size_t n = strlen(lines[i]); memcpy(w, lines[i], n); w += n;
+        if (i < lineCount - 1) *w++ = '\n';
+    }
+    *w = 0;
+    return t;
+}
+
+static void snapshot(int kind) {
+    // 同じ種類の連続した入力は1つにまとめる
+    if (kind != 0 && kind == lastEditKind && GetTime() - lastEditT < 1.0) { lastEditT = GetTime(); return; }
+    lastEditKind = kind; lastEditT = GetTime();
+    if (undoN == 60) { free(undoBuf[0]); memmove(undoBuf, undoBuf + 1, sizeof(char *) * 59); undoN--; }
+    undoBuf[undoN++] = getText();
+}
+
+static void setStatusK(const char *m) { snprintf(status, sizeof status, "%s", m); statusT = GetTime(); }
+
+// ---------------- 公開する関数 ----------------
+bool code_open(const char *file, const char *name) {
+    if (isOpen) code_close();
+    char *t = LoadFileText(file);
+    snprintf(path, sizeof path, "%s", file);
+    snprintf(title, sizeof title, "%s", name ? name : GetFileName(file));
+    setText(t ? t : "");
+    if (t) UnloadFileText(t);
+    cl = cc = 0; scrollY = scrollX = 0; modified = false;
+    checkDirty = true; lastEditT2 = 0; markLine = -1; acOpen = false; synBad = false; warnCount = 0;
+    for (int i = 0; i < undoN; i++) free(undoBuf[i]);
+    undoN = 0; lastEditKind = 0;
+    isOpen = true;
+    setStatusK(T("ここでスクリプトを書けます。保存するとゲームにすぐ反映されます"));
+    return true;
+}
+
+bool code_is_open(void) { return isOpen; }
+const char *code_path(void) { return path; }
+
+static void saveFile(void) {
+    char *t = getText();
+    SaveFileText(path, t);
+    free(t);
+    modified = false;
+    setStatusK(T("保存しました"));
+}
+
+void code_save(void) { if (isOpen && modified) saveFile(); }
+
+void code_close(void) {
+    if (!isOpen) return;
+    if (modified) saveFile();
+    isOpen = false;
+}
+
+// ---------------- 編集操作 ----------------
+static void clampCaret(void) {
+    if (cl < 0) cl = 0; if (cl >= lineCount) cl = lineCount - 1;
+    int n = (int)strlen(lines[cl]);
+    if (cc > n) cc = n; if (cc < 0) cc = 0;
+    while (cc > 0 && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc--;
+}
+
+static void insertText(const char *s) {
+    // 複数行にも対応
+    const char *p = s;
+    while (*p) {
+        const char *nl = strchr(p, '\n');
+        size_t n = nl ? (size_t)(nl - p) : strlen(p);
+        char *L0 = lines[cl];
+        size_t len = strlen(L0);
+        char *nlb = malloc(len + n + 1);
+        memcpy(nlb, L0, cc); memcpy(nlb + cc, p, n); memcpy(nlb + cc + n, L0 + cc, len - cc + 1);
+        // CR とタブを整える
+        size_t w = 0;
+        for (size_t i = 0; nlb[i]; i++) if (nlb[i] != '\r') nlb[w++] = nlb[i] == '\t' ? ' ' : nlb[i];
+        nlb[w] = 0;
+        free(L0); lines[cl] = nlb; cc += (int)n;
+        if (!nl) break;
+        // 改行
+        char *rest = strdup(lines[cl] + cc);
+        lines[cl][cc] = 0;
+        insertLine(cl + 1, rest); free(rest);
+        cl++; cc = 0;
+        p = nl + 1;
+    }
+    touched(); caretT = GetTime();
+}
+
+static int indentOf(const char *s) { int n = 0; while (s[n] == ' ') n++; return n; }
+
+static bool endsWithOpener(const char *s) {
+    // then / do / function(...) / repeat / { で終わる行の次は字下げする
+    char t[4096]; snprintf(t, sizeof t, "%s", s);
+    char *c = strstr(t, "--"); if (c) *c = 0;
+    int n = (int)strlen(t); while (n > 0 && t[n - 1] == ' ') t[--n] = 0;
+    if (n == 0) return false;
+    if (t[n - 1] == '{' || t[n - 1] == '(') return true;
+    const char *ends[] = { "then", "do", "else", "repeat" };
+    for (int i = 0; i < 4; i++) {
+        int k = (int)strlen(ends[i]);
+        if (n >= k && strcmp(t + n - k, ends[i]) == 0 && (n == k || !isalnum((unsigned char)t[n - k - 1]))) return true;
+    }
+    if (strstr(t, "function") && t[n - 1] == ')' && !strstr(t, " end")) return true;
+    return false;
+}
+
+static void newline(void) {
+    snapshot(0);
+    int ind = indentOf(lines[cl]);
+    bool open = endsWithOpener(lines[cl]) && cc == (int)strlen(lines[cl]);
+    char *rest = strdup(lines[cl] + cc);
+    lines[cl][cc] = 0;
+    // 次の行: 字下げ + 残り
+    int extra = open ? 2 : 0;
+    char *nl = malloc(ind + extra + strlen(rest) + 1);
+    memset(nl, ' ', ind + extra);
+    strcpy(nl + ind + extra, rest);
+    insertLine(cl + 1, nl);
+    free(nl); free(rest);
+    cl++; cc = ind + extra;
+    touched(); caretT = GetTime();
+}
+
+static void backspace(void) {
+    snapshot(2);
+    if (cc > 0) {
+        int p = cc;
+        do { p--; } while (p > 0 && ((unsigned char)lines[cl][p] & 0xC0) == 0x80);
+        // 字下げの空白はまとめて2つ消す
+        if (p == cc - 1 && lines[cl][p] == ' ' && cc >= 2 && lines[cl][cc - 2] == ' ' && indentOf(lines[cl]) >= cc) p = cc - 2;
+        memmove(lines[cl] + p, lines[cl] + cc, strlen(lines[cl] + cc) + 1);
+        cc = p;
+    } else if (cl > 0) {
+        int prevLen = (int)strlen(lines[cl - 1]);
+        char *m = malloc(prevLen + strlen(lines[cl]) + 1);
+        strcpy(m, lines[cl - 1]); strcat(m, lines[cl]);
+        free(lines[cl - 1]); lines[cl - 1] = m;
+        removeLine(cl);
+        cl--; cc = prevLen;
+    }
+    touched(); caretT = GetTime();
+}
+
+static void deleteForward(void) {
+    snapshot(3);
+    int n = (int)strlen(lines[cl]);
+    if (cc < n) {
+        int p = cc + 1;
+        while (p < n && ((unsigned char)lines[cl][p] & 0xC0) == 0x80) p++;
+        memmove(lines[cl] + cc, lines[cl] + p, strlen(lines[cl] + p) + 1);
+    } else if (cl < lineCount - 1) {
+        char *m = malloc(n + strlen(lines[cl + 1]) + 1);
+        strcpy(m, lines[cl]); strcat(m, lines[cl + 1]);
+        free(lines[cl]); lines[cl] = m;
+        removeLine(cl + 1);
+    }
+    touched(); caretT = GetTime();
+}
+
+static void undo(void) {
+    if (!undoN) { setStatusK(T("これ以上戻せません")); return; }
+    char *t = undoBuf[--undoN];
+    int keepL = cl, keepC = cc;
+    setText(t); free(t);
+    cl = keepL; cc = keepC; clampCaret();
+    touched(); lastEditKind = 0;
+    setStatusK(T("元に戻しました"));
+}
+
+// ---------------- 色分け ----------------
+static const char *KW[] = { "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if", "in",
+    "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while", "self", NULL };
+static const char *LUA_STD[] = { "print", "pairs", "ipairs", "tostring", "tonumber", "type", "math", "string", "table", "os",
+    "select", "error", "assert", "pcall", "xpcall", "setmetatable", "getmetatable", "rawget", "rawset", "rawequal", "rawlen",
+    "next", "require", "load", "utf8", "coroutine", "objects", "config", "HOPLA_VERSION", "_G", "collectgarbage", NULL };
+
+static bool inList(const char **list, const char *w, int n) {
+    for (int i = 0; list[i]; i++) if ((int)strlen(list[i]) == n && strncmp(list[i], w, n) == 0) return true;
+    return false;
+}
+static bool isApi(const char *w, int n) {
+    const ApiDoc *d = api_find(w, n);
+    return d && d->cat != AC_LUA && d->cat != AC_FIELD;
+}
+static bool idc(char c) { return isalnum((unsigned char)c) || c == '_'; }
+
+static float drawSeg(const char *s, int n, float x, float y, Color c) {
+    char buf[4096]; if (n > (int)sizeof buf - 1) n = sizeof buf - 1;
+    memcpy(buf, s, n); buf[n] = 0;
+    font_draw(buf, x, y, FS, c);
+    return font_measure(buf, FS).x;
+}
+
+static float prefixW(const char *s, int n) {
+    char buf[4096]; if (n > (int)sizeof buf - 1) n = sizeof buf - 1;
+    memcpy(buf, s, n); buf[n] = 0;
+    return font_measure(buf, FS).x;
+}
+
+static void drawLineColored(const char *s, float x, float y) {
+    int i = 0, n = (int)strlen(s);
+    while (i < n) {
+        int j = i; Color c = K_TEXT;
+        if (s[i] == '-' && s[i + 1] == '-') { j = n; c = K_COM; }
+        else if (s[i] == '"' || s[i] == '\'') {
+            char q = s[i]; j = i + 1;
+            while (j < n && s[j] != q) { if (s[j] == '\\' && j + 1 < n) j++; j++; }
+            if (j < n) j++;
+            c = K_STR;
+        } else if (isdigit((unsigned char)s[i])) {
+            while (j < n && (isalnum((unsigned char)s[j]) || s[j] == '.')) j++;
+            c = K_NUM;
+        } else if (isalpha((unsigned char)s[i]) || s[i] == '_') {
+            while (j < n && idc(s[j])) j++;
+            if (inList(KW, s + i, j - i)) c = K_KW;
+            else if ((isApi(s + i, j - i) || (j - i == 5 && strncmp(s + i, "start", 5) == 0)) && !(i > 0 && s[i - 1] == '.')) c = K_API;
+        } else {
+            // 記号や日本語は次の区切りまでまとめて描く
+            j = i + 1;
+            while (j < n && !(idc(s[j]) || s[j] == '"' || s[j] == '\'' || (s[j] == '-' && s[j + 1] == '-'))) j++;
+        }
+        x += drawSeg(s + i, j - i, x, y, c);
+        i = j;
+    }
+}
+
+// ---------------- 書き間違いのチェック ----------------
+// このファイルで作られている名前 (function xxx / local xxx / xxx = / 引数 / for の変数)
+static char **defs = NULL; static int defCount = 0, defCap = 0;
+static void addDef(const char *s, int n) {
+    for (int i = 0; i < defCount; i++) if ((int)strlen(defs[i]) == n && strncmp(defs[i], s, n) == 0) return;
+    if (defCount == defCap) { defCap = defCap ? defCap * 2 : 64; defs = realloc(defs, sizeof(char *) * defCap); }
+    char *d = malloc(n + 1); memcpy(d, s, n); d[n] = 0; defs[defCount++] = d;
+}
+static bool isDef(const char *s, int n) {
+    for (int i = 0; i < defCount; i++) if ((int)strlen(defs[i]) == n && strncmp(defs[i], s, n) == 0) return true;
+    return false;
+}
+
+// 1行を「文字列・コメントの外」だけ見て、言葉ごとに fn を呼ぶ
+typedef void (*TokFn)(int line, const char *s, int from, int to, int kind);  // kind 0 名前 1 全角文字
+static void scanLine(int li, TokFn fn) {
+    const char *s = lines[li]; int n = (int)strlen(s), i = 0;
+    while (i < n) {
+        if (s[i] == '-' && s[i + 1] == '-') return;
+        if (s[i] == '"' || s[i] == '\'') {
+            char q = s[i]; i++;
+            while (i < n && s[i] != q) { if (s[i] == '\\') i++; i++; }
+            i++; continue;
+        }
+        if (s[i] == '[' && s[i + 1] == '[') { const char *e = strstr(s + i + 2, "]]"); if (!e) return; i = (int)(e - s) + 2; continue; }
+        if (isalpha((unsigned char)s[i]) || s[i] == '_') {
+            int j = i; while (j < n && idc(s[j])) j++;
+            fn(li, s, i, j, 0); i = j; continue;
+        }
+        if ((unsigned char)s[i] >= 0x80) {
+            int sz = 0; GetCodepointNext(s + i, &sz); if (sz < 1) sz = 1;
+            fn(li, s, i, i + sz, 1); i += sz; continue;
+        }
+        i++;
+    }
+}
+
+static void collectDefs(int li, const char *s, int from, int to, int kind) {
+    (void)li;
+    if (kind) return;
+    // 直前の言葉
+    int p = from - 1; while (p >= 0 && s[p] == ' ') p--;
+    int pe = p + 1; while (p >= 0 && idc(s[p])) p--;
+    int ps = p + 1;
+    bool afterFunction = pe - ps == 8 && strncmp(s + ps, "function", 8) == 0;
+    bool afterLocal = pe - ps == 5 && strncmp(s + ps, "local", 5) == 0;
+    bool afterFor = pe - ps == 3 && strncmp(s + ps, "for", 3) == 0;
+    bool afterComma = pe == ps && p >= 0 && s[p] == ',';
+    const char *q = s + to; while (*q == ' ') q++;
+    bool assign = q[0] == '=' && q[1] != '=';
+    bool inParams = false;
+    // function name(a, b) の a, b
+    const char *fp = strstr(s, "function");
+    if (fp && fp < s + from) {
+        const char *op = strchr(fp, '('), *clp = op ? strchr(op, ')') : NULL;
+        if (op && op < s + from && (!clp || clp > s + from)) inParams = true;
+    }
+    if (afterFunction || afterLocal || afterFor || afterComma || assign || inParams) addDef(s + from, to - from);
+}
+
+static void collectWarn(int li, const char *s, int from, int to, int kind) {
+    if (warnCount >= MAX_WARN) return;
+    Warn *w = &warns[warnCount];
+    if (kind == 1) {
+        memset(w, 0, sizeof *w);
+        w->line = li; w->from = from; w->to = to; w->kind = 1;
+        memcpy(w->name, s + from, to - from); w->name[to - from] = 0;
+        // 同じ行で続く全角文字はまとめる
+        if (warnCount > 0 && warns[warnCount - 1].kind == 1 && warns[warnCount - 1].line == li && warns[warnCount - 1].to == from) { warns[warnCount - 1].to = to; return; }
+        warnCount++;
+        return;
+    }
+    // 名前( の形で、前が . : でなく、知らない名前
+    const char *q = s + to; while (*q == ' ') q++;
+    if (*q != '(') return;
+    if (from > 0 && (s[from - 1] == '.' || s[from - 1] == ':')) return;
+    int n = to - from;
+    if (inList(KW, s + from, n) || inList(LUA_STD, s + from, n) || isApi(s + from, n) || isDef(s + from, n)) return;
+    // function name( の定義そのもの
+    int p = from - 1; while (p >= 0 && s[p] == ' ') p--;
+    if (p >= 7 && strncmp(s + p - 7, "function", 8) == 0) return;
+    memset(w, 0, sizeof *w);
+    w->line = li; w->from = from; w->to = to; w->kind = 0;
+    if (n >= (int)sizeof w->name) n = sizeof w->name - 1;
+    memcpy(w->name, s + from, n); w->name[n] = 0;
+    const char *sg = api_similar(w->name);
+    if (sg) snprintf(w->suggest, sizeof w->suggest, "%s", sg);
+    warnCount++;
+}
+
+static void runCheck(void) {
+    checkDirty = false;
+    char *t = getText();
+    lua_State *l = luaL_newstate();
+    char chunk[300]; snprintf(chunk, sizeof chunk, "=%s", title);
+    synBad = luaL_loadbufferx(l, t, strlen(t), chunk, "t") != LUA_OK;
+    if (synBad) err_analyze_text(lua_tostring(l, -1), t, &synErr);
+    lua_close(l);
+    free(t);
+    for (int i = 0; i < defCount; i++) free(defs[i]);
+    defCount = 0;
+    for (int i = 0; i < lineCount; i++) scanLine(i, collectDefs);
+    warnCount = 0;
+    for (int i = 0; i < lineCount; i++) scanLine(i, collectWarn);
+}
+
+static const Warn *warnAt(int line) {
+    for (int i = 0; i < warnCount; i++) if (warns[i].line == line) return &warns[i];
+    return NULL;
+}
+
+static void warnText(const Warn *w, char *out, size_t n) {
+    if (w->kind == 1) {
+        if (strcmp(w->name, "\xE3\x80\x80") == 0) snprintf(out, n, "%s", T("全角スペースが入っています。半角スペースにしてください (文字列やコメントの中なら大丈夫)"));
+        else snprintf(out, n, T("全角の「%s」が入っています。命令や記号は半角で書きます (文字列やコメントの中なら大丈夫)"), w->name);
+    } else if (w->suggest[0]) snprintf(out, n, T("「%s」という命令は見つかりません。もしかして「%s」?"), w->name, w->suggest);
+    else snprintf(out, n, T("「%s」という命令は見つかりません。つづりを確かめてください (ほかのファイルで作った関数なら大丈夫です)"), w->name);
+}
+
+// ---------------- 入力候補 ----------------
+static int wordStart(const char *s, int c) {   // カーソルの前の「名前」(self.x のような . も含む) の始まり
+    int p = c;
+    while (p > 0 && (idc(s[p - 1]) || s[p - 1] == '.')) p--;
+    return p;
+}
+
+static void updateAutocomplete(void) {
+    acCount = 0;
+    const char *s = lines[cl];
+    int from = wordStart(s, cc);
+    int n = cc - from;
+    if (n < 2 || isdigit((unsigned char)s[from])) { acOpen = false; return; }
+    // コメントや文字列の中では出さない
+    bool inStr = false; char q = 0;
+    for (int i = 0; i < from; i++) {
+        if (!inStr && s[i] == '-' && s[i + 1] == '-') { acOpen = false; return; }
+        if (!inStr && (s[i] == '"' || s[i] == '\'')) { inStr = true; q = s[i]; }
+        else if (inStr && s[i] == '\\') i++;
+        else if (inStr && s[i] == q) inStr = false;
+    }
+    if (inStr) { acOpen = false; return; }
+    acFrom = from;
+    for (int i = 0; i < API_DOC_COUNT && acCount < 8; i++) {
+        const char *nm = API_DOCS[i].name;
+        if ((int)strlen(nm) > n && strncasecmp(nm, s + from, n) == 0) acItems[acCount++] = nm;
+    }
+    const char *kws[] = { "function", "local", "return", "then", "else", "elseif", "while", "repeat", "until", "false", "true", "nil", NULL };
+    for (int i = 0; kws[i] && acCount < 8; i++) {
+        if ((int)strlen(kws[i]) > n && strncmp(kws[i], s + from, n) == 0 && !api_find(kws[i], -1)) acItems[acCount++] = kws[i];
+    }
+    for (int i = 0; i < defCount && acCount < 8; i++) {
+        if ((int)strlen(defs[i]) > n && strncmp(defs[i], s + from, n) == 0 && !api_find(defs[i], -1)) {
+            bool dup = false; for (int k = 0; k < acCount; k++) if (strcmp(acItems[k], defs[i]) == 0) dup = true;
+            if (!dup) acItems[acCount++] = defs[i];
+        }
+    }
+    if (acCount == 0) acOpen = false;
+    if (acSel >= acCount) acSel = 0;
+}
+
+static void acceptAutocomplete(void) {
+    if (!acOpen || acSel < 0 || acSel >= acCount) return;
+    const char *nm = acItems[acSel];
+    snapshot(0);
+    // 書きかけの部分を消して、名前を入れる
+    memmove(lines[cl] + acFrom, lines[cl] + cc, strlen(lines[cl] + cc) + 1);
+    cc = acFrom;
+    insertText(nm);
+    const ApiDoc *d = api_find(nm, -1);
+    if (d && d->cat != AC_FIELD && d->cat != AC_LUA && d->cat != AC_EVENT && lines[cl][cc] != '(') {
+        bool args = strstr(d->sig, "()") == NULL;
+        insertText("()");
+        if (args) cc--;
+    }
+    acOpen = false;
+}
+
+// カーソルのところの命令 (書いている途中のカッコの中ならその命令)
+static const ApiDoc *apiAtCaret(void) {
+    const char *s = lines[cl];
+    int from = wordStart(s, cc), to = cc;
+    while (s[to] && (idc(s[to]) || s[to] == '.')) to++;
+    const ApiDoc *d = to > from ? api_find(s + from, to - from) : NULL;
+    if (d) return d;
+    // 開いたままの ( の前の名前
+    int depth = 0;
+    for (int i = cc - 1; i >= 0; i--) {
+        if (s[i] == ')') depth++;
+        else if (s[i] == '(') {
+            if (depth == 0) {
+                int e = i; while (e > 0 && s[e - 1] == ' ') e--;
+                int b = e; while (b > 0 && (idc(s[b - 1]) || s[b - 1] == '.')) b--;
+                if (e > b) return api_find(s + b, e - b);
+                return NULL;
+            }
+            depth--;
+        }
+    }
+    return NULL;
+}
+
+// ---------------- 画面 ----------------
+static bool kbtn(int id, Rectangle r, const char *label, bool primary, Vector2 m, bool pressed, bool released, bool input) {
+    bool h = input && CheckCollisionPointRec(m, r);
+    if (h && pressed) pressedBtn = id;
+    bool clicked = false;
+    if (pressedBtn == id && released) { clicked = h; pressedBtn = -1; }
+    Color bg = primary ? (h ? K_CYAN_D : K_CYAN) : (h ? K_LIGHT : WHITE);
+    DrawRectangleRounded(r, 0.25f, 6, bg);
+    if (!primary) DrawRectangleRoundedLinesEx(r, 0.25f, 6, 1, h ? K_CYAN : K_BORDER);
+    float sz = 15 * g_set.textScale;
+    Vector2 ms = font_measure(label, sz);
+    if (ms.x > r.width - 8) { sz = fmaxf(10, sz * (r.width - 8) / ms.x); ms = font_measure(label, sz); }
+    font_draw(label, r.x + (r.width - ms.x) / 2, r.y + (r.height - ms.y) / 2, sz, primary ? WHITE : K_TEXT);
+    return clicked;
+}
+static float kbw(const char *l, float minW) { return fmaxf(minW, font_measure(l, 15 * g_set.textScale).x + 24); }
+
+// 1行に収まらなければ「…」で切る
+static void textFit(const char *s, float x, float y, float size, Color c, float maxW) {
+    if (font_measure(s, size).x <= maxW) { font_draw(s, x, y, size, c); return; }
+    char buf[1024]; snprintf(buf, sizeof buf, "%s", s);
+    int len = (int)strlen(buf);
+    while (len > 0) {
+        do { len--; } while (len > 0 && ((unsigned char)buf[len] & 0xC0) == 0x80);
+        buf[len] = 0;
+        char t[1100]; snprintf(t, sizeof t, "%s…", buf);
+        if (font_measure(t, size).x <= maxW) { font_draw(t, x, y, size, c); return; }
+    }
+}
+
+static void wavy(float x0, float x1, float y, Color c) {
+    for (float x = x0; x < x1; x += 4) DrawLineEx((Vector2){ x, y + ((int)((x - x0) / 4) % 2 ? 2 : 0) }, (Vector2){ fminf(x + 4, x1), y + ((int)((x - x0) / 4) % 2 ? 0 : 2) }, 1.5f, c);
+}
+
+void code_goto(int line, const char *note) {
+    if (!isOpen || line < 1) return;
+    cl = line - 1; if (cl >= lineCount) cl = lineCount - 1;
+    cc = indentOf(lines[cl]);
+    markLine = cl;
+    snprintf(markNote, sizeof markNote, "%s", note ? note : "");
+    scrollY = fmaxf(0, cl * LH - 120);
+    caretT = GetTime();
+}
+
+const char *code_help_word(void) { return helpWord; }
+const char *code_help_page(void) { return helpPage; }
+
+static void ensureCaretVisible(Rectangle TA) {
+    float cy = cl * LH;
+    if (cy < scrollY) scrollY = cy;
+    if (cy + LH > scrollY + TA.height - 30) scrollY = cy + LH - TA.height + 30;
+}
+
+int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bool input, bool allowExternal) {
+    int result = CODE_NONE;
+    FS = (float)g_set.codeFont; LH = roundf(FS * 1.45f);
+    if (checkDirty && GetTime() - lastEditT2 > 0.35) runCheck();
+    DrawRectangleRec(A, WHITE);
+    DrawRectangle((int)A.x, (int)A.y, (int)A.width, 1, K_BORDER);
+    float ts = g_set.textScale;
+
+    // 上のバー
+    float bx = A.x + 12, by = A.y + 8;
+    float rx = A.x + A.width - 12;
+    const char *lClose = T("閉じる"), *lSave = T("保存"), *lUndo = T("元に戻す"), *lExt = T("外部エディタで開く"), *lHelp = T("ヘルプ");
+    Rectangle bClose = { rx - kbw(lClose, 80), by, kbw(lClose, 80), 32 }; rx -= bClose.width + 8;
+    Rectangle bSave = { rx - kbw(lSave, 70), by, kbw(lSave, 70), 32 }; rx -= bSave.width + 8;
+    Rectangle bUndo = { rx - kbw(lUndo, 80), by, kbw(lUndo, 80), 32 }; rx -= bUndo.width + 8;
+    Rectangle bHelp = { rx - kbw(lHelp, 60), by, kbw(lHelp, 60), 32 }; rx -= bHelp.width + 8;
+    Rectangle bExt = { rx - kbw(lExt, 110), by, kbw(lExt, 110), 32 }; if (allowExternal) rx -= bExt.width + 8;
+    font_draw("{ }", bx, by + 6, 16 * ts, K_CYAN);
+    char t[300]; snprintf(t, sizeof t, "%s%s", title, modified ? "  ●" : "");
+    textFit(t, bx + 34, by + 6, 17 * ts, K_TEXT, rx - bx - 40);
+    if (kbtn(1, bClose, lClose, false, m, pressed, released, input)) { code_close(); return CODE_CLOSED; }
+    if (kbtn(2, bSave, lSave, true, m, pressed, released, input)) { saveFile(); result = CODE_SAVED; }
+    if (kbtn(3, bUndo, lUndo, false, m, pressed, released, input)) undo();
+    if (kbtn(5, bHelp, lHelp, false, m, pressed, released, input)) {
+        const ApiDoc *d = apiAtCaret();
+        snprintf(helpPage, sizeof helpPage, "api"); snprintf(helpWord, sizeof helpWord, "%s", d ? d->name : "");
+        result = CODE_HELP;
+    }
+    if (allowExternal && kbtn(4, bExt, lExt, false, m, pressed, released, input)) { saveFile(); result = CODE_EXTERNAL; }
+
+    // 入力補助のボタン (タッチでも書きやすいように)
+    // { ボタンの文字, 入れる文字, 入れた後カーソルを何文字戻すか }
+    static const struct { const char *label, *text; int back; } snips[] = {
+        { "self.x", "self.x", 0 }, { "self.y", "self.y", 0 }, { "key", "key(\"right\")", 0 },
+        { "if", NULL, 0 }, { "end", "end", 0 }, { "find", "find(\"\")", 2 }, { "hit", "hit(self, )", 1 },
+        { "sound", "sound(\"sounds/\")", 2 }, { "print", "print()", 1 }, { "=", " = ", 0 }, { "==", " == ", 0 },
+        { "+", " + ", 0 }, { "-", " - ", 0 }, { "*", " * ", 0 }, { "(", "(", 0 }, { ")", ")", 0 }, { "\"", "\"", 0 }, { ".", ".", 0 },
+    };
+    float sx = A.x + 12, sy = A.y + 48;
+    for (int i = 0; i < (int)(sizeof snips / sizeof snips[0]); i++) {
+        float w = font_measure(snips[i].label, 15 * ts).x + 20; if (w < 36) w = 36;
+        if (sx + w > A.x + A.width - 12) break;
+        Rectangle r = { sx, sy, w, 30 };
+        if (kbtn(100 + i, r, snips[i].label, false, m, pressed, released, input)) {
+            snapshot(0);
+            if (!snips[i].text) {
+                // if 〜 then 〜 end の形を入れて、条件を書く位置にカーソルを置く
+                int ind = indentOf(lines[cl]);
+                int sl = cl, sc = cc;
+                char buf[512];
+                snprintf(buf, sizeof buf, "if  then\n%*s\n%*send", ind + 2, "", ind, "");
+                insertText(buf);
+                cl = sl; cc = sc + 3;
+            } else {
+                insertText(snips[i].text);
+                cc -= snips[i].back;
+            }
+            clampCaret();
+            acOpen = false;
+        }
+        sx += w + 6;
+    }
+
+    // 下: 情報バー (と、書き間違いがある時のエラーのバー)
+    float infoH = 28 * ts;
+    bool showErrBar = synBad || markLine >= 0;
+    float errH = showErrBar ? 56 * ts : 0;
+    Rectangle TA = { A.x, A.y + 86, A.width, A.height - 86 - infoH - errH };
+    DrawRectangle((int)TA.x, (int)TA.y, (int)TA.width, 1, K_BORDER);
+    float gut = fmaxf(56, font_measure("0000", 14).x + 22);
+    DrawRectangle((int)TA.x, (int)TA.y + 1, (int)gut, (int)TA.height - 1, (Color){ 0xF7, 0xFB, 0xFC, 255 });
+    bool inT = input && CheckCollisionPointRec(m, TA);
+    bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) || IsKeyDown(KEY_LEFT_SUPER) || IsKeyDown(KEY_RIGHT_SUPER);
+    if (inT) {
+        float wh = GetMouseWheelMove();
+        if (ctrl && wh != 0) {   // Ctrl + ホイールで文字の大きさ
+            g_set.codeFont += wh > 0 ? 2 : -2;
+            if (g_set.codeFont < 12) g_set.codeFont = 12; if (g_set.codeFont > 36) g_set.codeFont = 36;
+            settings_save();
+        } else scrollY -= wh * LH * 3;
+    }
+    // 入力候補の一覧 (前のフレームの位置) をクリックした時
+    static Rectangle acRect; static float acItemH = 0;
+    if (acOpen && input && pressed && CheckCollisionPointRec(m, acRect)) {
+        int k = (int)((m.y - acRect.y - 4) / acItemH);
+        if (k >= 0 && k < acCount) { acSel = k; acceptAutocomplete(); }
+        pressed = false; released = false;
+    }
+    // 指(マウス)でドラッグしてスクロール
+    if (inT && pressed) { dragScroll = true; dragStartY = m.y; dragStartScroll = scrollY; dragMovedK = false; acOpen = false; }
+    if (dragScroll) {
+        if (fabsf(m.y - dragStartY) > 8) dragMovedK = true;
+        if (dragMovedK) scrollY = dragStartScroll - (m.y - dragStartY);
+        if (released) {
+            // 動かさずに離したらカーソルを置く
+            if (!dragMovedK && m.x > TA.x + gut) {
+                int li = (int)((m.y - TA.y - 8 + scrollY) / LH);
+                if (li < 0) li = 0; if (li >= lineCount) li = lineCount - 1;
+                cl = li;
+                const char *s = lines[cl]; int n = (int)strlen(s), i = 0;
+                float lx = TA.x + gut + 10 - scrollX;
+                cc = n;
+                while (i < n) {
+                    int sz = 0; GetCodepointNext(s + i, &sz); if (sz <= 0) sz = 1;
+                    float w0 = prefixW(s, i), w1 = prefixW(s, i + sz);
+                    if (m.x < lx + (w0 + w1) / 2) { cc = i; break; }
+                    i += sz;
+                }
+                caretT = GetTime();
+            }
+            dragScroll = false;
+        }
+        if (!down && !released) dragScroll = false;
+    }
+    float maxS = fmaxf(0, lineCount * LH + 40 - TA.height);
+    if (scrollY > maxS) scrollY = maxS; if (scrollY < 0) scrollY = 0;
+
+    // キーボード
+    if (input) {
+        int c; bool typed = false;
+        while ((c = GetCharPressed()) > 0) {
+            if (ctrl) continue;
+            int sz = 0; const char *u = CodepointToUTF8(c, &sz);
+            char buf[8]; memcpy(buf, u, sz); buf[sz] = 0;
+            snapshot(1);
+            insertText(buf);
+            typed = idc((char)c) || c == '.';
+            if (!typed) acOpen = false;
+        }
+        if (typed && g_set.autocomplete) { acOpen = true; acSel = 0; }
+        if (acOpen) updateAutocomplete();
+        #define KP(k) (IsKeyPressed(k) || IsKeyPressedRepeat(k))
+        bool acKeys = acOpen && acCount > 0;
+        if (acKeys && (KP(KEY_TAB) || KP(KEY_ENTER) || KP(KEY_KP_ENTER))) acceptAutocomplete();
+        else if (acKeys && KP(KEY_DOWN)) acSel = (acSel + 1) % acCount;
+        else if (acKeys && KP(KEY_UP)) acSel = (acSel + acCount - 1) % acCount;
+        else if (acKeys && IsKeyPressed(KEY_ESCAPE)) acOpen = false;
+        else {
+            if (KP(KEY_ENTER) || KP(KEY_KP_ENTER)) newline();
+            if (KP(KEY_BACKSPACE)) { backspace(); if (acOpen) updateAutocomplete(); }
+            if (KP(KEY_DELETE)) deleteForward();
+            if (KP(KEY_TAB)) { snapshot(1); insertText("  "); }
+            if (KP(KEY_LEFT)) { acOpen = false; if (cc > 0) { do { cc--; } while (cc > 0 && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80); } else if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } caretT = GetTime(); }
+            if (KP(KEY_RIGHT)) { acOpen = false; int n = (int)strlen(lines[cl]); if (cc < n) { cc++; while (cc < n && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc++; } else if (cl < lineCount - 1) { cl++; cc = 0; } caretT = GetTime(); }
+            if (KP(KEY_UP) && cl > 0) { float px = prefixW(lines[cl], cc); cl--; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
+            if (KP(KEY_DOWN) && cl < lineCount - 1) { float px = prefixW(lines[cl], cc); cl++; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
+            if (KP(KEY_HOME)) cc = indentOf(lines[cl]) < cc ? indentOf(lines[cl]) : 0;
+            if (KP(KEY_END)) cc = (int)strlen(lines[cl]);
+            if (IsKeyPressed(KEY_ESCAPE)) { code_close(); return CODE_CLOSED; }
+        }
+        if (ctrl && IsKeyPressed(KEY_S)) { saveFile(); result = CODE_SAVED; }
+        if (ctrl && IsKeyPressed(KEY_Z)) undo();
+        if (ctrl && IsKeyPressed(KEY_V)) { const char *cb = GetClipboardText(); if (cb && cb[0]) { snapshot(0); insertText(cb); } }
+        if (ctrl && IsKeyPressed(KEY_C)) { SetClipboardText(lines[cl]); setStatusK(T("この行をコピーしました")); }
+        if (ctrl && (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD))) { if (g_set.codeFont < 36) g_set.codeFont += 2; settings_save(); }
+        if (ctrl && (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT))) { if (g_set.codeFont > 12) g_set.codeFont -= 2; settings_save(); }
+        if (IsKeyPressed(KEY_F1)) {
+            const ApiDoc *d = apiAtCaret();
+            snprintf(helpPage, sizeof helpPage, "api"); snprintf(helpWord, sizeof helpWord, "%s", d ? d->name : "");
+            result = CODE_HELP;
+        }
+        // カーソルが見えるようにスクロール
+        if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_ENTER) || IsKeyPressedRepeat(KEY_UP) || IsKeyPressedRepeat(KEY_DOWN) || typed) ensureCaretVisible(TA);
+    }
+
+    int errLine = synBad && synErr.line > 0 ? synErr.line - 1 : -1;
+    ui_clip_begin(TA.x, TA.y + 1, TA.width, TA.height - 1);
+    int first = (int)(scrollY / LH); if (first < 0) first = 0;
+    float textX = TA.x + gut + 10 - scrollX;
+    float caretX = 0, caretY = 0;
+    for (int i = first; i < lineCount; i++) {
+        float y = TA.y + 8 + i * LH - scrollY;
+        if (y > TA.y + TA.height) break;
+        float ty = y + (LH - FS) / 2 - 3;
+        if (i == errLine || i == markLine) DrawRectangle((int)(TA.x + gut), (int)y - 3, (int)(TA.width - gut), (int)LH, (Color){ 0xFD, 0xEC, 0xEE, 255 });
+        else if (i == cl) DrawRectangle((int)(TA.x + gut), (int)y - 3, (int)(TA.width - gut), (int)LH, (Color){ 0xF0, 0xF9, 0xFC, 255 });
+        char num[16]; snprintf(num, sizeof num, "%d", i + 1);
+        float nw = font_measure(num, 14).x;
+        font_draw(num, TA.x + gut - 10 - nw, ty + (FS - 14) / 2, 14, i == cl ? K_CYAN : K_SUB);
+        // 行の印 (エラー / 注意)
+        if (i == errLine || i == markLine) DrawCircle((int)(TA.x + 8), (int)(y + LH / 2 - 3), 4, K_ERR);
+        else if (warnAt(i)) DrawCircle((int)(TA.x + 8), (int)(y + LH / 2 - 3), 4, K_WARN);
+        // 全角文字は背景に色を付けて目立たせる / 知らない命令は波線
+        for (int k = 0; k < warnCount; k++) if (warns[k].line == i) {
+            float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
+            if (warns[k].kind == 1) DrawRectangle((int)x0, (int)y - 1, (int)fmaxf(4, x1 - x0), (int)LH - 4, (Color){ 0xFF, 0xD6, 0xDB, 255 });
+        }
+        drawLineColored(lines[i], textX, ty);
+        for (int k = 0; k < warnCount; k++) if (warns[k].line == i && warns[k].kind == 0) {
+            float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
+            wavy(x0, x1, ty + FS + 1, K_WARN);
+        }
+        if (i == errLine) {
+            float x0 = textX, x1 = textX + fmaxf(20, prefixW(lines[i], (int)strlen(lines[i])));
+            wavy(x0 + prefixW(lines[i], indentOf(lines[i])), x1, ty + FS + 1, K_ERR);
+        }
+        if (i == cl) {
+            caretX = textX + prefixW(lines[i], cc); caretY = y;
+            if (fmod(GetTime() - caretT, 1.0) < 0.55) DrawRectangle((int)caretX, (int)y - 1, 2, (int)LH - 4, K_CYAN);
+        }
+    }
+    ui_clip_end();
+    {   // 横スクロールの調整
+        float cx = prefixW(lines[cl], cc);
+        float vis = TA.width - gut - 30;
+        if (cx - scrollX > vis) scrollX = cx - vis;
+        if (cx - scrollX < 0) scrollX = cx;
+    }
+
+    // 入力候補の一覧
+    if (acOpen && acCount > 0 && caretY > 0) {
+        float iw = 0, ih = fmaxf(26, 16 * ts * 1.6f);
+        for (int k = 0; k < acCount; k++) {
+            const ApiDoc *d = api_find(acItems[k], -1);
+            float w = font_measure(d ? d->sig : acItems[k], 15 * ts).x;
+            if (w > iw) iw = w;
+        }
+        iw = fminf(iw + 30, TA.width - 40);
+        float px = fminf(caretX, TA.x + TA.width - iw - 10), py = caretY + LH;
+        float ph = acCount * ih + 8;
+        if (py + ph > TA.y + TA.height) py = caretY - ph - 4;
+        acRect = (Rectangle){ px, py, iw, ph }; acItemH = ih;
+        DrawRectangleRounded((Rectangle){ px + 2, py + 3, iw, ph }, 0.08f, 6, (Color){ 0, 60, 80, 30 });
+        DrawRectangleRounded(acRect, 0.08f, 6, WHITE);
+        DrawRectangleRoundedLinesEx(acRect, 0.08f, 6, 1, K_CYAN);
+        for (int k = 0; k < acCount; k++) {
+            Rectangle it = { px + 4, py + 4 + k * ih, iw - 8, ih };
+            if (k == acSel) DrawRectangleRounded(it, 0.2f, 6, K_LIGHT);
+            const ApiDoc *d = api_find(acItems[k], -1);
+            textFit(d ? d->sig : acItems[k], it.x + 8, it.y + (ih - 15 * ts) / 2, 15 * ts, k == acSel ? K_CYAN_D : K_TEXT, it.width - 12);
+        }
+    }
+
+    // エラーのバー
+    if (showErrBar) {
+        float ey = TA.y + TA.height;
+        DrawRectangle((int)A.x, (int)ey, (int)A.width, (int)errH, (Color){ 0xFD, 0xEC, 0xEE, 255 });
+        DrawRectangle((int)A.x, (int)ey, (int)A.width, 2, K_ERR);
+        char t1[300], t2[1024], line1[400];
+        if (synBad) {
+            err_text(&synErr, 1, t1, sizeof t1);
+            err_text(&synErr, 3, t2, sizeof t2);
+            char sug[200]; err_suggest_text(&synErr, sug, sizeof sug);
+            if (sug[0]) { size_t n = strlen(t2); snprintf(t2 + n, sizeof t2 - n, "  %s", sug); }
+            snprintf(line1, sizeof line1, T("%d 行目: %s"), synErr.line, t1);
+        } else {
+            snprintf(line1, sizeof line1, T("%d 行目: %s"), markLine + 1, markNote);
+            snprintf(t2, sizeof t2, "%s", T("ゲームを動かした時にこの行でエラーが起きました。直して保存すると、ゲームが自動でやり直します"));
+        }
+        const char *lMore = T("くわしく");
+        Rectangle bMore = { A.x + A.width - 12 - kbw(lMore, 80), ey + (errH - 30) / 2, kbw(lMore, 80), 30 };
+        float maxW = bMore.x - A.x - 30;
+        textFit(line1, A.x + 14, ey + 8, 15 * ts, K_ERR, maxW);
+        textFit(t2, A.x + 14, ey + 8 + 22 * ts, 14 * ts, K_TEXT, maxW);
+        if (kbtn(6, bMore, lMore, false, m, pressed, released, input)) {
+            snprintf(helpPage, sizeof helpPage, "errors"); snprintf(helpWord, sizeof helpWord, "%s", synBad ? synErr.id : "");
+            result = CODE_HELP;
+        }
+        if (input && CheckCollisionPointRec(m, (Rectangle){ A.x, ey, bMore.x - A.x, errH }) && pressed && errLine >= 0) {
+            cl = errLine; cc = indentOf(lines[cl]); ensureCaretVisible(TA);   // バーを押したらその行へ
+        }
+    }
+
+    // 情報バー: 命令の説明 / 注意 / お知らせ
+    float yb = A.y + A.height - infoH;
+    DrawRectangle((int)A.x, (int)yb, (int)A.width, (int)infoH + 1, (Color){ 0xF7, 0xFB, 0xFC, 255 });
+    char pos[64]; snprintf(pos, sizeof pos, T("%d 行目"), cl + 1);
+    float fs = 14 * ts, ty = yb + (infoH - fs) / 2 - 1;
+    font_draw(pos, A.x + 12, ty, fs, K_SUB);
+    float ix = A.x + 24 + fmaxf(70, font_measure(pos, fs).x), iw = A.x + A.width - 12 - ix;
+    const Warn *w = warnAt(cl);
+    const ApiDoc *d = apiAtCaret();
+    if (GetTime() - statusT < 4) textFit(status, ix, ty, fs, K_CYAN_D, iw);
+    else if (w) { char wt[400]; warnText(w, wt, sizeof wt); textFit(wt, ix, ty, fs, (Color){ 0xA0, 0x6A, 0x00, 255 }, iw); }
+    else if (d) {
+        const char *desc = TD("api", d->name);
+        char buf[600]; snprintf(buf, sizeof buf, "%s   %s   (F1: %s)", d->sig, desc ? desc : "", T("くわしく"));
+        // 説明は最初の1文だけ
+        textFit(buf, ix, ty, fs, K_API, iw);
+    }
+    else if (warnCount > 0) { char wt[200]; snprintf(wt, sizeof wt, T("注意が %d か所あります (黄色の印の行)"), warnCount); textFit(wt, ix, ty, fs, (Color){ 0xA0, 0x6A, 0x00, 255 }, iw); }
+    else if (!synBad) textFit(T("書き間違いは見つかりません。命令の上で F1 を押すと説明が出ます"), ix, ty, fs, K_SUB, iw);
+    return result;
+}

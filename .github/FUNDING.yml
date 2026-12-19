@@ -1,0 +1,5 @@
+# 寄付の受け口が決まったら、使うものの # を外して名前を入れる
+# Uncomment the services you use.
+# github: your-github-name
+# ko_fi: your-kofi-name
+# custom: ["https://your-site.example/donate"]

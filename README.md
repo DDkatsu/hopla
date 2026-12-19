@@ -1,0 +1,225 @@
+# Hopla v0.0.1
+
+軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
+シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
+`hopla.exe` 1個(約2.5MB)だけで動きます。インストールは要りません。
+
+## ダウンロード・バグ報告・応援
+
+- **ダウンロード**: [Releases](../../releases/latest) から `hopla-…-windows.zip` を取ってください
+- **バグ報告・要望**: [Issues](../../issues/new/choose) からどうぞ。分かる所だけ書けば大丈夫です
+- **応援(寄付)**: Hopla は無料です。気に入ったら寄付で応援してもらえると、開発を続けられます(受け口は準備中)
+
+Windows で「PC が保護されました」と出たら、「詳細情報」→「実行」を押してください。署名していない exe なので出る表示です。
+
+## はじめかた
+
+1. zipを好きな場所に展開して、`hopla.exe` をダブルクリック
+2. 「新しいプロジェクトを作る」に名前を入れて、「パソコン」「スマホ 縦向き」「スマホ 横向き」から作るゲームを選んで「作る」(画面の大きさと、画面に矢印ボタンを出すかが決まります。あとから変えられます)
+3. サンプルのシーン(プレイヤー・コイン・床・メッセージ)が開きます
+4. 上の「▶ ゲームを実行」を押すと遊べます(矢印キーで動いてコインを取る)
+
+プロジェクトは「ドキュメント\Hopla」フォルダに保存されます。
+
+困ったら右上の「ヘルプ」(F1)を押してください。はじめかた・画面の見方・スクリプトの基本・命令一覧・エラーの直し方・ショートカット・よくある質問がまとまっています。
+
+## オプション
+
+右上の「オプション」で変えられます(設定は「ドキュメント\Hopla\settings.lua」に保存)。
+
+- 言語: 日本語 / English / 简体中文 / 繁體中文 / 한국어 / Español / Français / Deutsch / Português(最初はWindowsの言語に合わせます)
+- 画面の大きさ: 自動(Windowsの表示倍率に合わせる)/ 75〜200%
+- 文字の大きさ: 小さめ / ふつう / 大きめ / とても大きい
+- スクリプトの文字の大きさ、グリッドの細かさ
+- 自動保存、下のヒント表示、実行前のエラーチェック、入力候補の表示 のオン・オフ
+
+### 翻訳を直す・増やす
+
+`hopla.exe` の横に `lang` フォルダを作って、言語ファイル(例: `en.lua`)を入れると、そちらが使われます。
+新しい言語のファイルを入れると、オプションの言語一覧に追加されます。元になるファイルはソースの `lang/` にあります。
+
+## エディタの画面
+
+| 場所 | できること |
+|---|---|
+| 左上「シーン」 | シーン(画面)の切り替え・追加・削除。★ はゲーム開始時に開くシーン |
+| 左「オブジェクト」 | 四角・丸・文字を置く。一覧で選ぶ、↑↓で重なり順、複製、削除 |
+| 真ん中「シーン画面」 | ドラッグで移動、四隅の□で大きさ変更。ホイールでズーム、右ドラッグで画面移動 |
+| スクリプト編集 | インスペクターの「開く」でエディタの中で書ける。色分け・行番号・入力補助ボタン付き |
+| 右「インスペクター」 | 名前・位置・大きさ・回転・色・文字・画像・スクリプトを調整。何も選んでいない時はゲーム名や画面サイズ |
+| 下「素材」 | 画像をクリックするとシーンに置ける(ドラッグで好きな場所に)。音は試し聴き、スクリプトはオブジェクトにドラッグで付けられる |
+
+- 画像(png / jpg)・音(wav / ogg / mp3)のファイルはエディタのウィンドウにドラッグするだけで取り込めます
+- 変更は自動で保存されます。Ctrl+Z で元に戻せます
+- 「書き出し」を押すと、配布用のフォルダ(ゲーム名.exe と素材)ができます。そのフォルダごと配れば遊んでもらえます
+
+文字の入力欄: ←→ でカーソル移動 / Home・End で先頭・最後へ / クリックした所にカーソル / Ctrl+A 全部選択(そのまま打つと置き換え)/ Ctrl+C・Ctrl+X・Ctrl+V / Delete で右の1文字を消す。数値の欄はクリックすると全部選んだ状態になるので、そのまま数字を打てば置き換わります
+
+ショートカット: Ctrl+Z 元に戻す / Ctrl+Y やり直す / Ctrl+S 保存 / Ctrl+D 複製 / Delete 削除 / 矢印キー 1マス移動 / F5 実行 / Alt を押しながらドラッグでマス目に吸着しない
+
+## スクリプトの書き方
+
+インスペクターの「＋ 新しく作る」でオブジェクト用のスクリプトができます。
+スクリプトの中では `self` がそのオブジェクトです。
+
+```lua
+local speed = 300
+
+function start()        -- シーンが始まった時に1回
+  self.text = "スタート!"
+end
+
+function update(dt)     -- 毎フレーム (dt は前のフレームからの秒数)
+  if key("right") then self.x = self.x + speed * dt end
+
+  local coin = find("コイン")            -- 名前でオブジェクトを探す
+  if coin and hit(self, coin) then      -- 重なっていたら
+    remove(coin)                        -- 消す
+    sound("sounds/coin.wav")
+  end
+end
+```
+
+タッチ画面で遊ぶときは、画面に十字キーと A・B ボタンが出ます(`key("left")` などや `key("space")`(A)、`key("enter")`(B)がそのまま使えます)。
+
+`self` で変えられるもの: `x` `y` `w` `h` `rotation` `color` `visible` `text` `size` `image` `flip`
+
+### シーンとオブジェクトの命令
+| 命令 | 説明 |
+|---|---|
+| `find("名前")` | 名前でオブジェクトを1つ探す |
+| `find_all("名前")` | 同じ名前のオブジェクトを全部集める |
+| `spawn("名前", x, y)` | オブジェクトを複製して出す(弾や敵を増やす時に) |
+| `remove(obj)` | オブジェクトを消す |
+| `hit(a, b)` | オブジェクトどうしが重なっていれば true |
+| `mouse_over(obj)` | マウスがオブジェクトの上にあれば true |
+| `change_scene("名前")` | 別のシーンに切り替える |
+| `current_scene()` | 今のシーンの名前 |
+
+## コードだけで作る(上級者向け)
+
+エディタを使わずに `main.lua` だけで作ることもできます。
+`main.lua` の入ったフォルダを `hopla.exe` にドラッグ&ドロップすると実行されます。
+同梱の `sample-code` フォルダ(「ほしあつめ」)が例です。
+
+`main.lua` の形:
+
+```lua
+config = { width = 800, height = 600, title = "はじめてのゲーム", background = "black" }
+
+function start() x = 100 end
+function update(dt) if key("right") then x = x + 200 * dt end end
+function draw()
+  circle(x, 300, 20, "yellow")
+  text("こんにちは!", 20, 20, 32, "white")
+end
+```
+
+## 使える命令
+
+### 描く
+| 命令 | 説明 |
+|---|---|
+| `rect(x, y, 幅, 高さ, 色, 回転)` | 四角(塗りつぶし) |
+| `rect_line(x, y, 幅, 高さ, 色, 太さ)` | 四角(線) |
+| `circle(x, y, 半径, 色)` | 円(塗りつぶし) |
+| `circle_line(x, y, 半径, 色, 太さ)` | 円(線) |
+| `line(x1, y1, x2, y2, 色, 太さ)` | 線 |
+| `text(文字, x, y, 大きさ, 色)` | 文字(日本語OK) |
+| `text_width(文字, 大きさ)` | 文字の横幅を返す(中央寄せに便利) |
+| `image(ファイル名, x, y, 拡大率, 回転角度, 色)` | 画像(png / jpg)。拡大率をマイナスにすると左右反転 |
+| `image_size(ファイル名)` | 画像の幅と高さを返す |
+| `clear(色)` | 画面を塗りつぶす |
+
+色は `"red"` のような名前、`"赤"` のような日本語、`"#ff8800"`、`{255, 128, 0}` のどれでも書けます。
+名前で使える色: white black red green blue yellow orange purple pink gray darkgray lightgray skyblue brown transparent / 白 黒 赤 緑 青 黄 橙 紫 桃 灰 水色 茶
+
+### 入力
+| 命令 | 説明 |
+|---|---|
+| `key("left")` | キーを押している間 true |
+| `key_pressed("space")` | 押した瞬間だけ true |
+| `key_released("space")` | 離した瞬間だけ true |
+| `mouse_x()` `mouse_y()` | マウスの位置 |
+| `mouse("left")` / `mouse_pressed("left")` | マウスボタン(left / right / middle) |
+
+キー名: `left right up down space enter escape shift ctrl alt tab backspace delete`、`a`〜`z`、`0`〜`9`、`f1`〜`f12`(F5は再読み込み用)
+
+### 音
+| 命令 | 説明 |
+|---|---|
+| `sound(ファイル名, 音量)` | 効果音を鳴らす(wav / ogg / mp3、音量は0〜1) |
+| `music(ファイル名, 音量)` | BGMをループ再生 |
+| `stop_music()` | BGMを止める |
+
+### 便利なもの
+| 命令 | 説明 |
+|---|---|
+| `hit(ax, ay, aw, ah, bx, by, bw, bh)` | 四角どうしが重なっていれば true(`hit(a, b)` でオブジェクトどうしも可) |
+| `hit_circle(x1, y1, r1, x2, y2, r2)` | 円どうしが重なっていれば true |
+| `random(1, 6)` | 1〜6の整数。`random()` なら0〜1の小数 |
+| `width()` `height()` | 画面の大きさ |
+| `time()` | 起動してからの秒数 |
+| `fps()` | 今のFPS |
+| `print(...)` | 画面の左下に数秒表示(デバッグ用) |
+| `touch_count()` | 画面に触れている指の数 |
+| `touch_x(n)` `touch_y(n)` | n 本目の指の位置(ゲーム画面の座標) |
+| `quit()` | ゲームを終了 |
+
+ファイルを分けたいときは `require("enemy")` で同じフォルダの `enemy.lua` を読み込めます。
+
+## なめらかな動き・画面の演出・カードゲーム
+
+カードゲームやパズルのような「触って気持ちいい」ゲームを作るための命令があります。くわしくはエディタのヘルプ(「動きと演出」「カードゲームを作る」)を見てください。
+
+- なめらかに動かす: `tween(self, { x = 500, scale = 1.2 }, 0.3, "back")`(動き方は linear / in / out / inout / back / elastic / bounce)、`after` `every` `bounce`
+- 画面全体のエフェクト: `screen_effect("crt")`(crt / pixel / vignette / bloom / wave / rgb / gray / sepia / invert / blur / dither / green4 / onebit / vhs / grain / glitch / hurt / night / ink)。`shaders/名前.fs` で自作のシェーダーも使えます
+- 動く背景: `background_effect("swirl", 色1, 色2, 速さ)`(swirl / waves / dots / stripes / gradient / stars / fog / grid / checker)
+- 手ごたえ: `shake` `flash` `fade_out` `fade_in` `float_text`(浮かぶ文字)
+- 見た目の値: `self.scale` `self.alpha` `self.z`(重なり順)`self.shadow` `self.border` `self.outline`
+- マウス: スクリプトに `on_click` `on_mouse_enter` `on_mouse_exit` `on_drag_start` `on_drop(other)` を書くと呼ばれます。インスペクターの「マウスでドラッグできる」でドラッグ可能に
+- カード: `arrange_hand`(扇形の手札)`arrange_row` `arrange_grid` `shuffle` `pick` `remove_from` `contains` `object_at` `send`
+
+`sample-code/card-demo` はこれらを使った小さなカードのサンプルです。エディタの画面にフォルダごとドラッグすると開けます。
+
+### ジャンル別の演出
+
+アクション・シューティング・ホラー・RPG・レトロなど、いろいろなジャンルでよく使われる演出です。くわしくはヘルプの「ジャンル別の演出」へ。
+
+- パーティクル: `particles(x, y, "explosion")`(explosion / sparks / smoke / dust / confetti / hit / magic / fire / bubbles / hearts)、出し続けるなら `emitter(self, "fire", 30)`
+- 当たった手ごたえ: `impact(x, y)`(揺れ+ヒットストップ+火花)、`hit_stop` `hit_flash` `blink` `dissolve`(溶けて消える)`shockwave`(衝撃波)
+- 光と闇: `darkness(0.9)` で画面を暗くして、`self.light = 200`(インスペクターの「光の半径」でも可)や `light(x, y, 150)` の所だけ明るく。スコアやボタンは「UI として表示」に印を付けると暗くなりません
+- 天気: `weather("rain")`(rain / snow / petals / leaves)
+- 残像: `self.trail = true`
+
+`sample-code/fx-demo` で 1〜5 のキーを押すと、ジャンルごとの組み合わせを見られます。
+
+## エラーが出たら
+
+ゲームは落ちずに、エラー画面に「どのファイルの何行目で」「何が起きたか」「どう直すか」が出ます。
+名前の打ち間違いなら「もしかして speed のことですか?」のように候補も出します。
+エディタ側にも同じ内容のカードが出て、「スクリプトを開いて直す」を押すとその行が赤く表示されます。
+スクリプトを直して保存すれば、ゲームを開いたまま自動でやり直せます。
+
+ほかにも、エラーで困らないための仕組みがあります。
+
+- 実行する前に、全部のスクリプトの書き間違いをチェック(オプションで切れます)
+- スクリプトエディタで、書き間違いは赤い波線、知らない命令や全角文字は黄色・ピンクで知らせます
+- 命令を打つと候補と使い方が出ます(Tab / Enter で入力)。命令の上で F1 を押すと説明が開きます
+
+## 文字(フォント)について
+
+Windowsに入っているフォントを言語に合わせて自動で使います(日本語はメイリオ・游ゴシックなど、中国語は Microsoft YaHei / JhengHei、韓国語は Malgun Gothic、英語などは Segoe UI)。
+1つのフォントに無い文字は、ほかのフォントから自動で補います。
+好きなフォントを使いたいときは、フォントファイル(ttf / otf)をエディタにドラッグしてください(プロジェクトに `font.ttf` として入ります)。
+ゲームを配るときはフォントのライセンスを確認してください。
+
+## 動作環境
+
+- Windows 10 / 11(64bit)。OpenGL 3.3 に対応したグラフィックス(ここ10年くらいのPCならほぼ対応)
+- 画面の大きさは Windows の表示倍率(125%・150% など)に合わせてくっきり表示します
+
+## ライセンス
+
+MIT ライセンス。作ったゲームは自由に配布・販売できます。
+中身は raylib(zlib ライセンス)と Lua(MIT ライセンス)を使っています。

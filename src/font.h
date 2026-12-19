@@ -1,0 +1,14 @@
+#ifndef HOPLA_FONT_H
+#define HOPLA_FONT_H
+#include "raylib.h"
+// 使われた文字だけを都度アトラスにするフォント (日本語・中国語・韓国語なども混ぜて表示できる)
+// lang: 字形を優先する言語 ("ja", "zh-Hans", "ko" など)。NULL なら日本語
+void font_init(const char *gameDir, int baseSize, const char *lang);
+void font_draw(const char *s, float x, float y, float size, Color c);
+void font_set_bold(int on);
+Vector2 font_measure(const char *s, float size);
+void font_free(void);
+#include <stdbool.h>
+// 幅 maxW で折り返して描く (draw=false なら測るだけ)。使った高さを返す
+float font_draw_wrapped(const char *s, float x, float y, float maxW, float size, float lineH, Color c, bool draw);
+#endif

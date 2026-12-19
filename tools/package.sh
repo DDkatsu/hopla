@@ -1,0 +1,21 @@
+#!/bin/sh
+# 配布用の zip を作る: tools/package.sh <出力フォルダ>
+#   <出力フォルダ>/hopla-0.0.1-windows.zip と hopla-0.0.1-source.zip ができる
+# 先に ./build.sh windows を済ませておくこと
+set -e
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+OUT=$(mkdir -p "$1" && cd "$1" && pwd)
+VER=0.0.1
+TMP=$(mktemp -d)
+W=$TMP/hopla-$VER-windows
+mkdir -p $W/sample-code
+cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
+cp -r $ROOT/sample/. $W/sample-code/
+[ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
+rm -f $OUT/hopla-$VER-windows.zip $OUT/hopla-$VER-source.zip
+(cd $TMP && zip -qr $OUT/hopla-$VER-windows.zip hopla-$VER-windows)
+mkdir -p $TMP/src/hopla2
+(cd $ROOT && tar --exclude=./deps --exclude=./build --exclude=./.git --exclude='*.inc' -cf - .) | (cd $TMP/src/hopla2 && tar xf -)
+(cd $TMP/src && zip -qr $OUT/hopla-$VER-source.zip hopla2)
+rm -rf $TMP
+ls -la $OUT

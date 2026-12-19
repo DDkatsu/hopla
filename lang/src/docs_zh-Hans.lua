@@ -1,0 +1,417 @@
+  help = {
+    start = [==[
+# 欢迎使用 Hopla
+Hopla 是一个能轻松制作 2D 游戏的游戏引擎。把图片和方块放进场景，再写几行脚本让它们动起来，就是一个能玩的游戏了。
+# 5 分钟做一个游戏
+- 在项目列表中输入名称并点击「创建」。会生成一个带有玩家和金币的示例。
+- 点击上方的「▶ 运行游戏」（F5）即可试玩。用方向键移动玩家去拿金币吧。
+- 在左侧「对象」中选择玩家，再点击右侧检查器中的「打开」，就能看到它的脚本。
+- 把 speed = 300 改成 600 并保存（Ctrl+S），正在运行的游戏会立刻变快。
+! 每次保存脚本，正在运行的游戏都会自动重新开始。改一点、保存、看效果，这就是诀窍。
+# 接下来试试
+- 用「＋方块」「＋圆形」「＋文字」添加更多对象
+- 把图片（png / jpg）拖到窗口中导入，再从下方的「素材」放到场景里
+- 给对象挂上新脚本，在 update(dt) 中写下它的动作
+- 在「命令列表」中查找可用的命令。示例可以复制后直接使用
+]==],
+    screen = [==[
+# 编辑器界面
+## 上方工具栏
+- 保存・撤销・重做：更改也会自动保存
+- ▶ 运行游戏（F5）：保存后启动游戏
+- 导出：生成可以分享给别人的版本（exe 和素材）
+- 选项：更改语言、界面大小、文字大小等
+- 帮助（F1）：就是这个窗口
+## 左侧：场景和对象
+- 场景是游戏中的「画面」（标题画面、第 1 关等）。游戏从带 ★ 的场景开始
+- 对象是放在场景中的东西（方块、圆形、文字、图片）。列表中越靠上的对象显示得越靠前
+## 中间：场景视图
+- 点击选择，拖动移动，拖动四角的小方块改变大小
+- 滚轮缩放，右键拖动（或按住空格拖动）移动视图
+- 青色边框就是游戏画面显示的范围
+## 右侧：检查器
+- 修改所选对象的名称、位置、大小、颜色等。数字栏也可以左右拖动来修改
+- 没有选择对象时，显示游戏名称、画面大小等项目设置
+## 下方：素材
+- 图片、声音和脚本的列表。把文件拖到窗口中即可导入
+]==],
+    script = [==[
+# 什么是脚本
+脚本是描述对象如何运动的小程序。Hopla 使用 Lua 语言。给对象挂上脚本后，脚本中的 self 就是这个对象。
+# 三个函数
+> function start()
+>   -- 场景开始时只运行一次
+> end
+>
+> function update(dt)
+>   -- 每帧运行（大约每秒 60 次）。dt 是距上一帧的秒数
+>   self.x = self.x + 100 * dt   -- 每秒向右移动 100
+> end
+>
+> function draw()
+>   -- 每帧绘制时运行（可以不写）
+> end
+# 变量
+变量是存放值的盒子。加上 local 后，只能在这个脚本中使用。
+> local speed = 300
+> local name = "Hop"
+> local alive = true
+# 如果……就……（if）
+> if key("right") then
+>   self.x = self.x + speed * dt
+> elseif key("left") then
+>   self.x = self.x - speed * dt
+> else
+>   -- 两个键都没按
+> end
+! 比较时要用 ==（两个等号）。= 的意思是「放进去」，在 if 中使用会出错。
+# 重复（for）
+> for i = 1, 5 do
+>   spawn("Star", i * 100, 50)
+> end
+# 创建函数
+> local function jump()
+>   self.vy = -500
+> end
+# 表（列表）
+> local items = { "key", "map" }
+> table.insert(items, "coin")
+> print(#items)   -- 3
+# 使用其他对象
+> local coin = find("Coin")
+> if coin and hit(self, coin) then
+>   remove(coin)
+> end
+! find 找不到时会返回 nil。像 if coin and ... 这样先确认是否找到，就能避免错误。
+]==],
+    motion = [==[
+# 平滑移动（tween）
+用 tween 可以让数值“花几秒、用什么方式”变化。位置、大小、旋转、透明度，只要是数字都能动。
+> tween(self, { x = 500, y = 200 }, 0.5)   -- 0.5 秒移到 (500, 200)
+> tween(self, { scale = 1.5, rotation = 90 }, 0.3, "back")
+> tween(self, { alpha = 0 }, 1, "in", function()
+>   remove(self)   -- 消失后删除
+> end)
+! 动作方式："linear"（匀速）"in"（越来越快）"out"（越来越慢，平时用这个）"inout" "back"（稍微冲过头再回来）"elastic"（弹簧）"bounce"（弹跳）
+## 等一会儿再执行
+> after(1, function() print("过了 1 秒") end)
+> every(0.5, function() spawn("Star", random(0, 800), 0) end)
+## 改变外观的值
+- self.scale：大小倍率（1 为正常），以中心为基准放大
+- self.alpha：透明度（0 看不见，1 为正常）
+- self.z：叠放顺序，越大越靠前
+- self.shadow = true 加阴影，self.border = "black" 加边框（方块和图片）
+- 文字用 self.outline = "black" 描边
+# 画面效果
+## 整个画面的效果
+> screen_effect("crt")        -- 老电视风格
+> screen_effect("pixel", 2)   -- 第 2 个值是强度
+> screen_effect("none")       -- 关闭
+! 可用："crt" "pixel" "vignette"（四周变暗）"bloom"（亮处发光）"wave"（摇晃）"rgb"（色差）"gray"（黑白）"sepia"（怀旧褐色）"invert"（反色）"blur"（模糊）"dither"（点阵减色）"green4"（四色绿）"onebit"（黑白两色）"vhs"（录像带）"grain"（颗粒）"glitch"（画面故障）"hurt"（受伤变红）"night"（夜晚）"ink"（描线）
+## 动态背景
+> background_effect("swirl", "#1B7A93", "#0B2F45", 0.6)
+! 可用："swirl"（漩涡）"waves"（波浪）"dots"（圆点）"stripes"（条纹）"gradient"（渐变）"stars"（流动的星空）"fog"（雾）"grid"（延伸到地平线的网格）"checker"（棋盘格）。可以选两种颜色和速度
+## 增加手感
+> shake(10, 0.3)                  -- 震动画面（强度, 秒）
+> flash("white", 0.2)             -- 画面闪一下
+> float_text("+10", self.x, self.y, "yellow")   -- 向上飘的文字
+> bounce(self)                    -- 弹一下
+> fade_out(0.5, function() change_scene("stage2") end)
+## 自己写着色器（进阶）
+在项目里建 shaders 文件夹并放入 .fs 文件，就能用 screen_effect("shaders/my.fs") 调用。只要写一个叫 effect 的函数即可。
+> vec4 effect(vec4 color, vec2 uv) {
+>   return vec4(1.0 - color.rgb, color.a);   // 反转颜色
+> }
+! 可用的值：time（秒）resolution（画面大小）strength（强度）。用于 background_effect 时还能用 color1 color2
+]==],
+    cards = [==[
+# 制作卡牌游戏
+卡牌游戏常用的“排列手牌”“点击选择”“拖动移动”“洗牌”都已备好。也打开示例 card-demo 看看吧。
+## 用鼠标操作
+在脚本里写下面的函数，用鼠标操作该物体时就会被调用。
+> function on_click()          -- 点击（按下后不移动就松开）
+>   self.selected = not self.selected
+> end
+>
+> function on_mouse_enter()    -- 鼠标移到上面
+>   tween(self, { scale = 1.1 }, 0.1)
+> end
+>
+> function on_mouse_exit()     -- 鼠标离开
+>   tween(self, { scale = 1 }, 0.1)
+> end
+物体重叠时，只有最前面的（z 较大的）会响应。
+## 拖动
+在检查器中勾选“可用鼠标拖动”，或设置 self.draggable = true。
+> function on_drop(other)      -- 放下时。other 是下面的物体（没有则为 nil）
+>   if other and other.name == "Slot" then
+>     tween(self, { x = other.x, y = other.y }, 0.2)
+>   end
+> end
+## 排列手牌
+> arrange_hand(hand, width() / 2, 500, 90, 4)
+传入中心 x、y、卡牌间距和倾斜度，就会平滑地排成扇形。selected = true 的卡牌会稍微抬起。排成一行用 arrange_row，排成网格用 arrange_grid。
+## 制作牌堆
+> local deck = {}
+> for n = 1, 10 do table.insert(deck, n) end
+> shuffle(deck)                    -- 洗牌
+> local top = table.remove(deck)   -- 抽一张
+> local card = spawn("Card", 0, 0) -- 复制样板卡牌
+> card.number = top
+! 在场景里放一张样板卡牌并取消勾选“显示”，再用 spawn 复制，会很方便
+## 请其他物体帮忙
+> send("Dealer", "play")   -- 调用 Dealer 脚本里的 play()
+卡牌的脚本需要通知负责推进游戏的脚本时使用。
+]==],
+    genre = [==[
+# 按类型的效果
+这里整理了各种类型游戏中常用的效果。只要组合起来，就能做出那种味道。在示例 fx-demo 中，按 1〜5 键可以切换查看。
+## 粒子
+> particles(self.x, self.y, "explosion")    -- 爆炸
+> particles(x, y, "confetti")               -- 彩纸
+> particles(x, y, "magic", "#7FD8FF", 40)   -- 也可以指定颜色和数量
+! 种类："explosion"（爆炸）"sparks"（火花）"smoke"（烟）"dust"（尘土）"confetti"（彩纸）"hit"（命中）"magic"（魔法闪光）"fire"（火焰）"bubbles"（气泡）"hearts"（爱心）
+想持续发出时用 emitter。
+> local fire = emitter(self, "fire", 30)   -- 每秒 30 个
+> fire:stop()                              -- 停止
+## 动作：打击感
+> impact(x, y)           -- 一次性做出 震动 + 顿帧 + 火花
+> hit_flash(enemy)       -- 让敌人瞬间闪白
+> hit_stop(0.08)         -- 让游戏停顿一瞬间
+> blink(self, 1)         -- 闪烁 1 秒（受伤后的无敌时间）
+> dissolve(enemy, 0.8)   -- 像溶化一样消失
+> shockwave(x, y, 300)   -- 波纹般的冲击波
+## 射击
+> background_effect("stars", "white", "#05060F", 2)   -- 流动的星空
+> self.trail = true                                    -- 加上残影
+> screen_effect("bloom")                               -- 让明亮的子弹发光
+## 恐怖・探索
+> darkness(0.9)              -- 让画面变暗（0 恢复）
+> self.light = 200           -- 只有这个物体周围是亮的
+> self.light_flicker = true  -- 像火一样摇曳
+> light(x, y, 150)           -- 照亮某处（在 update 或 draw 里每次调用）
+> screen_effect("grain")     -- 胶片颗粒
+! 光的半径也可以在检查器里设置。分数和按钮勾选「作为 UI 显示在最前」就不会变暗
+## RPG・治愈系
+> weather("snow")           -- 雪。"rain"（雨）"petals"（花瓣）"leaves"（落叶），"none" 停止
+> screen_effect("night")    -- 夜晚的蓝色
+> screen_effect("sepia")    -- 用于回忆场景
+> background_effect("fog")  -- 雾
+## 复古
+> screen_effect("dither")   -- 减色并点阵化
+> screen_effect("green4")   -- 四色绿，像老式掌机
+> screen_effect("onebit")   -- 黑白两色
+> screen_effect("vhs")      -- 录像带风格
+> background_effect("grid", "#FF4FD8", "#2A0A4A")   -- 80 年代风格的地平线网格
+! 全屏效果一次只能有一个。调用 screen_effect 会替换之前的效果
+]==],
+    api = [==[
+# 命令列表
+这些是脚本中可以使用的命令。可以用上方的搜索框查找。点击示例右上角的「复制」即可直接粘贴。在脚本编辑器中，把光标放在命令上按 F1 会打开这里。
+! 颜色可以写成 "red"、"#ff8800" 或 {255, 128, 0}。可用的颜色名：white black red green blue yellow orange purple pink gray skyblue brown
+! 按键名称："left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"～"z" "0"～"9" "f1"～"f12"
+]==],
+    errors = [==[
+# 错误的修复方法
+出错了也没关系。Hopla 会显示哪个文件的第几行发生了什么，以及如何修复。这里汇总了常见的错误。
+! 点击错误提示中的「打开脚本修改」，那一行会显示为红色。修改并保存后，游戏会自动重新开始。
+]==],
+    keys = [==[
+# 快捷键
+## 编辑器
+- Ctrl+S：保存
+- Ctrl+Z / Ctrl+Y：撤销 / 重做
+- Ctrl+D：复制所选对象
+- Delete：删除所选对象
+- 方向键：将所选对象移动一格（按住 Shift 则每次移动 1）
+- 按住 Alt 拖动：不吸附网格
+- 按住 Shift 拖动四角：保持比例
+- 滚轮：缩放 / 右键拖动、中键拖动、空格+拖动：移动视图
+- F5：运行游戏 / F1：帮助
+## 脚本编辑器
+- Ctrl+S：保存 / Ctrl+Z：撤销 / Ctrl+C：复制行 / Ctrl+V：粘贴
+- Tab 或 Enter：确定输入提示 / ↑↓：选择提示 / Esc：关闭提示
+- F1：打开光标处命令的说明
+- Ctrl + 滚轮、Ctrl + / Ctrl -：改变文字大小
+## 游戏运行时
+- F5：从头重新开始
+- Esc：停止游戏（在编辑器中运行时）
+]==],
+    faq = [==[
+# 遇到问题时
+## 游戏画面是黑的 / 什么都不显示
+- 检查对象是否在青色边框（游戏画面）之外
+- 检查检查器中的「显示」是否勾选，不透明度是否为 0
+## 图片不显示
+- 把图片放进 images 文件夹，写成 "images/名称.png"。大小写也要一致
+## 按键后不动
+- 检查脚本是否挂在对象上（检查器中的「脚本」）
+- 检查是否在 update 中修改了 self.x 等。像 speed * dt 这样乘上 dt，在任何电脑上速度都一样
+## 文字显示成「?」或方块
+- 电脑上可能没有该语言的字体。把名为 font.ttf 的字体放进项目文件夹，游戏中的文字就会使用它
+## 编辑器的文字或界面太小 / 太大
+- 可以在「选项」的「界面大小」和「文字大小」中调整
+## 想把做好的游戏给别人
+- 点击「导出」，export 文件夹中会生成 exe 和素材。把整个文件夹（压缩成 zip）发给对方即可
+]==],
+    about = [==[
+# 关于 Hopla
+Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2D 游戏。可以免费使用（MIT 许可证）。
+- 内部：raylib（绘图、声音、输入）和 Lua 5.4（脚本）
+- 你做的游戏可以自由分发。随游戏一起分发的 THIRD_PARTY_LICENSES.txt 中写有所用组件的许可证
+## 想修改或添加翻译时
+在 hopla.exe 所在的文件夹中新建 lang 文件夹，放入语言文件（例如 en.lua），就会使用其中的翻译。放入新语言的文件，选项中的语言列表就会增加该语言。
+]==],
+  },
+  api = {
+    ["start"] = "场景开始时调用一次。用来设定初始位置和数值。",
+    ["update"] = "每帧调用（约每秒 60 次）。dt 是距上一帧的秒数。动作写在这里。",
+    ["draw"] = "每帧在绘制对象之后调用。想自己画图或写字（比如分数）时使用。",
+    ["self"] = "挂载此脚本的对象本身。可以像 self.x 这样读取或修改值。",
+    ["self.x"] = "对象左上角的位置。x 向右增大，y 向下增大。",
+    ["self.w"] = "对象的宽度和高度。",
+    ["self.visible"] = "设为 false 后对象不可见（hit 碰撞仍然有效）。",
+    ["self.color"] = "颜色，可写成 \"red\"、\"#ff8800\" 或 {255, 128, 0}。对图片来说是色调。",
+    ["self.rotation"] = "旋转角度（度）。可用于方块和图片。",
+    ["self.text"] = "文字对象的内容和大小。",
+    ["self.image"] = "图片对象的图片文件，以及是否左右翻转。",
+    ["self.name"] = "对象的名称。用 find 查找时使用。",
+    ["clear"] = "用一种颜色填满画面。",
+    ["rect"] = "绘制方块。rotation（度）可以省略。",
+    ["rect_line"] = "绘制方块的边框。",
+    ["circle"] = "绘制圆形。x, y 是圆心。",
+    ["circle_line"] = "绘制圆形的边框。",
+    ["line"] = "绘制线条。",
+    ["text"] = "绘制文字。size 和 color 可以省略。传入第 6 个颜色可以描边。",
+    ["text_width"] = "返回文字绘制后的宽度。居中对齐时很有用。",
+    ["image"] = "绘制图片。x, y 是左上角。scale 为 -1 时左右翻转。",
+    ["image_size"] = "返回图片的宽度和高度。",
+    ["key"] = "按住按键期间为 true。",
+    ["key_pressed"] = "只在按下按键的瞬间为 true。适合跳跃或确认。",
+    ["key_released"] = "只在松开按键的瞬间为 true。",
+    ["mouse_x"] = "返回鼠标的位置（游戏画面坐标）。",
+    ["mouse_y"] = "返回鼠标的 y 位置。",
+    ["mouse"] = "按住鼠标按键期间为 true。button 为 \"left\"、\"right\"、\"middle\"（省略时为 left）。",
+    ["mouse_pressed"] = "只在按下鼠标按键的瞬间为 true。",
+    ["mouse_over"] = "鼠标在对象上方时为 true。做按钮时很方便。",
+    ["touch_count"] = "返回正在触摸屏幕的手指数量。",
+    ["touch_x"] = "返回第 i 根手指的位置（游戏画面坐标）。",
+    ["touch_y"] = "返回第 i 根手指的 y 位置。",
+    ["find"] = "按名称查找对象。找不到时返回 nil。",
+    ["find_all"] = "以表的形式返回所有同名对象。",
+    ["spawn"] = "复制并生成一个对象（用于子弹、敌人等）。传入名称或对象。",
+    ["remove"] = "删除对象。",
+    ["hit"] = "两个对象重叠时为 true（方块碰撞）。",
+    ["hit_circle"] = "两个圆重叠时为 true。",
+    ["change_scene"] = "切换到另一个场景。",
+    ["current_scene"] = "返回当前场景的名称。",
+    ["sound"] = "播放音效。volume 为 0～1（省略时为 1）。",
+    ["music"] = "循环播放音乐。",
+    ["stop_music"] = "停止音乐。",
+    ["width"] = "返回游戏画面的宽度和高度。",
+    ["height"] = "返回游戏画面的高度。",
+    ["time"] = "返回游戏开始后经过的秒数。",
+    ["fps"] = "返回每秒帧数。",
+    ["random"] = "返回 a～b 之间的整数。只写 random() 时返回 0～1 的小数。",
+    ["print"] = "在画面左下角和日志中显示值。检查运行情况时很方便。",
+    ["quit"] = "结束游戏。",
+    ["if"] = "只在条件成立时执行。比较时使用 == ~= < > <= >=。",
+    ["for"] = "重复固定的次数。",
+    ["while"] = "在条件成立期间一直重复。如果永不结束，游戏会卡住，要小心。",
+    ["local"] = "创建变量。加上 local 后只能在该文件中使用。",
+    ["function"] = "创建自己的函数（命令）。",
+    ["math.floor"] = "舍去小数部分，变成整数。",
+    ["math.abs"] = "返回绝对值（去掉负号的数）。",
+    ["math.min"] = "返回较小 / 较大的值。防止对象跑出画面时很方便。",
+    ["math.sin"] = "用来让东西来回摇摆。",
+    ["tostring"] = "把数字变成文字 / 把文字变成数字。",
+    ["ipairs"] = "按顺序取出表中的内容并重复处理。",
+    ["table.insert"] = "向表中添加 / 从表中移除。",
+    ["on_click"] = "点击物体时调用（按下后不移动就松开）。做按钮很方便。",
+    ["on_mouse_enter"] = "鼠标移到物体上 / 离开物体时调用。",
+    ["on_drag_start"] = "开始拖动时 / 拖动过程中每帧调用。只对 draggable = true 的物体有效。",
+    ["on_drop"] = "拖动后松开时调用。other 是下面的物体（没有则为 nil）。",
+    ["self.scale"] = "大小倍率（1 为正常）。以中心为基准放大缩小。",
+    ["self.alpha"] = "透明度。0 为看不见，1 为正常。",
+    ["self.z"] = "叠放顺序。数值越大越靠前，也优先响应鼠标。",
+    ["self.draggable"] = "设为 true 就能用鼠标拖动。dragging 只在拖动中为 true。",
+    ["self.hovered"] = "鼠标在上面时为 true（仅限响应鼠标的物体）。",
+    ["self.shadow"] = "阴影，以及边框颜色和粗细（方块和图片）。",
+    ["self.outline"] = "文字物体的描边颜色。",
+    ["tween"] = "平滑地改变数值。秒数、动作方式（\"out\" \"back\" 等）和结束时的函数可以省略。",
+    ["after"] = "经过指定秒数后执行一次函数。",
+    ["every"] = "每隔指定秒数重复执行函数。要停止时对返回值调用 :stop()。",
+    ["bounce"] = "让物体弹一下。点击时的手感反馈。",
+    ["stop_tweens"] = "停止该物体的所有 tween。",
+    ["is_moving"] = "正在被 tween 移动时为 true。",
+    ["ease"] = "只计算动作曲线（t 为 0〜1）。",
+    ["lerp"] = "返回 a 与 b 之间的值（t 为 0 时是 a，为 1 时是 b）。",
+    ["screen_effect"] = "给整个画面加效果：\"crt\" \"pixel\" \"vignette\" \"bloom\" \"wave\" \"rgb\" \"gray\" \"sepia\" \"invert\" \"blur\" \"dither\" \"green4\" \"onebit\" \"vhs\" \"grain\" \"glitch\" \"hurt\" \"night\" \"ink\"，\"none\" 取消。",
+    ["background_effect"] = "显示动态背景：\"swirl\" \"waves\" \"dots\" \"stripes\" \"gradient\" \"stars\" \"fog\" \"grid\" \"checker\"，\"none\" 取消。",
+    ["shake"] = "震动画面。强度（8）和秒数（0.3）可以省略。",
+    ["flash"] = "让画面用该颜色闪一下。",
+    ["fade_out"] = "让画面渐渐变暗 / 恢复。可以传入结束时执行的函数。",
+    ["fade_in"] = "从暗的画面渐渐变亮。适合场景开始时。",
+    ["float_text"] = "显示向上飘起并消失的文字。适合显示得分。",
+    ["set_alpha"] = "设置之后绘制内容的透明度（0〜1）。画完后改回 1。",
+    ["arrange_hand"] = "把卡牌排成扇形。selected = true 的卡牌会稍微抬起。",
+    ["arrange_row"] = "从左往右排成一行。",
+    ["arrange_grid"] = "排成网格。",
+    ["shuffle"] = "打乱列表的顺序（洗牌时用）。",
+    ["pick"] = "从列表中随机选一个。",
+    ["remove_from"] = "从列表中移除该项。",
+    ["contains"] = "列表中有该项时为 true。",
+    ["object_at"] = "返回该位置最靠前的物体。",
+    ["dragging_object"] = "返回正在拖动的物体（没有则为 nil）。",
+    ["send"] = "调用其他物体脚本中的函数。",
+    ["particles"] = "在该位置放出粒子。种类：\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"。颜色和数量可省略。",
+    ["emitter"] = "让物体持续放出粒子。:stop() 停止。物体被删除时也会自动停止。",
+    ["weather"] = "让整个画面落下 \"rain\"（雨）\"snow\"（雪）\"petals\"（花瓣）\"leaves\"（落叶）。第 2 个是数量（1 为正常）。\"none\" 停止。",
+    ["impact"] = "一次性做出震动、顿帧和火花。power 越大还会加上冲击波。",
+    ["hit_stop"] = "让游戏停顿指定的秒数，做出打击的分量感（约 0.05〜0.1）。",
+    ["hit_flash"] = "让物体瞬间闪白（或指定的颜色）。",
+    ["blink"] = "让物体闪烁。适合受伤后的无敌时间。",
+    ["dissolve"] = "物体像溶化一样消失。传入函数时不删除，结束时调用该函数。",
+    ["shockwave"] = "从该位置扩散出波纹般的冲击波。可以设置大小、强度和秒数。",
+    ["darkness"] = "让画面变暗（0〜1，0 恢复）。第 2 个是暗处的颜色。只有 light 或 self.light 的地方是亮的。",
+    ["light"] = "照亮该位置一帧。在 update 或 draw 里每次调用。flicker 设为 1 会像火一样摇曳。",
+    ["self.light"] = "光的半径。使用 darkness 时，这个物体周围会变亮。light_flicker = true 会摇曳。",
+    ["self.trail"] = "设为 true（或要保留的数量）时，移动后会留下残影。",
+    ["self.ui"] = "设为 true 时会画在 darkness 之上，鼠标也会优先选中它。适合分数和按钮。",
+  },
+  err = {
+    fullwidth = { "混入了全角字符", "命令或符号的位置混入了全角空格或全角符号（如 （ ） ＝ ” 等）。Lua 只能读取半角字符。", "请把那一行的全角空格和符号改成半角。脚本编辑器会用红色背景标出全角字符。" },
+    call_nil_global = { "没有名为「{name}」的命令", "调用了 {name}(...)，但找不到这个名称的函数。常见原因是拼写错误或大小写不同。", "检查名称的拼写。如果是自己写的函数，确认在调用位置之前写了 function {name}() ... end。" },
+    call_nil_field = { "没有名为「{name}」的函数", "调用了 xxx.{name}(...)，但里面没有名为 {name} 的函数。", "检查拼写、. 和 : 的区别，以及对象是否真的有这个函数。" },
+    call_nil = { "调用了空的（nil）东西", "当作函数调用的东西是 nil（什么都没有）。", "检查所调用名称的拼写，以及这个函数是否已创建。" },
+    call_value = { "调用了不是函数的东西", "给数字、文字等不是函数的东西加上了 ( ) 来调用。", "检查变量和函数是否用了同一个名字。" },
+    index_nil = { "「{name}」是空的（nil）", "想像 {name}.xxx 这样取出内容，但 {name} 里什么都没有（nil）。find 找不到对象时经常发生。", "确认 {name} 中有值。使用 find 时，像 if {name} then ... end 这样只在找到时才使用。" },
+    index_nil_result = { "想从空的（nil）东西中取出内容", "写了类似 find(\"名称\").text 的代码，但找不到该名称的对象，所以是 nil。", "确认场景中对象的名称与 find 中写的名称完全一致（包括大小写和空格）。" },
+    index_value = { "想从不是表的东西中取出内容", "对数字或文字使用了 .xxx 或 [ ]。", "用 print 显示变量的内容来确认一下。" },
+    arith_nil = { "用空的（nil）值进行了计算", "加法或乘法中用到的某个值是 nil（什么都没有）。常见于还没赋值的变量或拼错名字的变量。", "先在 start() 等处给变量赋上数字（例如 local speed = 300）。也检查一下名称的拼写。" },
+    arith_string = { "用文字进行了计算", "把 \"10\" 这样的文字直接当作数字计算。", "先用 tonumber(\"10\") 转换成数字再计算。想连接文字时用 .. 而不是 +。" },
+    arith_other = { "用无法计算的值进行了计算", "在用表或 true / false 做加法等运算。", "检查计算中用到的变量的内容。" },
+    concat = { "用 .. 连接了不能连接的值", "用 .. 连接的值是 nil 或表。", "只能连接数字和文字。不确定内容时，用 tostring(值) 比较安全。" },
+    compare = { "比较了不能比较的东西", "用 < 或 > 比较了数字和 nil，或数字和文字。", "确认两个值都是数字。如果是 nil，先赋上数字。" },
+    length = { "对没有长度的东西使用了 #", "用 # 测量长度的东西是 nil 或数字。", "# 用于表和文字。确认它有内容。" },
+    end_missing_at = { "缺少 end", "找不到关闭第 {name} 行开始的 function / if / for 等的 end。", "在第 {name} 行开始的代码块结尾写上 end。每个 function、if、for、while 都需要一个 end。" },
+    end_missing = { "缺少 end", "找不到关闭 function / if / for 等的 end。", "在代码块结尾写上 end。每个 function、if、for、while 都需要一个 end。对齐缩进会更容易发现。" },
+    end_extra = { "end 太多了", "有一个没有可关闭对象的 end。", "删掉那一行的 end，或检查上面是否缺少 if / function 等。" },
+    eof_expected = { "有多余的内容", "脚本本该结束的地方还写着东西。通常是 end 太多了。", "检查那一行附近的 end 和符号。" },
+    then_eq = { "比较时要用 ==", "在 if 中使用了 =。= 是「放进去」，== 是「比较是否相同」。", "把 if a = 1 then 改成 if a == 1 then。" },
+    then_missing = { "缺少 then", "if 和 elseif 的条件后面需要 then。", "确认写成了 if 条件 then ... end 的形式。" },
+    do_missing = { "缺少 do", "for 和 while 后面需要 do。", "确认写成了 for i = 1, 10 do ... end 的形式。" },
+    unfinished_string = { "字符串的 \" 没有闭合", "以 \" 开始的字符串到行尾都没有闭合。", "在字符串末尾加上 \"。也检查一下是不是写成了全角的 ”。" },
+    paren_missing = { "缺少 )", "用 ( 打开的括号没有闭合。", "检查 ( 和 ) 的数量是否一致。" },
+    brace_missing = { "缺少 }", "以 { 开始的表没有闭合。", "检查 { 和 } 的数量是否一致。里面的项目用 , 分隔。" },
+    eq_expected = { "写法不对", "名称后面本该出现 = 的地方写了别的东西。常见原因是命令拼错或忘了加 ( )。", "检查那一行命令的拼写，以及是否加了 ( )。" },
+    func_args = { "函数调用缺少 ( )", "函数调用没有 ( )。", "在名称后面加上 ( )。例：写 jump() 而不是 self:jump" },
+    name_expected = { "这里应该是一个名称", "local 和 function 后面要写名称。名称不能以数字开头，也不能包含符号。", "名称要以英文字母或 _ 开头（例：speed、enemy_count）。" },
+    malformed_number = { "数字的写法不对", "数字和字母连在一起等，无法作为数字读取。", "请写成 1.5 或 100 这样。名称不能以数字开头。" },
+    unexpected_symbol = { "有写法奇怪的地方", "出现了不该出现在那里的符号或词。", "检查那一行和前一行的括号和符号。也确认一下有没有混入全角字符。" },
+    stack_overflow = { "函数一直在调用自己", "函数中不断地调用同一个函数，停不下来了。", "检查函数是否调用了自己，以及是否有停止调用的条件。" },
+    bad_arg_nil = { "传给「{name}」的值不够", "传给 {name}(...) 的某个值是 nil 或缺少了。", "在「命令列表」中查看 {name} 的写法，传入所有需要的值。" },
+    bad_arg = { "传给「{name}」的值类型不对", "给 {name}(...) 传了错误类型的值，比如在需要数字的地方传了文字。", "在「命令列表」中查看 {name} 的写法。" },
+    for_number = { "for 的数字不正确", "for i = a, b do 中的 a 或 b 不是数字（比如 nil）。", "确认 for 中使用的值是数字。" },
+    engine = { "游戏命令报告了问题", "", "阅读消息，检查文件名或数值。图片和声音的路径要从项目文件夹开始写（例如 images/player.png）。" },
+  },

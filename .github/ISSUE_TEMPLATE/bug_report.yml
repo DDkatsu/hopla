@@ -1,0 +1,48 @@
+name: バグ報告 / Bug report
+description: うまく動かない・止まる・表示がおかしい時はこちら / Something is broken
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます。分かる所だけで大丈夫です。
+        Thanks for the report! Fill in what you can.
+  - type: textarea
+    id: what
+    attributes:
+      label: 何をしたら / What did you do?
+      description: 押したボタンや操作の順番を書いてください / Steps to reproduce
+      placeholder: |
+        1. 新しいプロジェクトを作る
+        2. ▶ ゲームを実行 を押す
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: どうなった / What happened?
+      description: エラー画面が出たら、その文字か画面写真を貼ってください / Paste the error text or a screenshot
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 本当はどうなってほしかった / What did you expect?
+  - type: input
+    id: version
+    attributes:
+      label: Hopla のバージョン / Version
+      description: 最初の画面の「Hopla」の下か、ヘルプ(F1)の「Hopla について」に出ています / Shown on the start screen and in Help (F1) > About
+      placeholder: v0.0.1
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows のバージョン / OS
+      placeholder: Windows 11
+  - type: textarea
+    id: extra
+    attributes:
+      label: そのほか / Anything else
+      description: プロジェクトのフォルダを zip にして添付してもらえると直しやすいです / Attaching your project folder as a zip helps a lot

@@ -1,0 +1,837 @@
+// Hopla - 軽くて分かりやすい2Dゲームエンジン
+// コア: raylib + Lua 5.4
+// ライセンス: MIT
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include <math.h>
+#include <stdbool.h>
+
+#include "raylib.h"
+#include "lua.h"
+#include "lauxlib.h"
+#include "lualib.h"
+#include "font.h"
+#include "runtime.h"
+#include "prelude.inc"
+#include "i18n.h"
+#include "settings.h"
+#include "errhelp.h"
+#include "platform.h"
+#include "effects.h"
+
+#define MAX_LOG 8
+#define LOG_SHOW_SEC 6.0
+
+// ------------------------------------------------------------
+// 状態
+// ------------------------------------------------------------
+static lua_State *L = NULL;
+static char gameDir[1024] = ".";
+static char errMsg[4096] = "";
+static int hasError = 0;
+static int quitRequested = 0;
+static Color bgColor = { 20, 20, 30, 255 };
+static int gw = 800, gh = 600;          // ゲーム画面の大きさ
+static RenderTexture2D gameRT; static int rtReady = 0;
+static int embedded = 0;                // エディタの中で動かしているか
+static int stopRequested = 0;
+
+typedef struct { char *path; Texture2D tex; } TexEntry;
+typedef struct { char *path; Sound snd; } SndEntry;
+static TexEntry *texs = NULL; static int texCount = 0, texCap = 0;
+static SndEntry *snds = NULL; static int sndCount = 0, sndCap = 0;
+static Music curMusic; static int musicLoaded = 0; static char musicPath[1024] = "";
+
+// print() のログ
+static char logLines[MAX_LOG][256]; static double logTime[MAX_LOG]; static int logCount = 0;
+
+// 自動リロード用
+static long lastScanStamp = 0; static double lastScan = 0;
+
+// ------------------------------------------------------------
+// ユーティリティ
+// ------------------------------------------------------------
+static const char *gamePath(const char *rel) {
+    static char buf[2048];
+    if (rel[0] == '/' || (rel[0] && rel[1] == ':')) { snprintf(buf, sizeof buf, "%s", rel); return buf; }
+    snprintf(buf, sizeof buf, "%s/%s", gameDir, rel);
+    return buf;
+}
+
+static void addLog(const char *s) {
+    if (logCount == MAX_LOG) {
+        memmove(logLines[0], logLines[1], sizeof(logLines[0]) * (MAX_LOG - 1));
+        memmove(&logTime[0], &logTime[1], sizeof(double) * (MAX_LOG - 1));
+        logCount--;
+    }
+    snprintf(logLines[logCount], sizeof logLines[0], "%s", s);
+    logTime[logCount] = GetTime();
+    logCount++;
+}
+
+// ------------------------------------------------------------
+// 色
+// ------------------------------------------------------------
+typedef struct { const char *name; Color c; } NamedColor;
+static const NamedColor namedColors[] = {
+    {"white",{255,255,255,255}}, {"black",{0,0,0,255}}, {"red",{230,41,55,255}},
+    {"green",{0,200,80,255}}, {"blue",{0,121,241,255}}, {"yellow",{253,224,40,255}},
+    {"orange",{255,161,0,255}}, {"purple",{160,80,220,255}}, {"pink",{255,109,194,255}},
+    {"gray",{130,130,130,255}}, {"grey",{130,130,130,255}}, {"darkgray",{60,60,60,255}},
+    {"lightgray",{200,200,200,255}}, {"skyblue",{102,191,255,255}}, {"brown",{127,106,79,255}},
+    {"transparent",{0,0,0,0}},
+    {"白",{255,255,255,255}}, {"黒",{0,0,0,255}}, {"赤",{230,41,55,255}}, {"緑",{0,200,80,255}},
+    {"青",{0,121,241,255}}, {"黄",{253,224,40,255}}, {"橙",{255,161,0,255}}, {"紫",{160,80,220,255}},
+    {"桃",{255,109,194,255}}, {"灰",{130,130,130,255}}, {"水色",{102,191,255,255}}, {"茶",{127,106,79,255}},
+};
+
+static int hexv(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    c = (char)tolower((unsigned char)c);
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+
+static Color getColorRaw(lua_State *l, int idx, Color def);
+static Color getColor(lua_State *l, int idx, Color def) {
+    Color c = getColorRaw(l, idx, def);
+    if (fx_alpha < 1) c.a = (unsigned char)(c.a * fx_alpha);
+    return c;
+}
+static Color getColorRaw(lua_State *l, int idx, Color def) {
+    if (lua_isnoneornil(l, idx)) return def;
+    if (lua_type(l, idx) == LUA_TSTRING) {
+        const char *s = lua_tostring(l, idx);
+        if (s[0] == '#') {
+            size_t n = strlen(s + 1);
+            if (n == 6 || n == 8) {
+                unsigned char v[4] = {0,0,0,255};
+                for (size_t i = 0; i < n / 2; i++) {
+                    int h = hexv(s[1 + i*2]), lo = hexv(s[2 + i*2]);
+                    if (h < 0 || lo < 0) luaL_error(l, T("色 \"%s\" の書き方が違います (例: \"#ff8800\")"), s);
+                    v[i] = (unsigned char)(h * 16 + lo);
+                }
+                return (Color){ v[0], v[1], v[2], v[3] };
+            }
+            luaL_error(l, T("色 \"%s\" の書き方が違います (例: \"#ff8800\")"), s);
+        }
+        for (size_t i = 0; i < sizeof namedColors / sizeof namedColors[0]; i++) {
+            if (strcmp(namedColors[i].name, s) == 0) return namedColors[i].c;
+        }
+        luaL_error(l, T("\"%s\" という色は知りません (例: \"red\", \"#ff8800\", {255,128,0})"), s);
+    }
+    if (lua_istable(l, idx)) {
+        int v[4] = {255,255,255,255};
+        for (int i = 0; i < 4; i++) {
+            lua_rawgeti(l, idx, i + 1);
+            if (lua_isnumber(l, -1)) v[i] = (int)lua_tonumber(l, -1);
+            lua_pop(l, 1);
+            if (v[i] < 0) v[i] = 0; if (v[i] > 255) v[i] = 255;
+        }
+        return (Color){ (unsigned char)v[0], (unsigned char)v[1], (unsigned char)v[2], (unsigned char)v[3] };
+    }
+    luaL_error(l, T("色は \"red\" や \"#ff8800\" や {255,128,0} の形で指定してください"));
+    return def;
+}
+
+static void drawTextU(const char *s, float x, float y, float size, Color c) { font_draw(s, x, y, size, c); }
+static Vector2 measureTextU(const char *s, float size) { return font_measure(s, size); }
+
+// ------------------------------------------------------------
+// アセットのキャッシュ
+// ------------------------------------------------------------
+static Texture2D *getTexture(lua_State *l, const char *path) {
+    for (int i = 0; i < texCount; i++) if (strcmp(texs[i].path, path) == 0) return &texs[i].tex;
+    const char *full = gamePath(path);
+    if (!FileExists(full)) luaL_error(l, T("画像 \"%s\" が見つかりません (ゲームのフォルダからの場所を書いてください。例: images/player.png)"), path);
+    Texture2D t = LoadTexture(full);
+    if (t.id == 0) luaL_error(l, T("画像 \"%s\" を読み込めません (png か jpg を使ってください)"), path);
+    if (texCount == texCap) { texCap = texCap ? texCap * 2 : 32; texs = realloc(texs, sizeof(TexEntry) * texCap); }
+    texs[texCount].path = strdup(path); texs[texCount].tex = t;
+    return &texs[texCount++].tex;
+}
+
+static Sound *getSound(lua_State *l, const char *path) {
+    for (int i = 0; i < sndCount; i++) if (strcmp(snds[i].path, path) == 0) return &snds[i].snd;
+    const char *full = gamePath(path);
+    if (!FileExists(full)) luaL_error(l, T("音 \"%s\" が見つかりません"), path);
+    Sound s = LoadSound(full);
+    if (s.frameCount == 0) luaL_error(l, T("音 \"%s\" を読み込めません (wav / ogg / mp3 を使ってください)"), path);
+    if (sndCount == sndCap) { sndCap = sndCap ? sndCap * 2 : 32; snds = realloc(snds, sizeof(SndEntry) * sndCap); }
+    snds[sndCount].path = strdup(path); snds[sndCount].snd = s;
+    return &snds[sndCount++].snd;
+}
+
+static void stopMusicInternal(void) {
+    if (musicLoaded) { StopMusicStream(curMusic); UnloadMusicStream(curMusic); musicLoaded = 0; musicPath[0] = 0; }
+}
+
+static void unloadAssets(void) {
+    for (int i = 0; i < texCount; i++) { UnloadTexture(texs[i].tex); free(texs[i].path); }
+    texCount = 0;
+    for (int i = 0; i < sndCount; i++) { UnloadSound(snds[i].snd); free(snds[i].path); }
+    sndCount = 0;
+    stopMusicInternal();
+}
+
+// ------------------------------------------------------------
+// キー名
+// ------------------------------------------------------------
+typedef struct { const char *name; int key; } KeyName;
+static const KeyName keyNames[] = {
+    {"left",KEY_LEFT},{"right",KEY_RIGHT},{"up",KEY_UP},{"down",KEY_DOWN},
+    {"space",KEY_SPACE},{"enter",KEY_ENTER},{"return",KEY_ENTER},{"escape",KEY_ESCAPE},{"esc",KEY_ESCAPE},
+    {"shift",KEY_LEFT_SHIFT},{"rshift",KEY_RIGHT_SHIFT},{"ctrl",KEY_LEFT_CONTROL},{"rctrl",KEY_RIGHT_CONTROL},
+    {"alt",KEY_LEFT_ALT},{"tab",KEY_TAB},{"backspace",KEY_BACKSPACE},{"delete",KEY_DELETE},
+    {"f1",KEY_F1},{"f2",KEY_F2},{"f3",KEY_F3},{"f4",KEY_F4},{"f6",KEY_F6},{"f7",KEY_F7},{"f8",KEY_F8},
+    {"f9",KEY_F9},{"f10",KEY_F10},{"f11",KEY_F11},{"f12",KEY_F12},
+};
+
+static int keyFromName(lua_State *l, const char *n) {
+    char low[32]; size_t i = 0;
+    for (; n[i] && i < sizeof low - 1; i++) low[i] = (char)tolower((unsigned char)n[i]);
+    low[i] = 0;
+    if (strlen(low) == 1) {
+        char c = low[0];
+        if (c >= 'a' && c <= 'z') return KEY_A + (c - 'a');
+        if (c >= '0' && c <= '9') return KEY_ZERO + (c - '0');
+    }
+    for (size_t k = 0; k < sizeof keyNames / sizeof keyNames[0]; k++)
+        if (strcmp(keyNames[k].name, low) == 0) return keyNames[k].key;
+    luaL_error(l, T("\"%s\" というキーは知りません (例: \"left\", \"space\", \"a\", \"enter\")"), n);
+    return 0;
+}
+
+static int mouseFromName(lua_State *l, int idx) {
+    const char *n = luaL_optstring(l, idx, "left");
+    if (strcmp(n, "left") == 0) return MOUSE_BUTTON_LEFT;
+    if (strcmp(n, "right") == 0) return MOUSE_BUTTON_RIGHT;
+    if (strcmp(n, "middle") == 0) return MOUSE_BUTTON_MIDDLE;
+    luaL_error(l, T("マウスのボタンは \"left\" / \"right\" / \"middle\" のどれかです"));
+    return 0;
+}
+
+// ------------------------------------------------------------
+// Lua API
+// ------------------------------------------------------------
+static float num(lua_State *l, int i) { return (float)luaL_checknumber(l, i); }
+
+static int l_parse_color(lua_State *l) { bgColor = getColor(l, 1, bgColor); return 0; }
+static int l_clear(lua_State *l) { ClearBackground(getColor(l, 1, bgColor)); return 0; }
+
+static int l_rect(lua_State *l) {
+    float x = num(l,1), y = num(l,2), w = num(l,3), h = num(l,4), r = (float)luaL_optnumber(l, 6, 0);
+    Color c = getColor(l, 5, WHITE);
+    if (r == 0) DrawRectangleRec((Rectangle){ x, y, w, h }, c);
+    else DrawRectanglePro((Rectangle){ x + w / 2, y + h / 2, w, h }, (Vector2){ w / 2, h / 2 }, r, c);
+    return 0;
+}
+static int l_ellipse(lua_State *l) {
+    DrawEllipse((int)num(l,1), (int)num(l,2), num(l,3), num(l,4), getColor(l, 5, WHITE));
+    return 0;
+}
+// __image_box(path, x, y, w, h, rot, color, flip): 指定の大きさに合わせて描く
+static Texture2D *getTexture(lua_State *l, const char *path);
+static int l_image_box(lua_State *l) {
+    Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
+    float x = num(l,2), y = num(l,3), w = num(l,4), h = num(l,5), rot = (float)luaL_optnumber(l, 6, 0);
+    Color c = getColor(l, 7, WHITE);
+    int flip = lua_toboolean(l, 8);
+    Rectangle src = { 0, 0, (float)t->width * (flip ? -1 : 1), (float)t->height };
+    DrawTexturePro(*t, src, (Rectangle){ x + w / 2, y + h / 2, w, h }, (Vector2){ w / 2, h / 2 }, rot, c);
+    return 0;
+}
+static const char *gamePath(const char *rel);
+static int l_file_exists(lua_State *l) { lua_pushboolean(l, FileExists(gamePath(luaL_checkstring(l, 1)))); return 1; }
+// __load_chunk(relpath [, env]) : ゲームフォルダのファイルを "@relpath" という名前で読み込む
+static int l_load_chunk(lua_State *l) {
+    const char *rel = luaL_checkstring(l, 1);
+    const char *full = gamePath(rel);
+    if (!FileExists(full)) return luaL_error(l, T("ファイル \"%s\" が見つかりません"), rel);
+    int size = 0; unsigned char *src = LoadFileData(full, &size);
+    char name[1100]; snprintf(name, sizeof name, "@%s", rel);
+    int st = luaL_loadbufferx(l, src ? (const char *)src : "", (size_t)size, name, "t");
+    if (src) UnloadFileData(src);
+    if (st != LUA_OK) return lua_error(l);
+    if (!lua_isnoneornil(l, 2)) {
+        lua_pushvalue(l, 2);
+        if (!lua_setupvalue(l, -2, 1)) lua_pop(l, 1);
+    }
+    return 1;
+}
+static int l_rect_line(lua_State *l) {
+    DrawRectangleLinesEx((Rectangle){ num(l,1), num(l,2), num(l,3), num(l,4) }, (float)luaL_optnumber(l, 6, 1), getColor(l, 5, WHITE));
+    return 0;
+}
+static int l_circle(lua_State *l) { DrawCircleV((Vector2){ num(l,1), num(l,2) }, num(l,3), getColor(l, 4, WHITE)); return 0; }
+static int l_circle_line(lua_State *l) {
+    float r = num(l,3), t = (float)luaL_optnumber(l, 5, 1);
+    DrawRing((Vector2){ num(l,1), num(l,2) }, r - t, r, 0, 360, 48, getColor(l, 4, WHITE));
+    return 0;
+}
+static int l_line(lua_State *l) {
+    DrawLineEx((Vector2){ num(l,1), num(l,2) }, (Vector2){ num(l,3), num(l,4) }, (float)luaL_optnumber(l, 6, 1), getColor(l, 5, WHITE));
+    return 0;
+}
+
+static int l_text(lua_State *l) {
+    bool outline = lua_gettop(l) >= 6 && !lua_isnil(l, 6);   // luaL_tolstring が積む前に調べる
+    const char *s = luaL_tolstring(l, 1, NULL);
+    float x = num(l,2), y = num(l,3), size = (float)luaL_optnumber(l, 4, 20);
+    if (outline) {   // 6番目に色を渡すと縁取りする
+        Color oc = getColor(l, 6, BLACK);
+        float o = fmaxf(1, size / 14);
+        for (int i = 0; i < 8; i++) {
+            float a = i * PI / 4;
+            drawTextU(s, x + cosf(a) * o, y + sinf(a) * o, size, oc);
+        }
+    }
+    drawTextU(s, x, y, size, getColor(l, 5, WHITE));
+    return 0;
+}
+static int l_text_width(lua_State *l) {
+    const char *s = luaL_tolstring(l, 1, NULL);
+    lua_pushnumber(l, measureTextU(s, (float)luaL_optnumber(l, 2, 20)).x);
+    return 1;
+}
+
+// image(path, x, y [, scale [, rotation [, color]]])  x,y は左上 / 回転は中心まわり(度)
+static int l_image(lua_State *l) {
+    Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
+    float x = num(l,2), y = num(l,3);
+    float sc = (float)luaL_optnumber(l, 4, 1), rot = (float)luaL_optnumber(l, 5, 0);
+    Color c = getColor(l, 6, WHITE);
+    float w = t->width * fabsf(sc), h = t->height * fabsf(sc);
+    Rectangle src = { 0, 0, (float)t->width * (sc < 0 ? -1 : 1), (float)t->height };
+    Rectangle dst = { x + w / 2, y + h / 2, w, h };
+    DrawTexturePro(*t, src, dst, (Vector2){ w / 2, h / 2 }, rot, c);
+    return 0;
+}
+static int l_image_size(lua_State *l) {
+    Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
+    lua_pushinteger(l, t->width); lua_pushinteger(l, t->height);
+    return 2;
+}
+
+// ---- 画面のボタン (タッチ端末用の仮想パッド) ----
+// 方向キー → left/right/up/down、A → space、B → enter
+enum { VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_A, VK_B, VK_COUNT };
+static const int vkKeys[VK_COUNT] = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_SPACE, KEY_ENTER };
+static bool vkNow[VK_COUNT], vkPrev[VK_COUNT];
+static int padMode = 0;          // 0: 自動 (触ったら出す) 1: いつも出す 2: 出さない
+static bool padVisible = false;
+
+static int vkIndex(int key) { for (int i = 0; i < VK_COUNT; i++) if (vkKeys[i] == key) return i; return -1; }
+static bool keyDownV(int k) { int i = vkIndex(k); return IsKeyDown(k) || (i >= 0 && vkNow[i]); }
+static bool keyPressedV(int k) { int i = vkIndex(k); return IsKeyPressed(k) || (i >= 0 && vkNow[i] && !vkPrev[i]); }
+static bool keyReleasedV(int k) { int i = vkIndex(k); return IsKeyReleased(k) || (i >= 0 && !vkNow[i] && vkPrev[i]); }
+
+static int l_key(lua_State *l) { lua_pushboolean(l, keyDownV(keyFromName(l, luaL_checkstring(l, 1)))); return 1; }
+static int l_key_pressed(lua_State *l) { lua_pushboolean(l, keyPressedV(keyFromName(l, luaL_checkstring(l, 1)))); return 1; }
+static int l_key_released(lua_State *l) { lua_pushboolean(l, keyReleasedV(keyFromName(l, luaL_checkstring(l, 1)))); return 1; }
+
+// タッチ (ゲーム画面の座標で返す)
+static Rectangle touchDst; static float touchScale = 1;
+static int l_touch_count(lua_State *l) { lua_pushinteger(l, GetTouchPointCount()); return 1; }
+static int l_touch_x(lua_State *l) {
+    int i = (int)luaL_optinteger(l, 1, 1) - 1;
+    lua_pushnumber(l, i >= 0 && i < GetTouchPointCount() ? (GetTouchPosition(i).x - touchDst.x) / touchScale : 0);
+    return 1;
+}
+static int l_touch_y(lua_State *l) {
+    int i = (int)luaL_optinteger(l, 1, 1) - 1;
+    lua_pushnumber(l, i >= 0 && i < GetTouchPointCount() ? (GetTouchPosition(i).y - touchDst.y) / touchScale : 0);
+    return 1;
+}
+static int l_mouse_x(lua_State *l) { lua_pushnumber(l, GetMouseX()); return 1; }
+static int l_mouse_y(lua_State *l) { lua_pushnumber(l, GetMouseY()); return 1; }
+static int l_mouse(lua_State *l) { lua_pushboolean(l, IsMouseButtonDown(mouseFromName(l, 1))); return 1; }
+static int l_mouse_pressed(lua_State *l) { lua_pushboolean(l, IsMouseButtonPressed(mouseFromName(l, 1))); return 1; }
+
+static int l_sound(lua_State *l) {
+    // 音を出す装置が無いPC (スピーカー無しなど) では、止めずに何もしない
+    if (!IsAudioDeviceReady()) { const char *p = luaL_checkstring(l, 1); if (!FileExists(gamePath(p))) luaL_error(l, T("音 \"%s\" が見つかりません"), p); return 0; }
+    Sound *s = getSound(l, luaL_checkstring(l, 1));
+    SetSoundVolume(*s, (float)luaL_optnumber(l, 2, 1));
+    PlaySound(*s);
+    return 0;
+}
+static int l_music(lua_State *l) {
+    const char *p = luaL_checkstring(l, 1);
+    float vol = (float)luaL_optnumber(l, 2, 1);
+    if (musicLoaded && strcmp(musicPath, p) == 0) { SetMusicVolume(curMusic, vol); return 0; }
+    stopMusicInternal();
+    const char *full = gamePath(p);
+    if (!FileExists(full)) luaL_error(l, T("音楽 \"%s\" が見つかりません"), p);
+    if (!IsAudioDeviceReady()) return 0;
+    curMusic = LoadMusicStream(full);
+    if (curMusic.frameCount == 0) luaL_error(l, T("音楽 \"%s\" を読み込めません (ogg / mp3 / wav を使ってください)"), p);
+    curMusic.looping = true;
+    SetMusicVolume(curMusic, vol);
+    PlayMusicStream(curMusic);
+    musicLoaded = 1; snprintf(musicPath, sizeof musicPath, "%s", p);
+    return 0;
+}
+static int l_stop_music(lua_State *l) { (void)l; stopMusicInternal(); return 0; }
+
+static int l_width(lua_State *l) { lua_pushinteger(l, gw); return 1; }
+static int l_height(lua_State *l) { lua_pushinteger(l, gh); return 1; }
+static int l_time(lua_State *l) { lua_pushnumber(l, GetTime()); return 1; }
+static int l_fps(lua_State *l) { lua_pushinteger(l, GetFPS()); return 1; }
+static int l_quit(lua_State *l) { (void)l; quitRequested = 1; return 0; }
+
+static Rectangle objRect(lua_State *l, int idx) {
+    Rectangle r = { 0, 0, 0, 0 };
+    const char *k[4] = { "x", "y", "w", "h" };
+    float *v[4] = { &r.x, &r.y, &r.width, &r.height };
+    for (int i = 0; i < 4; i++) { lua_getfield(l, idx, k[i]); *v[i] = (float)lua_tonumber(l, -1); lua_pop(l, 1); }
+    return r;
+}
+static int l_hit(lua_State *l) {
+    if (lua_istable(l, 1)) {
+        luaL_checktype(l, 2, LUA_TTABLE);
+        lua_pushboolean(l, CheckCollisionRecs(objRect(l, 1), objRect(l, 2)));
+        return 1;
+    }
+    Rectangle a = { num(l,1), num(l,2), num(l,3), num(l,4) };
+    Rectangle b = { num(l,5), num(l,6), num(l,7), num(l,8) };
+    lua_pushboolean(l, CheckCollisionRecs(a, b));
+    return 1;
+}
+static int l_hit_circle(lua_State *l) {
+    lua_pushboolean(l, CheckCollisionCircles((Vector2){ num(l,1), num(l,2) }, num(l,3), (Vector2){ num(l,4), num(l,5) }, num(l,6)));
+    return 1;
+}
+static int l_random(lua_State *l) {
+    // random(a, b): a〜b の整数 / random(): 0〜1 の小数
+    if (lua_isnoneornil(l, 1)) { lua_pushnumber(l, (double)GetRandomValue(0, 1000000) / 1000000.0); return 1; }
+    int a = (int)luaL_checkinteger(l, 1), b = (int)luaL_checkinteger(l, 2);
+    if (a > b) { int t = a; a = b; b = t; }
+    lua_pushinteger(l, GetRandomValue(a, b));
+    return 1;
+}
+
+static int l_T(lua_State *l) { lua_pushstring(l, T(luaL_checkstring(l, 1))); return 1; }
+
+static int l_print(lua_State *l) {
+    int n = lua_gettop(l);
+    luaL_Buffer b; luaL_buffinit(l, &b);
+    for (int i = 1; i <= n; i++) {
+        size_t len; const char *s = luaL_tolstring(l, i, &len);
+        if (i > 1) luaL_addchar(&b, ' ');
+        luaL_addlstring(&b, s, len);
+        lua_pop(l, 1);
+    }
+    luaL_pushresult(&b);
+    const char *msg = lua_tostring(l, -1);
+    printf("%s\n", msg); fflush(stdout);
+    addLog(msg);
+    return 0;
+}
+
+static const luaL_Reg api[] = {
+    {"clear", l_clear}, {"rect", l_rect}, {"rect_line", l_rect_line}, {"circle", l_circle},
+    {"circle_line", l_circle_line}, {"line", l_line}, {"text", l_text}, {"text_width", l_text_width},
+    {"image", l_image}, {"image_size", l_image_size},
+    {"key", l_key}, {"key_pressed", l_key_pressed}, {"key_released", l_key_released},
+    {"touch_count", l_touch_count}, {"touch_x", l_touch_x}, {"touch_y", l_touch_y},
+    {"mouse_x", l_mouse_x}, {"mouse_y", l_mouse_y}, {"mouse", l_mouse}, {"mouse_pressed", l_mouse_pressed},
+    {"sound", l_sound}, {"music", l_music}, {"stop_music", l_stop_music},
+    {"width", l_width}, {"height", l_height}, {"time", l_time}, {"fps", l_fps}, {"quit", l_quit},
+    {"hit", l_hit}, {"__ellipse", l_ellipse}, {"__image_box", l_image_box},
+    {"__file_exists", l_file_exists}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},
+    {NULL, NULL}
+};
+
+// ------------------------------------------------------------
+// エラー表示 (初心者向けにヒントを付ける)
+// ------------------------------------------------------------
+static ErrInfo errInfo;
+static int exportedGame = 0;   // 書き出したゲーム (エラーのファイルは書かない)
+
+static const char *errFile(void) {
+    static char buf[1100]; snprintf(buf, sizeof buf, "%s/.hopla_error.txt", gameDir); return buf;
+}
+
+static void setError(const char *msg) {
+    hasError = 1;
+    // エンジン内部の行 (hopla: や [C]) は初心者には不要なので外す
+    errMsg[0] = 0;
+    const char *p = msg ? msg : T("(不明なエラー)");
+    while (*p) {
+        const char *nl = strchr(p, '\n');
+        size_t len = nl ? (size_t)(nl - p + 1) : strlen(p);
+        const char *q = p; while (*q == '\t' || *q == ' ') q++;
+        bool internal = strncmp(q, "hopla:", 6) == 0 || strncmp(q, "[C]", 3) == 0 || strncmp(q, "(...tail calls...)", 18) == 0;
+        if (!internal) { size_t n = strlen(errMsg); if (n + len < sizeof errMsg) { memcpy(errMsg + n, p, len); errMsg[n + len] = 0; } }
+        p += len;
+    }
+    err_analyze(msg ? msg : "", gameDir, &errInfo);
+    fprintf(stderr, "%s\n", errMsg);
+    // エディタが「どこで・なぜ」を案内できるように、ファイルにも書いておく
+    if (!exportedGame) SaveFileText(errFile(), (char *)(msg ? msg : errMsg));
+}
+
+static int traceback(lua_State *l) {
+    const char *m = lua_tostring(l, 1);
+    if (!m) m = luaL_tolstring(l, 1, NULL);
+    luaL_traceback(l, l, m, 1);
+    return 1;
+}
+
+static int callGlobal(const char *name, int nargs) {
+    // スタック: 引数 nargs 個
+    if (hasError || !L) { lua_settop(L, 0); return 0; }
+    lua_getglobal(L, name);
+    if (!lua_isfunction(L, -1)) { lua_pop(L, 1 + nargs); return 0; }
+    lua_insert(L, -(nargs + 1));
+    lua_pushcfunction(L, traceback);
+    lua_insert(L, -(nargs + 2));
+    int base = lua_gettop(L) - nargs - 1;
+    if (lua_pcall(L, nargs, 0, base) != LUA_OK) { setError(lua_tostring(L, -1)); lua_settop(L, 0); return 0; }
+    lua_remove(L, base);
+    return 1;
+}
+
+// ------------------------------------------------------------
+// ゲームの読み込み
+// ------------------------------------------------------------
+static long scanStamp(void) {
+    long s = 0;
+    FilePathList list = LoadDirectoryFilesEx(gameDir, ".lua", true);
+    for (unsigned i = 0; i < list.count; i++) s = s * 31 + GetFileModTime(list.paths[i]) + (long)i;
+    UnloadDirectoryFiles(list);
+    return s;
+}
+
+static int intField(const char *k, int def) {
+    lua_getfield(L, -1, k);
+    int v = lua_isnumber(L, -1) ? (int)lua_tointeger(L, -1) : def;
+    lua_pop(L, 1);
+    return v;
+}
+
+// シェーダーなどのファイルを文字列で読む (次に呼ぶまで有効)
+static const char *readGameFile(const char *rel) {
+    static char *last = NULL;
+    if (last) { UnloadFileText(last); last = NULL; }
+    const char *full = gamePath(rel);
+    if (!FileExists(full)) return NULL;
+    last = LoadFileText(full);
+    return last;
+}
+
+static void loadGame(int firstTime) {
+    if (L) { lua_close(L); L = NULL; }
+    unloadAssets();
+    hasError = 0; errMsg[0] = 0; quitRequested = 0;
+
+    L = luaL_newstate();
+    luaL_openlibs(L);
+    for (const luaL_Reg *r = api; r->name; r++) { lua_pushcfunction(L, r->func); lua_setglobal(L, r->name); }
+    fx_reset();
+    fx_register(L, readGameFile, getColor);
+    lua_pushstring(L, HOPLA_VERSION); lua_setglobal(L, "HOPLA_VERSION");
+
+    // require がゲームフォルダを探すようにする
+    lua_getglobal(L, "package");
+    lua_pushfstring(L, "%s/?.lua;%s/?/init.lua", gameDir, gameDir);
+    lua_setfield(L, -2, "path");
+    lua_pop(L, 1);
+
+    // シーンの仕組み (prelude) を読み込む
+    lua_pushcfunction(L, traceback);
+    if (luaL_loadbufferx(L, PRELUDE, sizeof PRELUDE - 1, "=hopla", "t") != LUA_OK || lua_pcall(L, 0, 0, 1) != LUA_OK)
+        setError(lua_tostring(L, -1));
+    lua_settop(L, 0);
+
+    char mainPath[2048]; snprintf(mainPath, sizeof mainPath, "%s", gamePath("main.lua"));
+    int hasProject = FileExists(gamePath("project.lua"));
+    if (!hasError && !FileExists(mainPath) && !hasProject) {
+        char m[2048];
+        snprintf(m, sizeof m, T("main.lua が見つかりません。\n\n探した場所: %s\n\nHoplaのエディタでプロジェクトを作るか、\nmain.lua の入ったフォルダを hopla.exe にドラッグ&ドロップしてください。"), mainPath);
+        setError(m);
+    }
+    if (!hasError && FileExists(mainPath)) {
+        lua_pushcfunction(L, traceback);
+        int size = 0; unsigned char *src = LoadFileData(mainPath, &size);
+        int st = luaL_loadbufferx(L, src ? (const char *)src : "", (size_t)size, "@main.lua", "t");
+        if (src) UnloadFileData(src);
+        if (st != LUA_OK || lua_pcall(L, 0, 0, 1) != LUA_OK) setError(lua_tostring(L, -1));
+        lua_settop(L, 0);
+    }
+
+    // config = { width, height, title, background, fps }
+    int w = 800, h = 600, fps = 60; char title[256] = "Hopla Game";
+    bgColor = (Color){ 20, 20, 30, 255 };
+    lua_getglobal(L, "config");
+    if (lua_istable(L, -1)) {
+        w = intField("width", w); h = intField("height", h); fps = intField("fps", fps);
+        lua_getfield(L, -1, "touch_pad");
+        if (lua_isstring(L, -1)) {
+            const char *tp = lua_tostring(L, -1);
+            padMode = strcmp(tp, "on") == 0 ? 1 : strcmp(tp, "off") == 0 ? 2 : 0;
+        } else padMode = 0;
+        lua_pop(L, 1);
+        lua_getfield(L, -1, "title");
+        if (lua_isstring(L, -1)) snprintf(title, sizeof title, "%s", lua_tostring(L, -1));
+        lua_pop(L, 1);
+        lua_getfield(L, -1, "background");
+        if (!lua_isnil(L, -1)) {
+            lua_pushcfunction(L, l_parse_color);
+            lua_insert(L, -2);
+            if (lua_pcall(L, 1, 0, 0) != LUA_OK) setError(lua_tostring(L, -1));
+        }
+        lua_settop(L, 0);
+    }
+    lua_settop(L, 0);
+    if (w < 64) w = 64; if (h < 64) h = 64; if (fps < 1) fps = 60;
+
+    if (!rtReady || w != gw || h != gh) {
+        if (rtReady) UnloadRenderTexture(gameRT);
+        gameRT = LoadRenderTexture(w, h);
+        SetTextureFilter(gameRT.texture, TEXTURE_FILTER_BILINEAR);
+        rtReady = 1;
+    }
+    gw = w; gh = h;
+    if (!embedded) {
+        SetWindowTitle(title);
+        // 画面の表示倍率 (Windows の 150% など) に合わせて窓を大きくする。画面からはみ出さないようにする
+        int m = GetCurrentMonitor(), mw = GetMonitorWidth(m), mh = GetMonitorHeight(m);
+        float sc = plat_dpi_scale(); if (sc < 1) sc = 1;
+        if (mw > 0 && mh > 0) { float fit = fminf(mw * 0.9f / w, mh * 0.85f / h); if (sc > fit) sc = fit; }
+        int ww = (int)(w * sc), wh = (int)(h * sc);
+        if (firstTime || GetScreenWidth() != ww || GetScreenHeight() != wh) {
+            SetWindowSize(ww, wh);
+            SetWindowPosition((mw - ww) / 2, (mh - wh) / 2);
+        }
+    }
+    SetTargetFPS(fps);
+
+    if (!hasError) callGlobal("__hopla_start", 0);
+    if (!hasError && !exportedGame) remove(errFile());   // 直ったのでエディタの案内を消す
+    lastScanStamp = scanStamp();
+}
+
+// ------------------------------------------------------------
+// メイン
+// ------------------------------------------------------------
+// 折り返して描く。使った高さを返す
+static float wrapText(const char *t, float x, float y, float w, float size, Color c) {
+    return font_draw_wrapped(t, x, y, w, size, size * 1.5f, c, true);
+}
+
+static void drawErrorScreen(void) {
+    ClearBackground((Color){ 24, 30, 38, 255 });
+    // ゲーム画面の大きさに合わせて文字の大きさを決める
+    float k = fminf(gw / 800.0f, gh / 600.0f); if (k < 0.6f) k = 0.6f; if (k > 2) k = 2;
+    float x = 28 * k, y = 22 * k, w = gw - 56 * k;
+    char t1[300], t2[1200], t3[1200], sug[200], loc[400];
+    err_text(&errInfo, 1, t1, sizeof t1);
+    err_text(&errInfo, 2, t2, sizeof t2);
+    err_text(&errInfo, 3, t3, sizeof t3);
+    err_suggest_text(&errInfo, sug, sizeof sug);
+    Color red = { 255, 120, 130, 255 }, sub = { 160, 175, 190, 255 }, cyan = { 90, 205, 235, 255 }, txt = { 235, 240, 245, 255 };
+    DrawCircle((int)(x + 14 * k), (int)(y + 16 * k), 14 * k, red);
+    Vector2 em = measureTextU("!", 20 * k);
+    drawTextU("!", x + 14 * k - em.x / 2, y + 16 * k - em.y / 2, 20 * k, (Color){ 24, 30, 38, 255 });
+    y += wrapText(t1, x + 40 * k, y, w - 40 * k, 24 * k, red) + 6 * k;
+    if (errInfo.file[0]) {
+        if (errInfo.line > 0) snprintf(loc, sizeof loc, T("場所: %s の %d 行目"), errInfo.file, errInfo.line);
+        else snprintf(loc, sizeof loc, T("場所: %s"), errInfo.file);
+        drawTextU(loc, x, y, 16 * k, sub); y += 26 * k;
+    }
+    if (errInfo.code[0]) {
+        const char *c = errInfo.code; while (*c == ' ' || *c == '\t') c++;
+        DrawRectangleRounded((Rectangle){ x, y, w, 32 * k }, 0.2f, 6, (Color){ 50, 30, 40, 255 });
+        drawTextU(c, x + 12 * k, y + 7 * k, 17 * k, txt);
+        y += 44 * k;
+    }
+    drawTextU(T("何が起きた?"), x, y, 15 * k, cyan); y += 22 * k;
+    y += wrapText(t2, x, y, w, 17 * k, txt) + 8 * k;
+    if (sug[0]) { drawTextU(sug, x, y, 17 * k, cyan); y += 28 * k; }
+    drawTextU(T("直し方"), x, y, 15 * k, cyan); y += 22 * k;
+    y += wrapText(t3, x, y, w, 17 * k, txt) + 12 * k;
+    if (y < gh - 70 * k) wrapText(errInfo.raw, x, y, w, 13 * k, sub);
+    const char *foot = exportedGame ? T("ゲームの中でエラーが起きました。作った人に知らせてください") : T("スクリプトを直して保存すると自動でやり直します (F5 でも再読み込み)");
+    drawTextU(foot, x, (float)gh - 30 * k, 14 * k, sub);
+}
+
+static void drawLog(void) {
+    double now = GetTime();
+    int shown = 0;
+    for (int i = 0; i < logCount; i++) if (now - logTime[i] <= LOG_SHOW_SEC) shown++;
+    float y = (float)gh - 24 - (hasError ? 32 : 0) - 20 * (shown - 1);
+    for (int i = 0; i < logCount; i++) {
+        if (now - logTime[i] > LOG_SHOW_SEC) continue;
+        Vector2 sz = measureTextU(logLines[i], 16);
+        DrawRectangle(4, (int)y - 2, (int)sz.x + 8, 20, (Color){ 0, 0, 0, 160 });
+        drawTextU(logLines[i], 8, y, 16, (Color){ 220, 255, 220, 255 });
+        y += 20;
+    }
+}
+
+// 仮想パッドの位置 (窓の座標)
+static void padRects(Rectangle *r) {
+    float sw = (float)GetScreenWidth(), sh = (float)GetScreenHeight();
+    float u = fminf(sw, sh) * 0.09f; if (u < 48) u = 48; if (u > 96) u = 96;
+    float cx = 24 + u * 1.5f, cy = sh - 24 - u * 1.5f;
+    r[VK_LEFT]  = (Rectangle){ cx - u * 1.5f, cy - u / 2, u, u };
+    r[VK_RIGHT] = (Rectangle){ cx + u * 0.5f, cy - u / 2, u, u };
+    r[VK_UP]    = (Rectangle){ cx - u / 2, cy - u * 1.5f, u, u };
+    r[VK_DOWN]  = (Rectangle){ cx - u / 2, cy + u * 0.5f, u, u };
+    r[VK_A]     = (Rectangle){ sw - 24 - u * 1.2f, sh - 24 - u * 1.9f, u * 1.2f, u * 1.2f };
+    r[VK_B]     = (Rectangle){ sw - 24 - u * 2.6f, sh - 24 - u * 1.0f, u * 1.1f, u * 1.1f };
+}
+
+static void padUpdate(void) {
+    memcpy(vkPrev, vkNow, sizeof vkNow);
+    memset(vkNow, 0, sizeof vkNow);
+    int n = GetTouchPointCount();
+    if (padMode == 0 && n > 0) padVisible = true;
+    if (padMode == 1) padVisible = true;
+    if (padMode == 2) padVisible = false;
+    if (!padVisible) return;
+    Rectangle r[VK_COUNT]; padRects(r);
+    for (int t = 0; t < n; t++) {
+        Vector2 p = GetTouchPosition(t);
+        for (int i = 0; i < VK_COUNT; i++) {
+            Rectangle hr = { r[i].x - 10, r[i].y - 10, r[i].width + 20, r[i].height + 20 };
+            if (CheckCollisionPointRec(p, hr)) vkNow[i] = true;
+        }
+    }
+}
+
+static void padDraw(void) {
+    if (!padVisible) return;
+    Rectangle r[VK_COUNT]; padRects(r);
+    const char *lab[VK_COUNT] = { "◀", "▶", "▲", "▼", "A", "B" };
+    for (int i = 0; i < VK_COUNT; i++) {
+        Color bg = vkNow[i] ? (Color){ 0, 146, 184, 170 } : (Color){ 255, 255, 255, 90 };
+        if (i >= VK_A) DrawCircle((int)(r[i].x + r[i].width / 2), (int)(r[i].y + r[i].height / 2), r[i].width / 2, bg);
+        else DrawRectangleRounded(r[i], 0.3f, 6, bg);
+        Vector2 ms = measureTextU(lab[i], r[i].height * 0.4f);
+        drawTextU(lab[i], r[i].x + (r[i].width - ms.x) / 2, r[i].y + (r[i].height - ms.y) / 2, r[i].height * 0.4f, (Color){ 20, 40, 50, 200 });
+    }
+}
+
+// ゲーム画面を窓の中央に、比率を保って拡大縮小して置く
+static Rectangle gameDest(void) {
+    float sw = (float)GetScreenWidth(), sh = (float)GetScreenHeight();
+    float sc = fminf(sw / gw, sh / gh);
+    float w = gw * sc, h = gh * sc;
+    return (Rectangle){ (sw - w) / 2, (sh - h) / 2, w, h };
+}
+
+int game_begin(const char *dir, int isEmbedded) {
+    snprintf(gameDir, sizeof gameDir, "%s", dir);
+    size_t gl = strlen(gameDir);
+    while (gl > 1 && (gameDir[gl-1] == '/' || gameDir[gl-1] == '\\')) gameDir[--gl] = 0;
+    embedded = isEmbedded; stopRequested = 0; quitRequested = 0;
+    padVisible = false; memset(vkNow, 0, sizeof vkNow); memset(vkPrev, 0, sizeof vkPrev);
+    logCount = 0;
+    loadGame(!embedded);
+    return 1;
+}
+
+// 1フレーム進めて描く。終わったら 0 を返す
+int game_frame(void) {
+    // 停止ボタン (エディタの中で動かしている時) は窓の座標で判定する
+    SetMouseOffset(0, 0); SetMouseScale(1, 1);
+    Rectangle stopBtn = { (float)GetScreenWidth() - 112, 10, 100, 40 };
+    if (embedded) {
+        if (IsKeyPressed(KEY_ESCAPE)) stopRequested = 1;
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), stopBtn)) stopRequested = 1;
+    }
+    if (stopRequested || quitRequested || (!embedded && WindowShouldClose())) return 0;
+
+    Rectangle dst = gameDest();
+    float sc = dst.width / gw;
+    touchDst = dst; touchScale = sc;
+    padUpdate();
+    SetMouseOffset((int)-dst.x, (int)-dst.y);
+    SetMouseScale(1 / sc, 1 / sc);
+
+    // 保存したら自動で再読み込み / F5 で手動再読み込み
+    if (IsKeyPressed(KEY_F5)) loadGame(0);
+    else if (GetTime() - lastScan > 0.5) {
+        lastScan = GetTime();
+        if (scanStamp() != lastScanStamp) { addLog(T("保存されたので再読み込みしました")); loadGame(0); }
+    }
+
+    if (musicLoaded) UpdateMusicStream(curMusic);
+
+    if (!hasError) {
+        fx_update(GetFrameTime());
+        lua_pushnumber(L, GetFrameTime());
+        callGlobal("__hopla_update", 1);
+    }
+
+    BeginTextureMode(gameRT);
+    if (hasError) drawErrorScreen();
+    else {
+        ClearBackground(bgColor);
+        fx_draw_background(gw, gh);
+        fx_begin_shake();
+        callGlobal("__hopla_draw", 0);
+        fx_end_shake();
+        fx_end_frame();
+        fx_alpha = 1;
+    }
+    drawLog();
+    EndTextureMode();
+
+    Texture2D shown = hasError ? gameRT.texture : fx_apply_waves(gameRT.texture, gw, gh);
+    BeginDrawing();
+    ClearBackground(BLACK);
+    bool post = !hasError && fx_post_begin(gw, gh);
+    DrawTexturePro(shown, (Rectangle){ 0, 0, (float)gw, (float)-gh }, dst, (Vector2){ 0, 0 }, 0, WHITE);
+    if (post) fx_post_end();
+    padDraw();
+    if (embedded) {
+        Vector2 m = { (float)GetMouseX() * sc + dst.x, (float)GetMouseY() * sc + dst.y };
+        bool h = CheckCollisionPointRec(m, stopBtn);
+        DrawRectangleRounded(stopBtn, 0.3f, 6, h ? (Color){ 0, 118, 150, 240 } : (Color){ 0, 146, 184, 220 });
+        DrawRectangle((int)stopBtn.x + 16, (int)stopBtn.y + 14, 12, 12, WHITE);
+        drawTextU(T("停止"), stopBtn.x + 38, stopBtn.y + 10, 18, WHITE);
+    }
+    EndDrawing();
+    return 1;
+}
+
+void game_end(void) {
+    if (L) { lua_close(L); L = NULL; }
+    fx_reset();
+    unloadAssets();
+    if (rtReady) { UnloadRenderTexture(gameRT); rtReady = 0; }
+    SetMouseOffset(0, 0); SetMouseScale(1, 1);
+    hasError = 0;
+}
+
+int run_game(const char *dir) {
+    SetTraceLogLevel(LOG_WARNING);
+    settings_load();
+    i18n_init(g_set.lang);
+    {   // 書き出したゲーム (exe の横に hopla_play.txt がある) か
+        char mk[2100]; snprintf(mk, sizeof mk, "%shopla_play.txt", GetApplicationDirectory());
+        exportedGame = FileExists(mk);
+    }
+    SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
+    InitWindow(800, 600, "Hopla");
+    SetExitKey(KEY_NULL);
+    InitAudioDevice();
+    font_init(dir, 48, i18n_current());
+
+    game_begin(dir, 0);
+    ClearWindowState(FLAG_WINDOW_HIDDEN);
+    while (game_frame()) { }
+    game_end();
+
+    font_free();
+    CloseAudioDevice();
+    CloseWindow();
+    return 0;
+}

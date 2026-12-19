@@ -1,0 +1,252 @@
+// 文字の表示
+// 使われた文字だけをその都度アトラスにする。1つのフォントに無い文字 (韓国語・中国語など) は
+// 別のフォントから探して混ぜる。フォントのファイルは必要になってから読む。
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include "font.h"
+#include "platform.h"
+
+#define STBTT_STATIC
+#define STB_TRUETYPE_IMPLEMENTATION
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#include "external/stb_truetype.h"
+#pragma GCC diagnostic pop
+
+#define MAX_FONTS 16
+typedef struct {
+    char path[1024];
+    unsigned char *data; int size;
+    stbtt_fontinfo info;
+    int state;   // 0 まだ読んでいない / 1 読んだ / -1 使えない
+} FSrc;
+static FSrc srcs[MAX_FONTS]; static int srcCount = 0;
+
+static Font font; static int fontReady = 0; static int fontIsCustom = 0;
+static int *cps = NULL; static unsigned char *cpFont = NULL; static int cpCount = 0, cpCap = 0;
+static unsigned char cpSeen[0x110000 / 8];
+static int fontDirty = 0;
+static int baseSz = 48;
+static void calcEmFix(void);
+static float emFix = 1, baseFix = 0.88f;   // calcEmFix を参照
+
+static bool loadSrc(int i) {
+    FSrc *f = &srcs[i];
+    if (f->state) return f->state > 0;
+    f->state = -1;
+    if (!f->path[0] || !FileExists(f->path)) return false;
+    int size = 0; unsigned char *d = LoadFileData(f->path, &size);
+    if (!d) return false;
+    int off = stbtt_GetFontOffsetForIndex(d, 0);
+    if (off < 0 || !stbtt_InitFont(&f->info, d, off)) { UnloadFileData(d); return false; }
+    f->data = d; f->size = size; f->state = 1;
+    return true;
+}
+
+// その文字を持っている最初のフォント (無ければ最初に読めたフォント)
+static int fontFor(int cp) {
+    int firstOk = -1;
+    for (int i = 0; i < srcCount; i++) {
+        if (!loadSrc(i)) continue;
+        if (firstOk < 0) firstOk = i;
+        if (cp < 0x80 && i == firstOk) return i;     // 英数字は1番目のフォントでそろえる
+        if (stbtt_FindGlyphIndex(&srcs[i].info, cp) > 0) return i;
+    }
+    return firstOk;
+}
+
+static void addCodepoint(int cp) {
+    if (cp < 0 || cp >= 0x110000) return;
+    if (cpSeen[cp >> 3] & (1 << (cp & 7))) return;
+    cpSeen[cp >> 3] |= (unsigned char)(1 << (cp & 7));
+    int fi = fontFor(cp);
+    if (fi < 0) return;
+    if (cpCount == cpCap) {
+        cpCap = cpCap ? cpCap * 2 : 512;
+        cps = realloc(cps, sizeof(int) * cpCap);
+        cpFont = realloc(cpFont, cpCap);
+    }
+    cps[cpCount] = cp; cpFont[cpCount] = (unsigned char)fi; cpCount++;
+    fontDirty = 1;
+}
+
+static void noteText(const char *s) {
+    if (!fontIsCustom) return;
+    int len = (int)strlen(s), i = 0;
+    while (i < len) {
+        int sz = 0; int cp = GetCodepointNext(s + i, &sz);
+        if (sz <= 0) break;
+        if (cp >= 32) addCodepoint(cp);
+        i += sz;
+    }
+}
+
+static void rebuildFont(void) {
+    if (!fontIsCustom || !fontDirty) return;
+    fontDirty = 0;
+    GlyphInfo *all = malloc(sizeof(GlyphInfo) * (cpCount + 1));
+    int total = 0;
+    int *tmp = malloc(sizeof(int) * (cpCount + 1));
+    for (int f = 0; f < srcCount; f++) {
+        if (srcs[f].state <= 0) continue;
+        int n = 0;
+        for (int i = 0; i < cpCount; i++) if (cpFont[i] == f) tmp[n++] = cps[i];
+        if (!n) continue;
+        GlyphInfo *g = LoadFontData(srcs[f].data, srcs[f].size, baseSz, tmp, n, FONT_DEFAULT);
+        if (!g) continue;
+        memcpy(all + total, g, sizeof(GlyphInfo) * n);
+        total += n;
+        free(g);   // 中の画像は all に移したので、配列だけ捨てる
+    }
+    free(tmp);
+    if (!total) { free(all); return; }
+    Rectangle *recs = NULL;
+    Image atlas = GenImageFontAtlas(all, &recs, total, baseSz, 4, 0);
+    Font nf = { 0 };
+    nf.baseSize = baseSz; nf.glyphCount = total; nf.glyphPadding = 4;
+    nf.glyphs = all; nf.recs = recs;
+    nf.texture = LoadTextureFromImage(atlas);
+    UnloadImage(atlas);
+    if (nf.texture.id == 0) { UnloadFont(nf); return; }
+    GenTextureMipmaps(&nf.texture);
+    SetTextureFilter(nf.texture, TEXTURE_FILTER_TRILINEAR);
+    if (fontReady && fontIsCustom) UnloadFont(font);
+    font = nf; fontReady = 1;
+}
+
+static void addSrc(const char *p) {
+    if (!p || !p[0] || srcCount >= MAX_FONTS) return;
+    for (int i = 0; i < srcCount; i++) if (strcmp(srcs[i].path, p) == 0) return;
+    memset(&srcs[srcCount], 0, sizeof srcs[0]);
+    snprintf(srcs[srcCount].path, sizeof srcs[0].path, "%s", p);
+    srcCount++;
+}
+
+#define WF "C:/Windows/Fonts/"
+static const char *JA[] = { WF "meiryo.ttc", WF "YuGothM.ttc", WF "BIZ-UDGothicR.ttc", WF "msgothic.ttc", NULL };
+static const char *SC[] = { WF "msyh.ttc", WF "simsun.ttc", NULL };
+static const char *TC[] = { WF "msjh.ttc", WF "mingliu.ttc", NULL };
+static const char *KO[] = { WF "malgun.ttf", WF "gulim.ttc", NULL };
+static const char *LA[] = { WF "segoeui.ttf", WF "arial.ttf", NULL };
+static const char *LX[] = {   // Linux (開発・確認用)
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", NULL };
+
+static void addList(const char **l) { for (int i = 0; l[i]; i++) addSrc(l[i]); }
+
+void font_init(const char *gameDir, int baseSize, const char *lang) {
+    baseSz = baseSize;
+    srcCount = 0; cpCount = 0; memset(cpSeen, 0, sizeof cpSeen);
+    char p[2048];
+    // ゲームのフォルダのフォントが最優先
+    if (gameDir) {
+        snprintf(p, sizeof p, "%s/font.ttf", gameDir); if (FileExists(p)) addSrc(p);
+        snprintf(p, sizeof p, "%s/font.otf", gameDir); if (FileExists(p)) addSrc(p);
+    }
+    if (!lang) lang = "ja";
+    // 言語に合った字形のフォントを先に、残りは足りない文字の予備として後ろに並べる
+    if (strncmp(lang, "zh-Hant", 7) == 0) { addList(TC); addList(SC); addList(JA); addList(KO); }
+    else if (strncmp(lang, "zh", 2) == 0) { addList(SC); addList(TC); addList(JA); addList(KO); }
+    else if (strncmp(lang, "ko", 2) == 0) { addList(KO); addList(JA); addList(SC); addList(TC); }
+    else if (strncmp(lang, "ja", 2) == 0) { addList(JA); addList(SC); addList(TC); addList(KO); }
+    else { addSrc("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); addList(LA); addList(JA); addList(SC); addList(TC); addList(KO); }
+    addList(LA);
+    addList(LX);
+    // 同梱フォント (どれも無い時用)
+    if (plat_resource_dir()[0]) { snprintf(p, sizeof p, "%shopla-font.ttf", plat_resource_dir()); addSrc(p); }
+
+    fontIsCustom = 0;
+    for (int i = 0; i < srcCount; i++) if (loadSrc(i)) { fontIsCustom = 1; break; }
+    if (fontIsCustom) {
+        for (int c = 32; c < 127; c++) addCodepoint(c);
+        rebuildFont();
+        if (fontReady) { calcEmFix(); return; }
+        fontIsCustom = 0;
+    }
+    font = GetFontDefault(); fontReady = 1; emFix = 1;
+}
+
+// Windows のメイリオや Segoe UI は上下の余白が大きく、同じ大きさでも字が小さく見える。
+// 1番目のフォントの字の高さ (em) が指定の大きさになるように拡大し、基準線の位置もそろえる
+
+static void calcEmFix(void) {
+    emFix = 1; baseFix = 0.88f;
+    if (!fontIsCustom) return;
+    for (int i = 0; i < srcCount; i++) {
+        if (srcs[i].state <= 0) continue;
+        int asc, desc, gap; stbtt_GetFontVMetrics(&srcs[i].info, &asc, &desc, &gap);
+        float em = stbtt_ScaleForMappingEmToPixels(&srcs[i].info, 1), ph = stbtt_ScaleForPixelHeight(&srcs[i].info, 1);
+        float f = em > 0 && ph > 0 ? em / ph : 1;
+        if (f > 1.2f) { emFix = fminf(f, 1.6f); baseFix = asc * ph; }
+        break;
+    }
+}
+
+static int boldOn = 0;
+// 太字: 少しずらして重ねて描く (どの言語のフォントでも使える)
+void font_set_bold(int on) { boldOn = on; }
+static float boldOff(float size) { return boldOn ? fmaxf(0.6f, size / 26.0f) : 0; }
+
+void font_draw(const char *s, float x, float y, float size, Color c) {
+    noteText(s); rebuildFont();
+    float sz = size * emFix;
+    if (emFix != 1) y -= sz * baseFix - size * 0.88f;   // 基準線を余白の少ないフォントと同じ所に
+    float sp = fontIsCustom ? 0 : size / 10.0f;
+    float b = boldOff(size);
+    DrawTextEx(font, s, (Vector2){ x, y }, sz, sp, c);
+    if (b > 0) DrawTextEx(font, s, (Vector2){ x + b, y }, sz, sp, c);
+}
+
+Vector2 font_measure(const char *s, float size) {
+    noteText(s); rebuildFont();
+    Vector2 m = MeasureTextEx(font, s, size * emFix, fontIsCustom ? 0 : size / 10.0f);
+    m.x += boldOff(size);
+    m.y /= emFix;
+    return m;
+}
+
+void font_free(void) {
+    if (fontIsCustom && fontReady) UnloadFont(font);
+    for (int i = 0; i < srcCount; i++) if (srcs[i].data) UnloadFileData(srcs[i].data);
+    srcCount = 0; fontReady = 0; fontIsCustom = 0;
+}
+
+// 幅 maxW で折り返して描く (draw=false なら高さを測るだけ)。使った高さを返す
+// 英語などは単語の切れ目で、日本語・中国語などはどの文字の後でも折り返す
+float font_draw_wrapped(const char *s, float x, float y, float maxW, float size, float lineH, Color c, bool draw) {
+    float cy = y;
+    const char *p = s;
+    if (!s || !*s) return 0;
+    while (*p) {
+        const char *start = p, *q = p, *lastBreak = NULL;
+        float w = 0;
+        while (*q && *q != '\n') {
+            int sz = 0; int cp = GetCodepointNext(q, &sz); if (sz <= 0) sz = 1;
+            char ch[8]; memcpy(ch, q, sz); ch[sz] = 0;
+            float cw = font_measure(ch, size).x;
+            if (w + cw > maxW && q > start) {
+                if (cp >= 0x2E80 && cp != 0x3001 && cp != 0x3002 && cp != 0xFF0C && cp != 0xFF09) lastBreak = q;  // 句読点は行頭にしない
+                break;
+            }
+            w += cw;
+            q += sz;
+            if (cp == ' ' || cp >= 0x2E80) lastBreak = q;
+        }
+        const char *end = (!*q || *q == '\n') ? q : (lastBreak && lastBreak > start ? lastBreak : q);
+        if (draw) {
+            char line[2048]; size_t n = (size_t)(end - start); if (n >= sizeof line) n = sizeof line - 1;
+            memcpy(line, start, n); line[n] = 0;
+            while (n > 0 && line[n - 1] == ' ') line[--n] = 0;
+            font_draw(line, x, cy, size, c);
+        }
+        cy += lineH;
+        p = end;
+        if (*p == '\n') p++;
+        else while (*p == ' ') p++;
+    }
+    return cy - y;
+}

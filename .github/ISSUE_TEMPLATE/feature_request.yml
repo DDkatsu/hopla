@@ -1,0 +1,15 @@
+name: 要望 / Feature request
+description: こんな機能がほしい / Suggest an idea
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: ほしいもの / What would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 何に使いたいか / What is it for?
+      description: 作りたいゲームの例があると助かります / An example of the game you want to make helps

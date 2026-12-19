@@ -1,0 +1,417 @@
+  help = {
+    start = [==[
+# Bienvenue dans Hopla
+Hopla est un moteur de jeu qui rend la création de jeux 2D facile. Placez des images et des formes dans une scène, ajoutez quelques lignes de script pour les faire bouger, et vous avez un jeu jouable.
+# Un jeu en 5 minutes
+- Dans la liste des projets, saisissez un nom et cliquez sur « Créer ». Vous obtenez un exemple avec un joueur et une pièce.
+- Cliquez sur « ▶ Lancer le jeu » (F5) en haut pour jouer. Déplacez le joueur avec les flèches et attrapez la pièce.
+- Sélectionnez le joueur dans « Objets » à gauche, puis cliquez sur « Ouvrir » dans l'Inspecteur à droite pour voir son script.
+- Remplacez speed = 300 par 600 et enregistrez (Ctrl+S). Le jeu en cours va aussitôt plus vite.
+! Un jeu en cours redémarre tout seul chaque fois que vous enregistrez un script. Modifiez un peu, enregistrez, regardez comment ça bouge. C'est tout le secret.
+# À essayer ensuite
+- Ajoutez des objets avec « ＋Rect. », « ＋Cercle » et « ＋Texte »
+- Glissez des images (png / jpg) sur la fenêtre pour les importer, puis placez-les depuis « Ressources » en bas
+- Attachez un nouveau script à un objet et écrivez son mouvement dans update(dt)
+- Cherchez des commandes dans la « Liste des commandes ». Vous pouvez copier les exemples et les utiliser tels quels
+]==],
+    screen = [==[
+# L'écran de l'éditeur
+## Barre du haut
+- Enregistrer, Annuler, Rétablir : les modifications sont aussi enregistrées automatiquement
+- ▶ Lancer le jeu (F5) : enregistre puis démarre le jeu
+- Exporter : crée une version à donner à d'autres personnes (un exe et les ressources)
+- Options : langue, taille de l'interface, taille du texte, etc.
+- Aide (F1) : cette fenêtre
+## À gauche : scènes et objets
+- Une scène est un « lieu » du jeu (écran titre, niveau 1...). Le jeu commence par la scène marquée ★
+- Les objets sont les éléments d'une scène (rectangles, cercles, textes, images). Plus un objet est haut dans la liste, plus il est dessiné devant
+## Au centre : la vue de scène
+- Cliquez pour sélectionner, glissez pour déplacer, glissez les petits carrés des coins pour redimensionner
+- La molette zoome. Glisser avec le bouton droit (ou Espace + glisser) déplace la vue
+- Le cadre cyan correspond à ce qu'affiche l'écran du jeu
+## À droite : l'Inspecteur
+- Modifiez le nom, la position, la taille, la couleur, etc. de l'objet sélectionné. Vous pouvez aussi glisser les champs numériques vers la gauche ou la droite
+- Quand rien n'est sélectionné, il affiche les réglages du projet, comme le titre du jeu et la taille d'écran
+## En bas : ressources
+- La liste de vos images, sons et scripts. Glissez des fichiers sur la fenêtre pour les importer
+]==],
+    script = [==[
+# Qu'est-ce qu'un script ?
+Un script est un petit programme qui décrit comment un objet bouge. Hopla utilise un langage appelé Lua. Quand vous attachez un script à un objet, self dans le script désigne cet objet.
+# Les trois fonctions
+> function start()
+>   -- exécutée une fois au début de la scène
+> end
+>
+> function update(dt)
+>   -- exécutée à chaque image (environ 60 fois par seconde). dt = secondes depuis l'image précédente
+>   self.x = self.x + 100 * dt   -- 100 vers la droite chaque seconde
+> end
+>
+> function draw()
+>   -- exécutée à chaque image au moment du dessin (facultative)
+> end
+# Variables
+Une variable est une boîte qui contient une valeur. Avec local, elle n'est utilisable que dans ce script.
+> local speed = 300
+> local name = "Hop"
+> local alive = true
+# Si ... alors (if)
+> if key("right") then
+>   self.x = self.x + speed * dt
+> elseif key("left") then
+>   self.x = self.x - speed * dt
+> else
+>   -- aucune des deux touches n'est appuyée
+> end
+! Pour comparer, on utilise == (deux signes égal). Un seul = veut dire « ranger dans », donc l'utiliser dans un if provoque une erreur.
+# Répéter (for)
+> for i = 1, 5 do
+>   spawn("Star", i * 100, 50)
+> end
+# Créer une fonction
+> local function jump()
+>   self.vy = -500
+> end
+# Tables (listes)
+> local items = { "clé", "carte" }
+> table.insert(items, "pièce")
+> print(#items)   -- 3
+# Utiliser d'autres objets
+> local coin = find("Pièce")
+> if coin and hit(self, coin) then
+>   remove(coin)
+> end
+! Quand find ne trouve rien, il renvoie nil. Vérifier d'abord, comme dans if coin and ..., évite les erreurs.
+]==],
+    motion = [==[
+# Mouvement fluide (tween)
+Avec tween, vous changez une valeur « en combien de secondes, et avec quel mouvement ». Position, taille, rotation, opacité : tout nombre peut bouger.
+> tween(self, { x = 500, y = 200 }, 0.5)   -- vers (500, 200) en 0,5 seconde
+> tween(self, { scale = 1.5, rotation = 90 }, 0.3, "back")
+> tween(self, { alpha = 0 }, 1, "in", function()
+>   remove(self)   -- supprimer une fois disparu
+> end)
+! Mouvements : "linear" (régulier) "in" (accélère) "out" (ralentit, le plus courant) "inout" "back" (dépasse un peu puis revient) "elastic" (ressort) "bounce" (rebond)
+## Lancer quelque chose plus tard
+> after(1, function() print("1 seconde plus tard") end)
+> every(0.5, function() spawn("Star", random(0, 800), 0) end)
+## Valeurs qui changent l'apparence
+- self.scale : facteur de taille (1 = normal). Grandit depuis le centre
+- self.alpha : opacité (0 = invisible, 1 = normal)
+- self.z : ordre d'affichage. Les valeurs plus grandes sont devant
+- self.shadow = true ajoute une ombre, self.border = "black" une bordure (rectangles et images)
+- Pour un texte, self.outline = "black" ajoute un contour
+# Effets d'écran
+## Effets sur tout l'écran
+> screen_effect("crt")        -- style vieille télé
+> screen_effect("pixel", 2)   -- la 2e valeur est la force
+> screen_effect("none")       -- l'enlever
+! Disponibles : "crt" "pixel" "vignette" (bords sombres) "bloom" (les zones claires brillent) "wave" (ondulation) "rgb" (décalage de couleurs) "gray" (noir et blanc) "sepia" "invert" (couleurs inversées) "blur" (flou) "dither" (tramé, moins de couleurs) "green4" (quatre verts) "onebit" (deux couleurs) "vhs" (cassette vidéo) "grain" (grain de film) "glitch" (écran qui bugue) "hurt" (rouge quand on est touché) "night" (nuit) "ink" (contours)
+## Fonds animés
+> background_effect("swirl", "#1B7A93", "#0B2F45", 0.6)
+! Disponibles : "swirl" "waves" "dots" "stripes" "gradient" "stars" (ciel étoilé qui défile) "fog" (brouillard) "grid" (grille jusqu'à l'horizon) "checker" (damier). Vous choisissez deux couleurs et la vitesse
+## Donner du peps
+> shake(10, 0.3)                  -- faire trembler l'écran (force, secondes)
+> flash("white", 0.2)             -- un éclair à l'écran
+> float_text("+10", self.x, self.y, "yellow")   -- un texte qui s'envole
+> bounce(self)                    -- un petit rebond
+> fade_out(0.5, function() change_scene("stage2") end)
+## Écrire son propre shader (avancé)
+Créez un dossier shaders dans le projet, mettez-y un fichier .fs et utilisez-le avec screen_effect("shaders/my.fs"). Il suffit d'écrire une fonction appelée effect.
+> vec4 effect(vec4 color, vec2 uv) {
+>   return vec4(1.0 - color.rgb, color.a);   // inverser les couleurs
+> }
+! Valeurs disponibles : time (secondes) resolution (taille de l'écran) strength (force). Avec background_effect, aussi color1 et color2
+]==],
+    cards = [==[
+# Créer un jeu de cartes
+Hopla a ce dont les jeux de cartes ont souvent besoin : disposer une main, sélectionner d'un clic, déplacer en glissant et battre un paquet. Ouvrez aussi l'exemple card-demo.
+## Toucher à la souris
+Écrivez ces fonctions dans un script : elles sont appelées quand on touche l'objet à la souris.
+> function on_click()          -- clic (appuyer puis relâcher sans bouger)
+>   self.selected = not self.selected
+> end
+>
+> function on_mouse_enter()    -- la souris arrive dessus
+>   tween(self, { scale = 1.1 }, 0.1)
+> end
+>
+> function on_mouse_exit()     -- la souris s'en va
+>   tween(self, { scale = 1 }, 0.1)
+> end
+Quand des objets se chevauchent, seul celui du dessus (le plus grand z) réagit.
+## Glisser
+Cochez « Déplaçable à la souris » dans l'Inspecteur, ou mettez self.draggable = true.
+> function on_drop(other)      -- lâché. other est l'objet en dessous (nil s'il n'y en a pas)
+>   if other and other.name == "Slot" then
+>     tween(self, { x = other.x, y = other.y }, 0.2)
+>   end
+> end
+## Disposer une main
+> arrange_hand(hand, width() / 2, 500, 90, 4)
+Donnez le x du centre, le y, l'écart entre les cartes et l'inclinaison : elles se placent en éventail en douceur. Les cartes avec selected = true sont un peu relevées. Pour une ligne, arrange_row ; pour une grille, arrange_grid.
+## Faire un paquet
+> local deck = {}
+> for n = 1, 10 do table.insert(deck, n) end
+> shuffle(deck)                    -- bien mélanger
+> local top = table.remove(deck)   -- piocher une carte
+> local card = spawn("Card", 0, 0) -- copier la carte modèle
+> card.number = top
+! Placez une carte modèle dans la scène, décochez « Visible » et créez-en d'autres avec spawn
+## Demander à un autre objet
+> send("Dealer", "play")   -- appelle play() dans le script de Dealer
+À utiliser quand le script d'une carte doit prévenir le script qui mène la partie.
+]==],
+    genre = [==[
+# Effets par genre
+Voici les effets très utilisés dans les jeux de nombreux genres. Il suffit de les combiner pour donner la bonne ambiance. Dans l'exemple fx-demo, appuyez sur les touches 1 à 5 pour passer de l'un à l'autre.
+## Particules
+> particles(self.x, self.y, "explosion")    -- explosion
+> particles(x, y, "confetti")               -- confettis
+> particles(x, y, "magic", "#7FD8FF", 40)   -- on peut choisir la couleur et le nombre
+! Types : "explosion" "sparks" (étincelles) "smoke" (fumée) "dust" (poussière) "confetti" "hit" (impact) "magic" (scintillements) "fire" (feu) "bubbles" (bulles) "hearts" (cœurs)
+Pour en émettre en continu, utilisez emitter.
+> local fire = emitter(self, "fire", 30)   -- 30 par seconde
+> fire:stop()                              -- arrêter
+## Action : des coups qui ont du poids
+> impact(x, y)           -- secousse + arrêt sur image + étincelles d'un coup
+> hit_flash(enemy)       -- l'ennemi devient blanc un instant
+> hit_stop(0.08)         -- fige le jeu une fraction de seconde
+> blink(self, 1)         -- clignote 1 seconde (invincible après un coup)
+> dissolve(enemy, 0.8)   -- fond et disparaît
+> shockwave(x, y, 300)   -- une onde de choc comme des ronds dans l'eau
+## Shoot
+> background_effect("stars", "white", "#05060F", 2)   -- ciel étoilé qui défile
+> self.trail = true                                    -- laisse une traînée
+> screen_effect("bloom")                               -- fait briller les tirs lumineux
+## Horreur et exploration
+> darkness(0.9)              -- assombrit l'écran (0 l'enlève)
+> self.light = 200           -- seule la zone autour de cet objet est éclairée
+> self.light_flicker = true  -- vacille comme une flamme
+> light(x, y, 150)           -- éclaire un point (à appeler à chaque fois dans update ou draw)
+> screen_effect("grain")     -- grain de film
+! Le rayon de lumière se règle aussi dans l'Inspecteur. Cochez « Afficher devant (UI) » pour les scores et boutons afin qu'ils ne s'assombrissent pas
+## RPG et jeux tranquilles
+> weather("snow")           -- neige. "rain" (pluie) "petals" (pétales) "leaves" (feuilles), "none" l'arrête
+> screen_effect("night")    -- un bleu de nuit
+> screen_effect("sepia")    -- pour les souvenirs
+> background_effect("fog")  -- brouillard
+## Rétro
+> screen_effect("dither")   -- moins de couleurs, tramé
+> screen_effect("green4")   -- quatre verts, comme une vieille console portable
+> screen_effect("onebit")   -- deux couleurs
+> screen_effect("vhs")      -- look cassette vidéo
+> background_effect("grid", "#FF4FD8", "#2A0A4A")   -- grille années 80 jusqu'à l'horizon
+! Un seul effet d'écran à la fois. Appeler screen_effect remplace le précédent
+]==],
+    api = [==[
+# Liste des commandes
+Voici les commandes utilisables dans les scripts. Cherchez avec le champ en haut. Cliquez sur « Copier » sur un exemple pour le coller tel quel. Dans l'éditeur de scripts, appuyez sur F1 sur une commande pour venir ici.
+! Les couleurs s'écrivent "red", "#ff8800" ou {255, 128, 0}. Couleurs nommées : white black red green blue yellow orange purple pink gray skyblue brown
+! Noms des touches : "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12"
+]==],
+    errors = [==[
+# Corriger les erreurs
+Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du problème, ce qui s'est passé et comment corriger. Voici les plus courantes.
+! Cliquez sur « Ouvrir le script et corriger » dans la carte d'erreur : la ligne s'affiche en rouge. Corrigez, enregistrez, et le jeu redémarre tout seul.
+]==],
+    keys = [==[
+# Raccourcis
+## Éditeur
+- Ctrl+S : enregistrer
+- Ctrl+Z / Ctrl+Y : annuler / rétablir
+- Ctrl+D : dupliquer l'objet sélectionné
+- Suppr : supprimer l'objet sélectionné
+- Flèches : déplacer l'objet sélectionné d'une case de grille (de 1 avec Maj)
+- Alt en glissant : ne pas aligner sur la grille
+- Maj en glissant un coin : garder les proportions
+- Molette : zoom / glisser avec le bouton droit, le bouton du milieu ou Espace + glisser : déplacer la vue
+- F5 : lancer le jeu / F1 : aide
+## Éditeur de scripts
+- Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+C : copier la ligne / Ctrl+V : coller
+- Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
+- F1 : ouvrir l'explication de la commande sous le curseur
+- Ctrl + molette, Ctrl + / Ctrl - : changer la taille du texte
+## Pendant le jeu
+- F5 : recommencer depuis le début
+- Échap : arrêter le jeu (quand il tourne dans l'éditeur)
+]==],
+    faq = [==[
+# Dépannage
+## L'écran du jeu est noir ou vide
+- Vérifiez que vos objets sont dans le cadre cyan (l'écran du jeu)
+- Vérifiez que « Visible » est coché dans l'Inspecteur et que l'opacité n'est pas à 0
+## Une image ne s'affiche pas
+- Mettez les images dans le dossier images et écrivez-les "images/nom.png". Majuscules et minuscules doivent correspondre
+## Rien ne bouge quand j'appuie sur les touches
+- Vérifiez que le script est attaché à l'objet (« Script » dans l'Inspecteur)
+- Vérifiez que vous modifiez self.x etc. dans update. Multiplier par dt, comme dans speed * dt, garde la même vitesse sur tous les ordinateurs
+## Le texte s'affiche en « ? » ou en carrés
+- Votre ordinateur n'a peut-être pas de police pour cette langue. Placez une police nommée font.ttf dans le dossier du projet et le jeu l'utilisera pour le texte
+## L'éditeur est trop petit ou trop grand
+- Modifiez « Taille de l'interface » et « Taille du texte » dans « Options »
+## Je veux donner mon jeu à quelqu'un
+- Cliquez sur « Exporter ». Un exe et les ressources apparaissent dans le dossier export. Donnez ce dossier en entier (compressé en zip)
+]==],
+    about = [==[
+# À propos de Hopla
+Hopla est un moteur de jeu léger conçu pour que les débutants créent facilement des jeux 2D. Il est gratuit (licence MIT).
+- À l'intérieur : raylib (graphismes, son, entrées) et Lua 5.4 (scripts)
+- Vous pouvez partager librement les jeux que vous créez. Le fichier THIRD_PARTY_LICENSES.txt qui les accompagne liste les licences des composants utilisés par Hopla
+## Corriger ou ajouter une traduction
+Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (par exemple fr.lua) : cette traduction sera utilisée. Un fichier pour une nouvelle langue l'ajoute à la liste des langues dans Options.
+]==],
+  },
+  api = {
+    ["start"] = "Appelée une fois au début de la scène. Sert à fixer la position et les valeurs de départ.",
+    ["update"] = "Appelée à chaque image (environ 60 fois par seconde). dt = secondes depuis l'image précédente. Écrivez le mouvement ici.",
+    ["draw"] = "Appelée à chaque image après le dessin des objets. Sert à dessiner vos propres formes ou textes, comme le score.",
+    ["self"] = "L'objet auquel ce script est attaché. Lisez ou modifiez des valeurs comme self.x.",
+    ["self.x"] = "La position du coin supérieur gauche de l'objet. x augmente vers la droite, y vers le bas.",
+    ["self.w"] = "La largeur et la hauteur de l'objet.",
+    ["self.visible"] = "Mettez false pour cacher l'objet (hit fonctionne toujours).",
+    ["self.color"] = "La couleur, par exemple \"red\", \"#ff8800\" ou {255, 128, 0}. Pour une image, elle la teinte.",
+    ["self.rotation"] = "L'angle de rotation en degrés. Fonctionne pour les rectangles et les images.",
+    ["self.text"] = "Le texte et la taille d'un objet texte.",
+    ["self.image"] = "Le fichier d'un objet image et s'il est retourné.",
+    ["self.name"] = "Le nom de l'objet. Utilisé pour chercher avec find.",
+    ["clear"] = "Remplit l'écran d'une couleur.",
+    ["rect"] = "Dessine un rectangle. rotation (degrés) est facultatif.",
+    ["rect_line"] = "Dessine le contour d'un rectangle.",
+    ["circle"] = "Dessine un cercle. x, y est le centre.",
+    ["circle_line"] = "Dessine le contour d'un cercle.",
+    ["line"] = "Dessine une ligne.",
+    ["text"] = "Dessine du texte. size et color sont facultatifs. Une 6e couleur ajoute un contour.",
+    ["text_width"] = "Renvoie la largeur du texte. Pratique pour centrer.",
+    ["image"] = "Dessine une image. x, y est le coin supérieur gauche. Une échelle de -1 la retourne.",
+    ["image_size"] = "Renvoie la largeur et la hauteur d'une image.",
+    ["key"] = "true tant que la touche est enfoncée.",
+    ["key_pressed"] = "true seulement au moment où la touche est enfoncée. Idéal pour sauter ou valider.",
+    ["key_released"] = "true seulement au moment où la touche est relâchée.",
+    ["mouse_x"] = "Renvoie la position de la souris en coordonnées de l'écran du jeu.",
+    ["mouse_y"] = "Renvoie la position y de la souris.",
+    ["mouse"] = "true tant qu'un bouton de la souris est enfoncé. button vaut \"left\", \"right\" ou \"middle\" (gauche par défaut).",
+    ["mouse_pressed"] = "true seulement au moment où un bouton de la souris est enfoncé.",
+    ["mouse_over"] = "true si la souris est sur l'objet. Pratique pour faire des boutons.",
+    ["touch_count"] = "Renvoie le nombre de doigts qui touchent l'écran.",
+    ["touch_x"] = "Renvoie la position du doigt i en coordonnées de l'écran du jeu.",
+    ["touch_y"] = "Renvoie la position y du doigt i.",
+    ["find"] = "Cherche un objet par son nom. Renvoie nil s'il n'existe pas.",
+    ["find_all"] = "Renvoie une table de tous les objets portant ce nom.",
+    ["spawn"] = "Crée une copie d'un objet (balles, ennemis, etc.). Passez un nom ou un objet.",
+    ["remove"] = "Supprime un objet.",
+    ["hit"] = "true si deux objets se chevauchent (collision de rectangles).",
+    ["hit_circle"] = "true si deux cercles se chevauchent.",
+    ["change_scene"] = "Passe à une autre scène.",
+    ["current_scene"] = "Renvoie le nom de la scène actuelle.",
+    ["sound"] = "Joue un effet sonore. volume va de 0 à 1 (1 par défaut).",
+    ["music"] = "Joue une musique en boucle.",
+    ["stop_music"] = "Arrête la musique.",
+    ["width"] = "Renvoie la largeur et la hauteur de l'écran du jeu.",
+    ["height"] = "Renvoie la hauteur de l'écran du jeu.",
+    ["time"] = "Renvoie les secondes écoulées depuis le début du jeu.",
+    ["fps"] = "Renvoie le nombre d'images par seconde.",
+    ["random"] = "Renvoie un nombre entier de a à b. random() seul donne un décimal entre 0 et 1.",
+    ["print"] = "Affiche des valeurs en bas à gauche de l'écran et dans le journal. Pratique pour vérifier ce qui se passe.",
+    ["quit"] = "Quitte le jeu.",
+    ["if"] = "Exécute du code seulement si la condition est vraie. Comparez avec == ~= < > <= >=.",
+    ["for"] = "Répète un nombre de fois donné.",
+    ["while"] = "Répète tant que la condition est vraie. Si ça ne s'arrête jamais, le jeu se fige : attention.",
+    ["local"] = "Crée une variable. Avec local, elle n'est utilisable que dans ce fichier.",
+    ["function"] = "Crée votre propre fonction (commande).",
+    ["math.floor"] = "Supprime la partie décimale pour obtenir un entier.",
+    ["math.abs"] = "Renvoie la valeur absolue (le nombre sans son signe moins).",
+    ["math.min"] = "Renvoie la plus petite / la plus grande valeur. Pratique pour garder les choses à l'écran.",
+    ["math.sin"] = "Sert à faire osciller quelque chose.",
+    ["tostring"] = "Transforme un nombre en texte / un texte en nombre.",
+    ["ipairs"] = "Parcourt les éléments d'une table dans l'ordre.",
+    ["table.insert"] = "Ajoute à une table / retire d'une table.",
+    ["on_click"] = "Appelée quand on clique sur l'objet (appuyer puis relâcher sans bouger). Pratique pour les boutons.",
+    ["on_mouse_enter"] = "Appelée quand la souris arrive sur / quitte l'objet.",
+    ["on_drag_start"] = "Appelée au début du glisser / à chaque image pendant le glisser. Seulement si draggable = true.",
+    ["on_drop"] = "Appelée quand on lâche un objet glissé. other est l'objet en dessous (nil s'il n'y en a pas).",
+    ["self.scale"] = "Facteur de taille (1 = normal). Grandit et rétrécit autour du centre.",
+    ["self.alpha"] = "Opacité. 0 = invisible, 1 = normal.",
+    ["self.z"] = "Ordre d'affichage. Les valeurs plus grandes sont devant et reçoivent la souris en premier.",
+    ["self.draggable"] = "Mettez true pour le glisser à la souris. dragging vaut true seulement pendant le glisser.",
+    ["self.hovered"] = "true tant que la souris est dessus (seulement pour les objets qui utilisent la souris).",
+    ["self.shadow"] = "Ombre, et couleur et épaisseur de bordure (rectangles et images).",
+    ["self.outline"] = "Couleur du contour d'un objet texte.",
+    ["tween"] = "Change des valeurs en douceur. Les secondes, le mouvement (\"out\", \"back\"...) et la fonction de fin sont facultatifs.",
+    ["after"] = "Exécute la fonction une fois après le nombre de secondes donné.",
+    ["every"] = "Exécute la fonction en boucle toutes les X secondes. Appelez :stop() sur le résultat pour l'arrêter.",
+    ["bounce"] = "Le fait rebondir un peu. Un bon retour visuel pour les clics.",
+    ["stop_tweens"] = "Arrête tous les tweens de cet objet.",
+    ["is_moving"] = "true pendant qu'un tween le déplace.",
+    ["ease"] = "Calcule seulement une courbe de mouvement (t de 0 à 1).",
+    ["lerp"] = "Renvoie une valeur entre a et b (a si t vaut 0, b si t vaut 1).",
+    ["screen_effect"] = "Applique un effet à tout l'écran : \"crt\" \"pixel\" \"vignette\" \"bloom\" \"wave\" \"rgb\" \"gray\" \"sepia\" \"invert\" \"blur\" \"dither\" \"green4\" \"onebit\" \"vhs\" \"grain\" \"glitch\" \"hurt\" \"night\" \"ink\". \"none\" l'enlève.",
+    ["background_effect"] = "Affiche un fond animé : \"swirl\" \"waves\" \"dots\" \"stripes\" \"gradient\" \"stars\" \"fog\" \"grid\" \"checker\". \"none\" l'enlève.",
+    ["shake"] = "Fait trembler l'écran. La force (8) et les secondes (0.3) sont facultatives.",
+    ["flash"] = "Fait clignoter l'écran de cette couleur un instant.",
+    ["fade_out"] = "Assombrit l'écran progressivement / le rallume. On peut passer une fonction pour la fin.",
+    ["fade_in"] = "Fait apparaître l'écran depuis le noir. Idéal au début d'une scène.",
+    ["float_text"] = "Affiche un texte qui monte et disparaît. Idéal pour afficher des points.",
+    ["set_alpha"] = "Règle l'opacité de ce que vous dessinez ensuite (0 à 1). Remettez 1 à la fin.",
+    ["arrange_hand"] = "Dispose les cartes en éventail. Les cartes avec selected = true sont un peu relevées.",
+    ["arrange_row"] = "Aligne les objets en ligne depuis la gauche.",
+    ["arrange_grid"] = "Dispose les objets en grille.",
+    ["shuffle"] = "Mélange l'ordre d'une liste (pour battre un paquet).",
+    ["pick"] = "Choisit un élément de la liste au hasard.",
+    ["remove_from"] = "Retire cet élément de la liste.",
+    ["contains"] = "true si l'élément est dans la liste.",
+    ["object_at"] = "Renvoie l'objet le plus en avant à cet endroit.",
+    ["dragging_object"] = "Renvoie l'objet en cours de glisser (nil s'il n'y en a pas).",
+    ["send"] = "Appelle une fonction du script d'un autre objet.",
+    ["particles"] = "Fait jaillir des particules à un endroit. Types : \"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\". Couleur et nombre facultatifs.",
+    ["emitter"] = "Émet des particules en continu depuis un objet. :stop() l'arrête. S'arrête aussi si l'objet est supprimé.",
+    ["weather"] = "Fait tomber \"rain\" \"snow\" \"petals\" ou \"leaves\" sur tout l'écran. La 2e valeur est la quantité (1 = normal). \"none\" l'arrête.",
+    ["impact"] = "Secousse, arrêt sur image et étincelles d'un coup. Avec plus de power, une onde de choc s'ajoute.",
+    ["hit_stop"] = "Fige le jeu pendant ce nombre de secondes pour donner du poids au coup (environ 0.05 à 0.1).",
+    ["hit_flash"] = "Fait flasher un objet en blanc (ou dans la couleur donnée) un instant.",
+    ["blink"] = "Fait clignoter un objet. Pratique pour l'invincibilité après un coup.",
+    ["dissolve"] = "L'objet fond puis est supprimé. Si vous passez une fonction, elle est appelée à la fin au lieu de supprimer.",
+    ["shockwave"] = "Une onde de choc en forme de ronds dans l'eau part d'un point. Taille, force et durée réglables.",
+    ["darkness"] = "Assombrit l'écran (0 à 1, 0 l'enlève). La 2e valeur est la couleur de l'obscurité. Seuls les endroits avec light ou self.light restent clairs.",
+    ["light"] = "Éclaire un point pendant une image. À appeler à chaque fois dans update ou draw. Avec flicker à 1, la lumière vacille.",
+    ["self.light"] = "Rayon de lumière. Avec darkness, la zone autour de cet objet reste claire. light_flicker = true la fait vaciller.",
+    ["self.trail"] = "true (ou un nombre à garder) laisse une traînée derrière l'objet.",
+    ["self.ui"] = "true le dessine au-dessus de darkness et le place devant pour la souris aussi. Pour les scores et boutons.",
+  },
+  err = {
+    fullwidth = { "Des caractères pleine chasse se sont glissés", "Un espace ou un symbole pleine chasse (comme （ ） ＝ ”) se trouve là où il faudrait une commande ou un symbole. Lua ne lit que les caractères normaux (demi-chasse).", "Retapez les espaces ou symboles pleine chasse de cette ligne avec des caractères normaux. L'éditeur de scripts affiche les caractères pleine chasse sur fond rouge." },
+    call_nil_global = { "Aucune commande ne s'appelle « {name} »", "Vous avez appelé {name}(...), mais aucune fonction ne porte ce nom. Une faute de frappe ou une différence de majuscules est la cause habituelle.", "Vérifiez l'orthographe. Si c'est votre propre fonction, vérifiez que function {name}() ... end est écrit avant l'endroit où vous l'appelez." },
+    call_nil_field = { "Aucune fonction ne s'appelle « {name} »", "Vous avez appelé quelquechose.{name}(...), mais il n'y a pas de fonction {name} dedans.", "Vérifiez l'orthographe, la différence entre . et :, et que l'objet possède vraiment cette fonction." },
+    call_nil = { "Vous avez appelé quelque chose de vide (nil)", "Ce que vous avez appelé comme une fonction valait nil (vide).", "Vérifiez l'orthographe du nom appelé et que la fonction existe." },
+    call_value = { "Vous avez appelé quelque chose qui n'est pas une fonction", "Vous avez mis ( ) après un nombre, un texte ou autre chose qui n'est pas une fonction.", "Vérifiez qu'une variable et une fonction ne portent pas le même nom." },
+    index_nil = { "« {name} » est vide (nil)", "Vous avez essayé de lire dans {name}, comme dans {name}.xxx, mais {name} ne contient rien (nil). Cela arrive souvent quand find ne trouve rien.", "Assurez-vous que {name} a une valeur. Avec find, n'utilisez le résultat que s'il a été trouvé : if {name} then ... end." },
+    index_nil_result = { "Vous avez essayé de lire dans nil", "Vous avez écrit quelque chose comme find(\"Nom\").text, mais aucun objet de ce nom n'a été trouvé, donc c'était nil.", "Vérifiez que le nom de l'objet dans la scène correspond exactement à celui de find (majuscules et espaces compris)." },
+    index_value = { "Vous avez essayé de lire dans autre chose qu'une table", "Vous avez utilisé .xxx ou [ ] sur un nombre ou un texte.", "Utilisez print pour afficher le contenu de la variable." },
+    arith_nil = { "Vous avez calculé avec une valeur vide (nil)", "Une des valeurs d'une addition ou d'une multiplication valait nil (vide). Cela arrive souvent avec une variable pas encore remplie ou mal orthographiée.", "Mettez d'abord un nombre dans la variable, par exemple dans start() (local speed = 300). Vérifiez aussi l'orthographe." },
+    arith_string = { "Vous avez calculé avec du texte", "Vous calculez avec un texte comme \"10\" comme si c'était un nombre.", "Convertissez-le d'abord avec tonumber(\"10\"). Pour assembler du texte, utilisez .. au lieu de +." },
+    arith_other = { "Vous avez calculé avec une valeur non calculable", "Vous additionnez (ou autre) avec une table ou avec true / false.", "Vérifiez ce que contiennent les variables du calcul." },
+    concat = { "Vous avez essayé d'assembler avec .. quelque chose d'impossible", "Une des valeurs assemblées avec .. valait nil ou était une table.", "Seuls les nombres et les textes peuvent être assemblés. En cas de doute, tostring(valeur) est sûr." },
+    compare = { "Vous avez comparé des choses incomparables", "Vous avez utilisé < ou > entre un nombre et nil, ou entre un nombre et un texte.", "Vérifiez que les deux valeurs sont des nombres. Si l'une vaut nil, donnez-lui d'abord un nombre." },
+    length = { "Vous avez utilisé # sur quelque chose sans longueur", "Ce que vous avez mesuré avec # valait nil ou un nombre.", "# fonctionne sur les tables et les textes. Vérifiez qu'il y a une valeur." },
+    end_missing_at = { "Il manque un end", "Le function / if / for qui commence à la ligne {name} n'a pas de end pour le fermer.", "Écrivez end à la fin du bloc qui commence à la ligne {name}. Il faut un end pour chaque function, if, for et while." },
+    end_missing = { "Il manque un end", "Un function / if / for n'a pas de end pour le fermer.", "Écrivez end à la fin du bloc. Il faut un end pour chaque function, if, for et while. Aligner l'indentation aide à le repérer." },
+    end_extra = { "Il y a trop de end", "Un end ne ferme rien.", "Supprimez le end de cette ligne, ou vérifiez s'il manque un if / function plus haut." },
+    eof_expected = { "Il y a quelque chose en trop", "Quelque chose est écrit là où le script devrait déjà être fini. En général, il y a trop de end.", "Vérifiez les end et les symboles autour de cette ligne." },
+    then_eq = { "Utilisez == pour comparer", "Vous avez utilisé = dans un if. = veut dire « ranger dans », == veut dire « comparer ».", "Remplacez if a = 1 then par if a == 1 then." },
+    then_missing = { "Il manque un then", "if et elseif ont besoin de then après la condition.", "Vérifiez que c'est de la forme if condition then ... end." },
+    do_missing = { "Il manque un do", "for et while ont besoin de do après eux.", "Vérifiez que c'est de la forme for i = 1, 10 do ... end." },
+    unfinished_string = { "Un texte n'est pas fermé", "Un texte qui commence par \" n'est pas fermé avant la fin de la ligne.", "Mettez \" à la fin du texte. Vérifiez aussi que ce n'est pas un ” pleine chasse." },
+    paren_missing = { "Il manque un )", "Une parenthèse ouverte avec ( n'est pas fermée.", "Vérifiez qu'il y a autant de ( que de )." },
+    brace_missing = { "Il manque un }", "Une table commencée par { n'est pas fermée.", "Vérifiez qu'il y a autant de { que de }. Séparez les éléments à l'intérieur par des ,." },
+    eq_expected = { "Quelque chose est mal écrit", "Autre chose apparaît là où un = devrait suivre un nom. Une commande mal orthographiée ou des ( ) oubliées en sont la cause habituelle.", "Vérifiez l'orthographe de la commande sur cette ligne et qu'elle a ses ( )." },
+    func_args = { "Il manque les ( ) d'un appel de fonction", "Un appel de fonction n'a pas de ( ).", "Mettez ( ) après le nom. Exemple : jump() au lieu de self:jump" },
+    name_expected = { "Un nom est attendu ici", "local et function doivent être suivis d'un nom. Un nom ne peut pas commencer par un chiffre ni contenir de symboles.", "Commencez les noms par une lettre ou _ (ex. speed, enemy_count)." },
+    malformed_number = { "Un nombre est mal écrit", "Il ne peut pas être lu comme un nombre, par exemple parce que des chiffres et des lettres sont collés.", "Écrivez les nombres comme 1.5 ou 100. Un nom ne peut pas commencer par un chiffre." },
+    unexpected_symbol = { "Quelque chose est écrit bizarrement", "Un symbole ou un mot apparaît là où il ne devrait pas.", "Vérifiez les parenthèses et les symboles de cette ligne et de la précédente. Cherchez aussi des caractères pleine chasse." },
+    stack_overflow = { "Une fonction s'appelle elle-même sans fin", "Une fonction s'est appelée elle-même encore et encore sans jamais s'arrêter.", "Vérifiez si la fonction s'appelle elle-même et qu'une condition l'arrête." },
+    bad_arg_nil = { "Il manque une valeur à « {name} »", "Une des valeurs passées à {name}(...) vaut nil ou manque.", "Regardez comment écrire {name} dans la Liste des commandes et passez toutes les valeurs nécessaires." },
+    bad_arg = { "« {name} » a reçu une valeur du mauvais type", "{name}(...) a reçu une valeur du mauvais type, par exemple un texte à la place d'un nombre.", "Regardez comment écrire {name} dans la Liste des commandes." },
+    for_number = { "Les nombres du for sont incorrects", "Dans for i = a, b do, a ou b n'est pas un nombre (par exemple nil).", "Vérifiez que les valeurs utilisées dans for sont des nombres." },
+    engine = { "Une commande du jeu a signalé un problème", "", "Lisez le message et vérifiez le nom du fichier ou la valeur. Écrivez les chemins des images et des sons depuis le dossier du projet (ex. images/player.png)." },
+  },

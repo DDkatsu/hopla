@@ -1,0 +1,11 @@
+# prelude.lua を C の文字列 (prelude.inc) にする
+file(STRINGS ${IN} LINES ENCODING UTF-8)
+file(READ ${IN} RAW)
+set(OUTTXT "// 自動生成: prelude.lua から作られます\nstatic const char PRELUDE[] =\n")
+string(REPLACE "\\" "\\\\" RAW "${RAW}")
+string(REPLACE "\"" "\\\"" RAW "${RAW}")
+string(REPLACE "\n" "\\n\"\n\"" RAW "${RAW}")
+set(OUTTXT "${OUTTXT}\"${RAW}\"\n;\n")
+get_filename_component(D ${OUT} DIRECTORY)
+file(MAKE_DIRECTORY ${D})
+file(WRITE ${OUT} "${OUTTXT}")

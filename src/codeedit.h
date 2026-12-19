@@ -1,0 +1,18 @@
+#ifndef HOPLA_CODEEDIT_H
+#define HOPLA_CODEEDIT_H
+#include <stdbool.h>
+#include "raylib.h"
+enum { CODE_NONE, CODE_SAVED, CODE_CLOSED, CODE_EXTERNAL, CODE_HELP };
+bool code_open(const char *file, const char *name);
+bool code_is_open(void);
+const char *code_path(void);
+void code_close(void);
+void code_save(void);
+// その行へ移って赤く印を付ける (ゲームで起きたエラーの場所)
+void code_goto(int line, const char *note);
+// CODE_HELP の時に開くヘルプのページと言葉
+const char *code_help_page(void);
+const char *code_help_word(void);
+// エディタの領域 A に描いて入力を処理する。戻り値は CODE_*
+int code_draw(Rectangle A, Vector2 mouse, bool pressed, bool down, bool released, bool input, bool allowExternal);
+#endif
