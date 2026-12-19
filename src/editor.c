@@ -398,6 +398,26 @@ static void collectExtra(lua_State *l, char *out, size_t cap) {
     }
 }
 
+// 手で書いた frame_w / frame_h (と frame) があれば、絵をコマに区切って その1コマだけを使う (ゲームと同じ見え方に)
+static float extraNum(const Obj *o, const char *key, float def) {
+    char pat[40]; snprintf(pat, sizeof pat, ", %s = ", key);
+    const char *p = strstr(o->extra, pat);
+    float v;
+    if (p && sscanf(p + strlen(pat), "%f", &v) == 1) return v;
+    return def;
+}
+static Rectangle objSrc(const Obj *o, const Texture2D *t) {
+    Rectangle src = { 0, 0, (float)t->width, (float)t->height };
+    float fw = extraNum(o, "frame_w", 0), fh = extraNum(o, "frame_h", 0);
+    if (fw > 0 && fh > 0) {
+        int cols = (int)(t->width / fw); if (cols < 1) cols = 1;
+        int rows = (int)(t->height / fh); if (rows < 1) rows = 1;
+        int n = cols * rows, i = (((int)extraNum(o, "frame", 1) - 1) % n + n) % n;
+        src = (Rectangle){ (i % cols) * fw, (i / cols) * fh, fw, fh };
+    }
+    return src;
+}
+
 static void parseSceneText(const char *text) {
     objCount = 0;
     lua_State *l = luaL_newstate();
@@ -1623,7 +1643,7 @@ static void drawLeftPanel(Rectangle P) {
             case OT_CIRCLE: DrawCircle((int)ix, (int)iy, 7, oc); break;
             case OT_TEXT: txt("A", ix - 5, iy - 9, 16, C_CYAN_DARK); break;
             case OT_IMAGE: { Texture2D *tx = getTex(objs[i].image);
-                if (tx) DrawTexturePro(*tx, (Rectangle){ 0, 0, (float)tx->width, (float)tx->height }, (Rectangle){ ix - 9, iy - 9, 18, 18 }, (Vector2){ 0, 0 }, 0, WHITE);
+                if (tx) DrawTexturePro(*tx, objSrc(&objs[i], tx), (Rectangle){ ix - 9, iy - 9, 18, 18 }, (Vector2){ 0, 0 }, 0, WHITE);
                 else DrawRectangleLines((int)ix - 8, (int)iy - 8, 16, 16, C_SUB); } break;
         }
         txtFit(objs[i].name, it.x + 30, it.y + 6, 16, objs[i].visible ? (i == sel ? C_CYAN_DARK : C_TEXT) : C_SUB, it.width - 56);
@@ -2002,7 +2022,8 @@ static void drawObjWorld(const Obj *o, bool editorDim) {
         case OT_IMAGE: {
             Texture2D *t = getTex(o->image);
             if (t) {
-                Rectangle src = { 0, 0, (float)t->width * (o->flip ? -1 : 1), (float)t->height };
+                Rectangle src = objSrc(o, t);
+                if (o->flip) src.width = -src.width;
                 DrawTexturePro(*t, src, (Rectangle){ o->x + o->w / 2, o->y + o->h / 2, o->w, o->h }, (Vector2){ o->w / 2, o->h / 2 }, o->rot, c);
             } else {
                 DrawRectangleLinesEx(objRect(o), 2, C_DANGER);
