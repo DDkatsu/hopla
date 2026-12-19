@@ -113,6 +113,7 @@ end
 function mouse_over(o)
   if not o then return false end
   local mx, my = mouse_x(), mouse_y()
+  if not o.ui and to_world then mx, my = to_world(mx, my) end   -- カメラが動いていても、世界の位置で比べる
   local x, y, w, h = box_of(o)
   return mx >= x and mx < x + w and my >= y and my < y + h
 end
@@ -583,7 +584,10 @@ end
 local press = nil   -- 押した物と場所 (クリックかドラッグかを決めるため)
 
 local function update_mouse()
-  local mx, my = mouse_x(), mouse_y()
+  local smx, smy = mouse_x(), mouse_y()
+  local wmx, wmy = to_world(smx, smy)
+  local mx, my = wmx, wmy   -- ふつうの物は世界の位置、ui = true の物は画面の位置で扱う
+  local function mpos(o) if o and o.ui then return smx, smy end return wmx, wmy end
   -- 手前から順に、マウスを使うオブジェクトを探す
   local top = nil
   if not drag then
@@ -601,11 +605,13 @@ local function update_mouse()
     end
   end
   if mouse_pressed() and top and not drag then
+    mx, my = mpos(top)
     press = { o = top, x = mx, y = my }
   end
   -- 押したまま少し動かしたらドラッグ、動かさずに離したらクリック
   if press and not drag then
     local o = press.o
+    mx, my = mpos(o)
     if o.__removed then press = nil
     elseif mouse() then
       if o.draggable and (math.abs(mx - press.x) > 5 or math.abs(my - press.y) > 5) then
@@ -622,6 +628,7 @@ local function update_mouse()
   end
   if drag then
     local o = drag.o
+    mx, my = mpos(o)
     if o.__removed then drag = nil
     elseif mouse() then
       o.x, o.y = mx - drag.dx, my - drag.dy
@@ -649,6 +656,392 @@ function send(target, fname, ...)
 end
 
 function dragging_object() return drag and drag.o or nil end
+
+-- ===== カメラ =====
+-- camera.x / camera.y : 画面の真ん中に映す場所 (nil なら動かさない)
+-- camera.zoom : 大きさ (2 で2倍)  camera.rotation : 回転 (度)
+camera = { x = nil, y = nil, zoom = 1, rotation = 0 }
+local cam_follow, cam_smooth, cam_limit = nil, 0, nil
+local in_world = false
+
+local function cam_center()
+  return camera.x or width() / 2, camera.y or height() / 2
+end
+
+-- camera_follow(obj [, なめらかさ 0〜1]) : カメラがオブジェクトを追いかける。nil で止める
+function camera_follow(o, smooth)
+  cam_follow = o
+  cam_smooth = tonumber(smooth) or 0
+  if o then
+    local x, y, w, h = box_of(o)
+    camera.x, camera.y = x + w / 2, y + h / 2
+  end
+end
+
+-- camera_limit(x, y, w, h) か camera_limit(タイルマップ) : カメラがこの範囲の外を映さないようにする。nil で解除
+function camera_limit(x, y, w, h)
+  if x == nil then cam_limit = nil; return end
+  if type(x) == "table" then
+    local m = x
+    cam_limit = { m.x or 0, m.y or 0, m.width or m.w or 0, m.height or m.h or 0 }
+  else cam_limit = { x, y, w, h } end
+end
+
+function camera_reset()
+  camera.x, camera.y, camera.zoom, camera.rotation = nil, nil, 1, 0
+  cam_follow, cam_limit = nil, nil
+end
+
+local function update_camera(dt)
+  if cam_follow then
+    if cam_follow.__removed then cam_follow = nil
+    else
+      local x, y, w, h = box_of(cam_follow)
+      local tx, ty = x + w / 2, y + h / 2
+      local cx, cy = cam_center()
+      if cam_smooth > 0 then
+        local k = 1 - (cam_smooth ^ (dt * 60))   -- フレームの速さが変わっても同じ追い方になる
+        camera.x, camera.y = cx + (tx - cx) * k, cy + (ty - cy) * k
+      else camera.x, camera.y = tx, ty end
+    end
+  end
+  if cam_limit and (camera.x or camera.y) then
+    local z = camera.zoom or 1
+    local hw, hh = width() / 2 / z, height() / 2 / z
+    local lx, ly, lw, lh = cam_limit[1], cam_limit[2], cam_limit[3], cam_limit[4]
+    local cx, cy = cam_center()
+    if lw <= hw * 2 then cx = lx + lw / 2 else cx = math.max(lx + hw, math.min(cx, lx + lw - hw)) end
+    if lh <= hh * 2 then cy = ly + lh / 2 else cy = math.max(ly + hh, math.min(cy, ly + lh - hh)) end
+    camera.x, camera.y = cx, cy
+  end
+end
+
+-- to_screen(x, y) : ゲームの世界の位置 → 画面の位置 / to_world(x, y) : その逆
+function to_screen(x, y)
+  local cx, cy = cam_center()
+  local z, r = camera.zoom or 1, math.rad(camera.rotation or 0)
+  local dx, dy = (x - cx) * z, (y - cy) * z
+  local c, s = math.cos(r), math.sin(r)
+  return width() / 2 + dx * c - dy * s, height() / 2 + dx * s + dy * c
+end
+function to_world(x, y)
+  local cx, cy = cam_center()
+  local z, r = camera.zoom or 1, math.rad(-(camera.rotation or 0))
+  local dx, dy = (x - width() / 2) / z, (y - height() / 2) / z
+  local c, s = math.cos(r), math.sin(r)
+  return cx + dx * c - dy * s, cy + dx * s + dy * c
+end
+-- mouse_world() : マウスが指している、ゲームの世界の位置
+function mouse_world() return to_world(mouse_x(), mouse_y()) end
+
+local function cam_active()
+  return camera.x ~= nil or camera.y ~= nil or (camera.zoom or 1) ~= 1 or (camera.rotation or 0) ~= 0
+end
+local function world_begin()
+  if cam_active() then local cx, cy = cam_center(); __camera_push(cx, cy, camera.zoom or 1, camera.rotation or 0); in_world = true end
+end
+local function world_end()
+  if in_world then __camera_pop(); in_world = false end
+end
+
+-- 光と波紋は画面の上に描くので、世界の位置を画面の位置に直してから渡す
+do
+  local raw_light, raw_shock = light, shockwave
+  if raw_light then
+    function light(x, y, r, ...)
+      if in_world then x, y = to_screen(x, y); r = (r or 120) * (camera.zoom or 1) end
+      return raw_light(x, y, r, ...)
+    end
+  end
+  if raw_shock then
+    function shockwave(x, y, size, ...)
+      if cam_active() then x, y = to_screen(x, y); if size then size = size * (camera.zoom or 1) end end
+      return raw_shock(x, y, size, ...)
+    end
+  end
+end
+
+-- ===== コマ送りアニメ =====
+-- animate(obj, コマの一覧, 1秒に何コマ, くり返すか, 終わった時の関数)
+--   コマの一覧: { "images/walk1.png", "images/walk2.png" } (画像を順に) か
+--              { 1, 2, 3, 4 } (1枚の画像を frame_w × frame_h で区切ったコマの番号)
+local anims = {}
+local function same_frames(a, b)
+  if a == b then return true end
+  if type(a) ~= "table" or type(b) ~= "table" or #a ~= #b then return false end
+  for i = 1, #a do if a[i] ~= b[i] then return false end end
+  return true
+end
+function animate(o, frames, fps, loop, done)
+  if type(o) ~= "table" then error(__T("animate の1番目にはオブジェクトを渡します"), 2) end
+  if type(frames) ~= "table" or #frames == 0 then error(__T("animate の2番目にはコマの一覧を { } で渡します (例: { 1, 2, 3 })"), 2) end
+  if type(frames[1]) == "number" and not (o.frame_w and o.frame_h) then
+    error(__T("コマを番号で選ぶ時は、先に frame_w と frame_h (1コマの幅と高さ) を決めてください"), 2)
+  end
+  local a = anims[o]
+  if a and same_frames(a.frames, frames) and a.fps == (fps or 8) then return end   -- 同じアニメなら最初からにしない
+  a = { frames = frames, fps = fps or 8, loop = loop ~= false, done = done, t = 0, i = 1 }
+  anims[o] = a
+  local f = frames[1]
+  if type(f) == "number" then o.frame = f else o.image = f end
+  o.anim_playing = true
+end
+function stop_animate(o)
+  if anims[o] then anims[o] = nil; o.anim_playing = false end
+end
+local function update_anims(dt)
+  for o, a in pairs(anims) do
+    if o.__removed then anims[o] = nil
+    else
+      a.t = a.t + dt
+      local step = 1 / math.max(0.01, a.fps)
+      while a.t >= step do
+        a.t = a.t - step
+        a.i = a.i + 1
+        if a.i > #a.frames then
+          if a.loop then a.i = 1
+          else
+            a.i = #a.frames; anims[o] = nil; o.anim_playing = false
+            if a.done then a.done(o) end
+            break
+          end
+        end
+      end
+      local f = a.frames[a.i]
+      if type(f) == "number" then o.frame = f else o.image = f end
+    end
+  end
+end
+
+-- ===== タイルマップ =====
+-- tilemap{ tile = 32, map = { "....", "####" } か file = "maps/stage1.txt",
+--          tiles = { ["#"] = "images/ground.png", ["="] = "#8B5A2B" }, solid = "#=" }
+local maps = {}
+local function is_image_path(v) return type(v) == "string" and (v:find("%.png$") or v:find("%.jpe?g$") or v:find("%.bmp$")) end
+local function split_chars(line)
+  local t = {}
+  for _, c in utf8.codes(line) do t[#t + 1] = utf8.char(c) end
+  return t
+end
+local TM = {}
+TM.__index = TM
+
+function tilemap(def)
+  if type(def) ~= "table" then error(__T("tilemap には { } で設定を渡します (例: tilemap{ tile = 32, map = { \"##\" } })"), 2) end
+  local rows = def.map
+  if def.file then
+    local s = __read_text(def.file)
+    if not s then error(string.format(__T("ファイル \"%s\" が見つかりません"), def.file), 2) end
+    rows = {}
+    for line in (s .. "\n"):gmatch("(.-)\r?\n") do rows[#rows + 1] = line end
+    while #rows > 0 and rows[#rows] == "" do rows[#rows] = nil end
+  end
+  if type(rows) ~= "table" then error(__T("tilemap に map (文字の行の一覧) か file (テキストファイル) を渡してください"), 2) end
+  local m = setmetatable({}, TM)
+  m.tile = def.tile or 32
+  m.x, m.y = def.x or 0, def.y or 0
+  m.tiles = def.tiles or {}
+  m.solid = {}
+  if type(def.solid) == "string" then for _, c in ipairs(split_chars(def.solid)) do m.solid[c] = true end
+  elseif type(def.solid) == "table" then for _, c in ipairs(def.solid) do m.solid[c] = true end end
+  m.visible = def.visible ~= false
+  m.z = def.z or -1000
+  m.grid = {}
+  m.cols = 0
+  for r, line in ipairs(rows) do
+    m.grid[r] = split_chars(line)
+    m.cols = math.max(m.cols, #m.grid[r])
+  end
+  m.rows = #rows
+  m.width, m.height = m.cols * m.tile, m.rows * m.tile
+  maps[#maps + 1] = m
+  return m
+end
+
+-- map:get(列, 行) / map:set(列, 行, 文字) : 列と行は 1 から
+function TM:get(c, r) local row = self.grid[r]; return row and row[c] or nil end
+function TM:set(c, r, ch)
+  if r < 1 or c < 1 then return end
+  self.grid[r] = self.grid[r] or {}
+  for i = #self.grid[r] + 1, c - 1 do self.grid[r][i] = " " end
+  self.grid[r][c] = ch
+  if c > self.cols then self.cols = c; self.width = c * self.tile end
+  if r > self.rows then self.rows = r; self.height = r * self.tile end
+end
+-- map:cell(x, y) : 世界の位置 → 列と行
+function TM:cell(x, y) return math.floor((x - self.x) / self.tile) + 1, math.floor((y - self.y) / self.tile) + 1 end
+-- map:at(x, y) : その位置の文字
+function TM:at(x, y) local c, r = self:cell(x, y); return self:get(c, r) end
+function TM:is_solid(x, y) local ch = self:at(x, y); return ch ~= nil and self.solid[ch] == true end
+-- map:find(文字) : その文字がある所の一覧 { x, y, col, row } (x, y はマスの左上)
+function TM:find(ch)
+  local list = {}
+  for r = 1, self.rows do
+    local row = self.grid[r]
+    for c = 1, #row do
+      if row[c] == ch then list[#list + 1] = { x = self.x + (c - 1) * self.tile, y = self.y + (r - 1) * self.tile, col = c, row = r } end
+    end
+  end
+  return list
+end
+-- map:replace(文字, 新しい文字) : 全部置きかえて、置きかえた場所の一覧を返す
+function TM:replace(ch, to)
+  local list = self:find(ch)
+  for _, p in ipairs(list) do self.grid[p.row][p.col] = to end
+  return list
+end
+function TM:remove()
+  for i = #maps, 1, -1 do if maps[i] == self then table.remove(maps, i) end end
+end
+
+local function draw_map(m)
+  if not m.visible then return end
+  local ts = m.tile
+  -- 画面に映っているマスだけ描く
+  local x0, y0 = to_world(0, 0)
+  local x1, y1 = to_world(width(), height())
+  local x2, y2 = to_world(width(), 0)
+  local x3, y3 = to_world(0, height())
+  local minx, maxx = math.min(x0, x1, x2, x3), math.max(x0, x1, x2, x3)
+  local miny, maxy = math.min(y0, y1, y2, y3), math.max(y0, y1, y2, y3)
+  local c0 = math.max(1, math.floor((minx - m.x) / ts) + 1)
+  local c1 = math.min(m.cols, math.floor((maxx - m.x) / ts) + 1)
+  local r0 = math.max(1, math.floor((miny - m.y) / ts) + 1)
+  local r1 = math.min(m.rows, math.floor((maxy - m.y) / ts) + 1)
+  for r = r0, r1 do
+    local row = m.grid[r]
+    for c = c0, math.min(c1, #row) do
+      local t = m.tiles[row[c]]
+      if t then
+        local x, y = m.x + (c - 1) * ts, m.y + (r - 1) * ts
+        if type(t) == "table" then
+          if t.image then __image_box(t.image, x, y, ts, ts, 0, t.color or "white", false, t.frame or 0, t.frame_w or 0, t.frame_h or 0)
+          elseif t.color then rect(x, y, ts, ts, t.color) end
+        elseif is_image_path(t) then __image_box(t, x, y, ts, ts, 0, "white", false)
+        else rect(x, y, ts, ts, t) end
+      end
+    end
+  end
+end
+
+-- ===== ぶつかりながら動かす =====
+-- move(obj, dx, dy) : 壁 (タイルマップの solid や、solid = true のオブジェクト) で止まりながら動かす
+--   返り値: 横でぶつかったか, 縦でぶつかったか。 obj.on_ground (床の上にいるか) も分かる
+local function solid_hit(o, x, y, w, h)
+  local e = 0.001
+  for _, m in ipairs(maps) do
+    local c0, r0 = m:cell(x + e, y + e)
+    local c1, r1 = m:cell(x + w - e, y + h - e)
+    for r = r0, r1 do
+      for c = c0, c1 do
+        local ch = m:get(c, r)
+        if ch and m.solid[ch] then
+          return m.x + (c - 1) * m.tile, m.y + (r - 1) * m.tile, m.tile, m.tile
+        end
+      end
+    end
+  end
+  for _, s in ipairs(objects) do
+    if s ~= o and s.solid and not s.__removed then
+      if x < s.x + (s.w or 0) - e and x + w > s.x + e and y < s.y + (s.h or 0) - e and y + h > s.y + e then
+        return s.x, s.y, s.w or 0, s.h or 0
+      end
+    end
+  end
+  return nil
+end
+local function move_axis(o, d, horiz)
+  if d == 0 then return false end
+  local w, h = o.w or 0, o.h or 0
+  local step = 8
+  for _, m in ipairs(maps) do step = math.min(step, m.tile / 2) end
+  local n = math.max(1, math.ceil(math.abs(d) / step))
+  local part = d / n
+  for _ = 1, n do
+    if horiz then o.x = o.x + part else o.y = o.y + part end
+    local bx, by, bw, bh = solid_hit(o, o.x, o.y, w, h)
+    if bx then
+      if horiz then o.x = (part > 0) and (bx - w) or (bx + bw)
+      else o.y = (part > 0) and (by - h) or (by + bh) end
+      return true
+    end
+  end
+  return false
+end
+function move(o, dx, dy)
+  if type(o) ~= "table" then error(__T("move の1番目にはオブジェクトを渡します"), 2) end
+  local hx = move_axis(o, dx or 0, true)
+  local hy = move_axis(o, dy or 0, false)
+  o.on_ground = hy and (dy or 0) > 0
+  if (dy or 0) <= 0 and not hy then
+    -- 止まっている時も、すぐ下が床なら on_ground を true に
+    o.on_ground = solid_hit(o, o.x, o.y + 1, o.w or 0, o.h or 0) ~= nil and (dy or 0) == 0
+  end
+  return hx, hy
+end
+-- is_solid_at(x, y) : その場所が壁か
+function is_solid_at(x, y) return solid_hit(nil, x, y, 0.002, 0.002) ~= nil end
+
+-- ===== セーブ =====
+-- save(名前, 値) : 値を保存 (ゲームを閉じても残る)。数・文字・true/false・表 が保存できる
+-- load_save(名前, 無かった時の値) : 保存した値を読む / delete_save(名前) : 消す (名前なしで全部)
+local save_cache = nil
+local function save_name() return (config and config.title) or (__project and __project.title) or "game" end
+local function ser(v, depth)
+  local t = type(v)
+  if t == "number" then
+    if v ~= v or v == math.huge or v == -math.huge then return "0" end
+    return math.type(v) == "integer" and tostring(v) or string.format("%.17g", v)
+  elseif t == "string" then return string.format("%q", v)
+  elseif t == "boolean" then return tostring(v)
+  elseif t == "table" then
+    if depth > 20 then error(__T("save で保存する表が深すぎます (表の中に自分が入っていませんか?)"), 3) end
+    local parts = {}
+    for k, x in pairs(v) do
+      local kt = type(k)
+      if (kt == "string" or kt == "number") and type(x) ~= "function" and not (kt == "string" and k:sub(1, 2) == "__") then
+        parts[#parts + 1] = "[" .. ser(k, depth + 1) .. "]=" .. ser(x, depth + 1)
+      end
+    end
+    return "{" .. table.concat(parts, ",") .. "}"
+  end
+  return "nil"
+end
+local function save_load_all()
+  if save_cache then return save_cache end
+  save_cache = {}
+  local s = __save_read(save_name())
+  if s then
+    local f = load("return " .. s, "=save", "t", {})
+    local ok, t = pcall(f or function() end)
+    if ok and type(t) == "table" then save_cache = t end
+  end
+  return save_cache
+end
+local function save_flush()
+  if not __save_write(save_name(), ser(save_cache or {}, 0)) then
+    error(__T("セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"), 3)
+  end
+end
+function save(key, value)
+  if type(key) ~= "string" and type(key) ~= "number" then error(__T("save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"), 2) end
+  local t = save_load_all()
+  if type(value) == "function" or type(value) == "userdata" then error(__T("save で保存できるのは 数・文字・true/false・表 だけです"), 2) end
+  if type(value) == "table" then value = load("return " .. ser(value, 0), "=save", "t", {})() end   -- 今の中身を写して保存
+  t[key] = value
+  save_flush()
+end
+function load_save(key, default)
+  local v = save_load_all()[key]
+  if v == nil then return default end
+  return v
+end
+function delete_save(key)
+  local t = save_load_all()
+  if key == nil then save_cache = {} else t[key] = nil end
+  save_flush()
+end
+function has_save(key) return save_load_all()[key] ~= nil end
 
 -- ===== 毎フレームの処理 =====
 local function draw_obj(o, ghost)
@@ -679,7 +1072,11 @@ local function draw_obj(o, ghost)
     text(o.text or "", x, y, (o.size or 24) * s, o.color, o.outline)
   elseif t == "image" then
     if o.image and o.image ~= "" then
-      __image_box(o.image, x, y, w, h, o.rotation or 0, o.color, o.flip)
+      if o.frame_w and o.frame_h then
+        __image_box(o.image, x, y, w, h, o.rotation or 0, o.color, o.flip, o.frame or 1, o.frame_w, o.frame_h)
+      else
+        __image_box(o.image, x, y, w, h, o.rotation or 0, o.color, o.flip)
+      end
     end
   end
 end
@@ -692,6 +1089,7 @@ end
 function __hopla_update(dt)
   if stop_left > 0 then stop_left = stop_left - dt; return end
   update_motion(dt)
+  update_anims(dt)
   update_parts(dt)
   update_mouse()
   local n = #objects
@@ -714,11 +1112,13 @@ function __hopla_update(dt)
     elseif o.__trail then o.__trail = nil end
   end
   for i = #floaters, 1, -1 do if floaters[i].dead then table.remove(floaters, i) end end
+  update_camera(dt)
   if next_scene then
     local s = next_scene
     next_scene = nil
     drag = nil; press = nil; floaters = {}; overlay = nil
     parts = {}; emitters = {}; stop_left = 0; weather_now = nil
+    maps = {}; anims = {}; camera_reset()
     build_scene(s)
   end
 end
@@ -740,8 +1140,15 @@ end
 function __hopla_draw()
   local arr = order_of(objects)
   local ui = {}
+  world_begin()
+  local maps_sorted = {}
+  for i, m in ipairs(maps) do maps_sorted[i] = m end
+  table.sort(maps_sorted, function(a, b) return (a.z or 0) < (b.z or 0) end)
+  local mi = 1
   for i = 1, #arr do
     local o = arr[i]
+    -- タイルマップは z の順に、オブジェクトの間にはさんで描く (ふつうは一番後ろ)
+    while mi <= #maps_sorted and (maps_sorted[mi].z or 0) <= (o.z or 0) and not o.ui do draw_map(maps_sorted[mi]); mi = mi + 1 end
     if o.ui and not o.__removed then ui[#ui + 1] = o
     elseif not o.__removed then
       if o.trail then draw_trail(o) end
@@ -756,11 +1163,13 @@ function __hopla_draw()
       end
     end
   end
+  while mi <= #maps_sorted do draw_map(maps_sorted[mi]); mi = mi + 1 end
   if draw then draw() end
   set_alpha(1)
   draw_parts()
+  world_end()
   __draw_darkness(width(), height())
-  -- ui = true の物は暗さの上に描く (スコア・ボタンなど)
+  -- ui = true の物は暗さの上に、カメラに関係なく画面に描く (スコア・ボタンなど)
   for _, o in ipairs(ui) do
     set_alpha(o.alpha or 1)
     draw_obj(o)
@@ -768,11 +1177,15 @@ function __hopla_draw()
     __obj_fx()
     set_alpha(1)
   end
+  if draw_ui then draw_ui() end
+  set_alpha(1)
+  world_begin()
   for _, f in ipairs(floaters) do
     set_alpha(f.alpha)
     local w = text_width(f.s, f.size)
     text(f.s, f.x - w / 2, f.y, f.size, f.color, "black")
   end
+  world_end()
   set_alpha(1)
   if overlay and overlay.a > 0 then
     set_alpha(overlay.a)

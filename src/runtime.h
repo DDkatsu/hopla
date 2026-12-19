@@ -1,6 +1,6 @@
 #ifndef HOPLA_RUNTIME_H
 #define HOPLA_RUNTIME_H
-#define HOPLA_VERSION "0.1.0"
+#define HOPLA_VERSION "0.2.0"
 int run_game(const char *dir);
 // AI などからの自動テスト。spec.lua の内容は runtime.c の「自動テスト」の節を参照
 int run_game_test(const char *dir, const char *specPath);

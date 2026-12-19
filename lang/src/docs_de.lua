@@ -205,6 +205,47 @@ Für einen ständigen Strom nimmst du emitter.
 > background_effect("grid", "#FF4FD8", "#2A0A4A")   -- 80er-Gitter bis zum Horizont
 ! Es gibt immer nur einen Bildschirmeffekt. screen_effect ersetzt den vorherigen
 ]==],
+    game = [==[
+# Grundgerüst für Action und RPG
+Vier Werkzeuge, um ein ganzes Actionspiel oder RPG fertigzustellen. Das Beispiel platformer nutzt alle.
+## Kachelkarte (tilemap)
+Jedes Zeichen ist eine Kachel. Schreibe die Karte ins Skript oder in eine Textdatei (z. B. maps/stage1.txt).
+> local map = tilemap{
+>   tile = 32,                                -- Kachelgröße
+>   file = "maps/stage1.txt",                 -- oder map = { "....", "####" }
+>   tiles = {
+>     ["#"] = "images/ground.png",            -- Bild
+>     ["="] = "#8B5A2B",                      -- Farbe
+>     ["%"] = { image = "images/tiles.png", frame = 2, frame_w = 16, frame_h = 16 },
+>   },
+>   solid = "#=%",                            -- Zeichen, gegen die man stößt
+> }
+! map:replace("o", ".") macht aus Markierungen in der Karte eine Liste von Orten. Praktisch für Münzen oder Gegner.
+## Bewegen mit Kollision (move)
+move hält an festen Kacheln und an Objekten mit solid = true an.
+> vy = vy + 2000 * dt                       -- Schwerkraft
+> local hx, hy = move(self, vx * dt, vy * dt)
+> if hy then vy = 0 end
+> if self.on_ground and key_pressed("space") then vy = -800 end
+! self.on_ground zeigt, dass das Objekt auf dem Boden steht. Damit prüfst du, ob es springen kann.
+## Einzelbild-Animation
+Zeige mehrere Bilder nacheinander, oder teile ein Bild in gleich große Einzelbilder.
+> animate(self, { "images/walk1.png", "images/walk2.png" }, 8)
+> self.frame_w, self.frame_h = 16, 16       -- Größe eines Einzelbilds
+> animate(self, { 1, 2, 3, 4 }, 10)         -- 1, 2, 3... von oben links
+! Du kannst es in update jedes Mal aufrufen. Dieselbe Animation fängt nicht neu an.
+## Kamera
+> camera_follow(self, 0.85)                 -- folgen (0 = sofort, nahe 1 = weicher)
+> camera_limit(map)                         -- nichts außerhalb der Karte zeigen
+> camera.zoom = 2                           -- doppelt so groß
+Objekte mit ui = true und alles, was in draw_ui gezeichnet wird, bleiben unabhängig von der Kamera auf dem Bildschirm. Für Punkte und Knöpfe.
+## Speichern
+Gespeichertes bleibt nach dem Schließen erhalten. Es liegt in "Dokumente/Hopla/saves/<Spielname>.lua".
+> local best = load_save("best", 0)         -- 0, wenn nichts gespeichert ist
+> if score > best then save("best", score) end
+> delete_save()                             -- alles löschen
+! Speichern kann man Zahlen, Text, true/false und Tabellen.
+]==],
     api = [==[
 # Befehlsliste
 Diese Befehle kannst du in Skripten verwenden. Suche mit dem Feld oben. Klicke bei einem Beispiel auf "Kopieren", um es direkt einzufügen. Im Skript-Editor bringt dich F1 auf einem Befehl hierher.
@@ -264,6 +305,24 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
 ]==],
   },
   api = {
+    ["tilemap"] = "Erstellt eine Kachelkarte aus einer mit Zeichen geschriebenen Karte. Ein Zeichen = eine Kachel. tiles legt für jedes Zeichen ein Bild oder eine Farbe fest, solid die Zeichen, gegen die man stößt. Die Karte steht in map oder in einer Textdatei (file).",
+    ["map:find"] = "Gibt die Orte (x, y, col, row) zurück, an denen das Zeichen steht. replace ersetzt sie zusätzlich durch ein neues Zeichen. Gut zum Platzieren von Münzen und Gegnern.",
+    ["map:get"] = "Liest oder ändert ein Zeichen nach Spalte und Zeile (ab 1). at(x, y) gibt das Zeichen an einer Weltposition, cell(x, y) wandelt eine Position in Spalte und Zeile um.",
+    ["move"] = "Bewegt ein Objekt und hält es an Wänden an: feste Kacheln und Objekte mit solid = true. Gibt zurück, ob es seitlich und ob es oben oder unten angestoßen ist.",
+    ["self.on_ground"] = "on_ground wird nach move true, wenn das Objekt auf dem Boden steht. Objekte mit solid = true sind Wände und Böden für alles, was mit move bewegt wird.",
+    ["is_solid_at"] = "Gibt true zurück, wenn diese Stelle eine Wand ist (feste Kachel oder Objekt mit solid = true). Praktisch, damit Gegner an Kanten und Wänden umdrehen.",
+    ["animate"] = "Startet eine Einzelbild-Animation. Übergib eine Liste von Bildern oder von Bildnummern (vorher frame_w und frame_h setzen). fps = Bilder pro Sekunde. Mit loop = false läuft sie einmal und ruft dann done auf.",
+    ["stop_animate"] = "Hält die Animation an und behält das aktuelle Bild.",
+    ["self.frame"] = "Welches Einzelbild gezeigt wird, wenn ein Bild in Stücke von frame_w × frame_h geteilt ist (1, 2, 3... von oben links).",
+    ["camera"] = "Die Kamera. x, y ist die Stelle in der Bildschirmmitte, zoom die Größe und rotation der Winkel (Grad). Ohne Einstellungen bewegt sie sich nicht.",
+    ["camera_follow"] = "Die Kamera folgt einem Objekt. smooth = 0 folgt sofort, näher an 1 folgt sie langsamer. Mit nil hört sie auf.",
+    ["camera_limit"] = "Verhindert, dass die Kamera etwas außerhalb dieses Bereichs zeigt. Mit einer Kachelkarte wird deren Größe genommen.",
+    ["camera_reset"] = "Setzt die Kamera zurück (beendet auch Folgen, Begrenzung und Zoom).",
+    ["to_world"] = "Rechnet zwischen Bildschirmpositionen und Positionen in der Spielwelt um. mouse_world() ist die Weltposition unter der Maus. Nützlich, wenn sich die Kamera bewegt.",
+    ["draw_ui"] = "Wird jedes Bild aufgerufen, um unabhängig von der Kamera auf den Bildschirm zu zeichnen. Für feste Anzeigen wie Punkte oder Lebenspunkte.",
+    ["save"] = "Speichert einen Wert. Er bleibt nach dem Schließen erhalten. Speichern kann man Zahlen, Text, true/false und Tabellen. Gespeichert wird in Dokumente/Hopla/saves.",
+    ["load_save"] = "Liest einen gespeicherten Wert. Gibt default zurück, wenn noch nichts gespeichert ist.",
+    ["delete_save"] = "Löscht einen gespeicherten Wert. Ohne Namen wird alles gelöscht. has_save gibt true zurück, wenn der Wert gespeichert ist.",
     ["start"] = "Wird einmal aufgerufen, wenn die Szene beginnt. Hier setzt du Startposition und Startwerte.",
     ["update"] = "Wird in jedem Frame aufgerufen (etwa 60-mal pro Sekunde). dt = Sekunden seit dem letzten Frame. Hier schreibst du die Bewegung.",
     ["draw"] = "Wird in jedem Frame nach dem Zeichnen der Objekte aufgerufen. Für eigene Formen oder Texte wie den Punktestand.",

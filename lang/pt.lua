@@ -291,6 +291,18 @@ return {
     ["720×1280 の縦長の画面。画面に矢印ボタンが出ます"] = "Tela vertical de 720×1280. Aparecem setas na tela",
     ["1280×720 の横長の画面。画面に矢印ボタンが出ます"] = "Tela larga de 1280×720. Aparecem setas na tela",
     ["画面の大きさと向きが決まります (あとからインスペクターで変えられます)"] = "Define o tamanho e a orientação da tela (dá para mudar depois no Inspetor)",
+    ["アクション・RPGの骨組み"] = "Base para ação e RPG",
+    ["ゲームの骨組み (地図・アニメ・カメラ・セーブ)"] = "Base do jogo (mapa, animação, câmera, salvar)",
+    ["animate の1番目にはオブジェクトを渡します"] = "O 1º valor de animate deve ser um objeto",
+    ["animate の2番目にはコマの一覧を { } で渡します (例: { 1, 2, 3 })"] = "O 2º valor de animate é uma lista de quadros entre { } (ex.: { 1, 2, 3 })",
+    ["コマを番号で選ぶ時は、先に frame_w と frame_h (1コマの幅と高さ) を決めてください"] = "Para escolher quadros por número, defina antes frame_w e frame_h (tamanho de um quadro)",
+    ["tilemap には { } で設定を渡します (例: tilemap{ tile = 32, map = { \"##\" } })"] = "Passe as configurações para tilemap entre { } (ex.: tilemap{ tile = 32, map = { \"##\" } })",
+    ["tilemap に map (文字の行の一覧) か file (テキストファイル) を渡してください"] = "Dê ao tilemap um map (lista de linhas de texto) ou um file (arquivo de texto)",
+    ["move の1番目にはオブジェクトを渡します"] = "O 1º valor de move deve ser um objeto",
+    ["save で保存する表が深すぎます (表の中に自分が入っていませんか?)"] = "A tabela a salvar é profunda demais (ela contém a si mesma?)",
+    ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Não foi possível gravar o save (confira se a pasta Documentos permite gravação)",
+    ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "O 1º valor de save é um nome (texto) (ex.: save(\"best\", 100))",
+    ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save só guarda números, texto, true/false e tabelas",
   },
   help = {
     start = [==[
@@ -499,6 +511,47 @@ Para soltar sem parar, use emitter.
 > background_effect("grid", "#FF4FD8", "#2A0A4A")   -- grade anos 80 até o horizonte
 ! Só um efeito de tela por vez. Chamar screen_effect substitui o anterior
 ]==],
+    game = [==[
+# Base para ação e RPG
+Quatro ferramentas para terminar um jogo de ação ou um RPG. O exemplo platformer usa todas.
+## Mapa de blocos (tilemap)
+Cada caractere é um bloco. Escreva o mapa no script ou num arquivo de texto (ex.: maps/stage1.txt).
+> local map = tilemap{
+>   tile = 32,                                -- tamanho do bloco
+>   file = "maps/stage1.txt",                 -- ou map = { "....", "####" }
+>   tiles = {
+>     ["#"] = "images/ground.png",            -- imagem
+>     ["="] = "#8B5A2B",                      -- cor
+>     ["%"] = { image = "images/tiles.png", frame = 2, frame_w = 16, frame_h = 16 },
+>   },
+>   solid = "#=%",                            -- caracteres em que você bate
+> }
+! map:replace("o", ".") transforma as marcas do mapa numa lista de lugares. Útil para pôr moedas ou inimigos.
+## Mover com colisão (move)
+move para nos blocos sólidos e nos objetos com solid = true.
+> vy = vy + 2000 * dt                       -- gravidade
+> local hx, hy = move(self, vx * dt, vy * dt)
+> if hy then vy = 0 end
+> if self.on_ground and key_pressed("space") then vy = -800 end
+! self.on_ground indica que o objeto está no chão. Use para saber se ele pode pular.
+## Animação quadro a quadro
+Mostre várias imagens em sequência, ou corte uma imagem em quadros do mesmo tamanho.
+> animate(self, { "images/walk1.png", "images/walk2.png" }, 8)
+> self.frame_w, self.frame_h = 16, 16       -- tamanho de um quadro
+> animate(self, { 1, 2, 3, 4 }, 10)         -- 1, 2, 3... a partir do canto superior esquerdo
+! Pode chamar toda vez no update. A mesma animação não recomeça.
+## Câmera
+> camera_follow(self, 0.85)                 -- seguir (0 = na hora, perto de 1 = mais suave)
+> camera_limit(map)                         -- não mostrar fora do mapa
+> camera.zoom = 2                           -- 2 vezes maior
+Objetos com ui = true e o que for desenhado em draw_ui ficam fixos na tela, não importa a câmera. Use para pontos e botões.
+## Salvar
+O que foi salvo continua lá depois de fechar o jogo. Fica em "Documentos/Hopla/saves/<nome do jogo>.lua".
+> local best = load_save("best", 0)         -- 0 se não houver nada
+> if score > best then save("best", score) end
+> delete_save()                             -- apagar tudo
+! Dá para salvar números, texto, true/false e tabelas.
+]==],
     api = [==[
 # Lista de comandos
 Estes são os comandos que você pode usar nos scripts. Pesquise com a caixa no topo. Clique em "Copiar" num exemplo para colá-lo do jeito que está. No editor de scripts, aperte F1 sobre um comando para vir até aqui.
@@ -558,6 +611,24 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
 ]==],
   },
   api = {
+    ["tilemap"] = "Cria um mapa de blocos a partir de um mapa escrito com caracteres. Cada caractere é um bloco. tiles define uma imagem ou cor para cada caractere e solid define em quais você bate. Escreva o mapa em map ou num arquivo de texto com file.",
+    ["map:find"] = "Devolve os lugares (x, y, col, row) onde está esse caractere. replace também troca por outro caractere. Serve para pôr moedas e inimigos.",
+    ["map:get"] = "Lê ou muda um caractere por coluna e linha (a partir de 1). at(x, y) dá o caractere numa posição do mundo e cell(x, y) converte uma posição em coluna e linha.",
+    ["move"] = "Move um objeto e para nas paredes: blocos sólidos e objetos com solid = true. Devolve se bateu de lado e se bateu em cima ou embaixo.",
+    ["self.on_ground"] = "on_ground vira true depois do move quando o objeto está no chão. Objetos com solid = true são paredes e chão para o que se move com move.",
+    ["is_solid_at"] = "Devolve true se essa posição for uma parede (bloco sólido ou objeto com solid = true). Útil para inimigos virarem em beiradas e paredes.",
+    ["animate"] = "Começa uma animação quadro a quadro. Passe uma lista de imagens ou de números de quadro (antes defina frame_w e frame_h). fps é quadros por segundo. Com loop = false toca uma vez e chama done.",
+    ["stop_animate"] = "Para a animação e mantém o quadro atual.",
+    ["self.frame"] = "Qual quadro mostrar quando uma imagem é cortada em pedaços de frame_w × frame_h (1, 2, 3... a partir do canto superior esquerdo).",
+    ["camera"] = "A câmera. x, y é o lugar mostrado no centro da tela, zoom é o tamanho e rotation o giro (graus). Se nada for definido, ela não se move.",
+    ["camera_follow"] = "A câmera segue um objeto. smooth = 0 segue na hora; quanto mais perto de 1, mais devagar. Passe nil para parar.",
+    ["camera_limit"] = "Impede a câmera de mostrar o que está fora desta área. Passando um mapa de blocos, usa o tamanho do mapa.",
+    ["camera_reset"] = "Volta a câmera ao normal (também para de seguir e tira o limite e o zoom).",
+    ["to_world"] = "Converte entre posições da tela e do mundo do jogo. mouse_world() é a posição do mundo sob o mouse. Use quando a câmera se move.",
+    ["draw_ui"] = "Chamada a cada quadro para desenhar na tela sem depender da câmera. Desenhe o que fica fixo, como pontos ou vida.",
+    ["save"] = "Salva um valor. Ele continua lá depois de fechar o jogo. Dá para salvar números, texto, true/false e tabelas. Fica em Documentos/Hopla/saves.",
+    ["load_save"] = "Lê um valor salvo. Devolve default se ainda não houver nada salvo.",
+    ["delete_save"] = "Apaga um valor salvo. Sem nome, apaga tudo. has_save devolve true se o valor estiver salvo.",
     ["start"] = "Chamada uma vez quando a cena começa. Use para definir a posição e os valores iniciais.",
     ["update"] = "Chamada a cada quadro (cerca de 60 vezes por segundo). dt = segundos desde o quadro anterior. Escreva o movimento aqui.",
     ["draw"] = "Chamada a cada quadro depois que os objetos são desenhados. Use para desenhar suas próprias formas ou textos, como a pontuação.",

@@ -229,7 +229,11 @@ float font_draw_wrapped(const char *s, float x, float y, float maxW, float size,
             char ch[8]; memcpy(ch, q, sz); ch[sz] = 0;
             float cw = font_measure(ch, size).x;
             if (w + cw > maxW && q > start) {
-                if (cp >= 0x2E80 && cp != 0x3001 && cp != 0x3002 && cp != 0xFF0C && cp != 0xFF09) lastBreak = q;  // 句読点は行頭にしない
+                // 句読点や閉じカッコは行頭にしない (少しはみ出しても前の行に入れる)
+                bool closer = cp == 0x3001 || cp == 0x3002 || cp == 0xFF0C || cp == 0xFF0E || cp == 0xFF09 || cp == 0x300D || cp == 0x300F
+                           || cp == 0xFF01 || cp == 0xFF1F || cp == 0x3009 || cp == 0x300B || cp == 0x3011 || cp == 0x30FC || cp == 0xFF1A;
+                if (closer) { q += sz; lastBreak = q; break; }
+                if (cp >= 0x2E80) lastBreak = q;
                 break;
             }
             w += cw;

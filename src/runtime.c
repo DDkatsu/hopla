@@ -10,6 +10,8 @@
 #include <stdbool.h>
 
 #include "raylib.h"
+#include "rlgl.h"
+#include "raymath.h"
 #include "lua.h"
 #include "lauxlib.h"
 #include "lualib.h"
@@ -248,10 +250,79 @@ static int l_image_box(lua_State *l) {
     float x = num(l,2), y = num(l,3), w = num(l,4), h = num(l,5), rot = (float)luaL_optnumber(l, 6, 0);
     Color c = getColor(l, 7, WHITE);
     int flip = lua_toboolean(l, 8);
-    Rectangle src = { 0, 0, (float)t->width * (flip ? -1 : 1), (float)t->height };
+    Rectangle src = { 0, 0, (float)t->width, (float)t->height };
+    // コマ送り: frame (1から), frame_w, frame_h を渡すと、画像を左上から横に区切った1コマだけを描く
+    int frame = (int)luaL_optinteger(l, 9, 0);
+    float fw = (float)luaL_optnumber(l, 10, 0), fh = (float)luaL_optnumber(l, 11, 0);
+    if (frame > 0 && fw > 0 && fh > 0) {
+        int cols = (int)(t->width / fw); if (cols < 1) cols = 1;
+        int rows = (int)(t->height / fh); if (rows < 1) rows = 1;
+        int i = (frame - 1) % (cols * rows);
+        src = (Rectangle){ (i % cols) * fw, (i / cols) * fh, fw, fh };
+    }
+    if (flip) src.width = -src.width;
     DrawTexturePro(*t, src, (Rectangle){ x + w / 2, y + h / 2, w, h }, (Vector2){ w / 2, h / 2 }, rot, c);
     return 0;
 }
+
+// カメラ: __camera_push(中心x, 中心y, 倍率, 回転) 〜 __camera_pop()
+static int l_camera_push(lua_State *l) {
+    Camera2D cam = { 0 };
+    cam.offset = (Vector2){ gw / 2.0f, gh / 2.0f };
+    cam.target = (Vector2){ num(l,1), num(l,2) };
+    cam.zoom = (float)luaL_optnumber(l, 3, 1); if (cam.zoom <= 0.01f) cam.zoom = 0.01f;
+    cam.rotation = (float)luaL_optnumber(l, 4, 0);
+    rlPushMatrix();
+    rlMultMatrixf(MatrixToFloat(GetCameraMatrix2D(cam)));
+    return 0;
+}
+static int l_camera_pop(lua_State *l) { (void)l; rlPopMatrix(); return 0; }
+
+// __read_text(相対パス) : ゲームフォルダのテキストファイルを読む (無ければ nil)
+static const char *gamePath(const char *rel);
+static int l_read_text(lua_State *l) {
+    const char *full = gamePath(luaL_checkstring(l, 1));
+    if (!FileExists(full)) { lua_pushnil(l); return 1; }
+    char *t = LoadFileText(full);
+    if (!t) { lua_pushnil(l); return 1; }
+    lua_pushstring(l, t); UnloadFileText(t);
+    return 1;
+}
+
+// セーブ: ドキュメント/Hopla/saves/<ゲーム名>.lua に書く
+static const char *savePath(const char *name) {
+    static char buf[2048];
+    char safe[200]; int j = 0;
+    for (const char *p = name; *p && j < (int)sizeof safe - 1; p++) {
+        unsigned char c = (unsigned char)*p;
+        safe[j++] = (c < 32 || strchr("\\/:*?\"<>|", c)) ? '_' : (char)c;
+    }
+    safe[j] = 0;
+    if (!safe[0]) snprintf(safe, sizeof safe, "game");
+    snprintf(buf, sizeof buf, "%s/Hopla", plat_documents_dir()); MakeDirectory(buf);
+    snprintf(buf, sizeof buf, "%s/Hopla/saves", plat_documents_dir()); MakeDirectory(buf);
+    snprintf(buf, sizeof buf, "%s/Hopla/saves/%s.lua", plat_documents_dir(), safe);
+    return buf;
+}
+static int l_save_read(lua_State *l) {
+    const char *p = savePath(luaL_checkstring(l, 1));
+    if (!FileExists(p)) { lua_pushnil(l); return 1; }
+    char *t = LoadFileText(p);
+    if (!t) { lua_pushnil(l); return 1; }
+    lua_pushstring(l, t); UnloadFileText(t);
+    return 1;
+}
+static int l_save_write(lua_State *l) {
+    const char *p = savePath(luaL_checkstring(l, 1));
+    const char *text = luaL_checkstring(l, 2);
+    // いったん別名で書いてから置きかえる (途中で落ちてもセーブが壊れないように)
+    char tmp[2100]; snprintf(tmp, sizeof tmp, "%s.tmp", p);
+    if (!SaveFileText(tmp, (char *)text)) { lua_pushboolean(l, 0); return 1; }
+    remove(p);
+    lua_pushboolean(l, rename(tmp, p) == 0);
+    return 1;
+}
+static int l_save_path(lua_State *l) { lua_pushstring(l, savePath(luaL_checkstring(l, 1))); return 1; }
 static const char *gamePath(const char *rel);
 static int l_file_exists(lua_State *l) { lua_pushboolean(l, FileExists(gamePath(luaL_checkstring(l, 1)))); return 1; }
 // __load_chunk(relpath [, env]) : ゲームフォルダのファイルを "@relpath" という名前で読み込む
@@ -451,6 +522,8 @@ static const luaL_Reg api[] = {
     {"sound", l_sound}, {"music", l_music}, {"stop_music", l_stop_music},
     {"width", l_width}, {"height", l_height}, {"time", l_time}, {"fps", l_fps}, {"quit", l_quit},
     {"hit", l_hit}, {"__ellipse", l_ellipse}, {"__image_box", l_image_box},
+    {"__camera_push", l_camera_push}, {"__camera_pop", l_camera_pop}, {"__read_text", l_read_text},
+    {"__save_read", l_save_read}, {"__save_write", l_save_write}, {"__save_path", l_save_path},
     {"__file_exists", l_file_exists}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},
     {NULL, NULL}
 };
