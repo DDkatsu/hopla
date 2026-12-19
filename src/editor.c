@@ -97,6 +97,7 @@ typedef struct {
     bool draggable, shadow, hasBorder;   // マウスでドラッグできる / 影 / ふち
     bool ui; float light;                // 一番手前に表示 (UI) / 光の半径 (0 で光らない)
     Color border; float borderW;
+    char extra[1024];                    // インスペクターに無い項目 (solid・z・frame_w など) をそのまま残す ", z = 3, solid = true"
 } Obj;
 
 typedef struct {
@@ -283,6 +284,7 @@ static char *serializeScene(void) {
         if (o->light > 0) sbAdd(&b, ", light = %g", o->light);
         if (o->shadow && (o->type == OT_RECT || o->type == OT_IMAGE)) sbAdd(&b, ", shadow = true");
         if (o->hasBorder && o->type == OT_RECT) { char bh[16]; colorToHex(o->border, bh, sizeof bh); sbAdd(&b, ", border = \"%s\", border_width = %g", bh, o->borderW); }
+        if (o->extra[0]) sbAdd(&b, "%s", o->extra);
         sbAdd(&b, ", visible = %s },\n", o->visible ? "true" : "false");
     }
     sbAdd(&b, "  },\n}\n");
@@ -333,6 +335,69 @@ static bool loadLuaTable(lua_State *l, const char *text, const char *name) {
     return true;
 }
 
+// インスペクターで扱う項目。これ以外はシーンを保存しても消さずに残す
+static const char *KNOWN_KEYS[] = { "name", "type", "x", "y", "w", "h", "rotation", "color", "image", "text", "size",
+    "script", "visible", "flip", "draggable", "ui", "light", "shadow", "border", "border_width" };
+static bool isIdent(const char *k) {
+    if (!*k || !(isalpha((unsigned char)*k) || *k == '_')) return false;
+    for (; *k; k++) if (!(isalnum((unsigned char)*k) || *k == '_')) return false;
+    return true;
+}
+// スタックの idx の値を Lua の書き方で b に足す。書けない値 (関数など) なら false
+static bool luaValText(lua_State *l, int idx, SB *b, int depth) {
+    idx = lua_absindex(l, idx);
+    switch (lua_type(l, idx)) {
+    case LUA_TBOOLEAN: sbAdd(b, "%s", lua_toboolean(l, idx) ? "true" : "false"); return true;
+    case LUA_TNUMBER:
+        if (lua_isinteger(l, idx)) sbAdd(b, "%lld", (long long)lua_tointeger(l, idx));
+        else sbAdd(b, "%.17g", lua_tonumber(l, idx));
+        return true;
+    case LUA_TSTRING: sbStr(b, lua_tostring(l, idx)); return true;
+    case LUA_TTABLE: {
+        if (depth > 8) return false;
+        sbAdd(b, "{ ");
+        bool first = true;
+        lua_pushnil(l);
+        while (lua_next(l, idx)) {
+            int kt = lua_type(l, -2);
+            if (kt == LUA_TSTRING || kt == LUA_TNUMBER) {
+                size_t mark = b->len;
+                if (!first) sbAdd(b, ", ");
+                if (kt == LUA_TSTRING && isIdent(lua_tostring(l, -2))) sbAdd(b, "%s = ", lua_tostring(l, -2));
+                else { sbAdd(b, "["); lua_pushvalue(l, -2); luaValText(l, -1, b, depth + 1); lua_pop(l, 1); sbAdd(b, "] = "); }
+                if (luaValText(l, -1, b, depth + 1)) first = false;
+                else { b->len = mark; b->buf[mark] = 0; }
+            }
+            lua_pop(l, 1);
+        }
+        sbAdd(b, " }");
+        return true;
+    }
+    default: return false;
+    }
+}
+// オブジェクトの表 (スタックの一番上) から、知らない項目を ", key = 値" の形で out に集める
+static void collectExtra(lua_State *l, char *out, size_t cap) {
+    out[0] = 0;
+    size_t used = 0;
+    int t = lua_gettop(l);
+    lua_pushnil(l);
+    while (lua_next(l, t)) {
+        if (lua_type(l, -2) == LUA_TSTRING) {
+            const char *k = lua_tostring(l, -2);
+            bool known = false;
+            for (size_t i = 0; i < sizeof KNOWN_KEYS / sizeof KNOWN_KEYS[0]; i++) if (strcmp(k, KNOWN_KEYS[i]) == 0) known = true;
+            if (!known && isIdent(k)) {
+                SB b = { 0 };
+                sbAdd(&b, ", %s = ", k);
+                if (luaValText(l, -1, &b, 0) && used + b.len < cap) { memcpy(out + used, b.buf, b.len + 1); used += b.len; }
+                free(b.buf);
+            }
+        }
+        lua_pop(l, 1);
+    }
+}
+
 static void parseSceneText(const char *text) {
     objCount = 0;
     lua_State *l = luaL_newstate();
@@ -365,6 +430,7 @@ static void parseSceneText(const char *text) {
                     o.hasBorder = hexToColor(getStrField(l, "border", ""), &o.border);
                     if (!o.hasBorder) o.border = (Color){ 40, 50, 60, 255 };
                     o.borderW = getNumField(l, "border_width", 3);
+                    collectExtra(l, o.extra, sizeof o.extra);
                     addObjRaw(o);
                 }
                 lua_pop(l, 1);

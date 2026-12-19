@@ -1031,10 +1031,16 @@ function save(key, value)
   t[key] = value
   save_flush()
 end
+local function deep_copy(v)
+  if type(v) ~= "table" then return v end
+  local c = {}
+  for k, x in pairs(v) do c[k] = deep_copy(x) end
+  return c
+end
 function load_save(key, default)
   local v = save_load_all()[key]
   if v == nil then return default end
-  return v
+  return deep_copy(v)   -- 写しを返す (書きかえても save するまで保存の中身は変わらない)
 end
 function delete_save(key)
   local t = save_load_all()
@@ -1119,6 +1125,7 @@ function __hopla_update(dt)
     drag = nil; press = nil; floaters = {}; overlay = nil
     parts = {}; emitters = {}; stop_left = 0; weather_now = nil
     maps = {}; anims = {}; camera_reset()
+    __fx_scene_reset()   -- darkness と background_effect は前のシーンから持ちこさない
     build_scene(s)
   end
 end
@@ -1176,6 +1183,11 @@ function __hopla_draw()
     if not o.__blink then call(o, "draw") end
     __obj_fx()
     set_alpha(1)
+  end
+  -- オブジェクトのスクリプトの draw_ui も、カメラに関係なく画面に描く
+  for i = 1, #arr do
+    local o = arr[i]
+    if not o.__removed and o.visible ~= false then call(o, "draw_ui"); set_alpha(1) end
   end
   if draw_ui then draw_ui() end
   set_alpha(1)
