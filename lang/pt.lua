@@ -311,6 +311,7 @@ return {
     ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "Modelo 3D \"%s\" não encontrado (coloque um arquivo .obj / .glb / .gltf na pasta models e escreva o caminho)",
     ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "Não é possível carregar o modelo 3D \"%s\" (use .obj / .glb / .gltf)",
     ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon precisa de uma lista de 3 ou mais pontos como {x1, y1, x2, y2, ...}",
+    ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d recebe uma tabela como { x = 0, y = 1.6, z = 0, yaw = 0 } (escreva com chaves { }, não com parênteses ( ))",
   },
   help = {
     start = [==[

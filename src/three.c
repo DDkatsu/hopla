@@ -180,7 +180,10 @@ static bool readColorField(lua_State *l, int t, int i, Color *out) {
 
 static int l_begin_3d(lua_State *l) {
     if (in3d) luaL_error(l, T("begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"));
-    luaL_checktype(l, 1, LUA_TTABLE);
+    if (lua_isnoneornil(l, 1)) { lua_settop(l, 0); lua_newtable(l); }   // begin_3d() だけでも動く (カメラは原点で奥向き)
+    if (!lua_istable(l, 1))
+        luaL_error(l, T("begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"));
+    lua_settop(l, 1);
     camPos = (Vector3){ fieldNum(l, 1, "x", 0), fieldNum(l, 1, "y", 0), fieldNum(l, 1, "z", 0) };
     lua_getfield(l, 1, "look_x"); bool look = !lua_isnil(l, -1); lua_pop(l, 1);
     float roll = fieldNum(l, 1, "roll", 0) * DEG2RAD;
