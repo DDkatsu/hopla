@@ -488,13 +488,18 @@ void fx_draw_background(int w, int h) {
     EndShaderMode();
 }
 
+static float shakeX = 0, shakeY = 0;   // このフレームの揺れ (画面の点の数)
 void fx_begin_shake(void) {
     rlPushMatrix();
+    shakeX = shakeY = 0;
     if (shakeLeft > 0 && shakeDur > 0) {
         float k = shakeStr * (shakeLeft / shakeDur);
-        rlTranslatef((float)GetRandomValue(-1000, 1000) / 1000.0f * k, (float)GetRandomValue(-1000, 1000) / 1000.0f * k, 0);
+        shakeX = (float)GetRandomValue(-1000, 1000) / 1000.0f * k;
+        shakeY = (float)GetRandomValue(-1000, 1000) / 1000.0f * k;
+        rlTranslatef(shakeX, shakeY, 0);
     }
 }
+void fx_shake_offset(float *x, float *y) { *x = shakeX; *y = shakeY; }
 void fx_end_shake(void) { rlPopMatrix(); }
 
 bool fx_post_begin(int w, int h) {

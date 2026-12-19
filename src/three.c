@@ -13,6 +13,7 @@
 #include "lauxlib.h"
 #include "i18n.h"
 #include "three.h"
+#include "effects.h"
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
@@ -203,6 +204,15 @@ static int l_begin_3d(lua_State *l) {
     right = Vector3Normalize(right);
     Vector3 up = Vector3CrossProduct(right, fwd);
     camUp = Vector3Add(Vector3Scale(up, cosf(roll)), Vector3Scale(right, sinf(roll)));
+    {   // shake() の揺れを 3D のカメラにも (画面の点の数 → 見えている広さに合わせて少しずらす)
+        float sx, sy; fx_shake_offset(&sx, &sy);
+        if (sx != 0 || sy != 0) {
+            int w = 0, h = 0; g_size(&w, &h);
+            float k = h > 0 ? 2.0f * tanf(fieldNum(l, 1, "fov", 70) * DEG2RAD / 2) / h : 0.002f;   // 1m 先の 1点ぶんの長さ
+            Vector3 off = Vector3Add(Vector3Scale(right, -sx * k), Vector3Scale(camUp, sy * k));
+            camTarget = Vector3Add(camTarget, off);   // 見る向きを少し振る (画面全体がずれて見える)
+        }
+    }
     camFov = fieldNum(l, 1, "fov", 70); if (camFov < 5) camFov = 5; if (camFov > 170) camFov = 170;
     camNear = fieldNum(l, 1, "near", 0.1f); if (camNear < 0.001f) camNear = 0.001f;
     camFar = fieldNum(l, 1, "far", 1000); if (camFar < camNear * 2) camFar = camNear * 2;
