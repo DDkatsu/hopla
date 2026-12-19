@@ -29,7 +29,7 @@ end
 
 function start()
   for i = 1, N do
-    local x, z = course((i - 1) / N * math.pi * 2)
+    local x, z = course((i - 1) / N * math.pi * 2 + math.pi * 0.42)   -- まっすぐな所からスタート
     track[i] = { x = x, z = z }
   end
   -- 点ごとの横向き (道の端を作るため)
@@ -167,7 +167,7 @@ end
 function draw_ui()
   local w, h = width(), height()
   -- ハンドル (polygon と triangle で描く)
-  local cx, cy, r = w / 2, h + 60, 230
+  local cx, cy, r = w / 2, h + 40, 230
   local a = math.rad(steer_view * 40)
   local pts = {}
   for k = 0, 23 do
@@ -177,7 +177,7 @@ function draw_ui()
   end
   polygon_line(pts, "#1C1F24", 26)
   local function rot(x, y) return cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a) end
-  local x1, y1 = rot(-r, -10); local x2, y2 = rot(r, -10); local x3, y3 = rot(r, 20); local x4, y4 = rot(-r, 20)
+  local x1, y1 = rot(-r, -60); local x2, y2 = rot(r, -60); local x3, y3 = rot(r, -30); local x4, y4 = rot(-r, -30)
   polygon({ x1, y1, x2, y2, x3, y3, x4, y4 }, "#1C1F24")
   local tx, ty = rot(0, -r)
   local bx1, by1 = rot(-14, -r + 4); local bx2, by2 = rot(14, -r + 4)
