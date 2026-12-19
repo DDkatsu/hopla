@@ -1,0 +1,521 @@
+// three.c — 3D の描画 (一人称視点のレース・FPS・フライトなど用)
+//
+//   begin_3d{ x=, y=, z=, yaw=, pitch=, roll=, fov=, far=, sky={上, 地平線, 地面}, fog={色, 始まり, 終わり} }
+//   ... cube / cube_line / sphere / cylinder / plane / line_3d / billboard / model ...
+//   end_3d()
+//
+// 座標: 1 = 1メートルのつもり。y が上。yaw 0 は -z の向き (奥)、yaw を増やすと右を向く。
+// 光は固定 (上から少しななめ)。面ごとに明るさを変えて立体に見せる。霧は頂点ごとに色を混ぜる (シェーダーなし)。
+#include "raylib.h"
+#include "rlgl.h"
+#include "raymath.h"
+#include "lua.h"
+#include "lauxlib.h"
+#include "i18n.h"
+#include "three.h"
+#include <math.h>
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+static Texture2D *(*g_tex)(lua_State *, const char *);
+static Color (*g_color)(lua_State *, int, Color);
+static const char *(*g_path)(const char *);
+static void (*g_size)(int *, int *);
+
+float three_mouse_scale = 1;
+static bool in3d = false;
+static Vector3 camPos, camTarget, camUp;
+static float camFov = 70, camNear = 0.1f, camFar = 1000;
+static Matrix savedModelview, lastView, lastProj;
+static bool haveLast = false;
+static bool fogOn = false; static Color fogColor; static float fogStart = 30, fogEnd = 200;
+static const Vector3 LIGHT = { 0.35f, 0.85f, 0.4f };   // 正規化は使うときに
+
+// ---- 3D モデル と 透明を切り抜くシェーダー ----
+typedef struct { char *path; Model m; } ModelEntry;
+static ModelEntry *models = NULL; static int modelCount = 0, modelCap = 0;
+static Shader cutSh; static int cutState = 0;   // 0 未読み込み 1 使える -1 失敗
+
+void three_reset(void) {
+    for (int i = 0; i < modelCount; i++) { UnloadModel(models[i].m); free(models[i].path); }
+    free(models); models = NULL; modelCount = modelCap = 0;
+    if (cutState == 1) UnloadShader(cutSh);
+    cutState = 0;
+    in3d = false; haveLast = false;
+}
+
+static bool useCut(void) {
+    if (cutState == 0) {
+        const char *fs = rlGetVersion() == RL_OPENGL_ES_20 ?
+            "#version 100\nprecision mediump float;\nvarying vec2 fragTexCoord;\nvarying vec4 fragColor;\n"
+            "uniform sampler2D texture0;\nuniform vec4 colDiffuse;\n"
+            "void main(){ vec4 c = texture2D(texture0, fragTexCoord) * colDiffuse * fragColor; if (c.a < 0.1) discard; gl_FragColor = c; }\n" :
+            "#version 330\nin vec2 fragTexCoord;\nin vec4 fragColor;\nuniform sampler2D texture0;\nuniform vec4 colDiffuse;\nout vec4 finalColor;\n"
+            "void main(){ vec4 c = texture(texture0, fragTexCoord) * colDiffuse * fragColor; if (c.a < 0.1) discard; finalColor = c; }\n";
+        cutSh = LoadShaderFromMemory(NULL, fs);
+        cutState = (cutSh.id != 0 && cutSh.id != rlGetShaderIdDefault()) ? 1 : -1;
+    }
+    return cutState == 1;
+}
+
+// ---- 色の計算 ----
+static Color shade(Color c, float k) {
+    if (k > 1) k = 1;
+    return (Color){ (unsigned char)(c.r * k), (unsigned char)(c.g * k), (unsigned char)(c.b * k), c.a };
+}
+static Color fogAt(Color c, Vector3 p) {
+    if (!fogOn) return c;
+    float d = Vector3Distance(p, camPos);
+    float k = (d - fogStart) / (fogEnd - fogStart > 0.001f ? fogEnd - fogStart : 0.001f);
+    if (k <= 0) return c;
+    if (k > 1) k = 1;
+    return (Color){ (unsigned char)(c.r + (fogColor.r - c.r) * k), (unsigned char)(c.g + (fogColor.g - c.g) * k),
+                    (unsigned char)(c.b + (fogColor.b - c.b) * k), c.a };
+}
+static float lightK(Vector3 n) {
+    float d = Vector3DotProduct(Vector3Normalize(n), Vector3Normalize(LIGHT));
+    return 0.58f + 0.42f * (d > 0 ? d : 0);
+}
+static void vtx(Vector3 p, Color c) { Color f = fogAt(c, p); rlColor4ub(f.r, f.g, f.b, f.a); rlVertex3f(p.x, p.y, p.z); }
+static void tri(Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc) { vtx(a, ca); vtx(b, cb); vtx(c, cc); }
+static void quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color col) {
+    tri(a, b, c, col, col, col); tri(a, c, d, col, col, col);
+}
+
+static void need3d(lua_State *l, const char *name) {
+    if (!in3d) luaL_error(l, T("%s は begin_3d と end_3d の間で使います"), name);
+}
+static float num(lua_State *l, int i) { return (float)luaL_checknumber(l, i); }
+static float fieldNum(lua_State *l, int t, const char *k, float def) {
+    lua_getfield(l, t, k);
+    float v = lua_isnumber(l, -1) ? (float)lua_tonumber(l, -1) : def;
+    lua_pop(l, 1);
+    return v;
+}
+
+// ---- カメラ ----
+static void drawSky(Color top, Color hor, Color gnd) {
+    float r = camFar * 0.5f; if (r > 400) r = 400; if (r < camNear * 4) r = camNear * 4;
+    rlDisableDepthTest();
+    rlBegin(RL_TRIANGLES);
+    const int SL = 24, ST = 16;
+    for (int i = 0; i < ST; i++) {
+        float a0 = PI * ((float)i / ST - 0.5f), a1 = PI * ((float)(i + 1) / ST - 0.5f);
+        for (int j = 0; j < SL; j++) {
+            float b0 = 2 * PI * j / SL, b1 = 2 * PI * (j + 1) / SL;
+            Vector3 p[4] = {
+                { cosf(a0) * cosf(b0), sinf(a0), cosf(a0) * sinf(b0) }, { cosf(a0) * cosf(b1), sinf(a0), cosf(a0) * sinf(b1) },
+                { cosf(a1) * cosf(b1), sinf(a1), cosf(a1) * sinf(b1) }, { cosf(a1) * cosf(b0), sinf(a1), cosf(a1) * sinf(b0) } };
+            Color c[4];
+            for (int k = 0; k < 4; k++) {
+                float y = p[k].y;
+                Color from = hor, to = y >= 0 ? top : gnd;
+                float t = y >= 0 ? powf(y, 0.55f) : fminf(1, -y * 5);
+                c[k] = ColorLerp(from, to, t);
+                p[k] = Vector3Add(camPos, Vector3Scale(p[k], r));
+            }
+            int o[6] = { 0, 1, 2, 0, 2, 3 };
+            for (int k = 0; k < 6; k++) { rlColor4ub(c[o[k]].r, c[o[k]].g, c[o[k]].b, 255); rlVertex3f(p[o[k]].x, p[o[k]].y, p[o[k]].z); }
+        }
+    }
+    rlEnd();
+    rlDrawRenderBatchActive();
+    rlEnableDepthTest();
+}
+
+static bool readColorField(lua_State *l, int t, int i, Color *out) {
+    lua_rawgeti(l, t, i);
+    bool ok = !lua_isnil(l, -1);
+    if (ok) *out = g_color(l, lua_gettop(l), WHITE);
+    lua_pop(l, 1);
+    return ok;
+}
+
+static int l_begin_3d(lua_State *l) {
+    if (in3d) luaL_error(l, T("begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"));
+    luaL_checktype(l, 1, LUA_TTABLE);
+    camPos = (Vector3){ fieldNum(l, 1, "x", 0), fieldNum(l, 1, "y", 0), fieldNum(l, 1, "z", 0) };
+    lua_getfield(l, 1, "look_x"); bool look = !lua_isnil(l, -1); lua_pop(l, 1);
+    float roll = fieldNum(l, 1, "roll", 0) * DEG2RAD;
+    Vector3 fwd;
+    if (look) {
+        camTarget = (Vector3){ fieldNum(l, 1, "look_x", 0), fieldNum(l, 1, "look_y", camPos.y), fieldNum(l, 1, "look_z", 0) };
+        fwd = Vector3Normalize(Vector3Subtract(camTarget, camPos));
+        if (Vector3Length(Vector3Subtract(camTarget, camPos)) < 1e-5f) fwd = (Vector3){ 0, 0, -1 };
+    } else {
+        float yaw = fieldNum(l, 1, "yaw", 0) * DEG2RAD, pitch = fieldNum(l, 1, "pitch", 0) * DEG2RAD;
+        if (pitch > 1.5697f) pitch = 1.5697f; if (pitch < -1.5697f) pitch = -1.5697f;
+        fwd = (Vector3){ sinf(yaw) * cosf(pitch), sinf(pitch), -cosf(yaw) * cosf(pitch) };
+    }
+    camTarget = Vector3Add(camPos, fwd);
+    Vector3 right = Vector3CrossProduct(fwd, (Vector3){ 0, 1, 0 });
+    if (Vector3Length(right) < 1e-4f) right = (Vector3){ 1, 0, 0 };
+    right = Vector3Normalize(right);
+    Vector3 up = Vector3CrossProduct(right, fwd);
+    camUp = Vector3Add(Vector3Scale(up, cosf(roll)), Vector3Scale(right, sinf(roll)));
+    camFov = fieldNum(l, 1, "fov", 70); if (camFov < 5) camFov = 5; if (camFov > 170) camFov = 170;
+    camNear = fieldNum(l, 1, "near", 0.1f); if (camNear < 0.001f) camNear = 0.001f;
+    camFar = fieldNum(l, 1, "far", 1000); if (camFar < camNear * 2) camFar = camNear * 2;
+
+    fogOn = false;
+    lua_getfield(l, 1, "fog");
+    if (lua_istable(l, -1)) {
+        int t = lua_gettop(l);
+        fogOn = readColorField(l, t, 1, &fogColor);
+        lua_rawgeti(l, t, 2); fogStart = lua_isnumber(l, -1) ? (float)lua_tonumber(l, -1) : camFar * 0.3f; lua_pop(l, 1);
+        lua_rawgeti(l, t, 3); fogEnd = lua_isnumber(l, -1) ? (float)lua_tonumber(l, -1) : camFar; lua_pop(l, 1);
+    }
+    lua_pop(l, 1);
+
+    int w = 0, h = 0; g_size(&w, &h);
+    float aspect = h > 0 ? (float)w / h : 1;
+    rlDrawRenderBatchActive();
+    rlMatrixMode(RL_PROJECTION); rlPushMatrix(); rlLoadIdentity();
+    lastProj = MatrixPerspective(camFov * DEG2RAD, aspect, camNear, camFar);
+    rlMultMatrixf(MatrixToFloat(lastProj));
+    rlMatrixMode(RL_MODELVIEW);
+    savedModelview = rlGetMatrixModelview();
+    rlLoadIdentity();
+    lastView = MatrixLookAt(camPos, camTarget, camUp);
+    rlMultMatrixf(MatrixToFloat(lastView));
+    haveLast = true;
+    in3d = true;
+    rlDisableBackfaceCulling();
+
+    lua_getfield(l, 1, "sky");
+    if (lua_istable(l, -1)) {
+        int t = lua_gettop(l);
+        Color top = { 70, 150, 220, 255 }, hor = { 200, 228, 245, 255 }, gnd = { 90, 110, 80, 255 };
+        readColorField(l, t, 1, &top); if (!readColorField(l, t, 2, &hor)) hor = top; if (!readColorField(l, t, 3, &gnd)) gnd = hor;
+        drawSky(top, hor, gnd);
+    }
+    lua_pop(l, 1);
+    rlEnableDepthTest();
+    return 0;
+}
+
+static void end3d(void) {
+    if (!in3d) return;
+    rlDrawRenderBatchActive();
+    rlMatrixMode(RL_PROJECTION); rlPopMatrix();
+    rlMatrixMode(RL_MODELVIEW); rlLoadIdentity(); rlMultMatrixf(MatrixToFloat(savedModelview));
+    rlDisableDepthTest();
+    rlEnableBackfaceCulling();
+    in3d = false;
+}
+static int l_end_3d(lua_State *l) { (void)l; end3d(); return 0; }
+void three_frame_end(void) { end3d(); }
+
+// ---- 形 ----
+// cube(x, y, z, w, h, d, color [, yaw])  x,y,z は真ん中
+static void cubeCorners(lua_State *l, Vector3 p[8], float *yawOut) {
+    float x = num(l,1), y = num(l,2), z = num(l,3), w = num(l,4) / 2, h = num(l,5) / 2, d = num(l,6) / 2;
+    float yaw = (float)luaL_optnumber(l, 8, 0) * DEG2RAD, cs = cosf(yaw), sn = sinf(yaw);
+    for (int i = 0; i < 8; i++) {
+        float lx = (i & 1) ? w : -w, ly = (i & 2) ? h : -h, lz = (i & 4) ? d : -d;
+        p[i] = (Vector3){ x + lx * cs - lz * sn, y + ly, z + lx * sn + lz * cs };
+    }
+    if (yawOut) *yawOut = yaw;
+}
+static int l_cube(lua_State *l) {
+    need3d(l, "cube");
+    Vector3 p[8]; float yaw; cubeCorners(l, p, &yaw);
+    Color c = g_color(l, 7, WHITE);
+    float cs = cosf(yaw), sn = sinf(yaw);
+    rlBegin(RL_TRIANGLES);
+    quad(p[2], p[3], p[7], p[6], shade(c, lightK((Vector3){ 0, 1, 0 })));        // 上
+    quad(p[0], p[1], p[5], p[4], shade(c, 0.45f));                              // 下
+    quad(p[1], p[3], p[7], p[5], shade(c, lightK((Vector3){ cs, 0, sn })));      // +x
+    quad(p[0], p[2], p[6], p[4], shade(c, lightK((Vector3){ -cs, 0, -sn })));    // -x
+    quad(p[4], p[5], p[7], p[6], shade(c, lightK((Vector3){ -sn, 0, cs })));     // +z
+    quad(p[0], p[1], p[3], p[2], shade(c, lightK((Vector3){ sn, 0, -cs })));     // -z
+    rlEnd();
+    return 0;
+}
+static int l_cube_line(lua_State *l) {
+    need3d(l, "cube_line");
+    Vector3 p[8]; cubeCorners(l, p, NULL);
+    Color c = g_color(l, 7, WHITE);
+    static const int e[12][2] = { {0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7} };
+    rlBegin(RL_LINES);
+    for (int i = 0; i < 12; i++) { vtx(p[e[i][0]], c); vtx(p[e[i][1]], c); }
+    rlEnd();
+    return 0;
+}
+// sphere(x, y, z, r, color)
+static int l_sphere(lua_State *l) {
+    need3d(l, "sphere");
+    Vector3 o = { num(l,1), num(l,2), num(l,3) }; float r = num(l,4);
+    Color c = g_color(l, 5, WHITE);
+    const int SL = 18, ST = 12;
+    rlBegin(RL_TRIANGLES);
+    for (int i = 0; i < ST; i++) {
+        float a0 = PI * ((float)i / ST - 0.5f), a1 = PI * ((float)(i + 1) / ST - 0.5f);
+        for (int j = 0; j < SL; j++) {
+            float b0 = 2 * PI * j / SL, b1 = 2 * PI * (j + 1) / SL;
+            Vector3 n[4] = {
+                { cosf(a0) * cosf(b0), sinf(a0), cosf(a0) * sinf(b0) }, { cosf(a0) * cosf(b1), sinf(a0), cosf(a0) * sinf(b1) },
+                { cosf(a1) * cosf(b1), sinf(a1), cosf(a1) * sinf(b1) }, { cosf(a1) * cosf(b0), sinf(a1), cosf(a1) * sinf(b0) } };
+            Vector3 p[4]; Color k[4];
+            for (int q = 0; q < 4; q++) { p[q] = Vector3Add(o, Vector3Scale(n[q], r)); k[q] = shade(c, lightK(n[q])); }
+            tri(p[0], p[1], p[2], k[0], k[1], k[2]); tri(p[0], p[2], p[3], k[0], k[2], k[3]);
+        }
+    }
+    rlEnd();
+    return 0;
+}
+// cylinder(x, y, z, r, h, color [, top_r])  x,y,z は真ん中。top_r = 0 で円すい
+static int l_cylinder(lua_State *l) {
+    need3d(l, "cylinder");
+    Vector3 o = { num(l,1), num(l,2), num(l,3) }; float r = num(l,4), h = num(l,5) / 2;
+    Color c = g_color(l, 6, WHITE);
+    float rt = (float)luaL_optnumber(l, 7, r);
+    const int SL = 20;
+    rlBegin(RL_TRIANGLES);
+    for (int j = 0; j < SL; j++) {
+        float b0 = 2 * PI * j / SL, b1 = 2 * PI * (j + 1) / SL;
+        Vector3 d0 = { cosf(b0), 0, sinf(b0) }, d1 = { cosf(b1), 0, sinf(b1) };
+        Vector3 lo0 = { o.x + d0.x * r, o.y - h, o.z + d0.z * r }, lo1 = { o.x + d1.x * r, o.y - h, o.z + d1.z * r };
+        Vector3 hi0 = { o.x + d0.x * rt, o.y + h, o.z + d0.z * rt }, hi1 = { o.x + d1.x * rt, o.y + h, o.z + d1.z * rt };
+        float slope = (r - rt) / (2 * h > 0.0001f ? 2 * h : 0.0001f);
+        Color k0 = shade(c, lightK((Vector3){ d0.x, slope, d0.z })), k1 = shade(c, lightK((Vector3){ d1.x, slope, d1.z }));
+        tri(lo0, lo1, hi1, k0, k1, k1); tri(lo0, hi1, hi0, k0, k1, k0);
+        Color top = shade(c, lightK((Vector3){ 0, 1, 0 })), bot = shade(c, 0.45f);
+        if (rt > 0) tri((Vector3){ o.x, o.y + h, o.z }, hi0, hi1, top, top, top);
+        if (r > 0) tri((Vector3){ o.x, o.y - h, o.z }, lo0, lo1, bot, bot, bot);
+    }
+    rlEnd();
+    return 0;
+}
+// plane(x, y, z, w, d, color [, color2 [, tile]])  高さ y の平らな面。color2 でチェック模様
+static int l_plane(lua_State *l) {
+    need3d(l, "plane");
+    float x = num(l,1), y = num(l,2), z = num(l,3), w = num(l,4), d = num(l,5);
+    Color c1 = shade(g_color(l, 6, WHITE), lightK((Vector3){ 0, 1, 0 }));
+    bool checker = !lua_isnoneornil(l, 7);
+    Color c2 = checker ? shade(g_color(l, 7, WHITE), lightK((Vector3){ 0, 1, 0 })) : c1;
+    float tile = (float)luaL_optnumber(l, 8, 0);
+    int nx, nz;
+    if (checker) {
+        if (tile <= 0) tile = 1;
+        nx = (int)ceilf(w / tile); nz = (int)ceilf(d / tile);
+    } else {
+        int seg = fogOn ? (int)ceilf(fmaxf(w, d) / 8) : 1;
+        nx = nz = seg;
+    }
+    if (nx < 1) nx = 1; if (nz < 1) nz = 1; if (nx > 256) nx = 256; if (nz > 256) nz = 256;
+    float sx = w / nx, sz = d / nz, x0 = x - w / 2, z0 = z - d / 2;
+    rlBegin(RL_TRIANGLES);
+    for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) {
+        Color c = ((i + j) & 1) ? c2 : c1;
+        float ax = x0 + i * sx, az = z0 + j * sz;
+        quad((Vector3){ ax, y, az }, (Vector3){ ax + sx, y, az }, (Vector3){ ax + sx, y, az + sz }, (Vector3){ ax, y, az + sz }, c);
+    }
+    rlEnd();
+    return 0;
+}
+// line_3d(x1, y1, z1, x2, y2, z2, color)
+static int l_line_3d(lua_State *l) {
+    need3d(l, "line_3d");
+    Color c = g_color(l, 7, WHITE);
+    rlBegin(RL_LINES);
+    vtx((Vector3){ num(l,1), num(l,2), num(l,3) }, c); vtx((Vector3){ num(l,4), num(l,5), num(l,6) }, c);
+    rlEnd();
+    return 0;
+}
+// triangle_3d(x1,y1,z1, x2,y2,z2, x3,y3,z3, color)  自由な面 (地形や機体の形に)
+static int l_triangle_3d(lua_State *l) {
+    need3d(l, "triangle_3d");
+    Vector3 a = { num(l,1), num(l,2), num(l,3) }, b = { num(l,4), num(l,5), num(l,6) }, c3 = { num(l,7), num(l,8), num(l,9) };
+    Color c = g_color(l, 10, WHITE);
+    Vector3 n = Vector3CrossProduct(Vector3Subtract(b, a), Vector3Subtract(c3, a));
+    if (n.y < 0) n = Vector3Negate(n);   // 表と裏のどちらから見ても同じ明るさ
+    Color k = shade(c, lightK(n));
+    rlBegin(RL_TRIANGLES); tri(a, b, c3, k, k, k); rlEnd();
+    return 0;
+}
+// billboard(path, x, y, z, size [, color [, frame, frame_w, frame_h]])  いつもこちらを向く絵。x,y,z は絵の真ん中
+static int l_billboard(lua_State *l) {
+    need3d(l, "billboard");
+    Texture2D *t = g_tex(l, luaL_checkstring(l, 1));
+    Vector3 p = { num(l,2), num(l,3), num(l,4) }; float size = num(l,5);
+    Color c = fogAt(g_color(l, 6, WHITE), p);
+    Rectangle src = { 0, 0, (float)t->width, (float)t->height };
+    int frame = (int)luaL_optinteger(l, 7, 0);
+    float fw = (float)luaL_optnumber(l, 8, 0), fh = (float)luaL_optnumber(l, 9, 0);
+    if (frame > 0 && fw > 0 && fh > 0) {
+        int cols = (int)(t->width / fw); if (cols < 1) cols = 1;
+        int rows = (int)(t->height / fh); if (rows < 1) rows = 1;
+        int n = cols * rows, i = ((frame - 1) % n + n) % n;
+        src = (Rectangle){ (i % cols) * fw, (i / cols) * fh, fw, fh };
+    }
+    Camera3D cam = { camPos, camTarget, camUp, camFov, CAMERA_PERSPECTIVE };
+    float aspect = src.height > 0 ? src.width / src.height : 1;
+    bool cut = useCut();
+    if (cut) BeginShaderMode(cutSh);
+    DrawBillboardPro(cam, *t, src, p, camUp, (Vector2){ size * aspect, size }, (Vector2){ size * aspect / 2, size / 2 }, 0, c);
+    if (cut) EndShaderMode();
+    return 0;
+}
+// raylib 5.5 の OBJ 読み込みは 法線 (vn) が無いファイルで落ちる。その時は法線を足した写しを横に作って読む
+static Model loadModelSafe(const char *full) {
+    const char *ext = GetFileExtension(full);
+    if (!ext || (strcmp(ext, ".obj") != 0 && strcmp(ext, ".OBJ") != 0)) return LoadModel(full);
+    char *src = LoadFileText(full);
+    if (!src) return LoadModel(full);
+    bool hasVn = strstr(src, "\nvn ") != NULL || strncmp(src, "vn ", 3) == 0;
+    if (hasVn) { UnloadFileText(src); return LoadModel(full); }
+    size_t cap = strlen(src) * 2 + 64, n = 0;
+    char *out = malloc(cap);
+    n += snprintf(out + n, cap - n, "vn 0 1 0\n");
+    const char *p = src;
+    while (*p) {
+        const char *e = strchr(p, '\n'); size_t len = e ? (size_t)(e - p) : strlen(p);
+        if (len >= 2 && p[0] == 'f' && (p[1] == ' ' || p[1] == '\t')) {
+            // 面の点ごとに 法線の番号 1 を付ける: "a" → "a//1"、"a/t" → "a/t/1"
+            out[n++] = 'f';
+            size_t i = 1;
+            while (i < len) {
+                while (i < len && (p[i] == ' ' || p[i] == '\t' || p[i] == '\r')) i++;
+                if (i >= len) break;
+                size_t st = i; int slashes = 0;
+                while (i < len && p[i] != ' ' && p[i] != '\t' && p[i] != '\r') { if (p[i] == '/') slashes++; i++; }
+                if (n + (i - st) + 8 > cap) { cap = cap * 2 + (i - st) + 8; out = realloc(out, cap); }
+                out[n++] = ' ';
+                memcpy(out + n, p + st, i - st); n += i - st;
+                if (slashes == 0) { memcpy(out + n, "//1", 3); n += 3; }
+                else if (slashes == 1) { memcpy(out + n, "/1", 2); n += 2; }
+            }
+            out[n++] = '\n';
+        } else {
+            if (n + len + 2 > cap) { cap = cap * 2 + len + 2; out = realloc(out, cap); }
+            memcpy(out + n, p, len); n += len; out[n++] = '\n';
+        }
+        if (!e) break;
+        p = e + 1;
+    }
+    out[n] = 0;
+    UnloadFileText(src);
+    char tmp[2200];
+    snprintf(tmp, sizeof tmp, "%s/.hopla_tmp_%s", GetDirectoryPath(full), GetFileName(full));
+    Model m;
+    if (SaveFileText(tmp, out)) { m = LoadModel(tmp); remove(tmp); }
+    else m = LoadModel(full);
+    free(out);
+    return m;
+}
+
+// model(path, x, y, z [, scale [, yaw [, pitch [, roll [, color]]]]])  .obj / .glb / .gltf など
+static int l_model(lua_State *l) {
+    need3d(l, "model");
+    const char *path = luaL_checkstring(l, 1);
+    Model *m = NULL;
+    for (int i = 0; i < modelCount; i++) if (strcmp(models[i].path, path) == 0) m = &models[i].m;
+    if (!m) {
+        const char *full = g_path(path);
+        if (!FileExists(full)) luaL_error(l, T("3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"), path);
+        Model nm = loadModelSafe(full);
+        if (nm.meshCount == 0) luaL_error(l, T("3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"), path);
+        if (modelCount == modelCap) { modelCap = modelCap ? modelCap * 2 : 8; models = realloc(models, sizeof(ModelEntry) * modelCap); }
+        models[modelCount].path = strdup(path); models[modelCount].m = nm;
+        m = &models[modelCount++].m;
+    }
+    Vector3 p = { num(l,2), num(l,3), num(l,4) };
+    float s = (float)luaL_optnumber(l, 5, 1);
+    float yaw = (float)luaL_optnumber(l, 6, 0) * DEG2RAD, pitch = (float)luaL_optnumber(l, 7, 0) * DEG2RAD, roll = (float)luaL_optnumber(l, 8, 0) * DEG2RAD;
+    Color c = fogAt(g_color(l, 9, WHITE), p);
+    // yaw は右回り (begin_3d と同じ向き)
+    m->transform = MatrixMultiply(MatrixMultiply(MatrixRotateZ(-roll), MatrixRotateX(pitch)), MatrixRotateY(-yaw));
+    DrawModel(*m, p, s, c);
+    return 0;
+}
+
+// ---- 計算 (begin_3d の外でも使える) ----
+// forward_3d(yaw, pitch) → dx, dy, dz (長さ1)
+static int l_forward_3d(lua_State *l) {
+    float yaw = (float)luaL_optnumber(l, 1, 0) * DEG2RAD, pitch = (float)luaL_optnumber(l, 2, 0) * DEG2RAD;
+    lua_pushnumber(l, sinf(yaw) * cosf(pitch)); lua_pushnumber(l, sinf(pitch)); lua_pushnumber(l, -cosf(yaw) * cosf(pitch));
+    return 3;
+}
+// right_3d(yaw) → dx, dz (右の向き)
+static int l_right_3d(lua_State *l) {
+    float yaw = (float)luaL_optnumber(l, 1, 0) * DEG2RAD;
+    lua_pushnumber(l, cosf(yaw)); lua_pushnumber(l, sinf(yaw));
+    return 2;
+}
+static Ray rayArgs(lua_State *l) {
+    return (Ray){ { num(l,1), num(l,2), num(l,3) }, Vector3Normalize((Vector3){ num(l,4), num(l,5), num(l,6) }) };
+}
+// ray_hit_cube(ox, oy, oz, dx, dy, dz, x, y, z, w, h, d) → 当たった距離 か nil
+static int l_ray_hit_cube(lua_State *l) {
+    Ray r = rayArgs(l);
+    float x = num(l,7), y = num(l,8), z = num(l,9), w = num(l,10) / 2, h = num(l,11) / 2, d = num(l,12) / 2;
+    RayCollision rc = GetRayCollisionBox(r, (BoundingBox){ { x - w, y - h, z - d }, { x + w, y + h, z + d } });
+    if (rc.hit && rc.distance >= 0) lua_pushnumber(l, rc.distance); else lua_pushnil(l);
+    return 1;
+}
+// ray_hit_sphere(ox, oy, oz, dx, dy, dz, x, y, z, r) → 当たった距離 か nil
+static int l_ray_hit_sphere(lua_State *l) {
+    Ray r = rayArgs(l);
+    RayCollision rc = GetRayCollisionSphere(r, (Vector3){ num(l,7), num(l,8), num(l,9) }, num(l,10));
+    if (rc.hit && rc.distance >= 0) lua_pushnumber(l, rc.distance); else lua_pushnil(l);
+    return 1;
+}
+// hit_cube(x1,y1,z1,w1,h1,d1, x2,y2,z2,w2,h2,d2) → 重なっていれば true
+static int l_hit_cube(lua_State *l) {
+    float a[6], b[6];
+    for (int i = 0; i < 6; i++) { a[i] = num(l, i + 1); b[i] = num(l, i + 7); }
+    bool hit = true;
+    for (int k = 0; k < 3; k++) if (fabsf(a[k] - b[k]) * 2 > a[k + 3] + b[k + 3]) hit = false;
+    lua_pushboolean(l, hit);
+    return 1;
+}
+// hit_sphere(x1,y1,z1,r1, x2,y2,z2,r2)
+static int l_hit_sphere(lua_State *l) {
+    Vector3 a = { num(l,1), num(l,2), num(l,3) }, b = { num(l,5), num(l,6), num(l,7) };
+    float r = num(l,4) + num(l,8);
+    lua_pushboolean(l, Vector3DistanceSqr(a, b) <= r * r);
+    return 1;
+}
+// to_screen_3d(x, y, z) → 画面の x, y (カメラの後ろなら nil)。最後の begin_3d のカメラを使う
+static int l_to_screen_3d(lua_State *l) {
+    if (!haveLast) { lua_pushnil(l); return 1; }
+    Vector3 p = { num(l,1), num(l,2), num(l,3) };
+    Matrix m = MatrixMultiply(lastView, lastProj);
+    float cx = m.m0 * p.x + m.m4 * p.y + m.m8 * p.z + m.m12;
+    float cy = m.m1 * p.x + m.m5 * p.y + m.m9 * p.z + m.m13;
+    float cw = m.m3 * p.x + m.m7 * p.y + m.m11 * p.z + m.m15;
+    if (cw <= 0.0001f) { lua_pushnil(l); return 1; }
+    int w = 0, h = 0; g_size(&w, &h);
+    lua_pushnumber(l, (cx / cw * 0.5f + 0.5f) * w);
+    lua_pushnumber(l, (0.5f - cy / cw * 0.5f) * h);
+    return 2;
+}
+
+// ---- マウスで見回す ----
+static int l_mouse_lock(lua_State *l) {
+    if (lua_isnone(l, 1) || lua_toboolean(l, 1)) DisableCursor(); else EnableCursor();
+    return 0;
+}
+static int l_mouse_move(lua_State *l) {
+    Vector2 d = GetMouseDelta();   // 窓の点の数 → ゲーム画面の点の数に直す
+    lua_pushnumber(l, d.x * three_mouse_scale); lua_pushnumber(l, d.y * three_mouse_scale);
+    return 2;
+}
+
+void three_register(lua_State *l, Texture2D *(*tex)(lua_State *, const char *), Color (*color)(lua_State *, int, Color),
+                    const char *(*path)(const char *), void (*size)(int *, int *)) {
+    g_tex = tex; g_color = color; g_path = path; g_size = size;
+    static const luaL_Reg fns[] = {
+        { "begin_3d", l_begin_3d }, { "end_3d", l_end_3d },
+        { "cube", l_cube }, { "cube_line", l_cube_line }, { "sphere", l_sphere }, { "cylinder", l_cylinder },
+        { "plane", l_plane }, { "line_3d", l_line_3d }, { "triangle_3d", l_triangle_3d },
+        { "billboard", l_billboard }, { "model", l_model },
+        { "forward_3d", l_forward_3d }, { "right_3d", l_right_3d },
+        { "ray_hit_cube", l_ray_hit_cube }, { "ray_hit_sphere", l_ray_hit_sphere },
+        { "hit_cube", l_hit_cube }, { "hit_sphere", l_hit_sphere }, { "to_screen_3d", l_to_screen_3d },
+        { "mouse_lock", l_mouse_lock }, { "mouse_move", l_mouse_move },
+        { NULL, NULL } };
+    for (const luaL_Reg *f = fns; f->name; f++) lua_register(l, f->name, f->func);
+}

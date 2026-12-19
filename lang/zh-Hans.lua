@@ -304,6 +304,13 @@ return {
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "save 的第 1 个参数要传名字（文字）（例如 save(\"best\", 100)）",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save 只能保存 数字・文字・true/false・表",
     ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "image_frame 的格子宽度和高度 (第3个和第4个) 必须大于 0",
+    ["3D・一人称視点 (レース・FPS・フライト)"] = "3D・第一人称视角 (赛车・FPS・飞行)",
+    ["3D・一人称視点"] = "3D・第一人称视角",
+    ["begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"] = "begin_3d 被连续调用了两次 (请先调用 end_3d)",
+    ["%s は begin_3d と end_3d の間で使います"] = "%s 要在 begin_3d 和 end_3d 之间使用",
+    ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "找不到 3D 模型 \"%s\" (请把 .obj / .glb / .gltf 放进 models 文件夹并写上它的位置)",
+    ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "无法读取 3D 模型 \"%s\" (请使用 .obj / .glb / .gltf)",
+    ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon 需要像 {x1, y1, x2, y2, ...} 这样 3 个以上点的表",
   },
   help = {
     start = [==[
@@ -553,6 +560,50 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 > delete_save()                             -- 全部删除
 ! 能保存的是 数字・文字・true/false・表。
 ]==],
+    three = [==[
+# 3D・第一人称视角
+可以制作用自己的眼睛看 3D 世界的游戏，比如赛车、FPS、飞行射击。示例 race3d・fps3d・flight3d 全部用到了。
+## 绘制 3D
+在 draw 里用 begin_3d 和 end_3d 夹住的部分就是 3D 世界。y 朝上，1 大约是 1 米。形状的 x, y, z 是中心。
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! 镜头用 yaw (左右朝向。0 朝前，增大向右)、pitch (上下)、roll (倾斜) 决定。也可以用 look_x, look_y, look_z 指定看的位置。
+! sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}。远处融入雾中会显得更广，运行也更轻快。
+## 形状一览
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! cylinder 的 top_r 为 0 时是圆锥 (树叶)。plane 写上 color2 和 tile 是棋盘格。billboard 是始终面向你的图片 (敌人、树)。model 绘制 models 文件夹里的 .obj / .glb / .gltf。
+## 前进・环视
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) 隐藏鼠标即可环视。mouse_lock(false) 恢复。让 Esc 键也能恢复会更友好。
+## 碰撞判定
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! 以 ray_hit_ 开头的命令返回直线 (子弹或视线) 碰到的距离 (没碰到则 nil)。分数和准星画在 draw_ui 里就会显示在 3D 上面。
+## 2D 形状
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon 也能填充凹形 (坡道、机体)。image_part 把图片的一部分拉伸成任意大小 (射线投射的墙等)。
+]==],
     api = [==[
 # 命令列表
 这些是脚本中可以使用的命令。可以用上方的搜索框查找。点击示例右上角的「复制」即可直接粘贴。在脚本编辑器中，把光标放在命令上按 F1 会打开这里。
@@ -654,6 +705,31 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["text_width"] = "返回文字绘制后的宽度。居中对齐时很有用。",
     ["image"] = "绘制图片。x, y 是左上角。scale 为 -1 时左右翻转。",
     ["image_frame"] = "把一张图片按 frame_w × frame_h 切成格子，只绘制从左上开始横向数的第 frame 格 (从1开始)。scale 为 -1 时左右翻转。",
+    ["triangle"] = "绘制填充的三角形。点的顺序可以是任意方向。",
+    ["triangle_line"] = "绘制三角形的边框。",
+    ["polygon"] = "把点表 {x1, y1, x2, y2, ...} 连起来的形状填充绘制。梯形和凹形也可以。",
+    ["polygon_line"] = "绘制点表连成的形状的边框。",
+    ["image_part"] = "把图片的一部分 (sx, sy, sw, sh) 拉伸到任意方框 (x, y, w, h) 绘制。w 为负数时左右翻转。",
+    ["begin_3d"] = "从这里开始绘制 3D 世界。x, y, z 是镜头位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是倾斜 (度)。sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}，fov 是视野宽度，far 是可见距离。",
+    ["end_3d"] = "结束绘制 3D 世界。与 begin_3d 成对使用。",
+    ["cube"] = "绘制方块。x, y, z 是中心，w, h, d 是宽、高、深。yaw 可以水平旋转。每个面亮度不同，看起来更立体。",
+    ["cube_line"] = "绘制方块的边框。",
+    ["sphere"] = "绘制球。x, y, z 是中心。",
+    ["cylinder"] = "绘制圆柱。x, y, z 是中心，h 是高度。top_r (上半径) 为 0 时是圆锥。",
+    ["plane"] = "在高度 y 绘制平面 (地面、地板、天花板、水面)。写上 color2 和 tile 会变成棋盘格，更容易感受到速度。",
+    ["triangle_3d"] = "绘制 3D 三角形。可用来做道路、山地、机体等自由形状。",
+    ["line_3d"] = "绘制 3D 线。适合子弹轨迹。",
+    ["billboard"] = "绘制始终面向镜头的图片 (敌人、树、道具等)。size 是高度。用 frame, frame_w, frame_h 可只用一格。",
+    ["model"] = "绘制 3D 模型文件 (.obj / .glb / .gltf)。放在 models 文件夹里使用。scale 是大小，yaw・pitch・roll 是朝向 (度)。",
+    ["forward_3d"] = "以 dx, dy, dz 返回 yaw 和 pitch 朝向的“前方” (长度 1)。用于前进和射击方向。",
+    ["right_3d"] = "以 rx, rz 返回 yaw 朝向的“右方”。用于横向移动。",
+    ["ray_hit_cube"] = "从 (ox, oy, oz) 向 (dx, dy, dz) 拉一条直线，返回碰到方块的距离。没碰到则返回 nil。用于子弹和视线判定。",
+    ["ray_hit_sphere"] = "返回直线碰到球的距离。没碰到则返回 nil。用于 FPS 的子弹判定。",
+    ["hit_cube"] = "两个方块 (中心与宽、高、深) 重叠时返回 true。",
+    ["hit_sphere"] = "两个球重叠时返回 true。",
+    ["to_screen_3d"] = "以 sx, sy 返回 3D 位置在画面上的位置 (在镜头后方则为 nil)。使用最后一次 begin_3d 的镜头，所以在 draw_ui 中使用。",
+    ["mouse_lock"] = "true 时隐藏鼠标并让它不离开窗口 (FPS 环视时用)。false 时恢复。",
+    ["mouse_move"] = "返回从上一帧起鼠标移动的量 mx, my。mouse_lock 时也能用。",
     ["image_size"] = "返回图片的宽度和高度。",
     ["key"] = "按住按键期间为 true。",
     ["key_pressed"] = "只在按下按键的瞬间为 true。适合跳跃或确认。",

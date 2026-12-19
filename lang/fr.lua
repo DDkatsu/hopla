@@ -304,6 +304,13 @@ return {
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "La 1re valeur de save est un nom (texte) (ex. save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save ne peut stocker que des nombres, du texte, true/false et des tables",
     ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "Dans image_frame, la largeur et la hauteur de la case (3e et 4e valeurs) doivent être plus grandes que 0",
+    ["3D・一人称視点 (レース・FPS・フライト)"] = "3D et première personne (course, FPS, vol)",
+    ["3D・一人称視点"] = "3D et vue à la première personne",
+    ["begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"] = "begin_3d a été appelé deux fois de suite (appelez d'abord end_3d)",
+    ["%s は begin_3d と end_3d の間で使います"] = "%s s'utilise entre begin_3d et end_3d",
+    ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "Modèle 3D \"%s\" introuvable (mettez un fichier .obj / .glb / .gltf dans le dossier models et écrivez son chemin)",
+    ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "Impossible de charger le modèle 3D \"%s\" (utilisez .obj / .glb / .gltf)",
+    ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon attend une liste d'au moins 3 points comme {x1, y1, x2, y2, ...}",
   },
   help = {
     start = [==[
@@ -553,6 +560,50 @@ Les données restent après la fermeture du jeu. Elles vont dans « Documents/Ho
 > delete_save()                             -- tout effacer
 ! On peut sauvegarder des nombres, du texte, true/false et des tables.
 ]==],
+    three = [==[
+# 3D et vue à la première personne
+Créez des jeux où l'on voit un monde 3D de ses propres yeux, comme la course, le FPS ou le combat aérien. Les exemples race3d, fps3d et flight3d utilisent tout cela.
+## Dessiner en 3D
+Dans draw, tout ce qui est entre begin_3d et end_3d est le monde 3D. y est vers le haut et 1 vaut environ un mètre. Le x, y, z d'une forme est son centre.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! La caméra se règle avec yaw (gauche/droite ; 0 regarde devant, plus tourne à droite), pitch (haut/bas) et roll (inclinaison). Vous pouvez aussi donner look_x, look_y, look_z pour viser un point.
+! sky donne les couleurs du ciel {haut, horizon, sol} ; fog est {couleur, distance de début, distance de fin}. Si le lointain se fond dans le brouillard, le monde paraît grand et reste rapide.
+## Formes
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! Un cylinder avec top_r à 0 est un cône (feuillage). plane avec color2 et tile fait un damier. billboard est une image toujours tournée vers vous (ennemis, arbres). model dessine les fichiers .obj / .glb / .gltf du dossier models.
+## Avancer et regarder autour
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) cache la souris pour regarder autour. mouse_lock(false) la rend. Laisser la touche Échap le faire, c'est gentil pour les joueurs.
+## Collisions
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! Les commandes qui commencent par ray_hit_ renvoient à quelle distance une ligne droite (une balle ou un regard) touche, ou nil si elle rate. Dessinez le score et le viseur dans draw_ui pour qu'ils passent devant la 3D.
+## Formes 2D
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon remplit aussi les formes creuses (routes en pente, avions). image_part étire une partie d'image à n'importe quelle taille (murs d'un raycaster).
+]==],
     api = [==[
 # Liste des commandes
 Voici les commandes utilisables dans les scripts. Cherchez avec le champ en haut. Cliquez sur « Copier » sur un exemple pour le coller tel quel. Dans l'éditeur de scripts, appuyez sur F1 sur une commande pour venir ici.
@@ -654,6 +705,31 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["text_width"] = "Renvoie la largeur du texte. Pratique pour centrer.",
     ["image"] = "Dessine une image. x, y est le coin supérieur gauche. Une échelle de -1 la retourne.",
     ["image_frame"] = "Découpe une image en cases de frame_w × frame_h et dessine seulement la case numéro frame (à partir de 1, de gauche à droite depuis le coin supérieur gauche). Une échelle de -1 la retourne.",
+    ["triangle"] = "Dessine un triangle plein. Les points peuvent tourner dans les deux sens.",
+    ["triangle_line"] = "Dessine le contour d'un triangle.",
+    ["polygon"] = "Remplit la forme qui relie une liste de points {x1, y1, x2, y2, ...}. Trapèzes et formes creuses fonctionnent aussi.",
+    ["polygon_line"] = "Dessine le contour de la forme qui relie une liste de points.",
+    ["image_part"] = "Dessine une partie de l'image (sx, sy, sw, sh) étirée dans n'importe quelle case (x, y, w, h). Un w négatif la retourne.",
+    ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue.",
+    ["end_3d"] = "Termine le dessin du monde 3D. S'utilise avec begin_3d.",
+    ["cube"] = "Dessine une boîte. x, y, z est le centre ; w, h, d sont largeur, hauteur et profondeur. yaw la tourne. Chaque face a sa propre luminosité pour paraître solide.",
+    ["cube_line"] = "Dessine le contour d'une boîte.",
+    ["sphere"] = "Dessine une boule. x, y, z est le centre.",
+    ["cylinder"] = "Dessine un cylindre. x, y, z est le centre, h la hauteur. Avec top_r (rayon du haut) à 0, c'est un cône.",
+    ["plane"] = "Dessine une surface plate à la hauteur y (sol, plancher, plafond, eau). Avec color2 et tile, c'est un damier qui fait mieux sentir la vitesse.",
+    ["triangle_3d"] = "Dessine un triangle 3D. Pour les routes, les collines, les avions et toutes les formes.",
+    ["line_3d"] = "Dessine une ligne 3D. Pratique pour les traces de balles.",
+    ["billboard"] = "Dessine une image toujours tournée vers la caméra (ennemis, arbres, objets). size est sa hauteur. frame, frame_w, frame_h choisissent une case.",
+    ["model"] = "Dessine un fichier de modèle 3D (.obj / .glb / .gltf). Mettez-le dans le dossier models. scale est la taille ; yaw, pitch, roll le tournent (degrés).",
+    ["forward_3d"] = "Renvoie la direction avant de yaw et pitch en dx, dy, dz (longueur 1). Pour avancer et tirer.",
+    ["right_3d"] = "Renvoie la direction droite de yaw en rx, rz. Pour les pas de côté.",
+    ["ray_hit_cube"] = "Trace une ligne droite depuis (ox, oy, oz) vers (dx, dy, dz) et renvoie à quelle distance elle touche la boîte, ou nil. Pour les balles et la ligne de vue.",
+    ["ray_hit_sphere"] = "Renvoie à quelle distance une ligne droite touche une boule, ou nil. Pour les balles d'un FPS.",
+    ["hit_cube"] = "Renvoie true si deux boîtes (centre plus largeur, hauteur, profondeur) se touchent.",
+    ["hit_sphere"] = "Renvoie true si deux boules se touchent.",
+    ["to_screen_3d"] = "Renvoie où un point 3D apparaît à l'écran en sx, sy (nil s'il est derrière la caméra). Utilise la caméra du dernier begin_3d, donc à utiliser dans draw_ui.",
+    ["mouse_lock"] = "true cache la souris et la garde dans la fenêtre (pour regarder autour dans un FPS). false la rend.",
+    ["mouse_move"] = "Renvoie le déplacement de la souris depuis l'image précédente en mx, my. Marche aussi avec mouse_lock.",
     ["image_size"] = "Renvoie la largeur et la hauteur d'une image.",
     ["key"] = "true tant que la touche est enfoncée.",
     ["key_pressed"] = "true seulement au moment où la touche est enfoncée. Idéal pour sauter ou valider.",

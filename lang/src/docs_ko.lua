@@ -246,6 +246,50 @@ ui = true 인 오브젝트와 draw_ui 안에서 그린 것은 카메라와 관�
 > delete_save()                             -- 전부 지우기
 ! 저장할 수 있는 것은 숫자・문자・true/false・표 입니다.
 ]==],
+    three = [==[
+# 3D・1인칭 시점
+레이싱, FPS, 비행 슈팅처럼 3D 세계를 자기 눈으로 보는 게임을 만들 수 있습니다. 샘플 race3d・fps3d・flight3d 에서 모두 씁니다.
+## 3D 그리기
+draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고, 1 은 약 1미터입니다. 모양의 x, y, z 는 가운데입니다.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! 카메라는 yaw (좌우 방향. 0 은 앞, 늘리면 오른쪽), pitch (위아래), roll (기울기) 로 정합니다. look_x, look_y, look_z 로 볼 곳을 정해도 됩니다.
+! sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리} 입니다. 먼 곳이 안개에 녹으면 넓어 보이고 가벼워집니다.
+## 모양 목록
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! cylinder 의 top_r 을 0 으로 하면 원뿔 (나뭇잎). plane 에 color2 와 tile 을 쓰면 체크 무늬. billboard 는 항상 이쪽을 보는 그림 (적・나무). model 은 models 폴더의 .obj / .glb / .gltf.
+## 앞으로 가기・둘러보기
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) 로 마우스를 숨기고 둘러볼 수 있습니다. mouse_lock(false) 로 돌아옵니다. Esc 키로 돌아올 수 있게 해 두면 친절합니다.
+## 충돌 판정
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! ray_hit_ 로 시작하는 명령은 직선 (총알이나 시선) 이 닿는 거리를 돌려줍니다 (빗나가면 nil). 점수와 조준은 draw_ui 에 그리면 3D 위에 나옵니다.
+## 2D 모양
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon 은 오목한 모양도 칠할 수 있습니다 (경사진 길, 기체). image_part 는 그림의 일부를 원하는 크기로 늘립니다 (레이캐스트의 벽 등).
+]==],
     api = [==[
 # 명령 목록
 스크립트에서 쓸 수 있는 명령입니다. 위쪽 칸에서 검색할 수 있습니다. 예제의 "복사"를 누르면 그대로 붙여 넣을 수 있습니다. 스크립트 에디터에서 명령 위에 커서를 두고 F1을 누르면 여기로 옵니다.
@@ -347,6 +391,31 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     ["text_width"] = "글자의 너비를 돌려줍니다. 가운데 정렬할 때 편리합니다.",
     ["image"] = "이미지를 그립니다. x, y는 왼쪽 위입니다. scale을 -1로 하면 반전됩니다.",
     ["image_frame"] = "이미지 한 장을 frame_w × frame_h 칸으로 나누고, 왼쪽 위부터 가로로 세어 frame 번째 (1부터) 칸만 그립니다. scale을 -1로 하면 반전됩니다.",
+    ["triangle"] = "채운 삼각형을 그립니다. 점의 순서는 어느 방향이든 괜찮습니다.",
+    ["triangle_line"] = "삼각형의 테두리를 그립니다.",
+    ["polygon"] = "점의 표 {x1, y1, x2, y2, ...} 를 이은 모양을 채워서 그립니다. 사다리꼴이나 오목한 모양도 됩니다.",
+    ["polygon_line"] = "점의 표를 이은 모양의 테두리를 그립니다.",
+    ["image_part"] = "이미지의 일부 (sx, sy, sw, sh) 를 원하는 사각형 (x, y, w, h) 으로 늘려서 그립니다. w 를 마이너스로 하면 좌우 반전됩니다.",
+    ["begin_3d"] = "여기서부터 3D 세계를 그립니다. x, y, z 는 카메라 위치, yaw 는 좌우 방향 (0 은 앞, 늘리면 오른쪽), pitch 는 위아래, roll 은 기울기 (도). sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리}, fov 는 보이는 넓이, far 는 보이는 거리입니다.",
+    ["end_3d"] = "3D 세계 그리기를 끝냅니다. begin_3d 와 짝으로 씁니다.",
+    ["cube"] = "상자를 그립니다. x, y, z 는 가운데, w, h, d 는 너비・높이・깊이. yaw 로 옆으로 돌릴 수 있습니다. 면마다 밝기가 달라 입체로 보입니다.",
+    ["cube_line"] = "상자의 테두리를 그립니다.",
+    ["sphere"] = "공을 그립니다. x, y, z 는 가운데입니다.",
+    ["cylinder"] = "원기둥을 그립니다. x, y, z 는 가운데, h 는 높이. top_r (위 반지름) 을 0 으로 하면 원뿔이 됩니다.",
+    ["plane"] = "높이 y 에 평평한 면을 그립니다 (땅・바닥・천장・수면). color2 와 tile 을 쓰면 체크 무늬가 되어 속도를 느끼기 쉽습니다.",
+    ["triangle_3d"] = "3D 삼각형을 그립니다. 길이나 산의 땅, 기체 모양 등 자유로운 모양을 만들 수 있습니다.",
+    ["line_3d"] = "3D 선을 그립니다. 총알 자국 등에.",
+    ["billboard"] = "항상 카메라 쪽을 보는 그림을 그립니다 (적・나무・아이템 등). size 는 높이입니다. frame, frame_w, frame_h 로 한 칸만 쓸 수 있습니다.",
+    ["model"] = "3D 모델 파일 (.obj / .glb / .gltf) 을 그립니다. models 폴더에 넣어서 씁니다. scale 은 크기, yaw・pitch・roll 은 방향 (도) 입니다.",
+    ["forward_3d"] = "yaw 와 pitch 방향의 '앞' 을 dx, dy, dz 로 돌려줍니다 (길이 1). 나아가거나 쏘는 방향에 씁니다.",
+    ["right_3d"] = "yaw 방향에서 본 '오른쪽' 을 rx, rz 로 돌려줍니다. 옆걸음에 씁니다.",
+    ["ray_hit_cube"] = "(ox, oy, oz) 에서 (dx, dy, dz) 방향으로 직선을 뻗어 상자에 닿는 거리를 돌려줍니다. 닿지 않으면 nil. 총알이나 시선 판정에.",
+    ["ray_hit_sphere"] = "직선이 공에 닿는 거리를 돌려줍니다. 닿지 않으면 nil. FPS 총알 판정에.",
+    ["hit_cube"] = "두 상자 (가운데와 너비・높이・깊이) 가 겹치면 true 를 돌려줍니다.",
+    ["hit_sphere"] = "두 공이 겹치면 true 를 돌려줍니다.",
+    ["to_screen_3d"] = "3D 위치가 화면의 어디에 보이는지 sx, sy 로 돌려줍니다 (카메라 뒤면 nil). 마지막 begin_3d 의 카메라를 쓰므로 draw_ui 안에서 씁니다.",
+    ["mouse_lock"] = "true 로 마우스를 숨기고 창 밖으로 나가지 않게 합니다 (FPS 에서 둘러볼 때). false 로 되돌립니다.",
+    ["mouse_move"] = "앞 프레임부터 마우스가 움직인 양 mx, my 를 돌려줍니다. mouse_lock 중에도 쓸 수 있습니다.",
     ["image_size"] = "이미지의 너비와 높이를 돌려줍니다.",
     ["key"] = "키를 누르고 있는 동안 true입니다.",
     ["key_pressed"] = "키를 누른 순간에만 true입니다. 점프나 결정에 좋습니다.",

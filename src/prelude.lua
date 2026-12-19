@@ -1187,7 +1187,7 @@ function __hopla_draw()
   -- オブジェクトのスクリプトの draw_ui も、カメラに関係なく画面に描く
   for i = 1, #arr do
     local o = arr[i]
-    if not o.__removed and o.visible ~= false then call(o, "draw_ui"); set_alpha(1) end
+    if not o.__removed and not o.__blink then call(o, "draw_ui"); set_alpha(1) end
   end
   if draw_ui then draw_ui() end
   set_alpha(1)

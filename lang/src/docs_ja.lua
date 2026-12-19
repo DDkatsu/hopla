@@ -246,6 +246,50 @@ ui = true のオブジェクトと draw_ui の中で描いた物は、カメラ�
 > delete_save()                             -- 全部消す
 ! 保存できるのは 数・文字・true/false・表 です。
 ]==],
+    three = [==[
+# 3D・一人称視点
+レースゲーム、FPS、フライトシューティングのように、3D の世界を自分の目で見るゲームが作れます。サンプルの race3d・fps3d・flight3d で全部使っています。
+## 3D を描く
+draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界です。y が上で、1 は 1メートルのつもりです。形の x, y, z は真ん中です。
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! カメラは yaw (左右の向き。0 で奥、増やすと右)、pitch (上下)、roll (かたむき) で決めます。look_x, look_y, look_z で見る場所を決めてもかまいません。
+! sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離} です。遠くが霧に溶けると広く見えて、動きも軽くなります。
+## 形の一覧
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! cylinder の top_r を 0 にすると円すい (木の葉に)。plane に color2 と tile を書くとチェック模様。billboard はいつもこちらを向く絵 (敵・木)。model は models フォルダの .obj / .glb / .gltf。
+## 前に進む・見回す
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) でマウスを隠して見回せます。mouse_lock(false) で戻ります。Esc キーで戻せるようにしておくと親切です。
+## 当たり判定
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! ray_hit_ で始まる命令は、まっすぐな線 (弾や視線) が当たる距離を返します (外れたら nil)。スコアや照準は draw_ui に描くと 3D の上に出ます。
+## 2D の形
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon はへこんだ形もぬれます (坂の道路や機体の形)。image_part は絵の一部を好きな大きさに引きのばします (レイキャストの壁などに)。
+]==],
     api = [==[
 # 命令の一覧
 スクリプトで使える命令です。上の欄で探せます。例の右上の「コピー」で、そのまま貼り付けられます。スクリプトエディタでは命令の上で F1 を押すと、ここが開きます。
@@ -347,6 +391,31 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     ["text_width"] = "文字を描いた時の幅を返します。真ん中にそろえる時に使います。",
     ["image"] = "画像を描きます。x, y は左上です。scale を -1 にすると左右反転します。",
     ["image_frame"] = "1枚の絵を frame_w × frame_h のコマに区切り、左上から横に数えて frame 番目 (1から) のコマだけを描きます。scale を -1 にすると左右反転します。",
+    ["triangle"] = "三角形を塗りつぶして描きます。点の順番はどちら回りでもかまいません。",
+    ["triangle_line"] = "三角形の枠を描きます。",
+    ["polygon"] = "点の表 {x1, y1, x2, y2, ...} をつないだ形を塗りつぶします。台形や へこんだ形もぬれます。",
+    ["polygon_line"] = "点の表をつないだ形の枠を描きます。",
+    ["image_part"] = "画像の一部 (sx, sy, sw, sh) を、好きな四角 (x, y, w, h) に引きのばして描きます。w をマイナスにすると左右反転します。",
+    ["begin_3d"] = "ここから 3D の世界を描きます。x, y, z はカメラの場所、yaw は左右の向き (0 で奥、増やすと右)、pitch は上下、roll はかたむき (度)。sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離}、fov は見える広さ、far は見える遠さです。",
+    ["end_3d"] = "3D の世界を描き終わります。begin_3d と組で使います。",
+    ["cube"] = "箱を描きます。x, y, z は真ん中、w, h, d は幅・高さ・奥行き。yaw で横に回せます。面ごとに明るさが変わるので立体に見えます。",
+    ["cube_line"] = "箱の枠を描きます。",
+    ["sphere"] = "球を描きます。x, y, z は真ん中です。",
+    ["cylinder"] = "円柱を描きます。x, y, z は真ん中、h は高さ。top_r (上の半径) を 0 にすると円すいになります。",
+    ["plane"] = "高さ y に平らな面を描きます (地面・床・天井・水面)。color2 と tile を書くとチェック模様になり、動く速さが分かりやすくなります。",
+    ["triangle_3d"] = "3D の三角形を描きます。道や山の地面、機体の形など、自由な形を作れます。",
+    ["line_3d"] = "3D の線を描きます。弾の跡などに。",
+    ["billboard"] = "いつもカメラの方を向く絵を描きます (敵・木・アイテムなど)。size は高さです。frame, frame_w, frame_h で1コマだけ使えます。",
+    ["model"] = "3Dモデルのファイル (.obj / .glb / .gltf) を描きます。models フォルダに入れて使います。scale は大きさ、yaw・pitch・roll は向き (度) です。",
+    ["forward_3d"] = "yaw と pitch の向きの「前」の方向を dx, dy, dz で返します (長さ1)。進む・撃つ向きに使います。",
+    ["right_3d"] = "yaw の向きから見た「右」の方向を rx, rz で返します。横歩きに使います。",
+    ["ray_hit_cube"] = "場所 (ox, oy, oz) から 向き (dx, dy, dz) にまっすぐ線をのばして、箱に当たる距離を返します。当たらなければ nil。弾や視線の判定に。",
+    ["ray_hit_sphere"] = "まっすぐな線が球に当たる距離を返します。当たらなければ nil。FPS の弾の判定に。",
+    ["hit_cube"] = "2つの箱 (真ん中と 幅・高さ・奥行き) が重なっていれば true を返します。",
+    ["hit_sphere"] = "2つの球が重なっていれば true を返します。",
+    ["to_screen_3d"] = "3D の場所が 画面のどこに映るかを sx, sy で返します (カメラの後ろなら nil)。最後の begin_3d のカメラを使うので、draw_ui の中で使います。",
+    ["mouse_lock"] = "true でマウスを隠して 画面から出ないようにします (FPS で見回す時)。false で元に戻します。",
+    ["mouse_move"] = "前のフレームから マウスが動いた量 mx, my を返します。mouse_lock 中でも使えます。",
     ["image_size"] = "画像の幅と高さを返します。",
     ["key"] = "キーが押されている間 true になります。",
     ["key_pressed"] = "キーを押した瞬間だけ true になります。ジャンプや決定に使います。",

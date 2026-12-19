@@ -304,6 +304,13 @@ return {
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "El 1.º valor de save es un nombre (texto) (p. ej. save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save solo guarda números, texto, true/false y tablas",
     ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "En image_frame, el ancho y el alto del cuadro (valores 3.º y 4.º) deben ser mayores que 0",
+    ["3D・一人称視点 (レース・FPS・フライト)"] = "3D y primera persona (carreras, FPS, vuelo)",
+    ["3D・一人称視点"] = "3D y vista en primera persona",
+    ["begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"] = "begin_3d se llamó dos veces seguidas (llama primero a end_3d)",
+    ["%s は begin_3d と end_3d の間で使います"] = "%s se usa entre begin_3d y end_3d",
+    ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "No se encontró el modelo 3D \"%s\" (pon un archivo .obj / .glb / .gltf en la carpeta models y escribe su ruta)",
+    ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "No se puede cargar el modelo 3D \"%s\" (usa .obj / .glb / .gltf)",
+    ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon necesita una lista de 3 o más puntos como {x1, y1, x2, y2, ...}",
   },
   help = {
     start = [==[
@@ -553,6 +560,50 @@ Lo guardado sigue ahí al cerrar el juego. Se guarda en "Documentos/Hopla/saves/
 > delete_save()                             -- borrar todo
 ! Puedes guardar números, texto, true/false y tablas.
 ]==],
+    three = [==[
+# 3D y vista en primera persona
+Crea juegos en los que ves un mundo 3D con tus propios ojos, como carreras, FPS y simuladores de vuelo. Los ejemplos race3d, fps3d y flight3d lo usan todo.
+## Dibujar en 3D
+Dentro de draw, todo lo que va entre begin_3d y end_3d es el mundo 3D. y es arriba y 1 es más o menos un metro. El x, y, z de una forma es su centro.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! La cámara se ajusta con yaw (izquierda/derecha; 0 mira al frente, más gira a la derecha), pitch (arriba/abajo) y roll (inclinación). También puedes dar look_x, look_y, look_z para mirar a un punto.
+! sky son los colores del cielo {arriba, horizonte, suelo}; fog es {color, distancia de inicio, distancia final}. Si lo lejano se funde en la niebla, el mundo parece grande y va rápido.
+## Formas
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! Un cylinder con top_r 0 es un cono (hojas de árbol). plane con color2 y tile es un tablero. billboard es una imagen que siempre te mira (enemigos, árboles). model dibuja archivos .obj / .glb / .gltf de la carpeta models.
+## Moverse y mirar alrededor
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) oculta el ratón para mirar alrededor. mouse_lock(false) lo devuelve. Es amable dejar que la tecla Esc haga eso.
+## Choques
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! Los comandos que empiezan con ray_hit_ devuelven a qué distancia toca una línea recta (una bala o una mirada), o nil si falla. Dibuja la puntuación y la mira en draw_ui para que salgan encima del 3D.
+## Formas 2D
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon puede rellenar formas cóncavas (carreteras en pendiente, aviones). image_part estira parte de una imagen a cualquier tamaño (paredes de un raycaster).
+]==],
     api = [==[
 # Lista de órdenes
 Estas son las órdenes que puedes usar en los scripts. Busca con la casilla de arriba. Pulsa "Copiar" en un ejemplo para pegarlo tal cual. En el editor de scripts, pulsa F1 sobre una orden para venir aquí.
@@ -654,6 +705,31 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["text_width"] = "Devuelve el ancho que tendrá el texto. Útil para centrar.",
     ["image"] = "Dibuja una imagen. x, y es la esquina superior izquierda. Una escala de -1 la voltea.",
     ["image_frame"] = "Divide una imagen en cuadros de frame_w × frame_h y dibuja solo el cuadro número frame (desde 1, contando de izquierda a derecha desde arriba a la izquierda). Una escala de -1 la voltea.",
+    ["triangle"] = "Dibuja un triángulo relleno. Los puntos pueden ir en cualquier sentido.",
+    ["triangle_line"] = "Dibuja el contorno de un triángulo.",
+    ["polygon"] = "Rellena la forma que une una lista de puntos {x1, y1, x2, y2, ...}. Sirve también para trapecios y formas cóncavas.",
+    ["polygon_line"] = "Dibuja el contorno de la forma que une una lista de puntos.",
+    ["image_part"] = "Dibuja una parte de la imagen (sx, sy, sw, sh) estirada en cualquier caja (x, y, w, h). Con w negativo se voltea.",
+    ["begin_3d"] = "Empieza a dibujar el mundo 3D. x, y, z es la posición de la cámara, yaw es izquierda/derecha (0 mira al frente, más gira a la derecha), pitch es arriba/abajo, roll es la inclinación (grados). sky son los colores del cielo {arriba, horizonte, suelo}, fog es la niebla {color, distancia de inicio, distancia final}, fov es lo ancho que se ve y far lo lejos que se ve.",
+    ["end_3d"] = "Termina de dibujar el mundo 3D. Se usa en pareja con begin_3d.",
+    ["cube"] = "Dibuja una caja. x, y, z es el centro; w, h, d son ancho, alto y fondo. yaw la gira. Cada cara tiene su propio brillo, así parece sólida.",
+    ["cube_line"] = "Dibuja el contorno de una caja.",
+    ["sphere"] = "Dibuja una bola. x, y, z es el centro.",
+    ["cylinder"] = "Dibuja un cilindro. x, y, z es el centro, h es la altura. Con top_r (radio de arriba) en 0 es un cono.",
+    ["plane"] = "Dibuja una superficie plana a la altura y (suelo, piso, techo, agua). Con color2 y tile se vuelve un tablero, y se nota mejor la velocidad.",
+    ["triangle_3d"] = "Dibuja un triángulo 3D. Úsalo para carreteras, colinas, aviones y cualquier forma.",
+    ["line_3d"] = "Dibuja una línea 3D. Útil para rastros de balas.",
+    ["billboard"] = "Dibuja una imagen que siempre mira a la cámara (enemigos, árboles, objetos). size es su altura. frame, frame_w, frame_h eligen un cuadro.",
+    ["model"] = "Dibuja un archivo de modelo 3D (.obj / .glb / .gltf). Ponlo en la carpeta models. scale es el tamaño; yaw, pitch, roll lo giran (grados).",
+    ["forward_3d"] = "Devuelve la dirección hacia delante de yaw y pitch como dx, dy, dz (largo 1). Para moverse y disparar.",
+    ["right_3d"] = "Devuelve la dirección derecha de yaw como rx, rz. Para moverse de lado.",
+    ["ray_hit_cube"] = "Lanza una línea recta desde (ox, oy, oz) hacia (dx, dy, dz) y devuelve a qué distancia toca la caja, o nil. Para balas y línea de visión.",
+    ["ray_hit_sphere"] = "Devuelve a qué distancia una línea recta toca una bola, o nil. Para balas de FPS.",
+    ["hit_cube"] = "Devuelve true si dos cajas (centro más ancho, alto y fondo) se tocan.",
+    ["hit_sphere"] = "Devuelve true si dos bolas se tocan.",
+    ["to_screen_3d"] = "Devuelve dónde aparece un punto 3D en la pantalla como sx, sy (nil si está detrás de la cámara). Usa la cámara del último begin_3d, así que úsalo en draw_ui.",
+    ["mouse_lock"] = "true oculta el ratón y lo mantiene en la ventana (para mirar alrededor en un FPS). false lo devuelve.",
+    ["mouse_move"] = "Devuelve cuánto se movió el ratón desde el cuadro anterior como mx, my. Funciona con mouse_lock activo.",
     ["image_size"] = "Devuelve el ancho y el alto de una imagen.",
     ["key"] = "true mientras la tecla esté pulsada.",
     ["key_pressed"] = "true solo en el momento de pulsar la tecla. Ideal para saltar o confirmar.",

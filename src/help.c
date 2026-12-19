@@ -28,7 +28,7 @@ static const Color H_ERR    = { 0xE0, 0x4F, 0x5F, 255 };
 typedef struct { const char *id, *title; } Page;
 static const Page PAGES[] = {
     { "start", "はじめに" }, { "screen", "画面の見方" }, { "script", "スクリプトの基本" },
-    { "motion", "動きと演出" }, { "cards", "カードゲームを作る" }, { "genre", "ジャンル別の演出" }, { "game", "アクション・RPGの骨組み" }, { "api", "命令の一覧" }, { "errors", "エラーの直し方" }, { "keys", "ショートカット" },
+    { "motion", "動きと演出" }, { "cards", "カードゲームを作る" }, { "genre", "ジャンル別の演出" }, { "game", "アクション・RPGの骨組み" }, { "three", "3D・一人称視点" }, { "api", "命令の一覧" }, { "errors", "エラーの直し方" }, { "keys", "ショートカット" },
     { "faq", "困ったとき" }, { "about", "Hopla について" },
 };
 #define PAGE_N (int)(sizeof PAGES / sizeof PAGES[0])

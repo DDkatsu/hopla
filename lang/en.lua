@@ -304,6 +304,13 @@ return {
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "The 1st value of save is a name (text) (e.g. save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save can only store numbers, text, true/false and tables",
     ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "In image_frame, the frame width and height (3rd and 4th values) must be bigger than 0",
+    ["3D・一人称視点 (レース・FPS・フライト)"] = "3D and first-person (racing, FPS, flight)",
+    ["3D・一人称視点"] = "3D and first-person view",
+    ["begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"] = "begin_3d was called twice in a row (call end_3d first)",
+    ["%s は begin_3d と end_3d の間で使います"] = "%s is used between begin_3d and end_3d",
+    ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "3D model \"%s\" was not found (put a .obj / .glb / .gltf file in the models folder and write its path)",
+    ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "Cannot load 3D model \"%s\" (use .obj / .glb / .gltf)",
+    ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon needs a list of 3 or more points like {x1, y1, x2, y2, ...}",
   },
   help = {
     start = [==[
@@ -553,6 +560,50 @@ Saved data stays after the game is closed. It goes to "Documents/Hopla/saves/<ga
 > delete_save()                             -- delete everything
 ! You can save numbers, text, true/false and tables.
 ]==],
+    three = [==[
+# 3D and first-person view
+Make games where you see a 3D world through your own eyes, like racing, FPS and flight shooters. The samples race3d, fps3d and flight3d use all of it.
+## Drawing in 3D
+Inside draw, everything between begin_3d and end_3d is the 3D world. y is up and 1 means about one meter. The x, y, z of a shape is its center.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! The camera is set with yaw (left/right; 0 looks ahead, more turns right), pitch (up/down) and roll (tilt). You can also give look_x, look_y, look_z to aim at a spot.
+! sky is the sky colors {top, horizon, ground}; fog is {color, start distance, end distance}. Fading far things into fog makes the world feel big and keeps it fast.
+## Shapes
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! A cylinder with top_r 0 is a cone (tree leaves). plane with color2 and tile is a checker pattern. billboard is a picture that always faces you (enemies, trees). model draws .obj / .glb / .gltf files from the models folder.
+## Moving and looking around
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) hides the mouse so you can look around. mouse_lock(false) gives it back. Letting the Esc key do that is kind to players.
+## Collisions
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! Commands starting with ray_hit_ return how far a straight line (a bullet or a look) hits, or nil if it misses. Draw the score and crosshair in draw_ui so they show on top of the 3D.
+## 2D shapes
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon can fill shapes that bend inward (sloped roads, plane bodies). image_part stretches part of a picture to any size (walls in a raycaster).
+]==],
     api = [==[
 # Command list
 These are the commands you can use in scripts. Search with the box at the top. Press "Copy" on an example to paste it as is. In the script editor, press F1 on a command to jump here.
@@ -654,6 +705,31 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["text_width"] = "Returns how wide the text will be. Useful for centering.",
     ["image"] = "Draws an image. x, y is the top-left corner. A scale of -1 flips it.",
     ["image_frame"] = "Cuts one image into frame_w × frame_h frames and draws only frame number frame (from 1, counting left to right from the top-left). A scale of -1 flips it.",
+    ["triangle"] = "Draws a filled triangle. The points can go either way around.",
+    ["triangle_line"] = "Draws the outline of a triangle.",
+    ["polygon"] = "Fills the shape made by joining a list of points {x1, y1, x2, y2, ...}. Trapezoids and shapes that bend inward work too.",
+    ["polygon_line"] = "Draws the outline of the shape made by joining a list of points.",
+    ["image_part"] = "Draws part of an image (sx, sy, sw, sh) stretched into any box (x, y, w, h). A negative w flips it.",
+    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see.",
+    ["end_3d"] = "Finishes drawing the 3D world. Use it as a pair with begin_3d.",
+    ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid.",
+    ["cube_line"] = "Draws the outline of a box.",
+    ["sphere"] = "Draws a ball. x, y, z is the center.",
+    ["cylinder"] = "Draws a cylinder. x, y, z is the center, h is the height. A top_r (top radius) of 0 makes a cone.",
+    ["plane"] = "Draws a flat surface at height y (ground, floor, ceiling, water). With color2 and tile it becomes a checker pattern, which makes speed easy to feel.",
+    ["triangle_3d"] = "Draws a 3D triangle. Use it for roads, hills, plane bodies and any shape you like.",
+    ["line_3d"] = "Draws a 3D line. Good for bullet trails.",
+    ["billboard"] = "Draws a picture that always faces the camera (enemies, trees, items). size is its height. frame, frame_w, frame_h pick one frame.",
+    ["model"] = "Draws a 3D model file (.obj / .glb / .gltf). Put it in the models folder. scale is the size; yaw, pitch, roll turn it (degrees).",
+    ["forward_3d"] = "Returns the forward direction for yaw and pitch as dx, dy, dz (length 1). Use it for moving and shooting.",
+    ["right_3d"] = "Returns the right direction for yaw as rx, rz. Use it for side steps.",
+    ["ray_hit_cube"] = "Shoots a straight line from (ox, oy, oz) toward (dx, dy, dz) and returns how far away it hits the box, or nil. For bullets and line of sight.",
+    ["ray_hit_sphere"] = "Returns how far away a straight line hits a ball, or nil. For FPS bullets.",
+    ["hit_cube"] = "Returns true if two boxes (center plus width, height, depth) overlap.",
+    ["hit_sphere"] = "Returns true if two balls overlap.",
+    ["to_screen_3d"] = "Returns where a 3D point shows up on the screen as sx, sy (nil if it is behind the camera). It uses the last begin_3d camera, so use it in draw_ui.",
+    ["mouse_lock"] = "true hides the mouse and keeps it in the window (for looking around in an FPS). false gives it back.",
+    ["mouse_move"] = "Returns how far the mouse moved since the last frame as mx, my. Works while mouse_lock is on.",
     ["image_size"] = "Returns the width and height of an image.",
     ["key"] = "true while the key is held down.",
     ["key_pressed"] = "true only at the moment the key is pressed. Good for jumping or confirming.",

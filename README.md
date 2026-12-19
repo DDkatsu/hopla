@@ -1,4 +1,4 @@
-# Hopla v0.3.0
+# Hopla v0.4.0
 
 軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
 シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
@@ -129,6 +129,9 @@ end
 | `text(文字, x, y, 大きさ, 色)` | 文字(日本語OK) |
 | `text_width(文字, 大きさ)` | 文字の横幅を返す(中央寄せに便利) |
 | `image(ファイル名, x, y, 拡大率, 回転角度, 色)` | 画像(png / jpg)。拡大率をマイナスにすると左右反転 |
+| `triangle(x1, y1, x2, y2, x3, y3, 色)` / `triangle_line(..., 色, 太さ)` | 三角形(塗りつぶし / 線) |
+| `polygon({x1, y1, x2, y2, ...}, 色)` / `polygon_line(点の表, 色, 太さ)` | 多角形。台形やへこんだ形もぬれる |
+| `image_part(ファイル名, 元x, 元y, 元幅, 元高さ, x, y, 幅, 高さ, 色)` | 絵の一部を好きな四角に引きのばして描く |
 | `image_frame(ファイル名, コマ番号, コマの幅, コマの高さ, x, y, 拡大率, 回転角度, 色)` | 1枚の絵をコマに区切って、その1コマだけを描く(コマ番号は1から、左上から横に数える) |
 | `image_size(ファイル名)` | 画像の幅と高さを返す |
 | `clear(色)` | 画面を塗りつぶす |
@@ -222,6 +225,38 @@ camera_limit(map)
 -- セーブ (ドキュメント/Hopla/saves/ゲーム名.lua に残る)
 local best = load_save("best", 0)
 if score > best then save("best", score) end
+```
+
+## 3D・一人称視点(レース・FPS・フライト)
+
+`begin_3d{...}` と `end_3d()` ではさんだ所が 3D の世界になります。y が上、1 が約1メートルです。サンプルは `sample-code/race3d`(一人称のレース)、`sample-code/fps3d`(FPS)、`sample-code/flight3d`(操縦席から見るフライトシューティング)。くわしくはヘルプの「3D・一人称視点」へ。
+
+```lua
+function draw()
+  begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch, roll = 0, fov = 70,
+            sky = { "#4A90D9", "#D8ECF7", "#6E9E54" },   -- 空 (上, 地平線, 地面)
+            fog = { "#D8ECF7", 40, 300 } }               -- 霧 (色, 始まり, 終わり)
+  plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)     -- 地面 (チェック模様)
+  cube(0, 1, -10, 2, 2, 2, "#0092B8", 45)                -- 箱 (x, y, z は真ん中、最後は向き)
+  sphere(4, 1, -12, 1, "red")
+  cylinder(-4, 2, -12, 1.5, 4, "#2E7D32", 0)             -- 上の半径 0 で円すい
+  triangle_3d(-5, 0, -20, 5, 0, -20, 0, 6, -24, "#8D6E63")
+  billboard("images/enemy.png", 2, 1, -6, 1.8)           -- いつもこちらを向く絵
+  model("models/car.obj", 0, 0, -15, 1, 90)              -- .obj / .glb / .gltf
+  end_3d()
+end
+
+-- 進む・見回す
+local dx, dy, dz = forward_3d(yaw, pitch)
+local rx, rz = right_3d(yaw)
+if mouse_pressed("left") then mouse_lock(true) end
+local mx, my = mouse_move()
+
+-- 当たり判定 (ray_hit_ は当たった距離か nil)
+local d = ray_hit_sphere(px, 1.6, pz, dx, dy, dz, ex, ey, ez, 1)
+local w = ray_hit_cube(px, 1.6, pz, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+local sx, sy = to_screen_3d(ex, ey, ez)   -- draw_ui で 3D の場所に印を出す
 ```
 
 ## エラーが出たら

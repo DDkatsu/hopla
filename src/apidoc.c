@@ -45,6 +45,11 @@ const ApiDoc API_DOCS[] = {
     { "text", "text(s, x, y, size, color, outline)", "text(\"Hello\", 20, 20, 32, \"white\")\ntext(\"WIN!\", 20, 60, 48, \"yellow\", \"black\")", AC_DRAW },
     { "text_width", "text_width(s, size)", "local w = text_width(\"Hello\", 32)", AC_DRAW },
     { "image", "image(path, x, y, scale, rotation, color)", "image(\"images/player.png\", 100, 200)", AC_DRAW },
+    { "triangle", "triangle(x1, y1, x2, y2, x3, y3, color)", "triangle(100, 300, 200, 300, 150, 200, \"orange\")", AC_DRAW },
+    { "triangle_line", "triangle_line(x1, y1, x2, y2, x3, y3, color, thickness)", "triangle_line(100, 300, 200, 300, 150, 200, \"white\", 2)", AC_DRAW },
+    { "polygon", "polygon({x1, y1, x2, y2, ...}, color)", "polygon({ 300, 400, 500, 400, 460, 300, 340, 300 }, \"#555A61\")  -- trapezoid", AC_DRAW },
+    { "polygon_line", "polygon_line({x1, y1, ...}, color, thickness)", "polygon_line({ 100, 100, 200, 120, 150, 200 }, \"white\", 3)", AC_DRAW },
+    { "image_part", "image_part(path, sx, sy, sw, sh, x, y, w, h, color)", "-- stretch one column (1 px wide) of a wall picture to height h\nimage_part(\"images/wall.png\", col, 0, 1, 64, x, 360 - h / 2, 2, h)", AC_DRAW },
     { "image_frame", "image_frame(path, frame, frame_w, frame_h, x, y, scale, rotation, color)", "image_frame(\"images/hero.png\", 2, 16, 16, 100, 200, 4)", AC_DRAW },
     { "image_size", "image_size(path)", "local w, h = image_size(\"images/player.png\")", AC_DRAW },
     // 入力
@@ -108,6 +113,27 @@ const ApiDoc API_DOCS[] = {
     { "object_at", "object_at(x, y)", "local o = object_at(mouse_x(), mouse_y())", AC_CARD },
     { "dragging_object", "dragging_object()", "if dragging_object() then\n  print(\"dragging\")\nend", AC_CARD },
     { "send", "send(obj_or_name, \"function\", ...)", "send(\"Dealer\", \"play\")", AC_CARD },
+    // 3D・一人称視点 (three.c)
+    { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, fov, far, sky, fog }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
+    { "end_3d", "end_3d()", "end_3d()", AC_3D },
+    { "cube", "cube(x, y, z, w, h, d, color, yaw)", "cube(0, 1, -10, 2, 2, 2, \"#0092B8\")\ncube(5, 0.5, -8, 2, 1, 4, \"red\", 45)", AC_3D },
+    { "cube_line", "cube_line(x, y, z, w, h, d, color, yaw)", "cube_line(0, 1, -10, 2, 2, 2, \"white\")", AC_3D },
+    { "sphere", "sphere(x, y, z, r, color)", "sphere(4, 1, -12, 1, \"red\")", AC_3D },
+    { "cylinder", "cylinder(x, y, z, r, h, color, top_r)", "-- a tree: trunk and cone leaves\ncylinder(x, 1, z, 0.3, 2, \"#795548\")\ncylinder(x, 4, z, 2, 4, \"#2E7D32\", 0)", AC_3D },
+    { "plane", "plane(x, y, z, w, d, color, color2, tile)", "plane(0, 0, 0, 200, 200, \"#6EAA4E\", \"#66A048\", 10)", AC_3D },
+    { "triangle_3d", "triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)", "triangle_3d(-5, 0, -5, 5, 0, -5, 0, 4, -8, \"#8D6E63\")", AC_3D },
+    { "line_3d", "line_3d(x1, y1, z1, x2, y2, z2, color)", "line_3d(bx, by, bz, bx - dx * 5, by - dy * 5, bz - dz * 5, \"yellow\")", AC_3D },
+    { "billboard", "billboard(path, x, y, z, size, color, frame, frame_w, frame_h)", "billboard(\"images/enemy.png\", ex, 1.2, ez, 1.8)\n-- one frame: billboard(\"images/enemy.png\", ex, 1.2, ez, 1.8, \"white\", 2, 32, 32)", AC_3D },
+    { "model", "model(path, x, y, z, scale, yaw, pitch, roll, color)", "model(\"models/car.obj\", x, 0, z, 1, yaw)", AC_3D },
+    { "forward_3d", "forward_3d(yaw, pitch)", "local dx, dy, dz = forward_3d(yaw, pitch)\nx = x + dx * speed * dt\nz = z + dz * speed * dt", AC_3D },
+    { "right_3d", "right_3d(yaw)", "local rx, rz = right_3d(yaw)\nx = x + rx * 5 * dt   -- side step right", AC_3D },
+    { "ray_hit_cube", "ray_hit_cube(ox, oy, oz, dx, dy, dz, x, y, z, w, h, d)", "local d = ray_hit_cube(px, 1.6, pz, dx, dy, dz, wx, 1.5, wz, 4, 3, 4)\nif d then print(\"wall at \" .. d) end", AC_3D },
+    { "ray_hit_sphere", "ray_hit_sphere(ox, oy, oz, dx, dy, dz, x, y, z, r)", "local dx, dy, dz = forward_3d(yaw, pitch)\nif ray_hit_sphere(px, 1.6, pz, dx, dy, dz, ex, 1.2, ez, 1) then\n  score = score + 100\nend", AC_3D },
+    { "hit_cube", "hit_cube(x1, y1, z1, w1, h1, d1, x2, y2, z2, w2, h2, d2)", "if hit_cube(px, 1, pz, 1, 2, 1, bx, 1, bz, 2, 2, 2) then hp = hp - 1 end", AC_3D },
+    { "hit_sphere", "hit_sphere(x1, y1, z1, r1, x2, y2, z2, r2)", "if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 3) then boom() end", AC_3D },
+    { "to_screen_3d", "to_screen_3d(x, y, z)", "-- in draw_ui: mark above an enemy\nlocal sx, sy = to_screen_3d(ex, ey + 2, ez)\nif sx then text(\"!\", sx, sy, 32, \"red\") end", AC_3D },
+    { "mouse_lock", "mouse_lock(true / false)", "if mouse_pressed(\"left\") then mouse_lock(true) end\nif key_pressed(\"escape\") then mouse_lock(false) end", AC_3D },
+    { "mouse_move", "mouse_move()", "local mx, my = mouse_move()\nyaw = yaw + mx * 0.12\npitch = pitch - my * 0.12", AC_3D },
     // ゲームの骨組み (タイルマップ・アニメ・カメラ・セーブ)
     { "tilemap", "tilemap{ tile, map / file, tiles, solid }", "local map = tilemap{\n  tile = 32,\n  map = {\n    \"........\",\n    \"..o..o..\",\n    \"########\",\n  },\n  tiles = { [\"#\"] = \"images/ground.png\" },\n  solid = \"#\",\n}", AC_GAME },
     { "map:find", "map:find(char) / map:replace(char, new)", "for _, p in ipairs(map:replace(\"o\", \".\")) do\n  spawn(\"Coin\", p.x, p.y)\nend", AC_GAME },
@@ -156,7 +182,7 @@ const ApiDoc API_DOCS[] = {
 const int API_DOC_COUNT = sizeof API_DOCS / sizeof API_DOCS[0];
 
 const char *api_cat_name(int cat) {
-    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "ゲームの骨組み (地図・アニメ・カメラ・セーブ)", "音", "画面・時間・そのほか", "Lua の基本" };
+    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "ゲームの骨組み (地図・アニメ・カメラ・セーブ)", "3D・一人称視点 (レース・FPS・フライト)", "音", "画面・時間・そのほか", "Lua の基本" };
     return (cat >= 0 && cat < AC_COUNT) ? T(n[cat]) : "";
 }
 
