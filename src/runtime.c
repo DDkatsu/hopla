@@ -50,6 +50,7 @@ static Music curMusic; static int musicLoaded = 0; static char musicPath[1024] =
 // Claude などからの自動テスト (--test)。下の「自動テスト」の節を参照
 static int testMode = 0;
 static double testClock = 0;
+static char tkOut[1024];                       // テストの結果を書くフォルダ
 static bool tk_key(int k, int which);          // which 0: 押している 1: 押した瞬間 2: 離した瞬間
 static bool tk_mouse(int button, int which, float *mx, float *my);
 static void tk_log(const char *s);
@@ -299,6 +300,11 @@ static const char *savePath(const char *name) {
     }
     safe[j] = 0;
     if (!safe[0]) snprintf(safe, sizeof safe, "game");
+    if (testMode) {   // 自動テストでは本物のセーブを読まない・こわさない (毎回まっさらから)
+        snprintf(buf, sizeof buf, "%s/saves", tkOut); MakeDirectory(buf);
+        snprintf(buf, sizeof buf, "%s/saves/%s.lua", tkOut, safe);
+        return buf;
+    }
     snprintf(buf, sizeof buf, "%s/Hopla", plat_documents_dir()); MakeDirectory(buf);
     snprintf(buf, sizeof buf, "%s/Hopla/saves", plat_documents_dir()); MakeDirectory(buf);
     snprintf(buf, sizeof buf, "%s/Hopla/saves/%s.lua", plat_documents_dir(), safe);
@@ -937,7 +943,6 @@ static TkEvent tkEv[TK_MAX]; static int tkCount = 0;
 static bool tkNow[512], tkPrev[512];
 static bool tmNow[3], tmPrev[3]; static float tmX = 0, tmY = 0; static bool tmUsed = false;
 static FILE *tkLogFile = NULL;
-static char tkOut[1024];
 
 static bool tk_key(int k, int which) {
     if (!testMode || k < 0 || k >= 512) return false;
@@ -1095,6 +1100,11 @@ int run_game_test(const char *dir, const char *specPath) {
     const char *old[] = { "log.txt", "error.txt", "state.txt", "probe.txt", "done.txt" };
     for (int i = 0; i < 5; i++) remove(tkPath(old[i]));
     for (int i = 1; i <= 16; i++) { char n[32]; snprintf(n, sizeof n, "shot%d.png", i); remove(tkPath(n)); }
+    if (DirectoryExists(tkPath("saves"))) {   // 前のテストのセーブを消す
+        FilePathList fl = LoadDirectoryFiles(tkPath("saves"));
+        for (unsigned i = 0; i < fl.count; i++) remove(fl.paths[i]);
+        UnloadDirectoryFiles(fl);
+    }
     tkLogFile = fopen(tkPath("log.txt"), "wb");
     testMode = 1; testClock = 0;
 

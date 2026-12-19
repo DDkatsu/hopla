@@ -313,7 +313,7 @@ The user's language is "%s". Talk to the user in that language and use it for in
 - Text supports Japanese and other languages.
 ]]
 
-local GUIDE_TOPICS = { "script", "motion", "cards", "genre" }
+local GUIDE_TOPICS = { "script", "motion", "cards", "genre", "game" }
 
 tool({
   name = "hopla_guide",
