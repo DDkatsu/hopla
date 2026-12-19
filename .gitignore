@@ -3,3 +3,4 @@ build-*/
 deps/
 src/prelude.inc
 src/lang.inc
+src/mcp.inc

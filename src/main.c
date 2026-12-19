@@ -2,12 +2,18 @@
 //   hopla.exe                 → エディタ
 //   hopla.exe --run <フォルダ> → ゲームを実行
 //   hopla.exe <フォルダ>       → project.lua があればエディタで開く / なければ実行
+//   hopla.exe --mcp           → Claude などの AI から操作するための MCP サーバー (src/mcp.c)
+//   hopla.exe --mcp-setup     → Claude Code に Hopla を登録する
+//   hopla.exe --test <フォルダ> <spec.lua> → 窓を出さずに決まった秒数だけ動かして結果を書く (MCP が使う)
 //   exe と同じフォルダに hopla_play.txt があれば、そのフォルダのゲームを実行 (書き出したゲーム用)
 #include <stdio.h>
 #include <string.h>
 #include "raylib.h"
 #include "runtime.h"
 #include "editor.h"
+#if !defined(HOPLA_IOS)
+#include "mcp.h"
+#endif
 #if defined(HOPLA_IOS)
 #include "SDL.h"   // iPad では SDL が main を用意する (SDL_main)
 #endif
@@ -19,6 +25,9 @@ int main(int argc, char **argv) {
 #endif
     char dir[2048];
     if (argc > 2 && strcmp(argv[1], "--run") == 0) return run_game(argv[2]);
+    if (argc > 1 && strcmp(argv[1], "--mcp") == 0) return run_mcp();
+    if (argc > 1 && strcmp(argv[1], "--mcp-setup") == 0) return run_mcp_setup();
+    if (argc > 3 && strcmp(argv[1], "--test") == 0) return run_game_test(argv[2], argv[3]);
 
     const char *app = GetApplicationDirectory();
     char marker[2048];
