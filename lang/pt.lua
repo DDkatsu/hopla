@@ -303,6 +303,7 @@ return {
     ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Não foi possível gravar o save (confira se a pasta Documentos permite gravação)",
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "O 1º valor de save é um nome (texto) (ex.: save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save só guarda números, texto, true/false e tabelas",
+    ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "Em image_frame, a largura e a altura do quadro (3.º e 4.º valores) devem ser maiores que 0",
   },
   help = {
     start = [==[
@@ -646,10 +647,13 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["rect_line"] = "Desenha o contorno de um retângulo.",
     ["circle"] = "Desenha um círculo. x, y é o centro.",
     ["circle_line"] = "Desenha o contorno de um círculo.",
+    ["ellipse"] = "Desenha uma elipse. x, y é o centro; rx é o raio horizontal e ry o vertical. Útil para sombras.",
+    ["ellipse_line"] = "Desenha o contorno de uma elipse.",
     ["line"] = "Desenha uma linha.",
     ["text"] = "Desenha texto. size e color são opcionais. Passe uma 6ª cor para adicionar contorno.",
     ["text_width"] = "Devolve a largura que o texto terá. Útil para centralizar.",
     ["image"] = "Desenha uma imagem. x, y é o canto superior esquerdo. Uma escala de -1 a espelha.",
+    ["image_frame"] = "Divide uma imagem em quadros de frame_w × frame_h e desenha só o quadro número frame (a partir de 1, da esquerda para a direita a partir do canto superior esquerdo). Uma escala de -1 a espelha.",
     ["image_size"] = "Devolve a largura e a altura de uma imagem.",
     ["key"] = "true enquanto a tecla estiver pressionada.",
     ["key_pressed"] = "true só no momento em que a tecla é pressionada. Bom para pular ou confirmar.",

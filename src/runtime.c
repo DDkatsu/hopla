@@ -381,6 +381,28 @@ static int l_image(lua_State *l) {
     DrawTexturePro(*t, src, dst, (Vector2){ w / 2, h / 2 }, rot, c);
     return 0;
 }
+// image_frame(path, frame, frame_w, frame_h, x, y [, scale [, rotation [, color]]])
+// 1枚の絵を frame_w × frame_h で区切り、左上から横に数えて frame 番目 (1から) のコマだけを描く
+static int l_image_frame(lua_State *l) {
+    Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
+    int frame = (int)luaL_checkinteger(l, 2);
+    float fw = num(l,3), fh = num(l,4), x = num(l,5), y = num(l,6);
+    if (fw <= 0 || fh <= 0) return luaL_error(l, T("image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"));
+    float sc = (float)luaL_optnumber(l, 7, 1), rot = (float)luaL_optnumber(l, 8, 0);
+    Color c = getColor(l, 9, WHITE);
+    int cols = (int)(t->width / fw); if (cols < 1) cols = 1;
+    int rows = (int)(t->height / fh); if (rows < 1) rows = 1;
+    int n = cols * rows, i = ((frame - 1) % n + n) % n;
+    float w = fw * fabsf(sc), h = fh * fabsf(sc);
+    Rectangle src = { (i % cols) * fw, (i / cols) * fh, fw * (sc < 0 ? -1 : 1), fh };
+    DrawTexturePro(*t, src, (Rectangle){ x + w / 2, y + h / 2, w, h }, (Vector2){ w / 2, h / 2 }, rot, c);
+    return 0;
+}
+// ellipse(x, y, rx, ry, color)  x, y は中心 / ellipse_line は枠だけ
+static int l_ellipse_line(lua_State *l) {
+    DrawEllipseLines((int)num(l,1), (int)num(l,2), num(l,3), num(l,4), getColor(l, 5, WHITE));
+    return 0;
+}
 static int l_image_size(lua_State *l) {
     Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
     lua_pushinteger(l, t->width); lua_pushinteger(l, t->height);
@@ -512,7 +534,7 @@ static const luaL_Reg api[] = {
     {"mouse_x", l_mouse_x}, {"mouse_y", l_mouse_y}, {"mouse", l_mouse}, {"mouse_pressed", l_mouse_pressed},
     {"sound", l_sound}, {"music", l_music}, {"stop_music", l_stop_music},
     {"width", l_width}, {"height", l_height}, {"time", l_time}, {"fps", l_fps}, {"quit", l_quit},
-    {"hit", l_hit}, {"__ellipse", l_ellipse}, {"__image_box", l_image_box},
+    {"hit", l_hit}, {"__ellipse", l_ellipse}, {"ellipse", l_ellipse}, {"ellipse_line", l_ellipse_line}, {"image_frame", l_image_frame}, {"__image_box", l_image_box},
     {"__camera_push", l_camera_push}, {"__camera_pop", l_camera_pop}, {"__read_text", l_read_text},
     {"__save_read", l_save_read}, {"__save_write", l_save_write}, {"__save_path", l_save_path},
     {"__file_exists", l_file_exists}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},

@@ -303,6 +303,7 @@ return {
     ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Could not write the save (check that the Documents folder is writable)",
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "The 1st value of save is a name (text) (e.g. save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save can only store numbers, text, true/false and tables",
+    ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "In image_frame, the frame width and height (3rd and 4th values) must be bigger than 0",
   },
   help = {
     start = [==[
@@ -646,10 +647,13 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["rect_line"] = "Draws the outline of a box.",
     ["circle"] = "Draws a circle. x, y is the center.",
     ["circle_line"] = "Draws the outline of a circle.",
+    ["ellipse"] = "Draws an ellipse. x, y is the center; rx is the horizontal radius and ry the vertical one. Handy for shadows.",
+    ["ellipse_line"] = "Draws the outline of an ellipse.",
     ["line"] = "Draws a line.",
     ["text"] = "Draws text. size and color are optional. Pass a 6th color to add an outline.",
     ["text_width"] = "Returns how wide the text will be. Useful for centering.",
     ["image"] = "Draws an image. x, y is the top-left corner. A scale of -1 flips it.",
+    ["image_frame"] = "Cuts one image into frame_w × frame_h frames and draws only frame number frame (from 1, counting left to right from the top-left). A scale of -1 flips it.",
     ["image_size"] = "Returns the width and height of an image.",
     ["key"] = "true while the key is held down.",
     ["key_pressed"] = "true only at the moment the key is pressed. Good for jumping or confirming.",

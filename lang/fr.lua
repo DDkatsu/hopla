@@ -303,6 +303,7 @@ return {
     ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Impossible d'écrire la sauvegarde (vérifiez que le dossier Documents est accessible en écriture)",
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "La 1re valeur de save est un nom (texte) (ex. save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save ne peut stocker que des nombres, du texte, true/false et des tables",
+    ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "Dans image_frame, la largeur et la hauteur de la case (3e et 4e valeurs) doivent être plus grandes que 0",
   },
   help = {
     start = [==[
@@ -646,10 +647,13 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["rect_line"] = "Dessine le contour d'un rectangle.",
     ["circle"] = "Dessine un cercle. x, y est le centre.",
     ["circle_line"] = "Dessine le contour d'un cercle.",
+    ["ellipse"] = "Dessine une ellipse. x, y est le centre ; rx est le rayon horizontal et ry le rayon vertical. Pratique pour les ombres.",
+    ["ellipse_line"] = "Dessine le contour d'une ellipse.",
     ["line"] = "Dessine une ligne.",
     ["text"] = "Dessine du texte. size et color sont facultatifs. Une 6e couleur ajoute un contour.",
     ["text_width"] = "Renvoie la largeur du texte. Pratique pour centrer.",
     ["image"] = "Dessine une image. x, y est le coin supérieur gauche. Une échelle de -1 la retourne.",
+    ["image_frame"] = "Découpe une image en cases de frame_w × frame_h et dessine seulement la case numéro frame (à partir de 1, de gauche à droite depuis le coin supérieur gauche). Une échelle de -1 la retourne.",
     ["image_size"] = "Renvoie la largeur et la hauteur d'une image.",
     ["key"] = "true tant que la touche est enfoncée.",
     ["key_pressed"] = "true seulement au moment où la touche est enfoncée. Idéal pour sauter ou valider.",

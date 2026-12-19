@@ -303,6 +303,7 @@ return {
     ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Speichern fehlgeschlagen (prüfe, ob in den Ordner Dokumente geschrieben werden kann)",
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "Der 1. Wert von save ist ein Name (Text) (z. B. save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save kann nur Zahlen, Text, true/false und Tabellen speichern",
+    ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "Bei image_frame müssen Breite und Höhe des Felds (3. und 4. Wert) größer als 0 sein",
   },
   help = {
     start = [==[
@@ -646,10 +647,13 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["rect_line"] = "Zeichnet den Umriss eines Rechtecks.",
     ["circle"] = "Zeichnet einen Kreis. x, y ist der Mittelpunkt.",
     ["circle_line"] = "Zeichnet den Umriss eines Kreises.",
+    ["ellipse"] = "Zeichnet eine Ellipse. x, y ist die Mitte; rx ist der waagerechte und ry der senkrechte Radius. Praktisch für Schatten.",
+    ["ellipse_line"] = "Zeichnet den Umriss einer Ellipse.",
     ["line"] = "Zeichnet eine Linie.",
     ["text"] = "Zeichnet Text. size und color sind optional. Eine 6. Farbe zeichnet einen Umriss.",
     ["text_width"] = "Gibt zurück, wie breit der Text wird. Praktisch zum Zentrieren.",
     ["image"] = "Zeichnet ein Bild. x, y ist die linke obere Ecke. Ein Maßstab von -1 spiegelt es.",
+    ["image_frame"] = "Teilt ein Bild in Felder von frame_w × frame_h und zeichnet nur Feld Nummer frame (ab 1, von links nach rechts ab oben links). Ein Maßstab von -1 spiegelt es.",
     ["image_size"] = "Gibt Breite und Höhe eines Bildes zurück.",
     ["key"] = "true, solange die Taste gedrückt ist.",
     ["key_pressed"] = "true nur in dem Moment, in dem die Taste gedrückt wird. Gut zum Springen oder Bestätigen.",

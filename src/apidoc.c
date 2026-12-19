@@ -39,10 +39,13 @@ const ApiDoc API_DOCS[] = {
     { "rect_line", "rect_line(x, y, w, h, color, thickness)", "rect_line(100, 100, 50, 30, \"white\", 2)", AC_DRAW },
     { "circle", "circle(x, y, radius, color)", "circle(400, 300, 20, \"yellow\")", AC_DRAW },
     { "circle_line", "circle_line(x, y, radius, color, thickness)", "circle_line(400, 300, 20, \"white\", 2)", AC_DRAW },
+    { "ellipse", "ellipse(x, y, rx, ry, color)", "ellipse(400, 300, 60, 25, \"black\")", AC_DRAW },
+    { "ellipse_line", "ellipse_line(x, y, rx, ry, color)", "ellipse_line(400, 300, 60, 25, \"white\")", AC_DRAW },
     { "line", "line(x1, y1, x2, y2, color, thickness)", "line(0, 0, 100, 100, \"white\", 3)", AC_DRAW },
     { "text", "text(s, x, y, size, color, outline)", "text(\"Hello\", 20, 20, 32, \"white\")\ntext(\"WIN!\", 20, 60, 48, \"yellow\", \"black\")", AC_DRAW },
     { "text_width", "text_width(s, size)", "local w = text_width(\"Hello\", 32)", AC_DRAW },
     { "image", "image(path, x, y, scale, rotation, color)", "image(\"images/player.png\", 100, 200)", AC_DRAW },
+    { "image_frame", "image_frame(path, frame, frame_w, frame_h, x, y, scale, rotation, color)", "image_frame(\"images/hero.png\", 2, 16, 16, 100, 200, 4)", AC_DRAW },
     { "image_size", "image_size(path)", "local w, h = image_size(\"images/player.png\")", AC_DRAW },
     // 入力
     { "key", "key(name)", "if key(\"right\") then\n  self.x = self.x + 200 * dt\nend", AC_INPUT },
