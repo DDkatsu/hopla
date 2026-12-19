@@ -291,6 +291,18 @@ return {
     ["720×1280 の縦長の画面。画面に矢印ボタンが出ます"] = "Écran vertical 720×1280. Des flèches s'affichent à l'écran",
     ["1280×720 の横長の画面。画面に矢印ボタンが出ます"] = "Écran large 1280×720. Des flèches s'affichent à l'écran",
     ["画面の大きさと向きが決まります (あとからインスペクターで変えられます)"] = "Définit la taille et l'orientation de l'écran (modifiable ensuite dans l'Inspecteur)",
+    ["アクション・RPGの骨組み"] = "Bases pour action et RPG",
+    ["ゲームの骨組み (地図・アニメ・カメラ・セーブ)"] = "Bases du jeu (carte, animation, caméra, sauvegarde)",
+    ["animate の1番目にはオブジェクトを渡します"] = "La 1re valeur de animate doit être un objet",
+    ["animate の2番目にはコマの一覧を { } で渡します (例: { 1, 2, 3 })"] = "La 2e valeur de animate est une liste d'images entre { } (ex. { 1, 2, 3 })",
+    ["コマを番号で選ぶ時は、先に frame_w と frame_h (1コマの幅と高さ) を決めてください"] = "Pour choisir les images par numéro, réglez d'abord frame_w et frame_h (taille d'une image)",
+    ["tilemap には { } で設定を渡します (例: tilemap{ tile = 32, map = { \"##\" } })"] = "Passez les réglages à tilemap entre { } (ex. tilemap{ tile = 32, map = { \"##\" } })",
+    ["tilemap に map (文字の行の一覧) か file (テキストファイル) を渡してください"] = "Donnez à tilemap un map (liste de lignes de texte) ou un file (fichier texte)",
+    ["move の1番目にはオブジェクトを渡します"] = "La 1re valeur de move doit être un objet",
+    ["save で保存する表が深すぎます (表の中に自分が入っていませんか?)"] = "La table à sauvegarder est trop profonde (se contient-elle elle-même ?)",
+    ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Impossible d'écrire la sauvegarde (vérifiez que le dossier Documents est accessible en écriture)",
+    ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "La 1re valeur de save est un nom (texte) (ex. save(\"best\", 100))",
+    ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save ne peut stocker que des nombres, du texte, true/false et des tables",
   },
   help = {
     start = [==[
@@ -499,6 +511,47 @@ Pour en émettre en continu, utilisez emitter.
 > background_effect("grid", "#FF4FD8", "#2A0A4A")   -- grille années 80 jusqu'à l'horizon
 ! Un seul effet d'écran à la fois. Appeler screen_effect remplace le précédent
 ]==],
+    game = [==[
+# Bases pour action et RPG
+Quatre outils pour terminer un jeu d'action ou un RPG. L'exemple platformer les utilise tous.
+## Carte en tuiles (tilemap)
+Chaque caractère est une case. Écrivez la carte dans le script ou dans un fichier texte (ex. maps/stage1.txt).
+> local map = tilemap{
+>   tile = 32,                                -- taille d'une case
+>   file = "maps/stage1.txt",                 -- ou map = { "....", "####" }
+>   tiles = {
+>     ["#"] = "images/ground.png",            -- image
+>     ["="] = "#8B5A2B",                      -- couleur
+>     ["%"] = { image = "images/tiles.png", frame = 2, frame_w = 16, frame_h = 16 },
+>   },
+>   solid = "#=%",                            -- caractères qui bloquent
+> }
+! map:replace("o", ".") transforme les repères de la carte en liste de positions. Pratique pour placer pièces ou ennemis.
+## Se déplacer avec collisions (move)
+move s'arrête sur les cases solides et sur les objets avec solid = true.
+> vy = vy + 2000 * dt                       -- gravité
+> local hx, hy = move(self, vx * dt, vy * dt)
+> if hy then vy = 0 end
+> if self.on_ground and key_pressed("space") then vy = -800 end
+! self.on_ground indique que l'objet est posé sur le sol. Utile pour savoir s'il peut sauter.
+## Animation image par image
+Affichez plusieurs images à tour de rôle, ou découpez une image en cases de même taille.
+> animate(self, { "images/walk1.png", "images/walk2.png" }, 8)
+> self.frame_w, self.frame_h = 16, 16       -- taille d'une image
+> animate(self, { 1, 2, 3, 4 }, 10)         -- 1, 2, 3... depuis le coin haut gauche
+! Vous pouvez l'appeler à chaque update. La même animation ne recommence pas.
+## Caméra
+> camera_follow(self, 0.85)                 -- suivre (0 = tout de suite, près de 1 = plus doux)
+> camera_limit(map)                         -- ne rien montrer hors de la carte
+> camera.zoom = 2                           -- 2 fois plus grand
+Les objets avec ui = true et ce qui est dessiné dans draw_ui restent à l'écran, quoi que fasse la caméra. Pour les scores et les boutons.
+## Sauvegarde
+Les données restent après la fermeture du jeu. Elles vont dans « Documents/Hopla/saves/<nom du jeu>.lua ».
+> local best = load_save("best", 0)         -- 0 s'il n'y a rien
+> if score > best then save("best", score) end
+> delete_save()                             -- tout effacer
+! On peut sauvegarder des nombres, du texte, true/false et des tables.
+]==],
     api = [==[
 # Liste des commandes
 Voici les commandes utilisables dans les scripts. Cherchez avec le champ en haut. Cliquez sur « Copier » sur un exemple pour le coller tel quel. Dans l'éditeur de scripts, appuyez sur F1 sur une commande pour venir ici.
@@ -558,6 +611,24 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
 ]==],
   },
   api = {
+    ["tilemap"] = "Crée une carte en tuiles à partir d'une carte écrite avec des caractères. Un caractère = une case. tiles donne une image ou une couleur à chaque caractère, solid indique ceux qui bloquent. Écrivez la carte dans map ou dans un fichier texte avec file.",
+    ["map:find"] = "Renvoie les positions (x, y, col, row) où se trouve ce caractère. replace les remplace aussi par un autre caractère. Pour placer pièces et ennemis.",
+    ["map:get"] = "Lit ou change un caractère par colonne et ligne (à partir de 1). at(x, y) donne le caractère à une position du monde, cell(x, y) convertit une position en colonne et ligne.",
+    ["move"] = "Déplace un objet en s'arrêtant aux murs : cases solides et objets avec solid = true. Renvoie s'il a heurté sur le côté et s'il a heurté en haut ou en bas.",
+    ["self.on_ground"] = "on_ground devient true après move quand l'objet est posé sur le sol. Les objets avec solid = true servent de murs et de sols pour ce qui bouge avec move.",
+    ["is_solid_at"] = "Renvoie true si cette position est un mur (case solide ou objet avec solid = true). Utile pour faire demi-tour aux ennemis au bord du vide ou contre un mur.",
+    ["animate"] = "Lance une animation image par image. Passez une liste d'images, ou une liste de numéros d'images (réglez d'abord frame_w et frame_h). fps = images par seconde. Avec loop = false, elle joue une fois puis appelle done.",
+    ["stop_animate"] = "Arrête l'animation en gardant l'image actuelle.",
+    ["self.frame"] = "Quelle image afficher quand une image est découpée en morceaux de frame_w × frame_h (1, 2, 3... depuis le coin haut gauche).",
+    ["camera"] = "La caméra. x, y est l'endroit montré au centre de l'écran, zoom la taille et rotation l'angle (degrés). Si rien n'est réglé, elle ne bouge pas.",
+    ["camera_follow"] = "La caméra suit un objet. smooth = 0 suit tout de suite ; plus près de 1, plus doucement. Passez nil pour arrêter.",
+    ["camera_limit"] = "Empêche la caméra de montrer ce qui est hors de cette zone. Avec une carte en tuiles, la taille de la carte est utilisée.",
+    ["camera_reset"] = "Remet la caméra comme au départ (arrête aussi le suivi, la limite et le zoom).",
+    ["to_world"] = "Convertit entre positions à l'écran et positions dans le monde du jeu. mouse_world() est la position du monde sous la souris. À utiliser quand la caméra bouge.",
+    ["draw_ui"] = "Appelée à chaque image pour dessiner à l'écran sans tenir compte de la caméra. Pour ce qui doit rester fixe, comme le score ou les PV.",
+    ["save"] = "Sauvegarde une valeur. Elle reste après la fermeture du jeu. On peut sauvegarder nombres, texte, true/false et tables. Les données vont dans Documents/Hopla/saves.",
+    ["load_save"] = "Lit une valeur sauvegardée. Renvoie default si rien n'a encore été sauvegardé.",
+    ["delete_save"] = "Efface une valeur sauvegardée. Sans nom, tout est effacé. has_save renvoie true si la valeur est sauvegardée.",
     ["start"] = "Appelée une fois au début de la scène. Sert à fixer la position et les valeurs de départ.",
     ["update"] = "Appelée à chaque image (environ 60 fois par seconde). dt = secondes depuis l'image précédente. Écrivez le mouvement ici.",
     ["draw"] = "Appelée à chaque image après le dessin des objets. Sert à dessiner vos propres formes ou textes, comme le score.",

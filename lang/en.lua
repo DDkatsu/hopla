@@ -291,6 +291,18 @@ return {
     ["720×1280 の縦長の画面。画面に矢印ボタンが出ます"] = "720×1280 tall screen. Arrow buttons appear on screen",
     ["1280×720 の横長の画面。画面に矢印ボタンが出ます"] = "1280×720 wide screen. Arrow buttons appear on screen",
     ["画面の大きさと向きが決まります (あとからインスペクターで変えられます)"] = "Sets the screen size and direction (you can change it later in the Inspector)",
+    ["アクション・RPGの骨組み"] = "Action & RPG basics",
+    ["ゲームの骨組み (地図・アニメ・カメラ・セーブ)"] = "Game basics (map, animation, camera, save)",
+    ["animate の1番目にはオブジェクトを渡します"] = "The 1st value of animate must be an object",
+    ["animate の2番目にはコマの一覧を { } で渡します (例: { 1, 2, 3 })"] = "The 2nd value of animate is a list of frames in { } (e.g. { 1, 2, 3 })",
+    ["コマを番号で選ぶ時は、先に frame_w と frame_h (1コマの幅と高さ) を決めてください"] = "To choose frames by number, set frame_w and frame_h (the size of one frame) first",
+    ["tilemap には { } で設定を渡します (例: tilemap{ tile = 32, map = { \"##\" } })"] = "Pass settings to tilemap in { } (e.g. tilemap{ tile = 32, map = { \"##\" } })",
+    ["tilemap に map (文字の行の一覧) か file (テキストファイル) を渡してください"] = "Give tilemap a map (list of text rows) or a file (text file)",
+    ["move の1番目にはオブジェクトを渡します"] = "The 1st value of move must be an object",
+    ["save で保存する表が深すぎます (表の中に自分が入っていませんか?)"] = "The table to save is too deep (does it contain itself?)",
+    ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Could not write the save (check that the Documents folder is writable)",
+    ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "The 1st value of save is a name (text) (e.g. save(\"best\", 100))",
+    ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save can only store numbers, text, true/false and tables",
   },
   help = {
     start = [==[
@@ -499,6 +511,47 @@ To keep them coming, use emitter.
 > background_effect("grid", "#FF4FD8", "#2A0A4A")   -- 80s-style grid to the horizon
 ! Only one screen effect at a time. Calling screen_effect replaces the previous one
 ]==],
+    game = [==[
+# Action & RPG basics
+Four tools for finishing a whole action game or RPG. The platformer sample uses all of them.
+## Tilemap
+Each character is one tile. Write the map in the script, or in a text file (e.g. maps/stage1.txt).
+> local map = tilemap{
+>   tile = 32,                                -- tile size
+>   file = "maps/stage1.txt",                 -- or map = { "....", "####" }
+>   tiles = {
+>     ["#"] = "images/ground.png",            -- image
+>     ["="] = "#8B5A2B",                      -- color
+>     ["%"] = { image = "images/tiles.png", frame = 2, frame_w = 16, frame_h = 16 },
+>   },
+>   solid = "#=%",                            -- characters you bump into
+> }
+! map:replace("o", ".") turns marks in the map into a list of places. Handy for placing coins or enemies.
+## Moving with collisions (move)
+move stops at solid tiles and at objects with solid = true.
+> vy = vy + 2000 * dt                       -- gravity
+> local hx, hy = move(self, vx * dt, vy * dt)
+> if hy then vy = 0 end
+> if self.on_ground and key_pressed("space") then vy = -800 end
+! self.on_ground tells you the object is standing on a floor. Use it to decide if you can jump.
+## Frame animation
+Show several images in turn, or cut one image into frames of the same size.
+> animate(self, { "images/walk1.png", "images/walk2.png" }, 8)
+> self.frame_w, self.frame_h = 16, 16       -- size of one frame
+> animate(self, { 1, 2, 3, 4 }, 10)         -- 1, 2, 3... from the top left
+! Calling it every time in update is fine. The same animation does not restart.
+## Camera
+> camera_follow(self, 0.85)                 -- follow (0 = instantly, closer to 1 = slower)
+> camera_limit(map)                         -- never show outside the map
+> camera.zoom = 2                           -- 2x bigger
+Objects with ui = true and anything drawn in draw_ui stay on the screen, whatever the camera does. Use them for scores and buttons.
+## Saving
+Saved data stays after the game is closed. It goes to "Documents/Hopla/saves/<game name>.lua".
+> local best = load_save("best", 0)         -- 0 if nothing saved
+> if score > best then save("best", score) end
+> delete_save()                             -- delete everything
+! You can save numbers, text, true/false and tables.
+]==],
     api = [==[
 # Command list
 These are the commands you can use in scripts. Search with the box at the top. Press "Copy" on an example to paste it as is. In the script editor, press F1 on a command to jump here.
@@ -558,6 +611,24 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
 ]==],
   },
   api = {
+    ["tilemap"] = "Makes a tilemap from a map written with characters. One character is one tile. tiles sets an image or color for each character, and solid sets the characters you bump into. Write the map in map, or in a text file with file.",
+    ["map:find"] = "Returns the places (x, y, col, row) where that character is in the map. replace also changes them to a new character. Use it to place coins and enemies.",
+    ["map:get"] = "Reads or changes a character by column and row (from 1). at(x, y) gives the character at a world position, and cell(x, y) turns a position into column and row.",
+    ["move"] = "Moves an object and stops it at walls: tiles whose character is solid, and objects with solid = true. Returns whether it bumped sideways and whether it bumped up or down.",
+    ["self.on_ground"] = "on_ground becomes true after move when the object stands on a floor. Objects with solid = true act as walls and floors for things moved with move.",
+    ["is_solid_at"] = "Returns true if that position is a wall (a solid tile or an object with solid = true). Useful for making enemies turn at edges and walls.",
+    ["animate"] = "Starts a frame animation. Pass a list of images, or a list of frame numbers (set frame_w and frame_h first). fps is frames per second. With loop = false it plays once and then calls done.",
+    ["stop_animate"] = "Stops the animation and keeps the current frame.",
+    ["self.frame"] = "Which frame to show when one image is cut into frame_w × frame_h pieces (1, 2, 3... from the top left).",
+    ["camera"] = "The camera. x, y is the place shown in the middle of the screen, zoom is the size and rotation is the angle (degrees). If you set nothing it does not move.",
+    ["camera_follow"] = "The camera follows an object. smooth = 0 follows instantly, closer to 1 follows more slowly. Pass nil to stop.",
+    ["camera_limit"] = "Keeps the camera from showing anything outside this area. Pass a tilemap to use the size of the map.",
+    ["camera_reset"] = "Puts the camera back (also stops following, the limit and the zoom).",
+    ["to_world"] = "Converts between screen positions and positions in the game world. mouse_world() is the world position under the mouse. Use these when the camera moves.",
+    ["draw_ui"] = "Called every frame to draw on the screen, whatever the camera does. Draw things that should stay fixed, like the score or HP.",
+    ["save"] = "Saves a value. It stays after the game is closed. You can save numbers, text, true/false and tables. Saves go to Documents/Hopla/saves.",
+    ["load_save"] = "Reads a saved value. Returns default if nothing has been saved yet.",
+    ["delete_save"] = "Deletes a saved value. Leave out the name to delete everything. has_save returns true if the value is saved.",
     ["start"] = "Called once when the scene starts. Use it to set the starting position and values.",
     ["update"] = "Called every frame (about 60 times a second). dt is the seconds since the last frame. Write movement here.",
     ["draw"] = "Called every frame after objects are drawn. Use it to draw your own pictures or text, like a score.",

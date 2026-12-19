@@ -2,6 +2,17 @@
 
 少しずつ良くしています(新しいものが上)。バージョンは X.Y.Z で、GitHub に入れるたびに Y を1つ上げます。
 
+## v0.2.0 (2026-12-19)
+アクションや RPG を1本作りきるための「骨組み」を足しました。
+- タイルマップ: `tilemap{...}` で文字の地図からマップを作る(地図はテキストファイルにも書ける)。画像・色・タイル画像のコマを文字ごとに選べる。`map:find` / `map:replace` で印の場所を取り出せる
+- ぶつかりながら動かす: `move(obj, dx, dy)` が壁(solid の文字のマスと `solid = true` のオブジェクト)で止まる。`self.on_ground` で床の上か分かる。`is_solid_at(x, y)`
+- コマ送りアニメ: `animate(obj, コマ, fps, loop, done)`。画像の一覧でも、1枚の画像を `frame_w` × `frame_h` で区切ったコマ番号でもよい。`self.frame` で直接選ぶこともできる
+- カメラ: `camera.x / y / zoom / rotation`、`camera_follow`、`camera_limit`、`to_world` / `to_screen` / `mouse_world`。`ui = true` の物と新しい `draw_ui()` はカメラに関係なく画面に固定。クリックやドラッグ、光や波紋もカメラに合わせて動く
+- セーブ: `save(名前, 値)` / `load_save(名前, 無い時の値)` / `delete_save` / `has_save`。ドキュメント/Hopla/saves/ゲーム名.lua に残る(書きこみは途中で落ちても壊れない形)
+- サンプル `platformer`(横スクロール。コインを全部取るとクリア、ベストタイムをセーブ)
+- ヘルプに「アクション・RPGの骨組み」のページ、命令の一覧に新しい分類を追加(9言語)
+- 日本語の折り返しで「。」や「」」が行の頭に来ていたのを直した
+
 ## v0.1.0 (2026-12-19)
 - ほかの言語(C・JavaScript・Python など)の書き方で起きるエラーを、分かる言葉で説明するようにしました。+= -= *= /=、++、!=、&&、||、! を見つけると「Lua では x = x + 1 / ~= / and / or / not と書きます」と直し方を出します(前は「syntax error near '+'」のままでした)
 - 「table index is nil」(表の鍵が nil)と「attempt to divide by zero」(0 で割った)にも説明を付けました

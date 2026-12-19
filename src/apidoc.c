@@ -105,6 +105,25 @@ const ApiDoc API_DOCS[] = {
     { "object_at", "object_at(x, y)", "local o = object_at(mouse_x(), mouse_y())", AC_CARD },
     { "dragging_object", "dragging_object()", "if dragging_object() then\n  print(\"dragging\")\nend", AC_CARD },
     { "send", "send(obj_or_name, \"function\", ...)", "send(\"Dealer\", \"play\")", AC_CARD },
+    // ゲームの骨組み (タイルマップ・アニメ・カメラ・セーブ)
+    { "tilemap", "tilemap{ tile, map / file, tiles, solid }", "local map = tilemap{\n  tile = 32,\n  map = {\n    \"........\",\n    \"..o..o..\",\n    \"########\",\n  },\n  tiles = { [\"#\"] = \"images/ground.png\" },\n  solid = \"#\",\n}", AC_GAME },
+    { "map:find", "map:find(char) / map:replace(char, new)", "for _, p in ipairs(map:replace(\"o\", \".\")) do\n  spawn(\"Coin\", p.x, p.y)\nend", AC_GAME },
+    { "map:get", "map:get(col, row) / map:set(col, row, char) / map:at(x, y)", "local c, r = map:cell(self.x, self.y + self.h)\nif map:get(c, r) == \"^\" then change_scene(\"main\") end", AC_GAME },
+    { "move", "move(obj, dx, dy)", "vy = vy + 2000 * dt\nlocal hx, hy = move(self, vx * dt, vy * dt)\nif hy then vy = 0 end\nif self.on_ground and key_pressed(\"space\") then\n  vy = -800\nend", AC_GAME },
+    { "self.on_ground", "self.on_ground / self.solid", "if self.on_ground then print(\"on the floor\") end", AC_GAME },
+    { "is_solid_at", "is_solid_at(x, y)", "if is_solid_at(self.x + self.w + 1, self.y) then\n  dir = -dir\nend", AC_GAME },
+    { "animate", "animate(obj, frames, fps, loop, done)", "self.frame_w, self.frame_h = 16, 16\nanimate(self, { 1, 2, 3, 4 }, 10)\n-- animate(self, { \"images/a.png\", \"images/b.png\" }, 6)", AC_GAME },
+    { "stop_animate", "stop_animate(obj)", "stop_animate(self)\nself.frame = 1", AC_GAME },
+    { "self.frame", "self.frame / self.frame_w / self.frame_h", "self.frame_w, self.frame_h = 32, 32\nself.frame = 3", AC_GAME },
+    { "camera", "camera.x / camera.y / camera.zoom / camera.rotation", "camera.zoom = 2\ncamera.x, camera.y = 400, 300", AC_GAME },
+    { "camera_follow", "camera_follow(obj, smooth)", "camera_follow(self, 0.85)", AC_GAME },
+    { "camera_limit", "camera_limit(x, y, w, h) / camera_limit(map)", "camera_limit(map)", AC_GAME },
+    { "camera_reset", "camera_reset()", "camera_reset()", AC_GAME },
+    { "to_world", "to_world(x, y) / to_screen(x, y) / mouse_world()", "local x, y = mouse_world()\nspawn(\"Star\", x, y)", AC_GAME },
+    { "draw_ui", "function draw_ui() ... end", "function draw_ui()\n  text(\"HP 3\", 10, 10, 24, \"black\")\nend", AC_GAME },
+    { "save", "save(name, value)", "save(\"best\", score)", AC_GAME },
+    { "load_save", "load_save(name, default)", "local best = load_save(\"best\", 0)", AC_GAME },
+    { "delete_save", "delete_save(name) / has_save(name)", "if key_pressed(\"r\") then delete_save() end", AC_GAME },
     // 音
     { "sound", "sound(path, volume)", "sound(\"sounds/jump.wav\")", AC_SOUND },
     { "music", "music(path, volume)", "music(\"sounds/bgm.ogg\", 0.5)", AC_SOUND },
@@ -134,7 +153,7 @@ const ApiDoc API_DOCS[] = {
 const int API_DOC_COUNT = sizeof API_DOCS / sizeof API_DOCS[0];
 
 const char *api_cat_name(int cat) {
-    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "音", "画面・時間・そのほか", "Lua の基本" };
+    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "ゲームの骨組み (地図・アニメ・カメラ・セーブ)", "音", "画面・時間・そのほか", "Lua の基本" };
     return (cat >= 0 && cat < AC_COUNT) ? T(n[cat]) : "";
 }
 

@@ -28,7 +28,7 @@ static const Color H_ERR    = { 0xE0, 0x4F, 0x5F, 255 };
 typedef struct { const char *id, *title; } Page;
 static const Page PAGES[] = {
     { "start", "はじめに" }, { "screen", "画面の見方" }, { "script", "スクリプトの基本" },
-    { "motion", "動きと演出" }, { "cards", "カードゲームを作る" }, { "genre", "ジャンル別の演出" }, { "api", "命令の一覧" }, { "errors", "エラーの直し方" }, { "keys", "ショートカット" },
+    { "motion", "動きと演出" }, { "cards", "カードゲームを作る" }, { "genre", "ジャンル別の演出" }, { "game", "アクション・RPGの骨組み" }, { "api", "命令の一覧" }, { "errors", "エラーの直し方" }, { "keys", "ショートカット" },
     { "faq", "困ったとき" }, { "about", "Hopla について" },
 };
 #define PAGE_N (int)(sizeof PAGES / sizeof PAGES[0])
@@ -38,7 +38,8 @@ static const char *ERR_IDS[] = {
     "call_nil_global", "index_nil", "index_nil_result", "arith_nil", "concat", "compare", "end_missing", "end_extra",
     "then_missing", "then_eq", "do_missing", "unfinished_string", "paren_missing", "fullwidth", "eq_expected",
     "unexpected_symbol", "bad_arg_nil", "call_nil_field", "call_value", "index_value", "arith_string", "length",
-    "malformed_number", "name_expected", "func_args", "stack_overflow", "for_number", "engine", NULL };
+    "malformed_number", "name_expected", "func_args", "stack_overflow", "for_number",
+    "op_assign", "op_incr", "op_neq", "op_and", "op_or", "op_not", "index_key_nil", "div_zero", "engine", NULL };
 
 static bool open_ = false;
 static int page = 0;

@@ -205,6 +205,47 @@ Para que salgan sin parar, usa emitter.
 > background_effect("grid", "#FF4FD8", "#2A0A4A")   -- cuadrícula ochentera hasta el horizonte
 ! Solo hay un efecto de pantalla a la vez. Llamar a screen_effect sustituye al anterior
 ]==],
+    game = [==[
+# Base para acción y RPG
+Cuatro herramientas para terminar un juego de acción o un RPG. El ejemplo platformer las usa todas.
+## Mapa de casillas (tilemap)
+Cada carácter es una casilla. Escribe el mapa en el script o en un archivo de texto (p. ej. maps/stage1.txt).
+> local map = tilemap{
+>   tile = 32,                                -- tamaño de la casilla
+>   file = "maps/stage1.txt",                 -- o map = { "....", "####" }
+>   tiles = {
+>     ["#"] = "images/ground.png",            -- imagen
+>     ["="] = "#8B5A2B",                      -- color
+>     ["%"] = { image = "images/tiles.png", frame = 2, frame_w = 16, frame_h = 16 },
+>   },
+>   solid = "#=%",                            -- caracteres con los que chocas
+> }
+! map:replace("o", ".") convierte las marcas del mapa en una lista de lugares. Útil para poner monedas o enemigos.
+## Moverse chocando (move)
+move se detiene en las casillas sólidas y en los objetos con solid = true.
+> vy = vy + 2000 * dt                       -- gravedad
+> local hx, hy = move(self, vx * dt, vy * dt)
+> if hy then vy = 0 end
+> if self.on_ground and key_pressed("space") then vy = -800 end
+! self.on_ground indica que el objeto está sobre el suelo. Sirve para saber si puede saltar.
+## Animación por fotogramas
+Muestra varias imágenes por turno, o corta una imagen en fotogramas del mismo tamaño.
+> animate(self, { "images/walk1.png", "images/walk2.png" }, 8)
+> self.frame_w, self.frame_h = 16, 16       -- tamaño de un fotograma
+> animate(self, { 1, 2, 3, 4 }, 10)         -- 1, 2, 3... desde arriba a la izquierda
+! Puedes llamarla cada vez en update. La misma animación no vuelve a empezar.
+## Cámara
+> camera_follow(self, 0.85)                 -- seguir (0 = al instante, cerca de 1 = más lento)
+> camera_limit(map)                         -- no mostrar fuera del mapa
+> camera.zoom = 2                           -- el doble de grande
+Los objetos con ui = true y lo que dibujes en draw_ui se quedan fijos en la pantalla, haga lo que haga la cámara. Úsalos para puntos y botones.
+## Guardar
+Lo guardado sigue ahí al cerrar el juego. Se guarda en "Documentos/Hopla/saves/<nombre del juego>.lua".
+> local best = load_save("best", 0)         -- 0 si no hay nada
+> if score > best then save("best", score) end
+> delete_save()                             -- borrar todo
+! Puedes guardar números, texto, true/false y tablas.
+]==],
     api = [==[
 # Lista de órdenes
 Estas son las órdenes que puedes usar en los scripts. Busca con la casilla de arriba. Pulsa "Copiar" en un ejemplo para pegarlo tal cual. En el editor de scripts, pulsa F1 sobre una orden para venir aquí.
@@ -264,6 +305,24 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
 ]==],
   },
   api = {
+    ["tilemap"] = "Crea un mapa de casillas a partir de un mapa escrito con caracteres. Cada carácter es una casilla. tiles da una imagen o un color a cada carácter y solid indica con cuáles chocas. Escribe el mapa en map o en un archivo de texto con file.",
+    ["map:find"] = "Devuelve los lugares (x, y, col, row) donde está ese carácter. replace además los cambia por otro carácter. Sirve para colocar monedas y enemigos.",
+    ["map:get"] = "Lee o cambia un carácter por columna y fila (desde 1). at(x, y) da el carácter en una posición del mundo y cell(x, y) convierte una posición en columna y fila.",
+    ["move"] = "Mueve un objeto y lo detiene en las paredes: casillas sólidas y objetos con solid = true. Devuelve si chocó de lado y si chocó arriba o abajo.",
+    ["self.on_ground"] = "on_ground pasa a true después de move cuando el objeto está sobre el suelo. Los objetos con solid = true son paredes y suelos para lo que se mueve con move.",
+    ["is_solid_at"] = "Devuelve true si esa posición es una pared (casilla sólida u objeto con solid = true). Útil para que los enemigos giren en bordes y paredes.",
+    ["animate"] = "Empieza una animación por fotogramas. Pasa una lista de imágenes o de números de fotograma (antes pon frame_w y frame_h). fps son fotogramas por segundo. Con loop = false se reproduce una vez y llama a done.",
+    ["stop_animate"] = "Detiene la animación y deja el fotograma actual.",
+    ["self.frame"] = "Qué fotograma mostrar cuando una imagen se corta en trozos de frame_w × frame_h (1, 2, 3... desde arriba a la izquierda).",
+    ["camera"] = "La cámara. x, y es el lugar que se ve en el centro de la pantalla, zoom el tamaño y rotation el giro (grados). Si no pones nada, no se mueve.",
+    ["camera_follow"] = "La cámara sigue a un objeto. smooth = 0 la sigue al instante; cuanto más cerca de 1, más despacio. Pasa nil para parar.",
+    ["camera_limit"] = "Evita que la cámara muestre algo fuera de esta zona. Si pasas un mapa, usa su tamaño.",
+    ["camera_reset"] = "Devuelve la cámara a como estaba (también quita el seguimiento, el límite y el zoom).",
+    ["to_world"] = "Convierte entre posiciones de la pantalla y del mundo del juego. mouse_world() es la posición del mundo bajo el ratón. Úsalas cuando la cámara se mueve.",
+    ["draw_ui"] = "Se llama en cada fotograma para dibujar en la pantalla sin importar la cámara. Dibuja lo que debe quedarse fijo, como los puntos o la vida.",
+    ["save"] = "Guarda un valor. Sigue ahí al cerrar el juego. Puedes guardar números, texto, true/false y tablas. Se guarda en Documentos/Hopla/saves.",
+    ["load_save"] = "Lee un valor guardado. Si aún no hay nada, devuelve default.",
+    ["delete_save"] = "Borra un valor guardado. Sin nombre, borra todo. has_save devuelve true si el valor está guardado.",
     ["start"] = "Se llama una vez al empezar la escena. Úsala para fijar la posición y los valores iniciales.",
     ["update"] = "Se llama en cada fotograma (unas 60 veces por segundo). dt son los segundos desde el anterior. Escribe aquí el movimiento.",
     ["draw"] = "Se llama en cada fotograma después de dibujar los objetos. Úsala para dibujar tus propias figuras o textos, como la puntuación.",

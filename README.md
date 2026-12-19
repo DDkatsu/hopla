@@ -1,4 +1,4 @@
-# Hopla v0.1.0
+# Hopla v0.2.0
 
 軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
 シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
@@ -193,6 +193,34 @@ end
 - 残像: `self.trail = true`
 
 `sample-code/fx-demo` で 1〜5 のキーを押すと、ジャンルごとの組み合わせを見られます。
+
+## アクション・RPGの骨組み(タイルマップ・アニメ・カメラ・セーブ)
+
+サンプル `sample-code/platformer`(ソースでは `sample/platformer`)で全部使っています。くわしくはヘルプの「アクション・RPGの骨組み」へ。
+
+```lua
+-- タイルマップ: 文字1つが1マス。テキストファイルにも書ける
+local map = tilemap{ tile = 48, file = "maps/stage1.txt",
+  tiles = { ["#"] = "images/ground.png", ["="] = "#C86E46" }, solid = "#=" }
+for _, p in ipairs(map:replace("o", ".")) do spawn("Coin", p.x, p.y) end
+
+-- ぶつかりながら動かす (壁で止まる。床の上なら self.on_ground が true)
+vy = vy + 2000 * dt
+local hx, hy = move(self, vx * dt, vy * dt)
+if hy then vy = 0 end
+
+-- コマ送りアニメ (画像の一覧か、1枚を frame_w × frame_h で区切ったコマ番号)
+self.frame_w, self.frame_h = 16, 16
+animate(self, { 1, 2, 3, 4 }, 10)
+
+-- カメラ (ui = true の物と draw_ui で描いた物は画面に固定)
+camera_follow(self, 0.85)
+camera_limit(map)
+
+-- セーブ (ドキュメント/Hopla/saves/ゲーム名.lua に残る)
+local best = load_save("best", 0)
+if score > best then save("best", score) end
+```
 
 ## エラーが出たら
 
