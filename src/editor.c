@@ -188,6 +188,8 @@ static void scanAssets(void) {
     scanFolder("scripts", ".lua", &scriptList, &scriptCount, false);
 }
 
+// 小さな絵 (ドット絵) は、ゲームと同じく拡大してもぼやけないように。大きな写真は縮めた時にきれいなように
+static int texFilterFor(Texture2D t) { return (t.width <= 256 && t.height <= 256) ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR; }
 static Texture2D *getTex(const char *rel) {
     if (!rel || !rel[0]) return NULL;
     const char *full = pj(rel);
@@ -197,7 +199,7 @@ static Texture2D *getTex(const char *rel) {
                 UnloadTexture(etex[i].tex);
                 etex[i].tex = LoadTexture(full);
                 etex[i].mtime = GetFileModTime(full);
-                SetTextureFilter(etex[i].tex, TEXTURE_FILTER_BILINEAR);
+                SetTextureFilter(etex[i].tex, texFilterFor(etex[i].tex));
             }
             return etex[i].tex.id ? &etex[i].tex : NULL;
         }
@@ -208,7 +210,7 @@ static Texture2D *getTex(const char *rel) {
     snprintf(e->path, sizeof e->path, "%s", rel);
     e->tex = LoadTexture(full);
     e->mtime = GetFileModTime(full);
-    SetTextureFilter(e->tex, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(e->tex, texFilterFor(e->tex));
     return e->tex.id ? &e->tex : NULL;
 }
 
