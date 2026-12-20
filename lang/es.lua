@@ -346,6 +346,13 @@ return {
     ["1 日に 1 回、GitHub に新しい版が出ていないか調べます"] = "Comprueba en GitHub una vez al día si hay una versión nueva",
     ["新しい版 v%s"] = "Nueva: v%s",
     ["押すとダウンロードのページを開きます"] = "Pulsa para abrir la página de descarga",
+    ["見本ゲーム"] = "Juegos de ejemplo",
+    ["見本ゲームを遊ぶ"] = "Jugar los ejemplos",
+    ["自分のプロジェクトに戻る"] = "Volver a mis proyectos",
+    ["Hopla で作ったゲームを遊んだり、中のスクリプトを読んだりできます"] = "Juega a juegos hechos con Hopla y lee sus scripts",
+    ["押すと「ドキュメント」の Hopla フォルダにコピーして開きます (元のゲームはそのまま残ります)"] = "Pulsa para copiarlo a la carpeta Hopla de Documentos y abrirlo (el original no cambia)",
+    ["見本ゲームを開きました。「▶ ゲームを実行」で遊べます"] = "Se abrió el juego de ejemplo. Pulsa \"▶ Ejecutar juego\" para jugar",
+    ["見本ゲームをコピーできませんでした"] = "No se pudo copiar el juego de ejemplo",
   },
   help = {
     start = [==[

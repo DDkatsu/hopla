@@ -2620,6 +2620,64 @@ static void scanProjects(void) {
         }
 }
 
+// ---- 見本ゲーム (hopla.exe の横の games フォルダ) ----
+// 開く時は「ドキュメント/Hopla」にコピーしてから開く (元は書きかえない)
+typedef struct { char dir[1024]; char name[128]; char title[128]; int w, h; } SampleGame;
+static SampleGame *games = NULL; static int gameCount = 0; static bool pickGames = false;
+static void readStrField(const char *text, const char *key, char *out, size_t cap) {
+    const char *q = strstr(text, key);
+    if (!q) return;
+    q = strchr(q + strlen(key), '"');
+    if (!q) return;
+    q++;
+    size_t n = 0;
+    while (*q && *q != '"' && n + 1 < cap) out[n++] = *q++;
+    out[n] = 0;
+}
+static const char *gamesRoot(void) {
+    static char buf[2048];
+    snprintf(buf, sizeof buf, "%sgames", GetApplicationDirectory());
+    return buf;
+}
+static void scanGames(void) {
+    free(games); games = NULL; gameCount = 0;
+    if (IS_IOS || !DirectoryExists(gamesRoot())) return;
+    FilePathList fl = LoadDirectoryFiles(gamesRoot());
+    games = calloc(fl.count + 1, sizeof(SampleGame));
+    for (unsigned i = 0; i < fl.count; i++) {
+        char p[2048]; snprintf(p, sizeof p, "%s/project.lua", fl.paths[i]);
+        if (IsPathFile(fl.paths[i]) || !FileExists(p)) continue;
+        SampleGame *g = &games[gameCount++];
+        snprintf(g->dir, sizeof g->dir, "%s", fl.paths[i]);
+        snprintf(g->name, sizeof g->name, "%s", GetFileName(fl.paths[i]));
+        snprintf(g->title, sizeof g->title, "%s", g->name);
+        g->w = 800; g->h = 600;
+        char *t = LoadFileText(p);
+        if (t) { readStrField(t, "title", g->title, sizeof g->title); g->w = readIntField(t, "width", 800); g->h = readIntField(t, "height", 600); UnloadFileText(t); }
+    }
+    UnloadDirectoryFiles(fl);
+    for (int i = 1; i < gameCount; i++)   // 名前順
+        for (int j = i; j > 0 && strcmp(games[j].name, games[j - 1].name) < 0; j--) { SampleGame tg = games[j]; games[j] = games[j - 1]; games[j - 1] = tg; }
+}
+// 見本ゲームを「ドキュメント/Hopla/<名前>」にコピーする (もうあればそのまま)。できたら true
+static bool copySampleGame(const SampleGame *g, char *out, size_t cap) {
+    snprintf(out, cap, "%s/%s", projectsRoot(), g->name);
+    char chk[2100]; snprintf(chk, sizeof chk, "%s/project.lua", out);
+    if (FileExists(chk)) return true;
+    FilePathList fl = LoadDirectoryFilesEx(g->dir, NULL, true);
+    size_t pl = strlen(g->dir);
+    for (unsigned i = 0; i < fl.count; i++) {
+        const char *rel = fl.paths[i] + pl;
+        while (*rel == '/' || *rel == '\\') rel++;
+        if (!rel[0] || rel[0] == '.' || strstr(rel, "/.") || strstr(rel, "\\.")) continue;
+        char d[3200]; snprintf(d, sizeof d, "%s/%s", out, rel);
+        MakeDirectory(GetDirectoryPath(d));
+        copyFile(fl.paths[i], d);
+    }
+    UnloadDirectoryFiles(fl);
+    return FileExists(chk);
+}
+
 static void openProject(const char *dir) {
     code_close();
     snprintf(projDir, sizeof projDir, "%s", dir);
@@ -2733,18 +2791,50 @@ static void drawPickerBody(float W, float H) {
     if (pickErr[0]) txtFit(pickErr, x, y, 15, C_DANGER, cw - 80 * k);
     y += 24 * k;
 
-    sectionTitle(T("プロジェクトを開く"), x, y);
+    { static double gScan = -10; if (GetTime() - gScan > 5) { scanGames(); gScan = GetTime(); } }   // 見本ゲームの一覧
+    if (gameCount == 0) pickGames = false;
+    sectionTitle(pickGames ? T("見本ゲーム") : T("プロジェクトを開く"), x, y);
     {
         const char *lb = T("保存場所を開く");
         Rectangle of = { card.x + cw - 40 * k - bw(lb, 150), y - 5 * k, bw(lb, 150), 32 * k };
-        if (!IS_IOS && button(ID(2), of, lb, BS_GHOST)) plat_open_path(projectsRoot());
+        if (!IS_IOS && !pickGames && button(ID(2), of, lb, BS_GHOST)) plat_open_path(projectsRoot());
+        if (gameCount > 0) {   // 見本ゲームの一覧と切りかえる
+            const char *lg = pickGames ? T("自分のプロジェクトに戻る") : T("見本ゲームを遊ぶ");
+            Rectangle gb = { pickGames ? of.x + of.width - bw(lg, 120) : of.x - 6 * k - bw(lg, 120), y - 5 * k, bw(lg, 120), 32 * k };
+            if (button(ID(3), gb, lg, pickGames ? BS_GHOST : BS_PRIMARY)) { pickGames = !pickGames; projScroll = 0; }
+            if (hover(gb) && !pickGames) hintText = T("Hopla で作ったゲームを遊んだり、中のスクリプトを読んだりできます");
+        }
     }
     y += 36 * k;
     Rectangle list = { x, y, cw - 80 * k, card.y + ch - 74 * k - y };
     DrawRectangleRounded(list, 0.03f, 6, C_PANEL);
     ui_clip_begin((int)list.x, (int)list.y, (int)list.width, (int)list.height);
-    if (projCount == 0) txtFit(T("まだプロジェクトがありません。上で名前を入れて「作る」を押してください"), list.x + 14 * k, list.y + 14 * k, 15, SUB, list.width - 28 * k);
     float rowH = 44 * k;
+    if (pickGames) {   // 見本ゲーム: 押すとコピーして開く
+        float maxScroll = fmaxf(0, gameCount * rowH + 12 * k - list.height);
+        if (hover(list)) projScroll -= GetMouseWheelMove() * rowH;
+        projScroll = fminf(fmaxf(projScroll, 0), maxScroll);
+        for (int i = 0; i < gameCount; i++) {
+            Rectangle it = { list.x + 6 * k, list.y + 6 * k + i * rowH - projScroll, list.width - 18 * k, rowH - 4 * k };
+            if (it.y + it.height < list.y || it.y > list.y + list.height) continue;
+            bool h = hover(it) && CheckCollisionPointRec(mouse, list);
+            if (h) { DrawRectangleRounded(it, 0.2f, 6, C_CYAN_LIGHT); hintText = T("押すと「ドキュメント」の Hopla フォルダにコピーして開きます (元のゲームはそのまま残ります)"); }
+            DrawRectangleRounded((Rectangle){ it.x + 10 * k, it.y + (it.height - 22 * k) / 2, 22 * k, 22 * k }, 0.3f, 6, C_CYAN);
+            txt(">", it.x + 17 * k, it.y + (it.height - 15 * k) / 2 - 1, 15, C_WHITE);
+            float nw = tw(games[i].name, 14);
+            txt(games[i].name, it.x + it.width - nw - 10 * k, it.y + (it.height - 14 * k) / 2 - 1, 14, SUB);
+            txtFit(games[i].title, it.x + 42 * k, it.y + (it.height - 17 * k) / 2 - 1, 17, h ? C_CYAN_DARK : C_TEXT, it.width - 64 * k - nw);
+            if (h && mPressed) {
+                mouseUsed = true;
+                char d[2048];
+                if (copySampleGame(&games[i], d, sizeof d)) { pickGames = false; openProject(d); setStatus(T("見本ゲームを開きました。「▶ ゲームを実行」で遊べます")); ui_clip_end(); return; }
+                snprintf(pickErr, sizeof pickErr, "%s", T("見本ゲームをコピーできませんでした"));
+            }
+        }
+        ui_clip_end();
+        goto pickerFooter;
+    }
+    if (projCount == 0) txtFit(T("まだプロジェクトがありません。上で名前を入れて「作る」を押してください"), list.x + 14 * k, list.y + 14 * k, 15, SUB, list.width - 28 * k);
     {   // たくさんある時はホイールで送る
         float maxScroll = fmaxf(0, projCount * rowH + 12 * k - list.height);
         if (hover(list)) projScroll -= GetMouseWheelMove() * rowH;
@@ -2774,6 +2864,7 @@ static void drawPickerBody(float W, float H) {
         if (h && mPressed) { mouseUsed = true; char d[2048]; snprintf(d, sizeof d, "%s", projList[i]); openProject(d); ui_clip_end(); return; }
     }
     ui_clip_end();
+pickerFooter:
     txtFit(IS_IOS ? T("画像や音は「ファイル」アプリから各プロジェクトのフォルダに入れられます") : T("プロジェクトのフォルダをこの画面にドラッグしても開けます"), x, card.y + ch - 56 * k, 15, SUB, cw - 80 * k);
     char loc[1300];
     if (IS_IOS) snprintf(loc, sizeof loc, "%s", T("保存場所: 「ファイル」アプリ › このiPad内 › Hopla"));
