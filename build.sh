@@ -26,11 +26,13 @@ fi
 CFLAGS="-Os -std=gnu99 -ffunction-sections -fdata-sections"
 for f in $LUASRC; do [ $OUT/obj/$f.o -nt $DEPS/lua/$f.c ] || $CC $CFLAGS -c $DEPS/lua/$f.c -o $OUT/obj/$f.o; done
 for f in $RLSRC; do [ $OUT/obj/rl_$f.o -nt $DEPS/raylib/src/$f.c ] || $CC $CFLAGS $RLDEF -I$DEPS/raylib/src -I$DEPS/raylib/src/external/glfw/include -w -c $DEPS/raylib/src/$f.c -o $OUT/obj/rl_$f.o; done
+# 2D 物理 (Box2D v3.1)
+for c in $DEPS/box2d/src/*.c; do f=b2_$(basename $c .c); [ $OUT/obj/$f.o -nt $c ] || $CC -O2 -std=gnu17 -ffunction-sections -fdata-sections -I$DEPS/box2d/include -I$DEPS/box2d/src -w -c $c -o $OUT/obj/$f.o; done
 # prelude.lua と言語ファイルを C の文字列に埋め込む
 python3 $ROOT/tools/embed.py prelude $ROOT/src/prelude.lua $ROOT/src/prelude.inc
 python3 $ROOT/tools/embed.py lang $ROOT/src/lang.inc $ROOT/lang/ja.lua $ROOT/lang/en.lua $ROOT/lang/zh-Hans.lua $ROOT/lang/zh-Hant.lua $ROOT/lang/ko.lua $ROOT/lang/es.lua $ROOT/lang/fr.lua $ROOT/lang/de.lua $ROOT/lang/pt.lua
-for f in main runtime editor font codeedit i18n settings errhelp apidoc help effects three; do
-  $CC $CFLAGS -Wall -Wno-misleading-indentation -Wno-format-truncation -I$DEPS/lua -I$DEPS/raylib/src -c $ROOT/src/$f.c -o $OUT/obj/$f.o
+for f in main runtime editor font codeedit i18n settings errhelp apidoc help effects three physics; do
+  $CC $CFLAGS -Wall -Wno-misleading-indentation -Wno-format-truncation -I$DEPS/lua -I$DEPS/raylib/src -I$DEPS/box2d/include -c $ROOT/src/$f.c -o $OUT/obj/$f.o
 done
 $CC $CFLAGS -Wall -c $ROOT/src/platform.c -o $OUT/obj/platform.o
 if [ "$TARGET" = windows ]; then

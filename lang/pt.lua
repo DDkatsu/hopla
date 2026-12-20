@@ -312,6 +312,19 @@ return {
     ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "Não é possível carregar o modelo 3D \"%s\" (use .obj / .glb / .gltf)",
     ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon precisa de uma lista de 3 ou mais pontos como {x1, y1, x2, y2, ...}",
     ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d recebe uma tabela como { x = 0, y = 1.6, z = 0, yaw = 0 } (escreva com chaves { }, não com parênteses ( ))",
+    ["2D 物理 (落ちる・ぶつかる・はねる)"] = "Física 2D (cair, colidir, quicar)",
+    ["2D 物理"] = "Física 2D",
+    ["%s の1番目にはオブジェクトを渡します"] = "O primeiro valor de %s deve ser um objeto",
+    ["%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"] = "%s funciona em objetos que têm body (exemplo: body = \"dynamic\")",
+    ["body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"] = "body deve ser \"dynamic\" (se move), \"static\" (não se move) ou \"kinematic\" (movido pelo script) (agora: %s)",
+    ["物理"] = "Física",
+    ["なし"] = "Nenhuma",
+    ["動く (落ちる・はねる)"] = "Dinâmico (cai, quica)",
+    ["動かない (床・壁)"] = "Estático (chão, paredes)",
+    ["決まった動き (動く床)"] = "Cinemático (plataformas móveis)",
+    ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "Com «Dinâmico», cai com a gravidade quando o jogo começa e colide com outros objetos físicos",
+    ["はね"] = "Quique",
+    ["0 ははねない、1 に近いほど よくはねます"] = "0 = não quica, quanto mais perto de 1, mais quica",
   },
   help = {
     start = [==[
@@ -561,6 +574,53 @@ O que foi salvo continua lá depois de fechar o jogo. Fica em "Documentos/Hopla/
 > delete_save()                             -- apagar tudo
 ! Dá para salvar números, texto, true/false e tabelas.
 ]==],
+    physics = [==[
+# Física 2D
+O motor calcula as quedas, colisões, quiques, rolagens e empilhamentos. O exemplo physics usa tudo isso.
+## Como usar
+Basta escrever body num objeto. Também dá para escolher em «Física» no inspetor.
+- body = "dynamic" : se move. Cai com a gravidade, quica ou rola ao bater (caixas, bolas, o jogador)
+- body = "static" : nunca se move. Para chão, paredes e plataformas
+- body = "kinematic" : você move o x, y pelo script. Leva junto o que estiver em cima (plataformas móveis, elevadores)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! Círculos (type = "circle") colidem como círculos, o resto como caixas. Com shape = "circle" uma imagem também fica redonda.
+! As casas solid de um tilemap viram paredes fixas automaticamente.
+## Propriedades
+- bounce : quique (0 a 1)
+- friction : aderência (0 é gelo, o normal é 0.6)
+- density : peso (o normal é 1)
+- fixed_rotation = true : não gira (bom para o jogador)
+- gravity_scale : quanto a gravidade age (0 flutua, -1 cai para cima)
+- bullet = true : projétil muito rápido (não atravessa paredes finas)
+- sensor = true : atravessa tudo mas avisa do contato (metas, espinhos, itens)
+- damping : resistência do ar
+## Empurrar e mover
+> push(self, 0, -600)        -- um empurrão para cima (pulo)
+> force(self, 1500, 0)       -- empurra enquanto for chamado a cada quadro (foguete, vento)
+> set_velocity(self, 300, nil)  -- define a velocidade (nil mantém esse eixo)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- gira (graus por segundo)
+> explode(x, y, 200, 12)     -- joga tudo pelos ares
+! Mudar x, y diretamente teletransporta o objeto (a velocidade continua).
+! self.on_ground diz se algo está tocando os pés dele.
+## Quando bate
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit vai no script do objeto. other é o que ele atingiu (o mapa, se for tilemap) e info.speed a velocidade da batida. No main.lua dá para escrever on_hit(a, b, info).
+## Ligar
+> hinge(self, nil, cx, cy, 90, 5000)    -- prender na tela e girar com motor
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- colocar uma roda num carro
+> rope(self, { x = 640, y = 40 })       -- pendurar num ponto (pêndulo)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- corda / mola
+! hinge e rope devolvem uma ligação. unjoin(ligação) a remove.
+## Consultar
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- a primeira coisa numa linha
+> local o = physics_at(mouse_world())            -- o que está num ponto
+> physics_gravity(0, 0)                          -- sem gravidade (o normal é 0, 980)
+! Como referência, 50 pixels = 1 metro. Coisas muito pequenas (menos de 5 pixels) ou enormes costumam se mover de um jeito estranho.
+]==],
     three = [==[
 # 3D e visão em primeira pessoa
 Faça jogos em que você vê um mundo 3D com os próprios olhos, como corrida, FPS e combate aéreo. Os exemplos race3d, fps3d e flight3d usam tudo isso.
@@ -657,7 +717,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
     about = [==[
 # Sobre o Hopla
 Hopla é um motor de jogos leve feito para que iniciantes criem jogos 2D com facilidade. É gratuito (licença MIT).
-- Por dentro: raylib (gráficos, som, entrada) e Lua 5.4 (scripts)
+- Por dentro: raylib (gráficos, som, entrada), Lua 5.4 (scripts) e Box2D (física 2D)
 - Você pode distribuir livremente os jogos que criar. O THIRD_PARTY_LICENSES.txt que vai junto lista as licenças das peças que o Hopla usa
 ## Corrigir ou adicionar traduções
 Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (por exemplo pt.lua): essa tradução será usada. Um arquivo de um idioma novo o adiciona à lista de idiomas em Opções.
@@ -711,6 +771,21 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["polygon"] = "Preenche a forma que liga uma lista de pontos {x1, y1, x2, y2, ...}. Trapézios e formas côncavas também funcionam.",
     ["polygon_line"] = "Desenha o contorno da forma que liga uma lista de pontos.",
     ["image_part"] = "Desenha uma parte da imagem (sx, sy, sw, sh) esticada em qualquer caixa (x, y, w, h). Com w negativo ela é espelhada.",
+    ["body"] = "Faz o objeto se mover com física. \"dynamic\" cai e colide, \"static\" é um chão ou parede que nunca se move, \"kinematic\" é uma plataforma que você move pelo script.",
+    ["bounce"] = "Propriedades físicas: bounce (quique 0 a 1), friction (aderência), density (peso), shape (\"box\" / \"circle\"), fixed_rotation (não gira), gravity_scale (força da gravidade), bullet (projétil rápido), sensor (atravessa mas avisa), damping (resistência do ar).",
+    ["on_hit"] = "Chamada quando dois objetos físicos começam a se tocar. other é o outro (o mapa, se for tilemap), info.speed a velocidade da batida, info.nx, info.ny apontam para o outro.",
+    ["push"] = "Dá um empurrão num objeto físico nessa direção. A velocidade aumenta em x, y (pulos, disparos).",
+    ["force"] = "Empurra um objeto físico sem parar. Chame a cada quadro (foguetes, vento, corrida).",
+    ["set_velocity"] = "Define a velocidade de um objeto físico (pixels por segundo). nil mantém esse eixo.",
+    ["get_velocity"] = "Devolve a velocidade vx, vy de um objeto físico e o giro (graus por segundo).",
+    ["set_spin"] = "Define a velocidade de giro de um objeto físico (graus por segundo).",
+    ["physics_gravity"] = "Define a gravidade. O normal é 0, 980. 0, 0 é sem gravidade, e ela pode apontar para o lado.",
+    ["hinge"] = "Prende dois objetos no ponto (x, y) para que possam girar. Com b = nil fica preso na tela. Com motor_speed (graus por segundo) um motor faz girar. Devolve a ligação.",
+    ["rope"] = "Liga dois objetos com uma corda. Passe { x = , y = } como b para pendurar nesse ponto. Com spring (1 a 10) vira uma mola. Devolve a ligação.",
+    ["unjoin"] = "Remove uma ligação feita com hinge ou rope.",
+    ["explode"] = "Joga pelos ares os objetos físicos ao redor desse ponto. radius é o alcance e power a força.",
+    ["physics_ray"] = "Traça uma linha do ponto 1 ao ponto 2 e devolve o primeiro objeto físico atingido e o ponto x, y. nil se nada.",
+    ["physics_at"] = "Devolve o objeto físico nesse ponto, ou nil.",
     ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão.",
     ["end_3d"] = "Termina de desenhar o mundo 3D. Use junto com begin_3d.",
     ["cube"] = "Desenha uma caixa. x, y, z é o centro; w, h, d são largura, altura e profundidade. yaw a gira. Cada face tem seu próprio brilho, então parece sólida.",

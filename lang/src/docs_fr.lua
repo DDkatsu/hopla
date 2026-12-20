@@ -246,6 +246,53 @@ Les données restent après la fermeture du jeu. Elles vont dans « Documents/Ho
 > delete_save()                             -- tout effacer
 ! On peut sauvegarder des nombres, du texte, true/false et des tables.
 ]==],
+    physics = [==[
+# Physique 2D
+Le moteur calcule les chutes, les chocs, les rebonds, les roulades et les empilements. L'exemple physics utilise tout.
+## Utilisation
+Ajoutez simplement body à un objet. Vous pouvez aussi le choisir dans « Physique » de l'inspecteur.
+- body = "dynamic" : bouge. Tombe avec la gravité, rebondit ou roule en heurtant (caisses, balles, le joueur)
+- body = "static" : ne bouge jamais. Pour les sols, murs et plateformes
+- body = "kinematic" : vous déplacez son x, y depuis un script. Il transporte ce qui est posé dessus (plateformes mobiles, ascenseurs)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! Les cercles (type = "circle") se heurtent comme des cercles, le reste comme des boîtes. shape = "circle" rend aussi une image ronde.
+! Les cases solid d'un tilemap deviennent automatiquement des murs fixes.
+## Propriétés
+- bounce : rebond (0 à 1)
+- friction : adhérence (0 = glace, normal 0.6)
+- density : poids (normal 1)
+- fixed_rotation = true : ne tourne pas (idéal pour le joueur)
+- gravity_scale : effet de la gravité (0 flotte, -1 tombe vers le haut)
+- bullet = true : projectile très rapide (ne traverse pas les murs fins)
+- sensor = true : traverse tout mais signale le contact (arrivées, pics, objets)
+- damping : résistance de l'air
+## Pousser et déplacer
+> push(self, 0, -600)        -- une poussée vers le haut (saut)
+> force(self, 1500, 0)       -- pousse tant qu'on l'appelle à chaque image (fusée, vent)
+> set_velocity(self, 300, nil)  -- fixe la vitesse (nil garde cet axe)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- fait tourner (degrés par seconde)
+> explode(x, y, 200, 12)     -- souffle tout autour
+! Modifier x, y directement téléporte l'objet (sa vitesse reste).
+! self.on_ground indique si quelque chose touche ses pieds.
+## Quand ça se heurte
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit s'écrit dans le script de l'objet. other est ce qui a été touché (la carte pour un tilemap), info.speed la vitesse du choc. Dans main.lua, écrivez on_hit(a, b, info).
+## Relier
+> hinge(self, nil, cx, cy, 90, 5000)    -- épingler à l'écran et tourner avec un moteur
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- fixer une roue à une voiture
+> rope(self, { x = 640, y = 40 })       -- suspendre à un point (pendule)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- corde / ressort
+! hinge et rope renvoient une liaison. unjoin(liaison) la retire.
+## Interroger
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- première chose sur une ligne
+> local o = physics_at(mouse_world())            -- chose à un point
+> physics_gravity(0, 0)                          -- apesanteur (normal 0, 980)
+! Repère : 50 pixels = 1 mètre. Les objets minuscules (moins de 5 pixels) ou énormes se comportent souvent bizarrement.
+]==],
     three = [==[
 # 3D et vue à la première personne
 Créez des jeux où l'on voit un monde 3D de ses propres yeux, comme la course, le FPS ou le combat aérien. Les exemples race3d, fps3d et flight3d utilisent tout cela.
@@ -342,7 +389,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
     about = [==[
 # À propos de Hopla
 Hopla est un moteur de jeu léger conçu pour que les débutants créent facilement des jeux 2D. Il est gratuit (licence MIT).
-- À l'intérieur : raylib (graphismes, son, entrées) et Lua 5.4 (scripts)
+- À l'intérieur : raylib (graphismes, son, entrées), Lua 5.4 (scripts) et Box2D (physique 2D)
 - Vous pouvez partager librement les jeux que vous créez. Le fichier THIRD_PARTY_LICENSES.txt qui les accompagne liste les licences des composants utilisés par Hopla
 ## Corriger ou ajouter une traduction
 Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (par exemple fr.lua) : cette traduction sera utilisée. Un fichier pour une nouvelle langue l'ajoute à la liste des langues dans Options.
@@ -396,6 +443,21 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["polygon"] = "Remplit la forme qui relie une liste de points {x1, y1, x2, y2, ...}. Trapèzes et formes creuses fonctionnent aussi.",
     ["polygon_line"] = "Dessine le contour de la forme qui relie une liste de points.",
     ["image_part"] = "Dessine une partie de l'image (sx, sy, sw, sh) étirée dans n'importe quelle case (x, y, w, h). Un w négatif la retourne.",
+    ["body"] = "Fait bouger l'objet avec la physique. \"dynamic\" tombe et heurte, \"static\" est un sol ou un mur immobile, \"kinematic\" est une plateforme déplacée par un script.",
+    ["bounce"] = "Propriétés physiques : bounce (rebond 0 à 1), friction (adhérence), density (poids), shape (\"box\" / \"circle\"), fixed_rotation (ne tourne pas), gravity_scale (effet de la gravité), bullet (projectile rapide), sensor (traverse mais signale), damping (résistance de l'air).",
+    ["on_hit"] = "Appelée quand deux objets physiques commencent à se toucher. other est l'autre objet (la carte pour un tilemap), info.speed la vitesse du choc, info.nx, info.ny pointent vers l'autre.",
+    ["push"] = "Donne une poussée à un objet physique dans cette direction. Sa vitesse augmente de x, y (sauts, tirs).",
+    ["force"] = "Pousse un objet physique en continu. À appeler à chaque image (fusées, vent, course).",
+    ["set_velocity"] = "Fixe la vitesse d'un objet physique (pixels par seconde). nil garde cet axe.",
+    ["get_velocity"] = "Renvoie la vitesse vx, vy d'un objet physique et sa rotation (degrés par seconde).",
+    ["set_spin"] = "Fixe la vitesse de rotation d'un objet physique (degrés par seconde).",
+    ["physics_gravity"] = "Fixe la gravité. Normal : 0, 980. 0, 0 = apesanteur, elle peut aussi être horizontale.",
+    ["hinge"] = "Épingle deux objets au point (x, y) pour qu'ils puissent tourner. Avec b = nil, épinglé à l'écran. Avec motor_speed (degrés par seconde), un moteur le fait tourner. Renvoie la liaison.",
+    ["rope"] = "Relie deux objets par une corde. Passez { x = , y = } comme b pour suspendre à ce point. Avec spring (1 à 10), c'est un ressort. Renvoie la liaison.",
+    ["unjoin"] = "Retire une liaison créée par hinge ou rope.",
+    ["explode"] = "Souffle les objets physiques autour de ce point. radius est la portée, power la force.",
+    ["physics_ray"] = "Trace une ligne du point 1 au point 2 et renvoie le premier objet physique touché et le point x, y. nil sinon.",
+    ["physics_at"] = "Renvoie l'objet physique à ce point, ou nil.",
     ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue.",
     ["end_3d"] = "Termine le dessin du monde 3D. S'utilise avec begin_3d.",
     ["cube"] = "Dessine une boîte. x, y, z est le centre ; w, h, d sont largeur, hauteur et profondeur. yaw la tourne. Chaque face a sa propre luminosité pour paraître solide.",

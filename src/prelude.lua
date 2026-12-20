@@ -854,6 +854,8 @@ function tilemap(def)
   end
   m.rows = #rows
   m.width, m.height = m.cols * m.tile, m.rows * m.tile
+  m.physics = def.physics
+  m.friction, m.bounce = def.friction, def.bounce
   maps[#maps + 1] = m
   return m
 end
@@ -865,6 +867,7 @@ function TM:set(c, r, ch)
   self.grid[r] = self.grid[r] or {}
   for i = #self.grid[r] + 1, c - 1 do self.grid[r][i] = " " end
   self.grid[r][c] = ch
+  rawset(self, "__ph_dirty", true)
   if c > self.cols then self.cols = c; self.width = c * self.tile end
   if r > self.rows then self.rows = r; self.height = r * self.tile end
 end
@@ -888,9 +891,12 @@ end
 function TM:replace(ch, to)
   local list = self:find(ch)
   for _, p in ipairs(list) do self.grid[p.row][p.col] = to end
+  rawset(self, "__ph_dirty", true)
   return list
 end
 function TM:remove()
+  for _, id in ipairs(rawget(self, "__bodies") or {}) do __ph_remove(id) end
+  rawset(self, "__bodies", {})
   for i = #maps, 1, -1 do if maps[i] == self then table.remove(maps, i) end end
 end
 
@@ -1049,6 +1055,191 @@ function delete_save(key)
 end
 function has_save(key) return save_load_all()[key] ~= nil end
 
+-- ===== 2D 物理 (Box2D) =====
+-- オブジェクトに body = "dynamic" (落ちる・はねる) / "static" (動かない床や壁) / "kinematic" (決まった動きの床)
+-- と書くだけで物理で動く。 bounce (はね 0〜1) friction (すべりにくさ) density (重さ) shape ("box" / "circle")
+-- fixed_rotation (回らない) gravity_scale (重力の効き) bullet (速い弾) sensor (すり抜けて当たりだけ知る) damping (空気の抵抗)
+-- タイルマップの solid のマスも、物理を使う物があれば自動で動かない壁になる
+local ph_objs = {}      -- 番号 → オブジェクト (タイルマップの壁は その map)
+local ph_used = false
+
+local function ph_kind(o)
+  local k = o.body
+  if k == true then k = "dynamic" end
+  if k ~= "dynamic" and k ~= "static" and k ~= "kinematic" then
+    error(string.format(__T("body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"), tostring(o.body)), 0)
+  end
+  return k
+end
+
+local function ph_make(o)
+  local kind = ph_kind(o)
+  local w, h = (o.w or 0) * (o.scale or 1), (o.h or 0) * (o.scale or 1)
+  local shape = o.shape or (o.type == "circle" and "circle" or "box")
+  local id = __ph_add(kind, shape, o.x + (o.w or 0) / 2, o.y + (o.h or 0) / 2, w, h, o.rotation or 0,
+    o.density or 1, o.friction or 0.6, o.bounce or 0, o.fixed_rotation and true or false,
+    o.gravity_scale or 1, o.bullet and true or false, o.sensor and true or false, o.damping or 0)
+  rawset(o, "__body", id); rawset(o, "__body_kind", kind)
+  rawset(o, "__sx", o.x); rawset(o, "__sy", o.y); rawset(o, "__sr", o.rotation or 0)
+  ph_objs[id] = o
+  ph_used = true
+  return id
+end
+
+local function ph_drop(o)
+  local id = rawget(o, "__body")
+  if id then
+    __ph_remove(id)
+    ph_objs[id] = nil
+    rawset(o, "__body", nil)
+  end
+end
+
+-- 物理の命令に渡されたオブジェクトの体 (まだ無ければ作る)
+local function body_of(o, fname)
+  if type(o) ~= "table" or o.x == nil then error(string.format(__T("%s の1番目にはオブジェクトを渡します"), fname), 3) end
+  if not o.body then error(string.format(__T("%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"), fname), 3) end
+  return rawget(o, "__body") or ph_make(o)
+end
+
+local function map_drop_bodies(m)
+  for _, id in ipairs(rawget(m, "__bodies") or {}) do __ph_remove(id); ph_objs[id] = nil end
+  rawset(m, "__bodies", {})
+end
+
+-- タイルマップの solid のマスを、横につながった分ずつ 1つの壁にする
+local function map_build_bodies(m)
+  map_drop_bodies(m)
+  if m.physics == false then return end
+  local list = rawget(m, "__bodies")
+  local ts = m.tile
+  for r = 1, m.rows do
+    local row = m.grid[r] or {}
+    local c = 1
+    while c <= #row do
+      if m.solid[row[c]] then
+        local c2 = c
+        while c2 + 1 <= #row and m.solid[row[c2 + 1]] do c2 = c2 + 1 end
+        local n = c2 - c + 1
+        local id = __ph_add("static", "box", m.x + (c - 1) * ts + n * ts / 2, m.y + (r - 1) * ts + ts / 2, n * ts, ts, 0,
+          1, m.friction or 0.6, m.bounce or 0, false, 1, false, false, 0)
+        ph_objs[id] = m
+        list[#list + 1] = id
+        c = c2 + 1
+      else c = c + 1 end
+    end
+  end
+  rawset(m, "__ph_dirty", false)
+end
+
+local function ph_scene_reset()
+  ph_objs = {}
+  ph_used = false
+  __ph_reset()
+end
+
+local function update_physics(dt)
+  if not ph_used then
+    local any = false
+    for _, o in ipairs(objects) do if o.body and not o.__removed then any = true; break end end
+    if not any then return end
+  end
+  -- 体を作る・消す・スクリプトで動かした分を体に伝える
+  for _, o in ipairs(objects) do
+    local id = rawget(o, "__body")
+    if o.__removed then
+      if id then ph_drop(o) end
+    elseif not o.body then
+      if id then ph_drop(o) end
+    else
+      local kind = ph_kind(o)
+      if id and kind ~= rawget(o, "__body_kind") then ph_drop(o); id = nil end
+      if not id then ph_make(o)
+      elseif o.x ~= o.__sx or o.y ~= o.__sy or (o.rotation or 0) ~= o.__sr then
+        if kind == "kinematic" or o.dragging then
+          -- 決まった動き・ドラッグ中は 速さで動かす (上に乗った物も一緒に運ばれる・離すと投げられる)
+          local d = math.max(dt, 1 / 240)
+          __ph_setvel(id, (o.x - o.__sx) / d, (o.y - o.__sy) / d, ((o.rotation or 0) - o.__sr) / d)
+          rawset(o, "__vmove", true)
+        else
+          __ph_set(id, o.x + (o.w or 0) / 2, o.y + (o.h or 0) / 2, o.rotation or 0)
+        end
+      elseif rawget(o, "__vmove") then
+        __ph_setvel(id, 0, 0, 0)
+        rawset(o, "__vmove", nil)
+      end
+    end
+  end
+  for _, m in ipairs(maps) do
+    if rawget(m, "__ph_dirty") ~= false then map_build_bodies(m) end
+  end
+  __ph_step(dt)
+  -- 体の場所をオブジェクトに戻す
+  for id, o in pairs(ph_objs) do
+    if getmetatable(o) ~= TM and rawget(o, "__body_kind") ~= "static" then
+      local cx, cy, r = __ph_get(id)
+      if cx then
+        o.x, o.y, o.rotation = cx - (o.w or 0) / 2, cy - (o.h or 0) / 2, r
+        rawset(o, "__sx", o.x); rawset(o, "__sy", o.y); rawset(o, "__sr", r)
+        if rawget(o, "__body_kind") == "dynamic" then o.on_ground = __ph_ground(id) end
+      end
+    elseif getmetatable(o) ~= TM then
+      rawset(o, "__sx", o.x); rawset(o, "__sy", o.y); rawset(o, "__sr", o.rotation or 0)
+    end
+  end
+  -- ぶつかり始めを知らせる: オブジェクトのスクリプトの on_hit(相手, info) と main の on_hit(a, b, info)
+  local hs = __ph_hits()
+  for i = 1, #hs, 5 do
+    local a, b = ph_objs[hs[i]], ph_objs[hs[i + 1]]
+    if a and b and not a.__removed and not b.__removed then
+      local sp, nx, ny = hs[i + 2], hs[i + 3], hs[i + 4]
+      call(a, "on_hit", b, { speed = sp, nx = nx, ny = ny })
+      call(b, "on_hit", a, { speed = sp, nx = -nx, ny = -ny })
+      if on_hit then on_hit(a, b, { speed = sp, nx = nx, ny = ny }) end
+    end
+  end
+end
+
+-- physics_gravity(x, y) : 重力 (ふつうは 0, 980。0, 0 で無重力)
+function physics_gravity(x, y) __ph_gravity(tonumber(x) or 0, tonumber(y) or 980) end
+-- push(obj, x, y) : その向きに ぽんと押す (速さが x, y だけ増える。ジャンプ・ショット)
+function push(o, x, y) __ph_push(body_of(o, "push"), tonumber(x) or 0, tonumber(y) or 0, 0) end
+-- force(obj, x, y) : 毎フレーム呼ぶと その向きに押し続ける (ロケット・風)
+function force(o, x, y) __ph_push(body_of(o, "force"), tonumber(x) or 0, tonumber(y) or 0, 1) end
+-- set_velocity(obj, vx, vy) / get_velocity(obj) : 速さ (1秒に進む点)。 nil の向きは変えない
+function set_velocity(o, vx, vy) __ph_setvel(body_of(o, "set_velocity"), vx, vy) end
+function get_velocity(o) return __ph_getvel(body_of(o, "get_velocity")) end
+-- set_spin(obj, 度/秒) : 回る速さ
+function set_spin(o, s) __ph_setvel(body_of(o, "set_spin"), nil, nil, tonumber(s) or 0) end
+-- hinge(a, b, x, y [, モーターの速さ, 強さ]) : (x, y) の点で 2つをくぎで止める。 b が nil なら 画面にくぎ付け
+function hinge(a, b, x, y, speed, power)
+  local ib = b and body_of(b, "hinge") or 0
+  return __ph_hinge(body_of(a, "hinge"), ib, tonumber(x) or 0, tonumber(y) or 0, speed, power)
+end
+-- rope(a, b [, 長さ, ばね]) : 2つをひもでつなぐ。 ばね (1〜10) を入れると ばねになる
+--   b に { x = , y = } を渡すと その点につなぐ
+function rope(a, b, len, spring)
+  if type(b) == "table" and b.body == nil and b.x and b.y and b.w == nil then
+    return __ph_rope(body_of(a, "rope"), 0, len, spring, b.x, b.y)
+  end
+  return __ph_rope(body_of(a, "rope"), body_of(b, "rope"), len, spring)
+end
+-- unjoin(つなぎ) : hinge / rope を外す
+function unjoin(j) if j then __ph_unjoin(j) end end
+-- physics_ray(x1, y1, x2, y2) : 線の先で最初に当たる物 (無ければ nil)。 当たった物, x, y
+function physics_ray(x1, y1, x2, y2)
+  local id, hx, hy, nx, ny = __ph_ray(x1, y1, x2, y2)
+  if not id then return nil end
+  return ph_objs[id], hx, hy, nx, ny
+end
+-- physics_at(x, y) : その点にある 物理の物
+function physics_at(x, y)
+  local id = __ph_at(x, y)
+  return id and ph_objs[id] or nil
+end
+-- explode(x, y [, 半径, 強さ]) : まわりの物を吹き飛ばす
+function explode(x, y, radius, power) __ph_explode(x, y, radius or 150, power or 10) end
+
 -- ===== 毎フレームの処理 =====
 local function draw_obj(o, ghost)
   if o.visible == false or o.__blink then return end
@@ -1104,6 +1295,7 @@ function __hopla_update(dt)
     if not o.__removed then call(o, "update", dt) end
   end
   if update then update(dt) end
+  update_physics(dt)
   for i = #objects, 1, -1 do
     if objects[i].__removed then table.remove(objects, i) end
   end
@@ -1125,6 +1317,7 @@ function __hopla_update(dt)
     drag = nil; press = nil; floaters = {}; overlay = nil
     parts = {}; emitters = {}; stop_left = 0; weather_now = nil
     maps = {}; anims = {}; camera_reset()
+    ph_scene_reset()
     __fx_scene_reset()   -- darkness と background_effect は前のシーンから持ちこさない
     build_scene(s)
   end

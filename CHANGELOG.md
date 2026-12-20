@@ -2,6 +2,17 @@
 
 少しずつ良くしています(新しいものが上)。バージョンは X.Y.Z で、改良を入れたら Y、バグ修正だけなら Z を1つ上げます。
 
+## v0.9.0 (2026-12-20)
+2D の物理エンジンを入れました (中身は Box2D v3.1)。物が落ちる・ぶつかる・はねる・転がる・積み上がる動きを、エンジンが計算します。
+- オブジェクトに `body = "dynamic"`(動く物)/ `"static"`(動かない床や壁)/ `"kinematic"`(スクリプトで動かす床。上に乗った物を運ぶ)と書くだけで動く。性質は `bounce` `friction` `density` `shape` `fixed_rotation` `gravity_scale` `bullet` `sensor` `damping`
+- エディタのインスペクターに「物理」(なし / 動く / 動かない / 決まった動き)と「はね」を追加
+- 命令: `push` `force` `set_velocity` `get_velocity` `set_spin` `physics_gravity` `hinge`(くぎ・モーター)`rope`(ひも・ばね)`unjoin` `explode` `physics_ray` `physics_at`
+- ぶつかり始めにスクリプトの `on_hit(other, info)` が呼ばれる(`info.speed` で強さが分かる)。`self.on_ground` も物理の物で使える
+- タイルマップの solid のマスは、物理を使う物があると自動で動かない壁になる
+- ドラッグできる物理の物は、離すと投げられる
+- サンプル `physics`(玉を撃つ・爆発・積み木・風車・ふりこ・動く床・ゴール)
+- ヘルプ「2D 物理」と命令一覧を9言語で追加
+
 ## v0.8.0 (2026-12-20)
 - 3D の命令を2つ追加: `angle_3d(x1, y1, z1, x2, y2, z2)` は場所1から場所2を向く yaw と pitch を返す (敵をプレイヤーに向ける・追いかけるミサイル)。`distance_3d(...)` は2つの場所の距離を返す
 - 命令一覧・README・9言語の説明に追加

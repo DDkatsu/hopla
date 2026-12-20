@@ -312,6 +312,19 @@ return {
     ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "Cannot load 3D model \"%s\" (use .obj / .glb / .gltf)",
     ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon needs a list of 3 or more points like {x1, y1, x2, y2, ...}",
     ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d takes a table like { x = 0, y = 1.6, z = 0, yaw = 0 } (write it with curly braces { }, not round brackets ( ))",
+    ["2D 物理 (落ちる・ぶつかる・はねる)"] = "2D physics (fall, collide, bounce)",
+    ["2D 物理"] = "2D physics",
+    ["%s の1番目にはオブジェクトを渡します"] = "The first value of %s must be an object",
+    ["%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"] = "%s works on objects that have a body (example: body = \"dynamic\")",
+    ["body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"] = "body must be \"dynamic\" (moves), \"static\" (never moves) or \"kinematic\" (moved by script) (now: %s)",
+    ["物理"] = "Physics",
+    ["なし"] = "None",
+    ["動く (落ちる・はねる)"] = "Dynamic (falls, bounces)",
+    ["動かない (床・壁)"] = "Static (floors, walls)",
+    ["決まった動き (動く床)"] = "Kinematic (moving platforms)",
+    ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "With \"Dynamic\", it falls with gravity when the game starts and collides with other physics objects",
+    ["はね"] = "Bounce",
+    ["0 ははねない、1 に近いほど よくはねます"] = "0 = no bounce, closer to 1 = bouncier",
   },
   help = {
     start = [==[
@@ -561,6 +574,53 @@ Saved data stays after the game is closed. It goes to "Documents/Hopla/saves/<ga
 > delete_save()                             -- delete everything
 ! You can save numbers, text, true/false and tables.
 ]==],
+    physics = [==[
+# 2D physics
+The engine calculates falling, colliding, bouncing, rolling and stacking for you. The physics sample uses all of it.
+## How to use it
+Just give an object a body. You can also pick it under "Physics" in the inspector.
+- body = "dynamic" : moves. Falls with gravity, bounces and rolls when it hits things (boxes, balls, the player)
+- body = "static" : never moves. For floors, walls and platforms
+- body = "kinematic" : you move its x, y from a script. Carries whatever stands on it (moving platforms, elevators)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! Circles (type = "circle") collide as circles, everything else as boxes. shape = "circle" makes an image round too.
+! Solid tiles of a tilemap become static walls automatically.
+## Properties
+- bounce : bounciness (0 to 1)
+- friction : grip (0 is ice, normal is 0.6)
+- density : weight (normal is 1)
+- fixed_rotation = true : never rotates (good for the player)
+- gravity_scale : how much gravity applies (0 floats, -1 falls upward)
+- bullet = true : very fast projectile (won't pass through thin walls)
+- sensor = true : passes through things but still reports hits (goals, spikes, items)
+- damping : air resistance
+## Pushing and moving
+> push(self, 0, -600)        -- a quick push upward (jump)
+> force(self, 1500, 0)       -- keeps pushing while called every frame (rocket, wind)
+> set_velocity(self, 300, nil)  -- set the speed (nil keeps that axis)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- spin (degrees per second)
+> explode(x, y, 200, 12)     -- blow things away
+! Writing x, y directly teleports the object there (its speed stays).
+! self.on_ground tells you whether something is touching its feet.
+## When things hit
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! Write on_hit in an object's script. other is what it hit (the map for tilemaps), info.speed is the impact speed. In main.lua you can write on_hit(a, b, info).
+## Joining
+> hinge(self, nil, cx, cy, 90, 5000)    -- pin to the screen and spin with a motor
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- attach a wheel to a car
+> rope(self, { x = 640, y = 40 })       -- hang from a point (pendulum)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- rope / spring
+! hinge and rope return a joint. unjoin(joint) removes it.
+## Looking things up
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- first thing along a line
+> local o = physics_at(mouse_world())            -- thing at a point
+> physics_gravity(0, 0)                          -- zero gravity (normal is 0, 980)
+! As a guide, 50 pixels = 1 meter. Very small things (under 5 pixels) or huge things tend to behave oddly.
+]==],
     three = [==[
 # 3D and first-person view
 Make games where you see a 3D world through your own eyes, like racing, FPS and flight shooters. The samples race3d, fps3d and flight3d use all of it.
@@ -657,7 +717,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
     about = [==[
 # About Hopla
 Hopla is a lightweight game engine that aims to let beginners make 2D games easily. It is free to use (MIT license).
-- Inside: raylib (graphics, sound, input) and Lua 5.4 (scripts)
+- Inside: raylib (graphics, sound, input), Lua 5.4 (scripts) and Box2D (2D physics)
 - You can share the games you make freely. THIRD_PARTY_LICENSES.txt, which goes with them, lists the licenses of the parts Hopla uses
 ## Fixing or adding translations
 Create a lang folder next to hopla.exe and put a language file (for example en.lua) in it, and that translation will be used. A file for a new language adds it to the language list in Options.
@@ -711,6 +771,21 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["polygon"] = "Fills the shape made by joining a list of points {x1, y1, x2, y2, ...}. Trapezoids and shapes that bend inward work too.",
     ["polygon_line"] = "Draws the outline of the shape made by joining a list of points.",
     ["image_part"] = "Draws part of an image (sx, sy, sw, sh) stretched into any box (x, y, w, h). A negative w flips it.",
+    ["body"] = "Makes the object move with physics. \"dynamic\" falls and collides, \"static\" is a floor or wall that never moves, \"kinematic\" is a platform you move from a script.",
+    ["bounce"] = "Physics properties: bounce (0 to 1), friction (grip), density (weight), shape (\"box\" / \"circle\"), fixed_rotation (no rotating), gravity_scale (gravity strength), bullet (fast projectile), sensor (pass through but still report hits), damping (air resistance).",
+    ["on_hit"] = "Called when two physics objects start touching. other is what was hit (the map for tilemaps), info.speed is the impact speed, info.nx, info.ny point toward the other object.",
+    ["push"] = "Gives a physics object a quick push in that direction. Its speed grows by x, y (jumps, launches).",
+    ["force"] = "Keeps pushing a physics object in that direction. Call it every frame (rockets, wind, running).",
+    ["set_velocity"] = "Sets the speed of a physics object (pixels per second). Passing nil keeps that axis.",
+    ["get_velocity"] = "Returns the speed vx, vy of a physics object and its spin (degrees per second).",
+    ["set_spin"] = "Sets how fast a physics object spins (degrees per second).",
+    ["physics_gravity"] = "Sets gravity. Normal is 0, 980. 0, 0 is zero gravity, and it can point sideways too.",
+    ["hinge"] = "Pins two objects together at point (x, y) so they can rotate. With b = nil it is pinned to the screen. Give motor_speed (degrees per second) to spin it with a motor. Returns the joint.",
+    ["rope"] = "Ties two objects with a rope. Pass { x = , y = } as b to hang from that point. Give spring (1 to 10) to make it a spring. Returns the joint.",
+    ["unjoin"] = "Removes a joint made by hinge or rope.",
+    ["explode"] = "Blows physics objects away from that point. radius is how far it reaches, power is how strong.",
+    ["physics_ray"] = "Casts a line from point 1 to point 2 and returns the first physics object hit and the hit point x, y. nil if nothing.",
+    ["physics_at"] = "Returns the physics object at that point, or nil.",
     ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see.",
     ["end_3d"] = "Finishes drawing the 3D world. Use it as a pair with begin_3d.",
     ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid.",

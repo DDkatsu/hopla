@@ -2,7 +2,7 @@
 #define HOPLA_APIDOC_H
 // スクリプトで使える命令の一覧 (ヘルプ・入力候補・「もしかして」に使う)
 // 説明文は言語ファイルの api[name] にある
-enum { AC_EVENT, AC_FIELD, AC_DRAW, AC_INPUT, AC_OBJECT, AC_MOTION, AC_EFFECT, AC_CARD, AC_GAME, AC_3D, AC_SOUND, AC_OTHER, AC_LUA, AC_COUNT };
+enum { AC_EVENT, AC_FIELD, AC_DRAW, AC_INPUT, AC_OBJECT, AC_MOTION, AC_EFFECT, AC_CARD, AC_GAME, AC_PHYS, AC_3D, AC_SOUND, AC_OTHER, AC_LUA, AC_COUNT };
 typedef struct { const char *name, *sig, *example; int cat; } ApiDoc;
 extern const ApiDoc API_DOCS[];
 extern const int API_DOC_COUNT;

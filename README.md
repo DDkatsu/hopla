@@ -1,4 +1,4 @@
-# Hopla v0.8.0
+# Hopla v0.9.0
 
 軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
 シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
@@ -227,6 +227,31 @@ local best = load_save("best", 0)
 if score > best then save("best", score) end
 ```
 
+## 2D 物理(落ちる・ぶつかる・はねる)
+
+オブジェクトに `body` を書くだけで、重力で落ちて、ぶつかって、はねたり転がったりします(中身は Box2D)。インスペクターの「物理」でも選べます。サンプルは `sample-code/physics`。くわしくはヘルプの「2D 物理」へ。
+
+```lua
+-- シーンに書く: dynamic = 動く物 / static = 動かない床や壁 / kinematic = スクリプトで動かす床
+{ name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+-- ほかの性質: friction density shape fixed_rotation gravity_scale bullet sensor damping
+
+push(self, 0, -600)                 -- ぽんと押す (ジャンプ)
+force(self, 1500, 0)                -- 押し続ける (毎フレーム)
+set_velocity(self, 300, nil)        -- 速さを決める / get_velocity(self)
+explode(x, y, 200, 12)              -- 吹き飛ばす
+hinge(self, nil, cx, cy, 90, 5000)  -- くぎ付けしてモーターで回す
+rope(self, { x = 640, y = 40 })     -- ぶら下げる (ばねは rope(a, b, nil, 4))
+local o, hx, hy = physics_ray(x1, y1, x2, y2)
+physics_gravity(0, 0)               -- 無重力
+
+function on_hit(other, info)        -- ぶつかり始めに呼ばれる (info.speed は速さ)
+  if other.name == "Enemy" then hp = hp - 1 end
+end
+```
+
+タイルマップの solid のマスは、自動で動かない壁になります。
+
 ## 3D・一人称視点(レース・FPS・フライト)
 
 `begin_3d{...}` と `end_3d()` ではさんだ所が 3D の世界になります。y が上、1 が約1メートルです。サンプルは `sample-code/race3d`(一人称のレース)、`sample-code/fps3d`(FPS)、`sample-code/flight3d`(操縦席から見るフライトシューティング)。くわしくはヘルプの「3D・一人称視点」へ。
@@ -289,4 +314,4 @@ Windowsに入っているフォントを言語に合わせて自動で使いま�
 ## ライセンス
 
 MIT ライセンス。作ったゲームは自由に配布・販売できます。
-中身は raylib(zlib ライセンス)と Lua(MIT ライセンス)を使っています。
+中身は raylib(zlib ライセンス)と Lua(MIT ライセンス)と Box2D(MIT ライセンス)を使っています。

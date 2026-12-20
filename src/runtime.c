@@ -24,6 +24,7 @@
 #include "platform.h"
 #include "effects.h"
 #include "three.h"
+#include "physics.h"
 
 #define MAX_LOG 8
 #define LOG_SHOW_SEC 6.0
@@ -713,6 +714,8 @@ static void loadGame(int firstTime) {
     fx_register(L, readGameFile, getColor);
     three_reset();
     three_register(L, getTexture, getColor, gamePath, gameSize);
+    physics_reset();
+    physics_register(L);
     lua_pushstring(L, HOPLA_VERSION); lua_setglobal(L, "HOPLA_VERSION");
 
     // require がゲームフォルダを探すようにする
@@ -988,6 +991,7 @@ void game_end(void) {
     if (L) { lua_close(L); L = NULL; }
     fx_reset();
     three_reset();
+    physics_reset();
     EnableCursor();
     unloadAssets();
     if (rtReady) { UnloadRenderTexture(gameRT); rtReady = 0; }

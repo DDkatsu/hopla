@@ -44,6 +44,23 @@ if(NOT lua_src_POPULATED)
     FetchContent_Populate(lua_src)
 endif()
 
+# ---- Box2D v3.1.1 (2D 物理) ----
+FetchContent_Declare(box2d_src
+    GIT_REPOSITORY https://github.com/erincatto/box2d.git
+    GIT_TAG v3.1.1
+    GIT_SHALLOW TRUE)
+FetchContent_GetProperties(box2d_src)
+if(NOT box2d_src_POPULATED)
+    FetchContent_Populate(box2d_src)
+endif()
+file(GLOB B2_SRC ${box2d_src_SOURCE_DIR}/src/*.c)
+add_library(box2d_static STATIC ${B2_SRC})
+set_property(TARGET box2d_static PROPERTY C_STANDARD 17)
+target_include_directories(box2d_static PUBLIC ${box2d_src_SOURCE_DIR}/include PRIVATE ${box2d_src_SOURCE_DIR}/src)
+if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(box2d_static PRIVATE -w)
+endif()
+
 set(RL ${raylib_src_SOURCE_DIR}/src)
 add_library(raylib_sdl STATIC
     ${RL}/rcore.c ${RL}/rshapes.c ${RL}/rtextures.c ${RL}/rtext.c ${RL}/rmodels.c ${RL}/utils.c ${RL}/raudio.c)
@@ -90,7 +107,7 @@ add_custom_command(OUTPUT ${LANG_INC}
     DEPENDS ${LANG_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py)
 
 set(HOPLA_SRC src/main.c src/runtime.c src/editor.c src/font.c src/codeedit.c
-    src/i18n.c src/settings.c src/errhelp.c src/apidoc.c src/help.c src/effects.c src/three.c ${PRELUDE_INC} ${LANG_INC})
+    src/i18n.c src/settings.c src/errhelp.c src/apidoc.c src/help.c src/effects.c src/three.c src/physics.c ${PRELUDE_INC} ${LANG_INC})
 set(FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/BIZUDPGothic-Regular.ttf)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -104,7 +121,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.example.hopla"
         MACOSX_BUNDLE_BUNDLE_NAME "Hopla"
         MACOSX_BUNDLE_BUNDLE_VERSION "1"
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "0.8.0"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "0.9.0"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "2"            # iPad
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.example.hopla"
         XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC "YES"
@@ -123,7 +140,7 @@ else()
 endif()
 
 target_include_directories(Hopla PRIVATE src ${CMAKE_CURRENT_BINARY_DIR}/gen)
-target_link_libraries(Hopla PRIVATE raylib_sdl lua_static)
+target_link_libraries(Hopla PRIVATE raylib_sdl lua_static box2d_static)
 if(NOT APPLE AND NOT WIN32)
     target_link_libraries(Hopla PRIVATE m dl pthread)
 endif()

@@ -312,6 +312,19 @@ return {
     ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "無法讀取 3D 模型 \"%s\" (請使用 .obj / .glb / .gltf)",
     ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon 需要像 {x1, y1, x2, y2, ...} 這樣 3 個以上點的表",
     ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d 要傳入像 { x = 0, y = 1.6, z = 0, yaw = 0 } 這樣的表 (用花括號 { } 而不是圓括號 ( ))",
+    ["2D 物理 (落ちる・ぶつかる・はねる)"] = "2D 物理 (下落・碰撞・彈跳)",
+    ["2D 物理"] = "2D 物理",
+    ["%s の1番目にはオブジェクトを渡します"] = "%s 的第1個值必須是物件",
+    ["%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"] = "%s 用於寫了 body 的物件（例如：body = \"dynamic\"）",
+    ["body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"] = "body 要寫 \"dynamic\"（會動）、\"static\"（不動）或 \"kinematic\"（由指令碼移動）之一（現在是 %s）",
+    ["物理"] = "物理",
+    ["なし"] = "無",
+    ["動く (落ちる・はねる)"] = "會動 (下落・彈跳)",
+    ["動かない (床・壁)"] = "不動 (地面・牆)",
+    ["決まった動き (動く床)"] = "固定運動 (移動平臺)",
+    ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "選擇「會動」後，遊戲開始時會因重力下落，並與其他物理物件碰撞",
+    ["はね"] = "彈性",
+    ["0 ははねない、1 に近いほど よくはねます"] = "0 不彈，越接近 1 彈得越高",
   },
   help = {
     start = [==[
@@ -561,6 +574,53 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 > delete_save()                             -- 全部刪除
 ! 能儲存的是 數字・文字・true/false・表。
 ]==],
+    physics = [==[
+# 2D 物理
+下落、碰撞、彈跳、滾動、堆疊，都由引擎來計算。示例 physics 用到了全部功能。
+## 用法
+只要給物件寫上 body。也可以在檢查器的「物理」裡選擇。
+- body = "dynamic" : 會動的物體。受重力下落，碰撞時會彈開或滾動（箱子・球・玩家）
+- body = "static" : 不動的物體。用於地面・牆・平臺
+- body = "kinematic" : 由指令碼改變 x, y 的物體。會帶著站在上面的東西一起移動（移動平臺・電梯）
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! 圓（type = "circle"）按圓形碰撞，其他按方形碰撞。寫 shape = "circle" 可以讓圖片也按圓形碰撞。
+! 瓦片地圖中 solid 的格子會自動成為不動的牆。
+## 屬性
+- bounce : 彈性（0〜1）
+- friction : 摩擦（0 很滑，一般 0.6）
+- density : 重量（一般 1）
+- fixed_rotation = true : 不旋轉（適合玩家）
+- gravity_scale : 重力的影響（0 會漂浮，-1 往上掉）
+- bullet = true : 非常快的子彈（不會穿過薄牆）
+- sensor = true : 不碰撞、可以穿過，但能知道進入了（終點・尖刺・道具）
+- damping : 空氣阻力
+## 推動・移動
+> push(self, 0, -600)        -- 向上推一下（跳躍）
+> force(self, 1500, 0)       -- 每幀呼叫就會一直推（火箭・風）
+> set_velocity(self, 300, nil)  -- 設定速度（nil 的方向保持不變）
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- 旋轉（每秒多少度）
+> explode(x, y, 200, 12)     -- 把周圍炸飛
+! 直接改寫 x, y 會瞬間移動到那裡（速度保持不變）。
+! self.on_ground 可以知道腳下是否碰到東西。
+## 碰撞時
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit 寫在物件的腳本里。other 是碰到的物件（瓦片地圖時是那張地圖），info.speed 是碰撞速度。main.lua 裡可以寫 on_hit(a, b, info)。
+## 連線
+> hinge(self, nil, cx, cy, 90, 5000)    -- 釘在畫面上，用馬達旋轉
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- 把輪子裝到車上
+> rope(self, { x = 640, y = 40 })       -- 從一個點吊下來（鐘擺）
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- 繩子 / 彈簧
+! hinge 和 rope 會返回「連線」。用 unjoin(連線) 可以解開。
+## 查詢
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- 線上第一個碰到的物體
+> local o = physics_at(mouse_world())            -- 該點上的物體
+> physics_gravity(0, 0)                          -- 無重力（一般是 0, 980）
+! 大小的參考是 50 畫素 = 1 米。非常小（小於 5 畫素）或非常大的物體，動作容易變得奇怪。
+]==],
     three = [==[
 # 3D・第一人稱視角
 可以製作用自己的眼睛看 3D 世界的遊戲，比如賽車、FPS、飛行射擊。示例 race3d・fps3d・flight3d 全部用到了。
@@ -657,7 +717,7 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
     about = [==[
 # 關於 Hopla
 Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2D 遊戲。可以免費使用（MIT 許可證）。
-- 內部：raylib（繪圖、聲音、輸入）和 Lua 5.4（指令碼）
+- 內部：raylib（繪圖、聲音、輸入）、Lua 5.4（指令碼）和 Box2D（2D 物理）
 - 你做的遊戲可以自由分發。隨遊戲一起分發的 THIRD_PARTY_LICENSES.txt 中寫有所用元件的許可證
 ## 想修改或新增翻譯時
 在 hopla.exe 所在的資料夾中新建 lang 資料夾，放入語言檔案（例如 en.lua），就會使用其中的翻譯。放入新語言的檔案，選項中的語言列表就會增加該語言。
@@ -711,6 +771,21 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     ["polygon"] = "把點表 {x1, y1, x2, y2, ...} 連起來的形狀填充繪製。梯形和凹形也可以。",
     ["polygon_line"] = "繪製點表連成的形狀的邊框。",
     ["image_part"] = "把圖片的一部分 (sx, sy, sw, sh) 拉伸到任意方框 (x, y, w, h) 繪製。w 為負數時左右翻轉。",
+    ["body"] = "讓物件按物理運動。\"dynamic\" 會下落和碰撞，\"static\" 是不動的地面或牆，\"kinematic\" 是由指令碼移動的平臺。",
+    ["bounce"] = "物理屬性：bounce（彈性 0〜1）、friction（摩擦）、density（重量）、shape（\"box\" / \"circle\"）、fixed_rotation（不旋轉）、gravity_scale（重力影響）、bullet（快速子彈）、sensor（穿過但能知道碰到）、damping（空氣阻力）。",
+    ["on_hit"] = "兩個物理物件開始接觸時呼叫。other 是對方（瓦片地圖時是地圖），info.speed 是碰撞速度，info.nx, info.ny 是對方的方向。",
+    ["push"] = "向那個方向推一下物理物件。速度增加 x, y（跳躍・發射）。",
+    ["force"] = "朝那個方向持續推物理物件。每幀呼叫（火箭・風・奔跑）。",
+    ["set_velocity"] = "設定物理物件的速度（每秒移動的畫素）。傳入 nil 的方向不改變。",
+    ["get_velocity"] = "返回物理物件的速度 vx, vy 和旋轉速度（度/秒）。",
+    ["set_spin"] = "設定物理物件旋轉的速度（每秒多少度）。",
+    ["physics_gravity"] = "設定重力。一般是 0, 980。0, 0 為無重力，也可以朝橫向。",
+    ["hinge"] = "在點 (x, y) 把兩個物體釘在一起，可以旋轉。b 為 nil 時釘在畫面上。寫 motor_speed（度/秒）會用馬達旋轉。返回連線。",
+    ["rope"] = "用繩子連線兩個物體。b 傳 { x = , y = } 時從該點吊下。寫 spring（1〜10）會變成彈簧。返回連線。",
+    ["unjoin"] = "解開用 hinge 或 rope 做的連線。",
+    ["explode"] = "從那個位置把周圍的物理物件炸飛。radius 是範圍，power 是強度。",
+    ["physics_ray"] = "從點1 向點2 拉一條線，返回第一個碰到的物理物件和碰到的位置 x, y。沒有則返回 nil。",
+    ["physics_at"] = "返回該點上的物理物件。沒有則返回 nil。",
     ["begin_3d"] = "從這裡開始繪製 3D 世界。x, y, z 是鏡頭位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是傾斜 (度)。sky 是天空顏色 {上, 地平線, 地面}，fog 是霧 {顏色, 開始距離, 結束距離}，fov 是視野寬度，far 是可見距離。",
     ["end_3d"] = "結束繪製 3D 世界。與 begin_3d 成對使用。",
     ["cube"] = "繪製方塊。x, y, z 是中心，w, h, d 是寬、高、深。yaw 可以水平旋轉。每個面亮度不同，看起來更立體。",

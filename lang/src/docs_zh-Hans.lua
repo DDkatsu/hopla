@@ -246,6 +246,53 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 > delete_save()                             -- 全部删除
 ! 能保存的是 数字・文字・true/false・表。
 ]==],
+    physics = [==[
+# 2D 物理
+下落、碰撞、弹跳、滚动、堆叠，都由引擎来计算。示例 physics 用到了全部功能。
+## 用法
+只要给对象写上 body。也可以在检查器的「物理」里选择。
+- body = "dynamic" : 会动的物体。受重力下落，碰撞时会弹开或滚动（箱子・球・玩家）
+- body = "static" : 不动的物体。用于地面・墙・平台
+- body = "kinematic" : 由脚本改变 x, y 的物体。会带着站在上面的东西一起移动（移动平台・电梯）
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! 圆（type = "circle"）按圆形碰撞，其他按方形碰撞。写 shape = "circle" 可以让图片也按圆形碰撞。
+! 瓦片地图中 solid 的格子会自动成为不动的墙。
+## 属性
+- bounce : 弹性（0〜1）
+- friction : 摩擦（0 很滑，一般 0.6）
+- density : 重量（一般 1）
+- fixed_rotation = true : 不旋转（适合玩家）
+- gravity_scale : 重力的影响（0 会漂浮，-1 往上掉）
+- bullet = true : 非常快的子弹（不会穿过薄墙）
+- sensor = true : 不碰撞、可以穿过，但能知道进入了（终点・尖刺・道具）
+- damping : 空气阻力
+## 推动・移动
+> push(self, 0, -600)        -- 向上推一下（跳跃）
+> force(self, 1500, 0)       -- 每帧调用就会一直推（火箭・风）
+> set_velocity(self, 300, nil)  -- 设定速度（nil 的方向保持不变）
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- 旋转（每秒多少度）
+> explode(x, y, 200, 12)     -- 把周围炸飞
+! 直接改写 x, y 会瞬间移动到那里（速度保持不变）。
+! self.on_ground 可以知道脚下是否碰到东西。
+## 碰撞时
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit 写在对象的脚本里。other 是碰到的对象（瓦片地图时是那张地图），info.speed 是碰撞速度。main.lua 里可以写 on_hit(a, b, info)。
+## 连接
+> hinge(self, nil, cx, cy, 90, 5000)    -- 钉在画面上，用马达旋转
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- 把轮子装到车上
+> rope(self, { x = 640, y = 40 })       -- 从一个点吊下来（钟摆）
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- 绳子 / 弹簧
+! hinge 和 rope 会返回「连接」。用 unjoin(连接) 可以解开。
+## 查询
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- 线上第一个碰到的物体
+> local o = physics_at(mouse_world())            -- 该点上的物体
+> physics_gravity(0, 0)                          -- 无重力（一般是 0, 980）
+! 大小的参考是 50 像素 = 1 米。非常小（小于 5 像素）或非常大的物体，动作容易变得奇怪。
+]==],
     three = [==[
 # 3D・第一人称视角
 可以制作用自己的眼睛看 3D 世界的游戏，比如赛车、FPS、飞行射击。示例 race3d・fps3d・flight3d 全部用到了。
@@ -342,7 +389,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
     about = [==[
 # 关于 Hopla
 Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2D 游戏。可以免费使用（MIT 许可证）。
-- 内部：raylib（绘图、声音、输入）和 Lua 5.4（脚本）
+- 内部：raylib（绘图、声音、输入）、Lua 5.4（脚本）和 Box2D（2D 物理）
 - 你做的游戏可以自由分发。随游戏一起分发的 THIRD_PARTY_LICENSES.txt 中写有所用组件的许可证
 ## 想修改或添加翻译时
 在 hopla.exe 所在的文件夹中新建 lang 文件夹，放入语言文件（例如 en.lua），就会使用其中的翻译。放入新语言的文件，选项中的语言列表就会增加该语言。
@@ -396,6 +443,21 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["polygon"] = "把点表 {x1, y1, x2, y2, ...} 连起来的形状填充绘制。梯形和凹形也可以。",
     ["polygon_line"] = "绘制点表连成的形状的边框。",
     ["image_part"] = "把图片的一部分 (sx, sy, sw, sh) 拉伸到任意方框 (x, y, w, h) 绘制。w 为负数时左右翻转。",
+    ["body"] = "让对象按物理运动。\"dynamic\" 会下落和碰撞，\"static\" 是不动的地面或墙，\"kinematic\" 是由脚本移动的平台。",
+    ["bounce"] = "物理属性：bounce（弹性 0〜1）、friction（摩擦）、density（重量）、shape（\"box\" / \"circle\"）、fixed_rotation（不旋转）、gravity_scale（重力影响）、bullet（快速子弹）、sensor（穿过但能知道碰到）、damping（空气阻力）。",
+    ["on_hit"] = "两个物理对象开始接触时调用。other 是对方（瓦片地图时是地图），info.speed 是碰撞速度，info.nx, info.ny 是对方的方向。",
+    ["push"] = "向那个方向推一下物理对象。速度增加 x, y（跳跃・发射）。",
+    ["force"] = "朝那个方向持续推物理对象。每帧调用（火箭・风・奔跑）。",
+    ["set_velocity"] = "设定物理对象的速度（每秒移动的像素）。传入 nil 的方向不改变。",
+    ["get_velocity"] = "返回物理对象的速度 vx, vy 和旋转速度（度/秒）。",
+    ["set_spin"] = "设定物理对象旋转的速度（每秒多少度）。",
+    ["physics_gravity"] = "设定重力。一般是 0, 980。0, 0 为无重力，也可以朝横向。",
+    ["hinge"] = "在点 (x, y) 把两个物体钉在一起，可以旋转。b 为 nil 时钉在画面上。写 motor_speed（度/秒）会用马达旋转。返回连接。",
+    ["rope"] = "用绳子连接两个物体。b 传 { x = , y = } 时从该点吊下。写 spring（1〜10）会变成弹簧。返回连接。",
+    ["unjoin"] = "解开用 hinge 或 rope 做的连接。",
+    ["explode"] = "从那个位置把周围的物理对象炸飞。radius 是范围，power 是强度。",
+    ["physics_ray"] = "从点1 向点2 拉一条线，返回第一个碰到的物理对象和碰到的位置 x, y。没有则返回 nil。",
+    ["physics_at"] = "返回该点上的物理对象。没有则返回 nil。",
     ["begin_3d"] = "从这里开始绘制 3D 世界。x, y, z 是镜头位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是倾斜 (度)。sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}，fov 是视野宽度，far 是可见距离。",
     ["end_3d"] = "结束绘制 3D 世界。与 begin_3d 成对使用。",
     ["cube"] = "绘制方块。x, y, z 是中心，w, h, d 是宽、高、深。yaw 可以水平旋转。每个面亮度不同，看起来更立体。",

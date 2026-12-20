@@ -113,6 +113,22 @@ const ApiDoc API_DOCS[] = {
     { "object_at", "object_at(x, y)", "local o = object_at(mouse_x(), mouse_y())", AC_CARD },
     { "dragging_object", "dragging_object()", "if dragging_object() then\n  print(\"dragging\")\nend", AC_CARD },
     { "send", "send(obj_or_name, \"function\", ...)", "send(\"Dealer\", \"play\")", AC_CARD },
+    // 2D 物理 (physics.c + prelude)
+    { "body", "self.body = \"dynamic\" / \"static\" / \"kinematic\"", "-- scene: { name = \"Ball\", type = \"circle\", ..., body = \"dynamic\", bounce = 0.6 }\n-- script:\nlocal b = spawn(\"Box\", x, y)\nb.body = \"dynamic\"", AC_PHYS },
+    { "bounce", "self.bounce / friction / density / shape / fixed_rotation / gravity_scale / bullet / sensor / damping", "-- write them next to body\n{ name = \"Player\", type = \"rect\", ..., body = \"dynamic\",\n  fixed_rotation = true, friction = 0 }", AC_PHYS },
+    { "on_hit", "function on_hit(other, info)", "function on_hit(other, info)\n  if other.name == \"Enemy\" then hp = hp - 1 end\n  if info.speed > 300 then sound(\"sounds/hit.wav\") end\nend", AC_PHYS },
+    { "push", "push(obj, x, y)", "if self.on_ground and key_pressed(\"space\") then\n  push(self, 0, -600)   -- jump\nend", AC_PHYS },
+    { "force", "force(obj, x, y)", "if key(\"right\") then force(self, 1500, 0) end", AC_PHYS },
+    { "set_velocity", "set_velocity(obj, vx, vy)", "set_velocity(self, 300, nil)   -- keep vy", AC_PHYS },
+    { "get_velocity", "get_velocity(obj)", "local vx, vy, spin = get_velocity(self)", AC_PHYS },
+    { "set_spin", "set_spin(obj, degrees_per_second)", "set_spin(self, 360)", AC_PHYS },
+    { "physics_gravity", "physics_gravity(x, y)", "physics_gravity(0, 980)   -- normal\nphysics_gravity(0, 0)     -- space", AC_PHYS },
+    { "hinge", "hinge(a, b, x, y, motor_speed, power)", "-- pin to the screen and spin\nhinge(self, nil, self.x + self.w / 2, self.y + self.h / 2, 90, 5000)", AC_PHYS },
+    { "rope", "rope(a, b, length, spring)", "rope(self, { x = 640, y = 40 })   -- hang from a point\nrope(car, trailer, 80)\nrope(a, b, nil, 4)   -- spring", AC_PHYS },
+    { "unjoin", "unjoin(joint)", "local j = rope(self, { x = 640, y = 40 })\n-- later\nunjoin(j)", AC_PHYS },
+    { "explode", "explode(x, y, radius, power)", "explode(mx, my, 200, 12)\nimpact(mx, my, 1)", AC_PHYS },
+    { "physics_ray", "physics_ray(x1, y1, x2, y2)", "local o, hx, hy = physics_ray(px, py, px + 400, py)\nif o then line(px, py, hx, hy, \"red\", 2) end", AC_PHYS },
+    { "physics_at", "physics_at(x, y)", "local o = physics_at(mouse_world())\nif o and mouse_pressed() then remove(o) end", AC_PHYS },
     // 3D・一人称視点 (three.c)
     { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, fov, far, sky, fog }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
     { "end_3d", "end_3d()", "end_3d()", AC_3D },
@@ -184,7 +200,7 @@ const ApiDoc API_DOCS[] = {
 const int API_DOC_COUNT = sizeof API_DOCS / sizeof API_DOCS[0];
 
 const char *api_cat_name(int cat) {
-    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "ゲームの骨組み (地図・アニメ・カメラ・セーブ)", "3D・一人称視点 (レース・FPS・フライト)", "音", "画面・時間・そのほか", "Lua の基本" };
+    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "ゲームの骨組み (地図・アニメ・カメラ・セーブ)", "2D 物理 (落ちる・ぶつかる・はねる)", "3D・一人称視点 (レース・FPS・フライト)", "音", "画面・時間・そのほか", "Lua の基本" };
     return (cat >= 0 && cat < AC_COUNT) ? T(n[cat]) : "";
 }
 

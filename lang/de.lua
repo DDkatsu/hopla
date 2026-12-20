@@ -312,6 +312,19 @@ return {
     ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "3D-Modell \"%s\" kann nicht geladen werden (nutze .obj / .glb / .gltf)",
     ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon braucht eine Liste mit mindestens 3 Punkten wie {x1, y1, x2, y2, ...}",
     ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d erwartet eine Tabelle wie { x = 0, y = 1.6, z = 0, yaw = 0 } (mit geschweiften Klammern { } schreiben, nicht mit runden ( ))",
+    ["2D 物理 (落ちる・ぶつかる・はねる)"] = "2D-Physik (fallen, stoßen, abprallen)",
+    ["2D 物理"] = "2D-Physik",
+    ["%s の1番目にはオブジェクトを渡します"] = "Der erste Wert von %s muss ein Objekt sein",
+    ["%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"] = "%s funktioniert nur bei Objekten mit body (Beispiel: body = \"dynamic\")",
+    ["body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"] = "body muss \"dynamic\" (bewegt sich), \"static\" (bewegt sich nie) oder \"kinematic\" (vom Skript bewegt) sein (jetzt: %s)",
+    ["物理"] = "Physik",
+    ["なし"] = "Keine",
+    ["動く (落ちる・はねる)"] = "Dynamisch (fällt, prallt ab)",
+    ["動かない (床・壁)"] = "Statisch (Böden, Wände)",
+    ["決まった動き (動く床)"] = "Kinematisch (bewegte Plattformen)",
+    ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "Mit „Dynamisch“ fällt es beim Spielstart durch die Schwerkraft und stößt mit anderen Physikobjekten zusammen",
+    ["はね"] = "Abprall",
+    ["0 ははねない、1 に近いほど よくはねます"] = "0 = kein Abprall, je näher an 1, desto stärker",
   },
   help = {
     start = [==[
@@ -561,6 +574,53 @@ Gespeichertes bleibt nach dem Schließen erhalten. Es liegt in "Dokumente/Hopla/
 > delete_save()                             -- alles löschen
 ! Speichern kann man Zahlen, Text, true/false und Tabellen.
 ]==],
+    physics = [==[
+# 2D-Physik
+Fallen, Zusammenstoßen, Abprallen, Rollen und Stapeln berechnet die Engine für dich. Das Beispiel physics nutzt alles davon.
+## So geht's
+Gib einem Objekt einfach ein body. Du kannst es auch im Inspektor unter „Physik“ auswählen.
+- body = "dynamic" : bewegt sich. Fällt durch die Schwerkraft, prallt ab oder rollt bei Stößen (Kisten, Bälle, die Spielfigur)
+- body = "static" : bewegt sich nie. Für Böden, Wände und Plattformen
+- body = "kinematic" : du bewegst x, y per Skript. Nimmt mit, was darauf steht (bewegte Plattformen, Aufzüge)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! Kreise (type = "circle") stoßen als Kreis zusammen, alles andere als Kiste. Mit shape = "circle" wird auch ein Bild rund.
+! Die solid-Felder einer Tilemap werden automatisch zu festen Wänden.
+## Eigenschaften
+- bounce : Abprall (0 bis 1)
+- friction : Haftung (0 ist Eis, normal 0.6)
+- density : Gewicht (normal 1)
+- fixed_rotation = true : dreht sich nie (gut für die Spielfigur)
+- gravity_scale : wie stark die Schwerkraft wirkt (0 schwebt, -1 fällt nach oben)
+- bullet = true : sehr schnelles Geschoss (fliegt nicht durch dünne Wände)
+- sensor = true : geht durch alles hindurch, meldet aber Berührungen (Ziele, Stacheln, Items)
+- damping : Luftwiderstand
+## Schieben und bewegen
+> push(self, 0, -600)        -- ein kurzer Stoß nach oben (Sprung)
+> force(self, 1500, 0)       -- schiebt, solange du es jedes Bild aufrufst (Rakete, Wind)
+> set_velocity(self, 300, nil)  -- Tempo festlegen (nil lässt die Achse gleich)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- drehen (Grad pro Sekunde)
+> explode(x, y, 200, 12)     -- alles in der Nähe wegschleudern
+! Wenn du x, y direkt änderst, springt das Objekt dorthin (das Tempo bleibt).
+! self.on_ground sagt dir, ob etwas seine Füße berührt.
+## Bei einem Zusammenstoß
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit gehört ins Skript des Objekts. other ist das getroffene Objekt (bei Tilemaps die Karte), info.speed das Aufpralltempo. In main.lua kannst du on_hit(a, b, info) schreiben.
+## Verbinden
+> hinge(self, nil, cx, cy, 90, 5000)    -- am Bildschirm festpinnen und mit Motor drehen
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- ein Rad an ein Auto
+> rope(self, { x = 640, y = 40 })       -- an einem Punkt aufhängen (Pendel)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- Seil / Feder
+! hinge und rope geben eine Verbindung zurück. unjoin(Verbindung) löst sie.
+## Nachsehen
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- das Erste auf einer Linie
+> local o = physics_at(mouse_world())            -- was an einem Punkt liegt
+> physics_gravity(0, 0)                          -- Schwerelosigkeit (normal 0, 980)
+! Als Richtwert gilt 50 Pixel = 1 Meter. Sehr kleine (unter 5 Pixel) oder riesige Dinge verhalten sich oft seltsam.
+]==],
     three = [==[
 # 3D und Ich-Perspektive
 Baue Spiele, in denen man eine 3D-Welt mit eigenen Augen sieht, etwa Rennen, Shooter oder Flugspiele. Die Beispiele race3d, fps3d und flight3d nutzen alles davon.
@@ -657,7 +717,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
     about = [==[
 # Über Hopla
 Hopla ist eine leichte Spiel-Engine, mit der auch Einsteiger einfach 2D-Spiele machen können. Sie ist kostenlos (MIT-Lizenz).
-- Im Inneren: raylib (Grafik, Ton, Eingabe) und Lua 5.4 (Skripte)
+- Im Inneren: raylib (Grafik, Ton, Eingabe), Lua 5.4 (Skripte) und Box2D (2D-Physik)
 - Deine Spiele darfst du frei weitergeben. In der beiliegenden THIRD_PARTY_LICENSES.txt stehen die Lizenzen der Teile, die Hopla verwendet
 ## Übersetzungen korrigieren oder ergänzen
 Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum Beispiel de.lua), dann wird diese Übersetzung verwendet. Eine Datei für eine neue Sprache fügt sie der Sprachliste in den Optionen hinzu.
@@ -711,6 +771,21 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["polygon"] = "Füllt die Form, die eine Liste von Punkten {x1, y1, x2, y2, ...} verbindet. Trapeze und eingebuchtete Formen gehen auch.",
     ["polygon_line"] = "Zeichnet den Umriss der Form aus einer Liste von Punkten.",
     ["image_part"] = "Zeichnet einen Teil des Bildes (sx, sy, sw, sh) gestreckt in ein beliebiges Rechteck (x, y, w, h). Ein negatives w spiegelt es.",
+    ["body"] = "Lässt das Objekt mit Physik bewegen. \"dynamic\" fällt und stößt zusammen, \"static\" ist ein Boden oder eine Wand, die sich nie bewegt, \"kinematic\" ist eine Plattform, die du per Skript bewegst.",
+    ["bounce"] = "Physik-Eigenschaften: bounce (Abprall 0 bis 1), friction (Haftung), density (Gewicht), shape (\"box\" / \"circle\"), fixed_rotation (dreht sich nicht), gravity_scale (Stärke der Schwerkraft), bullet (schnelles Geschoss), sensor (geht hindurch, meldet aber), damping (Luftwiderstand).",
+    ["on_hit"] = "Wird aufgerufen, wenn sich zwei Physikobjekte zu berühren beginnen. other ist das andere Objekt (bei Tilemaps die Karte), info.speed das Aufpralltempo, info.nx, info.ny zeigen zum anderen.",
+    ["push"] = "Gibt einem Physikobjekt einen Stoß in diese Richtung. Sein Tempo wächst um x, y (Sprünge, Abschüsse).",
+    ["force"] = "Schiebt ein Physikobjekt dauerhaft. Jedes Bild aufrufen (Raketen, Wind, Laufen).",
+    ["set_velocity"] = "Legt das Tempo eines Physikobjekts fest (Pixel pro Sekunde). nil lässt die Achse gleich.",
+    ["get_velocity"] = "Gibt das Tempo vx, vy eines Physikobjekts und seine Drehung (Grad pro Sekunde) zurück.",
+    ["set_spin"] = "Legt fest, wie schnell sich ein Physikobjekt dreht (Grad pro Sekunde).",
+    ["physics_gravity"] = "Legt die Schwerkraft fest. Normal ist 0, 980. 0, 0 ist schwerelos, sie kann auch seitlich wirken.",
+    ["hinge"] = "Pinnt zwei Objekte am Punkt (x, y) zusammen, sodass sie sich drehen können. Mit b = nil am Bildschirm festgepinnt. Mit motor_speed (Grad pro Sekunde) dreht ein Motor. Gibt die Verbindung zurück.",
+    ["rope"] = "Verbindet zwei Objekte mit einem Seil. Übergib { x = , y = } als b, um an diesem Punkt aufzuhängen. Mit spring (1 bis 10) wird es eine Feder. Gibt die Verbindung zurück.",
+    ["unjoin"] = "Löst eine mit hinge oder rope gemachte Verbindung.",
+    ["explode"] = "Schleudert Physikobjekte rund um diesen Punkt weg. radius ist die Reichweite, power die Stärke.",
+    ["physics_ray"] = "Zieht eine Linie von Punkt 1 zu Punkt 2 und gibt das erste getroffene Physikobjekt und den Trefferpunkt x, y zurück. nil, wenn nichts.",
+    ["physics_at"] = "Gibt das Physikobjekt an diesem Punkt zurück, sonst nil.",
     ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite.",
     ["end_3d"] = "Beendet das Zeichnen der 3D-Welt. Immer zusammen mit begin_3d.",
     ["cube"] = "Zeichnet eine Kiste. x, y, z ist die Mitte; w, h, d sind Breite, Höhe und Tiefe. yaw dreht sie. Jede Seite hat eine eigene Helligkeit und wirkt dadurch räumlich.",

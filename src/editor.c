@@ -82,6 +82,7 @@ static const Color PALETTE[] = {
 // ============================================================
 typedef enum { OT_RECT, OT_CIRCLE, OT_TEXT, OT_IMAGE } ObjType;
 static const char *TYPE_KEYS[] = { "rect", "circle", "text", "image" };
+static const char *BODY_KEYS[] = { "", "dynamic", "static", "kinematic" };
 static const char *TYPE_NAMES[] = { "四角", "丸", "文字", "画像" };
 
 typedef struct {
@@ -96,6 +97,7 @@ typedef struct {
     bool visible, flip;
     bool draggable, shadow, hasBorder;   // マウスでドラッグできる / 影 / ふち
     bool ui; float light;                // 一番手前に表示 (UI) / 光の半径 (0 で光らない)
+    int body; float bounce;              // 物理 0 なし 1 dynamic 2 static 3 kinematic / はね (0〜1)
     Color border; float borderW;
     char extra[1024];                    // インスペクターに無い項目 (solid・z・frame_w など) をそのまま残す ", z = 3, solid = true"
 } Obj;
@@ -284,6 +286,8 @@ static char *serializeScene(void) {
         if (o->draggable) sbAdd(&b, ", draggable = true");
         if (o->ui) sbAdd(&b, ", ui = true");
         if (o->light > 0) sbAdd(&b, ", light = %g", o->light);
+        if (o->body > 0 && o->body <= 3) sbAdd(&b, ", body = \"%s\"", BODY_KEYS[o->body]);
+        if (o->body > 0 && o->bounce > 0) sbAdd(&b, ", bounce = %g", o->bounce);
         if (o->shadow && (o->type == OT_RECT || o->type == OT_IMAGE)) sbAdd(&b, ", shadow = true");
         if (o->hasBorder && o->type == OT_RECT) { char bh[16]; colorToHex(o->border, bh, sizeof bh); sbAdd(&b, ", border = \"%s\", border_width = %g", bh, o->borderW); }
         if (o->extra[0]) sbAdd(&b, "%s", o->extra);
@@ -339,7 +343,8 @@ static bool loadLuaTable(lua_State *l, const char *text, const char *name) {
 
 // インスペクターで扱う項目。これ以外はシーンを保存しても消さずに残す
 static const char *KNOWN_KEYS[] = { "name", "type", "x", "y", "w", "h", "rotation", "color", "image", "text", "size",
-    "script", "visible", "flip", "draggable", "ui", "light", "shadow", "border", "border_width" };
+    "script", "visible", "flip", "draggable", "ui", "light", "shadow", "border", "border_width",
+    "body", "bounce" };
 static bool isIdent(const char *k) {
     if (!*k || !(isalpha((unsigned char)*k) || *k == '_')) return false;
     for (; *k; k++) if (!(isalnum((unsigned char)*k) || *k == '_')) return false;
@@ -448,6 +453,13 @@ static void parseSceneText(const char *text) {
                     o.draggable = getBoolField(l, "draggable", false);
                     o.ui = getBoolField(l, "ui", false);
                     o.light = getNumField(l, "light", 0);
+                    {
+                        const char *bs = getStrField(l, "body", "");
+                        o.body = 0;
+                        for (int k = 1; k <= 3; k++) if (strcmp(bs, BODY_KEYS[k]) == 0) o.body = k;
+                        if (!o.body && getBoolField(l, "body", false)) o.body = 1;
+                        o.bounce = getNumField(l, "bounce", 0);
+                    }
                     o.shadow = getBoolField(l, "shadow", false);
                     o.hasBorder = hexToColor(getStrField(l, "border", ""), &o.border);
                     if (!o.hasBorder) o.border = (Color){ 40, 50, 60, 255 };
@@ -1847,6 +1859,24 @@ static void drawInspectorBody(Rectangle P, float *yp) {
     txt(T("0 = 光らない"), fx + hw + 8, y + 9, 14, C_SUB);
     tip((Rectangle){ fx, y, hw, 34 }, T("darkness で画面を暗くした時、この物のまわりが明るくなります"));
     y += 44;
+    {
+        // 物理: body = "dynamic" などを選ぶだけで 落ちる・ぶつかる
+        fieldLabel(T("物理"), x, y);
+        const char *items[4] = { T("なし"), T("動く (落ちる・はねる)"), T("動かない (床・壁)"), T("決まった動き (動く床)") };
+        int ch;
+        if (dropdown(ID(62), (Rectangle){ fx, y, fw, 34 }, items[o->body >= 0 && o->body <= 3 ? o->body : 0], items, 4, &ch) && ch >= 0 && ch <= 3) {
+            checkpoint(); o->body = ch;
+        }
+        tip((Rectangle){ fx, y, fw, 34 }, T("「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"));
+        y += 44;
+        if (o->body == 1) {
+            fieldLabel(T("はね"), x, y);
+            numberField(ID(63), (Rectangle){ fx, y, hw, 34 }, &o->bounce, 0.1f, 0, 1);
+            txt("0〜1", fx + hw + 8, y + 9, 14, C_SUB);
+            tip((Rectangle){ fx, y, hw, 34 }, T("0 ははねない、1 に近いほど よくはねます"));
+            y += 44;
+        }
+    }
     if (o->type == OT_RECT || o->type == OT_IMAGE) {
         checkbox(ID(38), fx, y, &o->shadow, T("影をつける"));
         y += 32;

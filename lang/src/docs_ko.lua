@@ -246,6 +246,53 @@ ui = true 인 오브젝트와 draw_ui 안에서 그린 것은 카메라와 관�
 > delete_save()                             -- 전부 지우기
 ! 저장할 수 있는 것은 숫자・문자・true/false・표 입니다.
 ]==],
+    physics = [==[
+# 2D 물리
+떨어지고, 부딪히고, 튕기고, 구르고, 쌓이는 움직임을 엔진이 계산합니다. 샘플 physics에서 전부 쓰고 있습니다.
+## 쓰는 법
+오브젝트에 body를 적기만 하면 됩니다. 인스펙터의 「물리」에서도 고를 수 있습니다.
+- body = "dynamic" : 움직이는 것. 중력으로 떨어지고, 부딪히면 튕기거나 구릅니다 (상자・공・플레이어)
+- body = "static" : 움직이지 않는 것. 바닥・벽・발판에 씁니다
+- body = "kinematic" : 스크립트로 x, y를 움직이는 것. 위에 올라탄 것을 함께 옮깁니다 (움직이는 발판・엘리베이터)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! 원 (type = "circle")은 둥글게, 나머지는 사각형으로 부딪힙니다. shape = "circle"로 그림도 둥글게 할 수 있습니다.
+! 타일맵의 solid 칸도 자동으로 움직이지 않는 벽이 됩니다.
+## 성질
+- bounce : 튕김 (0〜1)
+- friction : 미끄러지지 않는 정도 (0이면 미끌미끌. 보통 0.6)
+- density : 무게 (보통 1)
+- fixed_rotation = true : 회전하지 않음 (플레이어에)
+- gravity_scale : 중력이 듣는 정도 (0이면 뜨고, -1이면 위로 떨어짐)
+- bullet = true : 아주 빠른 탄 (얇은 벽도 뚫지 않음)
+- sensor = true : 부딪히지 않고 통과하지만, 들어온 것은 알 수 있음 (골・가시・아이템)
+- damping : 공기 저항
+## 밀기・움직이기
+> push(self, 0, -600)        -- 위로 툭 밀기 (점프)
+> force(self, 1500, 0)       -- 매 프레임 부르면 계속 밀기 (로켓・바람)
+> set_velocity(self, 300, nil)  -- 속도 정하기 (nil인 방향은 그대로)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- 돌리기 (1초에 몇 도)
+> explode(x, y, 200, 12)     -- 주위를 날려 버리기
+! x, y를 직접 바꾸면 그 자리로 옮겨집니다 (속도는 그대로).
+! self.on_ground로 발밑에 무언가 닿아 있는지 알 수 있습니다.
+## 부딪혔을 때
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit은 오브젝트의 스크립트에 적습니다. other는 부딪힌 상대 (타일맵이면 그 지도), info.speed는 부딪힌 속도. main.lua에는 on_hit(a, b, info)로 적을 수 있습니다.
+## 잇기
+> hinge(self, nil, cx, cy, 90, 5000)    -- 화면에 못 박고 모터로 돌리기
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- 바퀴를 차에 달기
+> rope(self, { x = 640, y = 40 })       -- 점에 매달기 (진자)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- 끈 / 용수철
+! hinge와 rope는 「연결」을 돌려줍니다. unjoin(연결)로 뗄 수 있습니다.
+## 알아보기
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- 선 위에서 처음 닿는 것
+> local o = physics_at(mouse_world())            -- 그 점에 있는 것
+> physics_gravity(0, 0)                          -- 무중력 (보통은 0, 980)
+! 크기의 기준은 50점 = 1미터입니다. 아주 작은 것 (5점보다 작음)이나 아주 큰 것은 움직임이 이상해지기 쉽습니다.
+]==],
     three = [==[
 # 3D・1인칭 시점
 레이싱, FPS, 비행 슈팅처럼 3D 세계를 자기 눈으로 보는 게임을 만들 수 있습니다. 샘플 race3d・fps3d・flight3d 에서 모두 씁니다.
@@ -342,7 +389,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
     about = [==[
 # Hopla에 대해
 Hopla는 초보자도 2D 게임을 쉽게 만들 수 있도록 만든 가벼운 게임 엔진입니다. 무료로 쓸 수 있습니다(MIT 라이선스).
-- 내부: raylib(그래픽, 소리, 입력)와 Lua 5.4(스크립트)
+- 내부: raylib(그래픽, 소리, 입력), Lua 5.4(스크립트), Box2D(2D 물리)
 - 만든 게임은 자유롭게 배포할 수 있습니다. 함께 들어 있는 THIRD_PARTY_LICENSES.txt에 Hopla가 쓰는 부품의 라이선스가 적혀 있습니다
 ## 번역 고치기 / 추가하기
 hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으면 그 번역이 쓰입니다. 새 언어의 파일을 넣으면 옵션의 언어 목록에 추가됩니다.
@@ -396,6 +443,21 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     ["polygon"] = "점의 표 {x1, y1, x2, y2, ...} 를 이은 모양을 채워서 그립니다. 사다리꼴이나 오목한 모양도 됩니다.",
     ["polygon_line"] = "점의 표를 이은 모양의 테두리를 그립니다.",
     ["image_part"] = "이미지의 일부 (sx, sy, sw, sh) 를 원하는 사각형 (x, y, w, h) 으로 늘려서 그립니다. w 를 마이너스로 하면 좌우 반전됩니다.",
+    ["body"] = "물리로 움직이게 할 때 적습니다. \"dynamic\"은 떨어지고 부딪히는 것, \"static\"은 움직이지 않는 바닥이나 벽, \"kinematic\"은 스크립트로 움직이는 발판입니다.",
+    ["bounce"] = "물리 성질입니다. bounce (튕김 0〜1), friction (미끄러지지 않는 정도), density (무게), shape (\"box\" / \"circle\"), fixed_rotation (회전 안 함), gravity_scale (중력이 듣는 정도), bullet (빠른 탄), sensor (통과하지만 닿은 것은 앎), damping (공기 저항).",
+    ["on_hit"] = "물리 오브젝트끼리 닿기 시작했을 때 불립니다. other는 상대 (타일맵이면 지도), info.speed는 부딪힌 속도, info.nx, info.ny는 상대 쪽 방향입니다.",
+    ["push"] = "물리 오브젝트를 그 방향으로 툭 밉니다. 속도가 x, y만큼 늘어납니다 (점프・발사).",
+    ["force"] = "물리 오브젝트를 그 방향으로 계속 밉니다. 매 프레임 불러서 씁니다 (로켓・바람・달리기).",
+    ["set_velocity"] = "물리 오브젝트의 속도 (1초에 가는 점)를 정합니다. nil을 넘긴 방향은 바꾸지 않습니다.",
+    ["get_velocity"] = "물리 오브젝트의 속도 vx, vy와 회전 속도 (도/초)를 돌려줍니다.",
+    ["set_spin"] = "물리 오브젝트가 도는 속도 (1초에 몇 도)를 정합니다.",
+    ["physics_gravity"] = "중력을 정합니다. 보통은 0, 980. 0, 0이면 무중력, 옆 방향으로도 할 수 있습니다.",
+    ["hinge"] = "점 (x, y)에서 두 개를 못으로 고정해 돌 수 있게 합니다. b를 nil로 하면 화면에 고정. motor_speed (도/초)를 적으면 모터로 돕니다. 연결을 돌려줍니다.",
+    ["rope"] = "두 개를 끈으로 잇습니다. b에 { x = , y = }를 넘기면 그 점에 매달립니다. spring (1〜10)을 적으면 용수철이 됩니다. 연결을 돌려줍니다.",
+    ["unjoin"] = "hinge나 rope로 만든 연결을 뗍니다.",
+    ["explode"] = "그 자리에서 주위의 물리 오브젝트를 날려 버립니다. radius는 닿는 넓이, power는 세기입니다.",
+    ["physics_ray"] = "점1에서 점2로 선을 뻗어, 처음 닿은 물리 오브젝트와 닿은 자리 x, y를 돌려줍니다. 없으면 nil.",
+    ["physics_at"] = "그 점에 있는 물리 오브젝트를 돌려줍니다. 없으면 nil.",
     ["begin_3d"] = "여기서부터 3D 세계를 그립니다. x, y, z 는 카메라 위치, yaw 는 좌우 방향 (0 은 앞, 늘리면 오른쪽), pitch 는 위아래, roll 은 기울기 (도). sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리}, fov 는 보이는 넓이, far 는 보이는 거리입니다.",
     ["end_3d"] = "3D 세계 그리기를 끝냅니다. begin_3d 와 짝으로 씁니다.",
     ["cube"] = "상자를 그립니다. x, y, z 는 가운데, w, h, d 는 너비・높이・깊이. yaw 로 옆으로 돌릴 수 있습니다. 면마다 밝기가 달라 입체로 보입니다.",
