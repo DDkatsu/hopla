@@ -7,7 +7,7 @@
 - Claude とつなぐ仕組み(MCP): `claude-setup.bat` をダブルクリックすると Claude Code に Hopla がつながり、「Hopla で○○を作って」と頼むだけで Claude がプロジェクトを作り、裏で動かして確かめ、ドット絵や効果音も用意します。くわしくは docs/CLAUDE-MCP.md
 - 起動画面に「見本ゲームを遊ぶ」ボタン: 同梱の8本が一覧で出て、押すと「ドキュメント」の Hopla フォルダにコピーして開きます(元のゲームはそのまま)
 - 紹介ページ docs/index.html を追加(画面写真・できること・見本ゲーム8本・はじめかた・応援)。GitHub Pages で公開できます
-- チュートリアル「はじめてのゲームを作ろう(コインキャッチ)」docs/TUTORIAL.md と、その完成品 sample/coin-catch
+- チュートリアル「はじめてのゲームを作ろう(コインキャッチ)」docs/TUTORIAL.md と、その完成品 sample/coin-catch。英語版 docs/TUTORIAL.en.md も(英語のエディタで出る名前 Coin・Message に合わせて動作確認済み)
 
 ## v1.0.0-beta.1 (2026-12-20)
 

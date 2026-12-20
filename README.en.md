@@ -30,6 +30,8 @@ The `games` folder in the zip has 8 games made with Hopla (falling-block puzzle,
 
 Projects are saved in the "Documents\Hopla" folder.
 
+New to this? [Make your first game (Coin Catch)](docs/TUTORIAL.en.md) walks you through a complete game in about 20 minutes (the finished version is `sample-code/coin-catch`).
+
 If you get stuck, press "Help" at the top right (F1). It covers getting started, the editor screen, script basics, the command list, fixing errors, shortcuts and FAQ.
 
 ## Options
