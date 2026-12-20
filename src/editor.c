@@ -1090,6 +1090,16 @@ static const char *errFilePath(void) { return pj(".hopla_error.txt"); }
 
 static void showError(const char *msg, bool fromRun, bool precheck) {
     err_analyze(msg, projDir, &errInfo);
+    if (strcmp(errInfo.id, "find_nil") == 0) {   // シーンのオブジェクトの名前から、近いものを「もしかして」に出す
+        int bd = 99; const char *best = NULL;
+        for (int i = 0; i < objCount; i++) {
+            if (strcmp(objs[i].name, errInfo.name) == 0) continue;
+            int d = api_name_dist(errInfo.name, objs[i].name);
+            if (d < bd) { bd = d; best = objs[i].name; }
+        }
+        int lim = (int)strlen(errInfo.name) / 2; if (lim < 2) lim = 2;
+        if (best && bd <= lim) snprintf(errInfo.suggest, sizeof errInfo.suggest, "%s", best);
+    }
     errShow = true; errFromRun = fromRun; errPrecheck = precheck;
 }
 

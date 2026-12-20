@@ -150,6 +150,8 @@ end
 function lerp(a, b, t) return a + (b - a) * t end
 
 local tweens, timers = {}, {}
+-- エラーの「もしかして」用: 今のシーンのオブジェクトの名前
+function __object_names() local t = {} for _, o in ipairs(objects) do if type(o.name) == "string" then t[#t + 1] = o.name end end return t end
 function __clear_motion() tweens = {}; timers = {} end
 
 -- tween(物, { x = 100, scale = 1.2 }, 秒, 動き方, 終わった時の関数)

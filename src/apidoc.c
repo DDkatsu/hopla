@@ -244,6 +244,8 @@ static int dist(const char *a, const char *b) {
     return d[la][lb];
 }
 
+int api_name_dist(const char *a, const char *b) { return dist(a, b); }
+
 const char *api_similar(const char *name) {
     static const char *extra[] = { "self", "math", "string", "table", "pairs", "ipairs", "tostring", "tonumber", "type",
         "true", "false", "nil", "and", "or", "not", "then", "end", "else", "elseif", "function", "local", "return", "while", "for", "repeat", "until", NULL };

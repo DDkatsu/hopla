@@ -10,5 +10,6 @@ const char *api_cat_name(int cat);              // 分類の名前 (訳した文
 const ApiDoc *api_find(const char *name, int len);
 // 似た名前を探す (つづり間違い用)。見つからなければ NULL
 const char *api_similar(const char *name);
+int api_name_dist(const char *a, const char *b);   // つづりの近さ (小さいほど近い)
 const char *api_similar_in(const char *name, const char *src);   // スクリプト内の名前も候補にする
 #endif

@@ -202,6 +202,15 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("'for' initial value") || HAS("'for' limit") || HAS("'for' step")) ID("for_number");
     else if (strstr(msg, "hopla:") == msg || (file[0] && !userFile(file))) ID("engine");
     else ID("engine");   // エンジンが出す、もともと分かりやすいメッセージ
+    // find("名前") の結果が nil だった時は、見つからなかった名前を出す
+    if ((strcmp(e->id, "index_nil") == 0 || strcmp(e->id, "index_nil_result") == 0 || strcmp(e->id, "call_nil_field") == 0) && strstr(e->code, "find(\"")) {
+        const char *p = strstr(e->code, "find(\"") + 6;
+        const char *q = strchr(p, '"');
+        if (q && q > p && (size_t)(q - p) < sizeof e->name) {
+            snprintf(e->name, sizeof e->name, "%.*s", (int)(q - p), p);
+            ID("find_nil");
+        }
+    }
     #undef ID
     #undef HAS
 

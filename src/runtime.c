@@ -21,6 +21,7 @@
 #include "i18n.h"
 #include "settings.h"
 #include "errhelp.h"
+#include "apidoc.h"
 #include "platform.h"
 #include "effects.h"
 #include "three.h"
@@ -679,6 +680,22 @@ static void setError(const char *msg) {
         p += len;
     }
     err_analyze(msg ? msg : "", gameDir, &errInfo);
+    if (L && strcmp(errInfo.id, "find_nil") == 0) {   // 今のシーンのオブジェクトの名前から、近いものを「もしかして」に出す
+        int top = lua_gettop(L);
+        lua_getglobal(L, "__object_names");
+        if (lua_isfunction(L, -1) && lua_pcall(L, 0, 1, 0) == LUA_OK && lua_istable(L, -1)) {
+            int bd = 99; char best[64] = "";
+            for (lua_Integer i = 1; ; i++) {
+                if (lua_rawgeti(L, -1, i) != LUA_TSTRING) { lua_pop(L, 1); break; }
+                const char *nm = lua_tostring(L, -1);
+                if (strcmp(nm, errInfo.name) != 0) { int d = api_name_dist(errInfo.name, nm); if (d < bd) { bd = d; snprintf(best, sizeof best, "%s", nm); } }
+                lua_pop(L, 1);
+            }
+            int lim = (int)strlen(errInfo.name) / 2; if (lim < 2) lim = 2;
+            if (best[0] && bd <= lim) snprintf(errInfo.suggest, sizeof errInfo.suggest, "%s", best);
+        }
+        lua_settop(L, top);
+    }
     tk_error(msg ? msg : errMsg);
     fprintf(stderr, "%s\n", errMsg);
     // エディタが「どこで・なぜ」を案内できるように、ファイルにも書いておく
