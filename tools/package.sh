@@ -9,7 +9,7 @@ VER=$(sed -n 's/^#define HOPLA_VERSION "\(.*\)"/\1/p' $ROOT/src/runtime.h)
 TMP=$(mktemp -d)
 W=$TMP/hopla-$VER-windows
 mkdir -p $W/sample-code
-cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
+cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/README.en.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
 cp -r $ROOT/sample/. $W/sample-code/
 [ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
 # すぐ遊べる見本ゲーム (games/)
