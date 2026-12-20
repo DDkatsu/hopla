@@ -369,6 +369,8 @@ Hopla ist eine Spiel-Engine, mit der 2D-Spiele leicht gelingen. Setze Bilder und
 - Bilder (png / jpg) ins Fenster ziehen, um sie zu importieren, und sie unten aus "Medien" platzieren
 - Einem Objekt ein neues Skript geben und seine Bewegung in update(dt) schreiben
 - Befehle in der "Befehlsliste" nachschlagen. Die Beispiele kannst du kopieren und direkt verwenden
+- Drücke „Beispiele spielen" auf dem Startbildschirm, um 8 mit Hopla gemachte Spiele zu spielen und ihre Skripte zu lesen
+- Mach ein ganzes Spiel von Anfang bis Ende: das Tutorial „Make your first game" (docs/TUTORIAL.en.md). Die fertige Version ist sample-code/coin-catch
 ]==],
     screen = [==[
 # Der Editor

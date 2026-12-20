@@ -13,6 +13,8 @@ Hopla es un motor de juegos que hace fácil crear juegos 2D. Coloca imágenes y 
 - Arrastra imágenes (png / jpg) a la ventana para importarlas y colócalas desde "Recursos" abajo
 - Asigna un script nuevo a un objeto y escribe su movimiento dentro de update(dt)
 - Busca órdenes en la "Lista de órdenes". Puedes copiar los ejemplos y usarlos tal cual
+- Pulsa "Jugar los ejemplos" en la pantalla de inicio para jugar 8 juegos hechos con Hopla y leer sus scripts
+- Haz un juego completo de principio a fin: el tutorial "Make your first game" (docs/TUTORIAL.en.md). La versión terminada está en sample-code/coin-catch
 ]==],
     screen = [==[
 # La pantalla del editor
