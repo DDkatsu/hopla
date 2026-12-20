@@ -1,0 +1,145 @@
+// 新しい版のお知らせ。エディタの起動時に 1 日 1 回だけ、GitHub の「いちばん新しい Release」を見に行く。
+//   Windows: WinHTTP (別スレッド)。Linux など: curl コマンド (確かめる用)
+//   Release がまだ無い・つながらない・読めない ときは何も出さない (黙って終わる)
+//   HOPLA_UPDATE_URL で見に行く先を変えられる (確かめる用)
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "update.h"
+#include "runtime.h"
+
+#define DEFAULT_URL "https://api.github.com/repos/DDkatsu/hopla/releases/latest"
+
+static volatile int state = 0;        // 0 まだ 1 調べている 2 終わった
+static char newVer[32];               // 新しい版 ("0.14.0")。無ければ空
+static char pageUrl[512];             // Release のページ
+static char *body = NULL; static size_t bodyLen = 0;
+
+static void addBody(const char *p, size_t n) {
+    if (bodyLen + n > 256 * 1024) return;   // 大きすぎる返事は読まない
+    char *nb = realloc(body, bodyLen + n + 1);
+    if (!nb) return;
+    body = nb; memcpy(body + bodyLen, p, n); bodyLen += n; body[bodyLen] = 0;
+}
+
+// "key": "value" の value を取り出す (JSON を全部は読まない)
+static int jsonStr(const char *js, const char *key, char *out, size_t cap) {
+    char pat[64]; snprintf(pat, sizeof pat, "\"%s\"", key);
+    const char *p = strstr(js, pat);
+    if (!p) return 0;
+    p += strlen(pat);
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    if (*p != ':') return 0;
+    p++;
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    if (*p != '"') return 0;
+    p++;
+    size_t n = 0;
+    while (*p && *p != '"' && n + 1 < cap) { if (*p == '\\' && p[1]) p++; out[n++] = *p++; }
+    out[n] = 0;
+    return *p == '"';
+}
+
+// "v1.2.3" や "1.2.3" を数 3 つに。読めなければ 0
+static int parseVer(const char *s, int v[3]) {
+    if (*s == 'v' || *s == 'V') s++;
+    return sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
+}
+int update_compare(const char *a, const char *b) {
+    int x[3], y[3];
+    if (!parseVer(a, x) || !parseVer(b, y)) return 0;
+    for (int i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] < y[i] ? -1 : 1;
+    return 0;
+}
+
+static void finish(void) {
+    char tag[64] = "", url[512] = "";
+    if (body && jsonStr(body, "tag_name", tag, sizeof tag) && update_compare(tag, HOPLA_VERSION) > 0) {
+        const char *t = tag; if (*t == 'v' || *t == 'V') t++;
+        snprintf(newVer, sizeof newVer, "%s", t);
+        if (jsonStr(body, "html_url", url, sizeof url) && strncmp(url, "https://", 8) == 0) snprintf(pageUrl, sizeof pageUrl, "%s", url);
+        else snprintf(pageUrl, sizeof pageUrl, "%s", "https://github.com/DDkatsu/hopla/releases/latest");
+    }
+    free(body); body = NULL; bodyLen = 0;
+    state = 2;
+}
+
+static const char *checkUrl(void) {
+    const char *u = getenv("HOPLA_UPDATE_URL");
+    return (u && *u) ? u : DEFAULT_URL;
+}
+
+#if defined(_WIN32)
+#include <windows.h>
+#include <winhttp.h>
+static DWORD WINAPI worker(LPVOID p) {
+    (void)p;
+    wchar_t wUrl[1024];
+    MultiByteToWideChar(CP_UTF8, 0, checkUrl(), -1, wUrl, 1024);
+    URL_COMPONENTS uc; memset(&uc, 0, sizeof uc); uc.dwStructSize = sizeof uc;
+    wchar_t host[256], path[1024];
+    uc.lpszHostName = host; uc.dwHostNameLength = 256; uc.lpszUrlPath = path; uc.dwUrlPathLength = 1024;
+    HINTERNET s = NULL, c = NULL, r = NULL;
+    if (WinHttpCrackUrl(wUrl, 0, 0, &uc)) {
+        s = WinHttpOpen(L"Hopla-update-check", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0);
+        if (!s) s = WinHttpOpen(L"Hopla-update-check", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, NULL, NULL, 0);
+        if (s) { WinHttpSetTimeouts(s, 5000, 5000, 8000, 8000); c = WinHttpConnect(s, host, uc.nPort, 0); }
+        if (c) r = WinHttpOpenRequest(c, L"GET", path, NULL, NULL, NULL, uc.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+        if (r && WinHttpSendRequest(r, L"Accept: application/vnd.github+json\r\n", (DWORD)-1, NULL, 0, 0, 0) && WinHttpReceiveResponse(r, NULL)) {
+            DWORD code = 0, sz = sizeof code;
+            WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, NULL, &code, &sz, NULL);
+            if (code == 200) {
+                char buf[4096]; DWORD got = 0;
+                while (WinHttpReadData(r, buf, sizeof buf, &got) && got > 0) addBody(buf, got);
+            }
+        }
+    }
+    if (r) WinHttpCloseHandle(r);
+    if (c) WinHttpCloseHandle(c);
+    if (s) WinHttpCloseHandle(s);
+    finish();
+    return 0;
+}
+static void startWorker(void) {
+    HANDLE h = CreateThread(NULL, 0, worker, NULL, 0, NULL);
+    if (h) CloseHandle(h); else state = 2;
+}
+#elif defined(__linux__) && !defined(__ANDROID__)
+#include <pthread.h>
+static void *worker(void *p) {
+    (void)p;
+    const char *u = checkUrl();
+    if (strchr(u, '\'') == NULL) {
+        char cmd[1400];
+        snprintf(cmd, sizeof cmd, "curl -fsSL --max-time 8 -H 'Accept: application/vnd.github+json' '%s' 2>/dev/null", u);
+        FILE *f = popen(cmd, "r");
+        if (f) {
+            char buf[4096]; size_t n;
+            while ((n = fread(buf, 1, sizeof buf, f)) > 0) addBody(buf, n);
+            if (pclose(f) != 0) { free(body); body = NULL; bodyLen = 0; }
+        }
+    }
+    finish();
+    return NULL;
+}
+static void startWorker(void) {
+    pthread_t t;
+    if (pthread_create(&t, NULL, worker, NULL) == 0) pthread_detach(t); else state = 2;
+}
+#else
+static void startWorker(void) { state = 2; }   // iPad などでは調べない
+#endif
+
+void update_check_start(long long *lastCheck) {
+    if (state) return;
+    long long now = (long long)time(NULL);
+    bool forced = getenv("HOPLA_UPDATE_URL") != NULL;
+    if (!forced && lastCheck && *lastCheck > 0 && now - *lastCheck < 20 * 3600) { state = 2; return; }   // 1 日 1 回
+    if (lastCheck) *lastCheck = now;
+    state = 1;
+    startWorker();
+}
+
+const char *update_new_version(void) { return state == 2 && newVer[0] ? newVer : NULL; }
+const char *update_page_url(void) { return pageUrl; }

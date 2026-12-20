@@ -342,6 +342,10 @@ return {
     ["apk を作れませんでした"] = "Não foi possível criar o apk",
     ["apk を保存できませんでした。ほかのアプリで開いていないか確かめてください"] = "Não foi possível salvar o apk. Verifique se outro app não está com ele aberto",
     ["Android 用の apk を書き出しました。スマホに送って開くとインストールできます"] = "O apk Android foi exportado. Envie para o celular e abra para instalar",
+    ["新しい版が出たら起動画面で知らせる"] = "Avisar na tela inicial quando sair uma versão nova",
+    ["1 日に 1 回、GitHub に新しい版が出ていないか調べます"] = "Verifica no GitHub uma vez por dia se há uma versão nova",
+    ["新しい版 v%s"] = "Nova: v%s",
+    ["押すとダウンロードのページを開きます"] = "Clique para abrir a página de download",
   },
   help = {
     start = [==[

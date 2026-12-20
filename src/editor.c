@@ -21,6 +21,7 @@
 #include "codeedit.h"
 #include "i18n.h"
 #include "settings.h"
+#include "update.h"
 #include "errhelp.h"
 #include "apidoc.h"
 #include "apk.h"
@@ -1595,6 +1596,9 @@ static void drawOptions(Rectangle box) {
     if (checkbox(ID(42), x, y, &g_set.checkBeforeRun, T("実行の前にスクリプトの書き間違いを調べる"))) settings_save();
     y += 32;
     if (checkbox(ID(43), x, y, &g_set.autocomplete, T("スクリプトを書く時に入力候補を出す"))) settings_save();
+    y += 32;
+    if (checkbox(ID(44), x, y, &g_set.checkUpdate, T("新しい版が出たら起動画面で知らせる"))) settings_save();
+    tip((Rectangle){ x, y, w, 26 }, T("1 日に 1 回、GitHub に新しい版が出ていないか調べます"));
     y += 44;
 
     Rectangle again = { x, y, fminf(w, tw(T("はじめの案内をもう一度見る"), 16) + 40), 34 };
@@ -1642,7 +1646,7 @@ static void drawModal(void) {
     if (modal == MD_NONE) return;
     DrawRectangle(0, 0, (int)scrW + 1, (int)scrH + 1, (Color){ 10, 40, 50, 90 });
     float w = 440, h = 210;
-    if (modal == MD_OPTIONS) { w = 640; h = 600; }
+    if (modal == MD_OPTIONS) { w = 640; h = 632; }
     if (modal == MD_WELCOME) { w = 640; h = 430; }
     if (modal == MD_EXPORT) { w = 600; h = 470; }
     if (h > scrH - 20) h = scrH - 20;
@@ -2647,7 +2651,26 @@ static void drawPickerBody(float W, float H) {
     float x = card.x + 40 * k, y = card.y + 36 * k;
     drawLogo(x - 4 * k, y, 48 * k);
     txt("Hopla", x + 52 * k, y, 40, C_CYAN_DARK);
-    txt(TextFormat("%s  v%s", T("かんたん・かるい 2D ゲームエンジン"), HOPLA_VERSION), x + 54 * k, y + 48 * k, 16, SUB);
+    {
+        const char *sub = TextFormat("%s  v%s", T("かんたん・かるい 2D ゲームエンジン"), HOPLA_VERSION);
+        txt(sub, x + 54 * k, y + 48 * k, 16, SUB);
+        const char *nv = update_new_version();
+        if (nv) {   // 新しい版が出ている: 押すとダウンロードのページを開く
+            char lb[160]; snprintf(lb, sizeof lb, T("新しい版 v%s"), nv);
+            // 「Hopla」の右、オプションのボタンの左に出す。入らない時は版の番号だけ
+            float px = x + 52 * k + tw("Hopla", 40) + 16 * k;
+            float right = card.x + cw - 24 * k - bw(T("ヘルプ"), 70) - 6 * k - bw(T("オプション"), 70) - 10 * k;
+            if (px + tw(lb, 14) + 22 * k > right) snprintf(lb, sizeof lb, "v%s", nv);
+            Rectangle pr = { px, y + 10 * k, fminf(tw(lb, 14) + 22 * k, fmaxf(0, right - px)), 26 * k };
+            bool h = hover(pr);
+            DrawRectangleRounded(pr, 0.5f, 8, h ? C_CYAN_DARK : C_CYAN);
+            ui_clip_begin(pr.x, pr.y, pr.width, pr.height);
+            txt(lb, pr.x + 11 * k, pr.y + (pr.height - 14 * k) / 2 - 1, 14, C_WHITE);
+            ui_clip_end();
+            if (h) { hintText = T("押すとダウンロードのページを開きます"); }
+            if (h && mPressed) { mouseUsed = true; OpenURL(update_page_url()); }
+        }
+    }
     {   // 右上: ヘルプ・オプション
         float rx = card.x + cw - 24 * k;
         const char *lh = T("ヘルプ"), *lo = T("オプション");
@@ -2851,6 +2874,11 @@ int run_editor(const char *projectDir) {
     SetTraceLogLevel(LOG_WARNING);
     settings_load();
     i18n_init(g_set.lang);
+    if (g_set.checkUpdate) {   // 新しい版が出ていないか (1 日 1 回、裏で調べる)
+        long long before = g_set.updateChecked;
+        update_check_start(&g_set.updateChecked);
+        if (g_set.updateChecked != before) settings_save();
+    }
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
 #if defined(HOPLA_IOS)
     InitWindow(0, 0, "Hopla");      // iPad は画面いっぱい

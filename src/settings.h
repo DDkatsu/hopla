@@ -13,6 +13,8 @@ typedef struct {
     bool checkBeforeRun;  // 実行の前に書き間違いを調べる
     bool autocomplete;    // スクリプトの入力候補
     bool welcomeDone;     // 初回の案内を見た
+    bool checkUpdate;     // 新しい版が出たら知らせる
+    long long updateChecked; // 最後に新しい版を調べた時刻 (秒)
 } Settings;
 extern Settings g_set;
 const char *settings_dir(void);   // ドキュメント/Hopla

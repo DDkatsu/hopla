@@ -33,7 +33,7 @@ body:
     attributes:
       label: Hopla のバージョン / Version
       description: 最初の画面の「Hopla」の下か、ヘルプ(F1)の「Hopla について」に出ています / Shown on the start screen and in Help (F1) > About
-      placeholder: v0.13.0
+      placeholder: v0.14.0
     validations:
       required: true
   - type: input
