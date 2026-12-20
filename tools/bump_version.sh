@@ -24,7 +24,7 @@ COMMA=$(echo "$CORE" | awk -F. '{ printf "%d,%d,%d,%d", $1, $2, $3, '"${BETA:-0}
 V='[0-9A-Za-z.-]*'
 sed -i "s/^#define HOPLA_VERSION \".*\"/#define HOPLA_VERSION \"$NEW\"/" "$ROOT/src/runtime.h"
 sed -i "s/MACOSX_BUNDLE_SHORT_VERSION_STRING \"$V\"/MACOSX_BUNDLE_SHORT_VERSION_STRING \"$CORE\"/" "$ROOT/CMakeLists.txt"
-sed -i "1s/^# Hopla v$V/# Hopla v$NEW/" "$ROOT/README.md"
+sed -i "1s/^# Hopla v$V/# Hopla v$NEW/" "$ROOT/README.md" "$ROOT/README.en.md"
 sed -i "s/placeholder: v$V/placeholder: v$NEW/" "$ROOT/.github/ISSUE_TEMPLATE/bug_report.yml"
 # exe のプロパティに出る版
 sed -i "s/^FILEVERSION .*/FILEVERSION $COMMA/; s/^PRODUCTVERSION .*/PRODUCTVERSION $COMMA/" "$ROOT/src/hopla.rc"
