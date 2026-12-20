@@ -1152,44 +1152,53 @@ static void runGameEx(bool force) {
 }
 static void runGame(void) { runGameEx(false); }
 
-static void copyTree(const char *srcDir, const char *dstDir) {
-    if (!DirectoryExists(srcDir)) return;
-    FilePathList fl = LoadDirectoryFilesEx(srcDir, NULL, true);
-    size_t sl = strlen(srcDir);
-    for (unsigned i = 0; i < fl.count; i++) {
-        const char *rel = fl.paths[i] + sl;
-        char dst[2048]; snprintf(dst, sizeof dst, "%s%s", dstDir, rel);
-        MakeDirectory(GetDirectoryPath(dst));
-        int size = 0; unsigned char *d = LoadFileData(fl.paths[i], &size);
-        if (d) { SaveFileData(dst, d, size); UnloadFileData(d); }
-    }
-    UnloadDirectoryFiles(fl);
-}
-
 static void copyFile(const char *src, const char *dst) {
     int size = 0; unsigned char *d = LoadFileData(src, &size);
     if (d) { SaveFileData(dst, d, size); UnloadFileData(d); }
 }
 
+// プロジェクトのファイルの一覧 (export フォルダと . で始まる物は除く)。rel は projDir からの場所
+typedef struct { char full[2048]; char rel[1024]; } PFile;
+static PFile *projectFiles(int *count) {
+    FilePathList fl = LoadDirectoryFilesEx(projDir, NULL, true);
+    PFile *list = malloc(sizeof(PFile) * (fl.count + 1));
+    int n = 0;
+    size_t pl = strlen(projDir);
+    for (unsigned i = 0; i < fl.count; i++) {
+        const char *rel = fl.paths[i] + pl;
+        while (*rel == '/' || *rel == '\\') rel++;
+        if (strncmp(rel, "export", 6) == 0 && (rel[6] == '/' || rel[6] == '\\' || rel[6] == 0)) continue;
+        bool hidden = rel[0] == '.' || strstr(rel, "/.") || strstr(rel, "\\.");
+        if (hidden || !rel[0]) continue;
+        snprintf(list[n].full, sizeof list[n].full, "%s", fl.paths[i]);
+        snprintf(list[n].rel, sizeof list[n].rel, "%s", rel);
+        for (char *c = list[n].rel; *c; c++) if (*c == '\\') *c = '/';
+        n++;
+    }
+    UnloadDirectoryFiles(fl);
+    *count = n;
+    return list;
+}
+
+static char exportDir[2048] = "";   // 最後に書き出したフォルダ
+static void exportSafeName(char *safe, size_t cap) {
+    snprintf(safe, cap, "%s", proj.title[0] ? proj.title : "game");
+    for (char *c = safe; *c; c++) if (strchr("\\/:*?\"<>|", *c)) *c = '_';
+}
+
+// Windows 用: exe と素材のフォルダ
 static void exportGame(void) {
     saveScene();
-    char safe[128]; snprintf(safe, sizeof safe, "%s", proj.title[0] ? proj.title : "game");
-    for (char *c = safe; *c; c++) if (strchr("\\/:*?\"<>|", *c)) *c = '_';
+    char safe[128]; exportSafeName(safe, sizeof safe);
     char out[2048]; snprintf(out, sizeof out, "%s/export/%s", projDir, safe);
     MakeDirectory(out);
-    const char *subs[] = { "scenes", "scripts", "images", "sounds" };
-    for (int i = 0; i < 4; i++) {
-        char s[2048], d[2048];
-        snprintf(s, sizeof s, "%s/%s", projDir, subs[i]);
-        snprintf(d, sizeof d, "%s/%s", out, subs[i]);
-        copyTree(s, d);
+    int n = 0; PFile *fs = projectFiles(&n);   // maps・models など、どのフォルダも持っていく
+    for (int i = 0; i < n; i++) {
+        char d[3100]; snprintf(d, sizeof d, "%s/%s", out, fs[i].rel);
+        MakeDirectory(GetDirectoryPath(d));
+        copyFile(fs[i].full, d);
     }
-    const char *files[] = { "project.lua", "main.lua", "font.ttf", "font.otf" };
-    for (int i = 0; i < 4; i++) {
-        if (!FileExists(pj(files[i]))) continue;
-        char d[2048]; snprintf(d, sizeof d, "%s/%s", out, files[i]);
-        copyFile(pj(files[i]), d);
-    }
+    free(fs);
     const char *self = plat_self_exe();
     char exeDst[2048];
 #ifdef _WIN32
@@ -1202,14 +1211,165 @@ static void exportGame(void) {
     if (FileExists(lic)) { char d[2048]; snprintf(d, sizeof d, "%s/THIRD_PARTY_LICENSES.txt", out); copyFile(lic, d); }
     char mk[2048]; snprintf(mk, sizeof mk, "%s/hopla_play.txt", out);
     SaveFileText(mk, "If this file exists, the exe in this folder starts the game instead of the editor.\nこのファイルがあると、同じフォルダの exe はエディタではなくゲームとして起動します。\nMade with Hopla\n");
+    snprintf(exportDir, sizeof exportDir, "%s", out);
     setStatus(T("書き出しました。開いたフォルダごと配布できます"));
+    plat_open_path(out);
+}
+
+// ---- スマホ・ブラウザ用 (Web) ----
+typedef struct { unsigned char *d; size_t len, cap; } Buf;
+static void bufPut(Buf *b, const void *p, size_t n) {
+    if (b->len + n > b->cap) { b->cap = (b->len + n) * 2 + 4096; b->d = realloc(b->d, b->cap); }
+    memcpy(b->d + b->len, p, n); b->len += n;
+}
+static void bufU16(Buf *b, unsigned v) { unsigned char c[2] = { (unsigned char)v, (unsigned char)(v >> 8) }; bufPut(b, c, 2); }
+static void bufU32(Buf *b, unsigned v) { unsigned char c[4] = { (unsigned char)v, (unsigned char)(v >> 8), (unsigned char)(v >> 16), (unsigned char)(v >> 24) }; bufPut(b, c, 4); }
+
+// ゲームのファイルを1つにまとめる (web/index.html が広げる形: "HPAK" 個数 [名前の長さ 名前 大きさ 中身]...)
+static Buf packProject(void) {
+    Buf b = { 0 };
+    int n = 0; PFile *fs = projectFiles(&n);
+    bufPut(&b, "HPAK", 4); bufU32(&b, (unsigned)n);
+    for (int i = 0; i < n; i++) {
+        int size = 0; unsigned char *d = LoadFileData(fs[i].full, &size);
+        size_t nl = strlen(fs[i].rel);
+        bufU16(&b, (unsigned)nl); bufPut(&b, fs[i].rel, nl);
+        bufU32(&b, (unsigned)(d ? size : 0));
+        if (d) { bufPut(&b, d, (size_t)size); UnloadFileData(d); }
+    }
+    free(fs);
+    return b;
+}
+
+static char *base64(const unsigned char *d, size_t n) {
+    static const char T64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    char *o = malloc((n + 2) / 3 * 4 + 1), *p = o;
+    for (size_t i = 0; i < n; i += 3) {
+        unsigned v = (unsigned)d[i] << 16 | (i + 1 < n ? (unsigned)d[i + 1] << 8 : 0) | (i + 2 < n ? d[i + 2] : 0);
+        *p++ = T64[v >> 18 & 63]; *p++ = T64[v >> 12 & 63];
+        *p++ = i + 1 < n ? T64[v >> 6 & 63] : '=';
+        *p++ = i + 2 < n ? T64[v & 63] : '=';
+    }
+    *p = 0;
+    return o;
+}
+
+// 圧縮しない zip (itch.io などにそのまま上げられる)
+static unsigned crc32b(const unsigned char *d, size_t n) {
+    static unsigned t[256]; static int ready = 0;
+    if (!ready) { for (unsigned i = 0; i < 256; i++) { unsigned c = i; for (int k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320u ^ (c >> 1) : c >> 1; t[i] = c; } ready = 1; }
+    unsigned c = 0xFFFFFFFFu;
+    for (size_t i = 0; i < n; i++) c = t[(c ^ d[i]) & 255] ^ (c >> 8);
+    return c ^ 0xFFFFFFFFu;
+}
+static bool writeZip(const char *zipPath, const char *dir, const char **names, int n) {
+    Buf z = { 0 }, cd = { 0 };
+    for (int i = 0; i < n; i++) {
+        char p[2300]; snprintf(p, sizeof p, "%s/%s", dir, names[i]);
+        int size = 0; unsigned char *d = LoadFileData(p, &size);
+        if (!d) continue;
+        unsigned crc = crc32b(d, (size_t)size), off = (unsigned)z.len;
+        size_t nl = strlen(names[i]);
+        bufU32(&z, 0x04034b50); bufU16(&z, 20); bufU16(&z, 0x0800); bufU16(&z, 0); bufU16(&z, 0); bufU16(&z, 0x21);
+        bufU32(&z, crc); bufU32(&z, (unsigned)size); bufU32(&z, (unsigned)size); bufU16(&z, (unsigned)nl); bufU16(&z, 0);
+        bufPut(&z, names[i], nl); bufPut(&z, d, (size_t)size);
+        bufU32(&cd, 0x02014b50); bufU16(&cd, 20); bufU16(&cd, 20); bufU16(&cd, 0x0800); bufU16(&cd, 0); bufU16(&cd, 0); bufU16(&cd, 0x21);
+        bufU32(&cd, crc); bufU32(&cd, (unsigned)size); bufU32(&cd, (unsigned)size); bufU16(&cd, (unsigned)nl);
+        bufU16(&cd, 0); bufU16(&cd, 0); bufU16(&cd, 0); bufU16(&cd, 0); bufU32(&cd, 0); bufU32(&cd, off);
+        bufPut(&cd, names[i], nl);
+        UnloadFileData(d);
+    }
+    unsigned cdOff = (unsigned)z.len, cdLen = (unsigned)cd.len;
+    bufPut(&z, cd.d, cd.len);
+    bufU32(&z, 0x06054b50); bufU16(&z, 0); bufU16(&z, 0); bufU16(&z, (unsigned)n); bufU16(&z, (unsigned)n);
+    bufU32(&z, cdLen); bufU32(&z, cdOff); bufU16(&z, 0);
+    bool ok = SaveFileData(zipPath, z.d, (int)z.len);
+    free(z.d); free(cd.d);
+    return ok;
+}
+
+// スマホ・ブラウザ用: index.html を開くと遊べるフォルダと、Web に上げる用の zip を作る
+static void exportWeb(void) {
+    saveScene();
+    char web[2048]; snprintf(web, sizeof web, "%sweb", GetApplicationDirectory());
+    char rt[2300]; snprintf(rt, sizeof rt, "%s/hopla.js", web);
+    if (!FileExists(rt)) { setStatus(T("hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください")); return; }
+    char safe[128]; exportSafeName(safe, sizeof safe);
+    char out[2048]; snprintf(out, sizeof out, "%s/export/%s-web", projDir, safe);
+    MakeDirectory(out);
+    char p[2300], d[2300];
+    // 1) ページ: <title> にゲームの名前を入れる (< > & は書きかえる)
+    snprintf(p, sizeof p, "%s/index.html", web);
+    char *html = LoadFileText(p);
+    if (!html) { setStatus(T("hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください")); return; }
+    char title[600] = ""; size_t tl = 0;
+    for (const char *c = proj.title[0] ? proj.title : "Hopla Game"; *c && tl < sizeof title - 6; c++) {
+        const char *rep = *c == '<' ? "&lt;" : *c == '>' ? "&gt;" : *c == '&' ? "&amp;" : NULL;
+        if (rep) { size_t rl = strlen(rep); memcpy(title + tl, rep, rl); tl += rl; } else title[tl++] = *c;
+    }
+    title[tl] = 0;
+    const char *mark = "<title>Hopla Game</title>";
+    char *at = strstr(html, mark);
+    Buf hb = { 0 };
+    if (at) {
+        bufPut(&hb, html, (size_t)(at - html));
+        bufPut(&hb, "<title>", 7); bufPut(&hb, title, strlen(title)); bufPut(&hb, "</title>", 8);
+        bufPut(&hb, at + strlen(mark), strlen(at + strlen(mark)));
+    } else bufPut(&hb, html, strlen(html));
+    UnloadFileText(html);
+    snprintf(d, sizeof d, "%s/index.html", out);
+    SaveFileData(d, hb.d, (int)hb.len); free(hb.d);
+    // 2) エンジンとフォント
+    const char *rtFiles[] = { "hopla.js", "font-data.js", "OFL-BIZUDPGothic.txt" };
+    for (int i = 0; i < 3; i++) {
+        snprintf(p, sizeof p, "%s/%s", web, rtFiles[i]);
+        snprintf(d, sizeof d, "%s/%s", out, rtFiles[i]);
+        if (FileExists(p)) copyFile(p, d);
+    }
+    char lic[2048]; snprintf(lic, sizeof lic, "%sTHIRD_PARTY_LICENSES.txt", GetApplicationDirectory());
+    snprintf(d, sizeof d, "%s/THIRD_PARTY_LICENSES.txt", out);
+    if (FileExists(lic)) copyFile(lic, d);
+    // 3) ゲームのファイルを base64 で game-data.js に
+    Buf pack = packProject();
+    char *b64 = base64(pack.d, pack.len);
+    free(pack.d);
+    Buf gd = { 0 };
+    bufPut(&gd, "window.HOPLA_GAME=\"", 19); bufPut(&gd, b64, strlen(b64)); bufPut(&gd, "\";\n", 3);
+    free(b64);
+    snprintf(d, sizeof d, "%s/game-data.js", out);
+    SaveFileData(d, gd.d, (int)gd.len); free(gd.d);
+    // 4) 説明
+    snprintf(d, sizeof d, "%s/README-web.txt", out);
+    SaveFileText(d,
+        "スマホ・ブラウザ用に書き出したゲーム (Made with Hopla)\n"
+        "\n"
+        "- パソコンで試す: index.html をダブルクリックするとブラウザで遊べます。\n"
+        "- スマホで遊んでもらう: 一つ上のフォルダにある「-web.zip」を itch.io などのゲーム投稿サイトに\n"
+        "  アップロードして (種類は HTML)、出てきたページのアドレスをスマホで開きます。\n"
+        "  自分の Web サーバーに置く時は、このフォルダの中身をそのまま置いてください。\n"
+        "- セーブはブラウザの中に残ります (同じブラウザ・同じアドレスの時だけ)。\n"
+        "\n"
+        "Game exported for phones and browsers (Made with Hopla)\n"
+        "\n"
+        "- Try it on a PC: double-click index.html.\n"
+        "- Play on a phone: upload the \"-web.zip\" next to this folder to a site such as itch.io\n"
+        "  (kind: HTML) and open the page on the phone. On your own web server, upload this folder as is.\n"
+        "- Saves stay inside the browser (same browser and same address only).\n");
+    // 5) itch.io などに上げる zip
+    const char *zipNames[] = { "index.html", "hopla.js", "font-data.js", "game-data.js", "OFL-BIZUDPGothic.txt", "THIRD_PARTY_LICENSES.txt", "README-web.txt" };
+    const char *have[8]; int hn = 0;
+    for (int i = 0; i < 7; i++) { snprintf(p, sizeof p, "%s/%s", out, zipNames[i]); if (FileExists(p)) have[hn++] = zipNames[i]; }
+    char zp[2300]; snprintf(zp, sizeof zp, "%s/export/%s-web.zip", projDir, safe);
+    writeZip(zp, out, have, hn);
+    snprintf(exportDir, sizeof exportDir, "%s", out);
+    setStatus(T("スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"));
     plat_open_path(out);
 }
 
 // ============================================================
 // モーダル (ダイアログ)
 // ============================================================
-enum { MD_NONE, MD_NEW_SCENE, MD_DELETE_SCENE, MD_NEW_SCRIPT, MD_OPTIONS, MD_WELCOME };
+enum { MD_NONE, MD_NEW_SCENE, MD_DELETE_SCENE, MD_NEW_SCRIPT, MD_OPTIONS, MD_WELCOME, MD_EXPORT };
 static int modal = MD_NONE;
 static char modalBuf[128] = "";
 static char modalErr[256] = "";
@@ -1396,6 +1556,7 @@ static void drawModal(void) {
     float w = 440, h = 210;
     if (modal == MD_OPTIONS) { w = 640; h = 600; }
     if (modal == MD_WELCOME) { w = 640; h = 430; }
+    if (modal == MD_EXPORT) { w = 600; h = 360; }
     if (h > scrH - 20) h = scrH - 20;
     Rectangle box = { (scrW - w) / 2, (scrH - h) / 2, w, h };
     DrawRectangleRounded((Rectangle){ box.x + 2, box.y + 4, box.width, box.height }, 0.04f, 8, (Color){ 0, 60, 80, 30 });
@@ -1436,6 +1597,27 @@ static void drawModal(void) {
                 modal = MD_NONE;
             }
         }
+    } else if (modal == MD_EXPORT) {
+        // 書き出し先を選ぶ: パソコン (exe) / スマホ・ブラウザ (Web)
+        txt(T("書き出し"), x, y, 22, C_TEXT);
+        float cw = box.width - 48;
+        const char *head[2] = { T("パソコン用 (Windows)"), T("スマホ・ブラウザ用 (Web)") };
+        const char *body[2] = { T("exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"),
+                                T("ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます") };
+        for (int i = 0; i < 2; i++) {
+            Rectangle c = { x, y + 70 + i * 104, cw, 92 };
+            bool h2 = hover(c);
+            DrawRectangleRounded(c, 0.12f, 8, h2 ? C_CYAN_LIGHT : C_WHITE);
+            DrawRectangleRoundedLinesEx(c, 0.12f, 8, h2 ? 2 : 1, h2 ? C_CYAN : C_BORDER);
+            txt(head[i], c.x + 18, c.y + 14, 19, C_CYAN);
+            font_draw_wrapped(body[i], c.x + 18, c.y + 46, c.width - 36, 15 * uiMul, 20 * uiMul, C_SUB, true);
+            if (h2 && mPressed) {
+                mouseUsed = true; modal = MD_NONE;
+                if (i == 0) exportGame(); else exportWeb();
+                return;
+            }
+        }
+        if (button(ID(5), (Rectangle){ box.x + box.width - 24 - 110, box.y + box.height - 24 - 38, 110, 38 }, T("やめる"), BS_NORMAL) || IsKeyPressed(KEY_ESCAPE)) modal = MD_NONE;
     } else if (modal == MD_DELETE_SCENE) {
         txt(T("シーンを削除しますか?"), x, y, 22, C_TEXT);
         char m[256]; snprintf(m, sizeof m, T("「%s」を削除します。この操作は元に戻せません。"), sceneName);
@@ -1493,7 +1675,7 @@ static void drawToolbar(float W) {
     r = (Rectangle){ rx - bw(lHelp, 70), 9, bw(lHelp, 70), 34 }; if (button(ID(6), r, lHelp, BS_GHOST)) help_open(NULL, NULL); tip(r, T("使い方・命令の一覧・よくあるエラーを見られます (F1)")); rx -= r.width + 4;
     r = (Rectangle){ rx - bw(lOpt, 70), 9, bw(lOpt, 70), 34 }; if (button(ID(7), r, lOpt, BS_GHOST)) openModal(MD_OPTIONS, NULL); tip(r, T("言語・画面の大きさ・文字の大きさなどを変えます")); rx -= r.width + 4;
     r = (Rectangle){ rx - bw(lList, 100), 9, bw(lList, 100), 34 }; if (button(ID(3), r, lList, BS_GHOST)) { code_close(); saveScene(); projDir[0] = 0; errShow = false; } tip(r, T("保存して、プロジェクトの選択画面に戻ります")); rx -= r.width + 8;
-    if (!IS_IOS) { r = (Rectangle){ rx - bw(lExp, 80), 9, bw(lExp, 80), 34 }; if (button(ID(4), r, lExp, BS_NORMAL)) exportGame(); tip(r, T("配布できる形 (exe と素材のフォルダ) に書き出します")); rx -= r.width + 8; }
+    if (!IS_IOS) { r = (Rectangle){ rx - bw(lExp, 80), 9, bw(lExp, 80), 34 }; if (button(ID(4), r, lExp, BS_NORMAL)) openModal(MD_EXPORT, NULL); tip(r, T("配布できる形 (パソコン用の exe か、スマホ・ブラウザ用) に書き出します")); rx -= r.width + 8; }
     r = (Rectangle){ rx - bw(lRun, 140), 7, bw(lRun, 140), 38 }; if (button(ID(5), r, lRun, BS_PRIMARY)) runGame(); tip(r, T("保存してゲームを起動します (F5)")); rx -= r.width + 16;
 
     // 真ん中: プロジェクト名 / シーン名

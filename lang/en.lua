@@ -325,6 +325,13 @@ return {
     ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "With \"Dynamic\", it falls with gravity when the game starts and collides with other physics objects",
     ["はね"] = "Bounce",
     ["0 ははねない、1 に近いほど よくはねます"] = "0 = no bounce, closer to 1 = bouncier",
+    ["パソコン用 (Windows)"] = "For PC (Windows)",
+    ["スマホ・ブラウザ用 (Web)"] = "For phones and browsers (Web)",
+    ["exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"] = "Makes a folder with the exe and assets. Share the whole folder and it plays as is",
+    ["ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"] = "Makes a version that plays in a browser. Upload the zip to a site such as itch.io and it plays on phones too",
+    ["配布できる形 (パソコン用の exe か、スマホ・ブラウザ用) に書き出します"] = "Exports a version you can share (an exe for PC, or for phones and browsers)",
+    ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "There is no web folder next to hopla.exe. Please extract the Hopla zip again",
+    ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "Exported for phones and browsers. Try it with index.html. Upload the -web.zip to a site such as itch.io to play on phones",
   },
   help = {
     start = [==[
@@ -712,7 +719,12 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"
 ## I want to give my game to someone
-- Press "Export". An exe and the assets appear in the export folder. Give that whole folder (zip it)
+- Press "Export" → "For PC". An exe and the assets appear in the export folder. Give that whole folder (zip it)
+## I want people to play on their phones
+- Press "Export" → "For phones and browsers". A "name-web" folder and a "name-web.zip" appear in the export folder
+- Double-click index.html in that folder to try it in a PC browser
+- Upload the zip to a site such as itch.io as an HTML game, then open that page on a phone. The on-screen buttons (◀ ▶ A B) appear when touched
+! A tap on a phone arrives as a left click, so on_click and mouse_pressed() work as they are
 ]==],
     about = [==[
 # About Hopla

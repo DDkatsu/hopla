@@ -325,6 +325,13 @@ return {
     ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "Avec « Dynamique », l'objet tombe avec la gravité au lancement et heurte les autres objets physiques",
     ["はね"] = "Rebond",
     ["0 ははねない、1 に近いほど よくはねます"] = "0 = pas de rebond, plus c'est proche de 1, plus ça rebondit",
+    ["パソコン用 (Windows)"] = "Pour PC (Windows)",
+    ["スマホ・ブラウザ用 (Web)"] = "Pour téléphones et navigateurs (Web)",
+    ["exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"] = "Crée un dossier avec l'exe et les ressources. Partagez tout le dossier et il se lance tel quel",
+    ["ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"] = "Crée une version jouable dans un navigateur. Envoyez le zip sur un site comme itch.io et on peut aussi y jouer sur téléphone",
+    ["配布できる形 (パソコン用の exe か、スマホ・ブラウザ用) に書き出します"] = "Exporte une version à partager (un exe pour PC, ou pour téléphones et navigateurs)",
+    ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "Il n'y a pas de dossier web à côté de hopla.exe. Décompressez à nouveau le zip de Hopla",
+    ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "Exporté pour téléphones et navigateurs. Essayez avec index.html. Envoyez le -web.zip sur un site comme itch.io pour jouer sur téléphone",
   },
   help = {
     start = [==[
@@ -712,7 +719,12 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 ## L'éditeur est trop petit ou trop grand
 - Modifiez « Taille de l'interface » et « Taille du texte » dans « Options »
 ## Je veux donner mon jeu à quelqu'un
-- Cliquez sur « Exporter ». Un exe et les ressources apparaissent dans le dossier export. Donnez ce dossier en entier (compressé en zip)
+- Cliquez sur « Exporter » → « Pour PC ». Un exe et les ressources apparaissent dans le dossier export. Donnez ce dossier en entier (compressé en zip)
+## Je veux qu'on y joue sur téléphone
+- Cliquez sur « Exporter » → « Pour téléphones et navigateurs ». Un dossier « nom-web » et un « nom-web.zip » apparaissent dans le dossier export
+- Double-cliquez sur index.html dans ce dossier pour l'essayer dans le navigateur du PC
+- Envoyez le zip sur un site comme itch.io en tant que jeu HTML, puis ouvrez la page sur le téléphone. Les boutons à l'écran (◀ ▶ A B) apparaissent au toucher
+! Un appui sur le téléphone arrive comme un clic gauche : on_click et mouse_pressed() marchent tels quels
 ]==],
     about = [==[
 # À propos de Hopla

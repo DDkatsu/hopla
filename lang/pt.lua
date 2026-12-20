@@ -325,6 +325,13 @@ return {
     ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "Com «Dinâmico», cai com a gravidade quando o jogo começa e colide com outros objetos físicos",
     ["はね"] = "Quique",
     ["0 ははねない、1 に近いほど よくはねます"] = "0 = não quica, quanto mais perto de 1, mais quica",
+    ["パソコン用 (Windows)"] = "Para PC (Windows)",
+    ["スマホ・ブラウザ用 (Web)"] = "Para celular e navegador (Web)",
+    ["exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"] = "Cria uma pasta com o exe e os recursos. Compartilhe a pasta inteira e ela roda direto",
+    ["ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"] = "Cria uma versão que roda no navegador. Envie o zip para um site como o itch.io e dá para jogar no celular também",
+    ["配布できる形 (パソコン用の exe か、スマホ・ブラウザ用) に書き出します"] = "Exporta uma versão para compartilhar (um exe para PC, ou para celular e navegador)",
+    ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "Não há pasta web ao lado do hopla.exe. Extraia o zip do Hopla de novo",
+    ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "Exportado para celular e navegador. Teste com index.html. Envie o -web.zip para um site como o itch.io para jogar no celular",
   },
   help = {
     start = [==[
@@ -712,7 +719,12 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 ## O editor está pequeno ou grande demais
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"
 ## Quero dar meu jogo para alguém
-- Clique em "Exportar". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
+- Clique em "Exportar" → "Para PC". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
+## Quero que joguem no celular
+- Clique em "Exportar" → "Para celular e navegador". Na pasta export aparecem uma pasta "nome-web" e um "nome-web.zip"
+- Clique duas vezes em index.html dessa pasta para testar no navegador do PC
+- Envie o zip para um site como o itch.io como jogo HTML e abra essa página no celular. Os botões na tela (◀ ▶ A B) aparecem ao tocar
+! Um toque no celular chega como clique esquerdo, então on_click e mouse_pressed() funcionam do mesmo jeito
 ]==],
     about = [==[
 # Sobre o Hopla

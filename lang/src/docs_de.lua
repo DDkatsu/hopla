@@ -384,7 +384,12 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"
 ## Ich möchte mein Spiel weitergeben
-- Klicke auf "Exportieren". Im Ordner export erscheinen eine exe und die Medien. Gib den ganzen Ordner weiter (als zip gepackt)
+- Klicke auf "Exportieren" → "Für PC". Im Ordner export erscheinen eine exe und die Medien. Gib den ganzen Ordner weiter (als zip gepackt)
+## Andere sollen es auf dem Handy spielen
+- Klicke auf "Exportieren" → "Für Handy und Browser". Im Ordner export erscheinen ein Ordner "Name-web" und eine "Name-web.zip"
+- Doppelklicke index.html in diesem Ordner, um es im Browser am PC zu testen
+- Lade die zip als HTML-Spiel auf eine Seite wie itch.io hoch und öffne die Seite auf dem Handy. Die Bildschirmtasten (◀ ▶ A B) erscheinen bei Berührung
+! Ein Tippen auf dem Handy kommt als Linksklick an, on_click und mouse_pressed() funktionieren also unverändert
 ]==],
     about = [==[
 # Über Hopla

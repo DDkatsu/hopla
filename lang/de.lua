@@ -325,6 +325,13 @@ return {
     ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "Mit „Dynamisch“ fällt es beim Spielstart durch die Schwerkraft und stößt mit anderen Physikobjekten zusammen",
     ["はね"] = "Abprall",
     ["0 ははねない、1 に近いほど よくはねます"] = "0 = kein Abprall, je näher an 1, desto stärker",
+    ["パソコン用 (Windows)"] = "Für PC (Windows)",
+    ["スマホ・ブラウザ用 (Web)"] = "Für Handy und Browser (Web)",
+    ["exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"] = "Erstellt einen Ordner mit der exe und den Medien. Gib den ganzen Ordner weiter, dann läuft es sofort",
+    ["ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"] = "Erstellt eine Version für den Browser. Lade die zip auf eine Seite wie itch.io hoch, dann läuft es auch auf Handys",
+    ["配布できる形 (パソコン用の exe か、スマホ・ブラウザ用) に書き出します"] = "Exportiert eine Version zum Weitergeben (eine exe für den PC oder für Handy und Browser)",
+    ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "Neben hopla.exe fehlt der Ordner web. Bitte entpacke die Hopla-zip erneut",
+    ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "Für Handy und Browser exportiert. Teste es mit index.html. Lade die -web.zip auf eine Seite wie itch.io hoch, um auf dem Handy zu spielen",
   },
   help = {
     start = [==[
@@ -712,7 +719,12 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"
 ## Ich möchte mein Spiel weitergeben
-- Klicke auf "Exportieren". Im Ordner export erscheinen eine exe und die Medien. Gib den ganzen Ordner weiter (als zip gepackt)
+- Klicke auf "Exportieren" → "Für PC". Im Ordner export erscheinen eine exe und die Medien. Gib den ganzen Ordner weiter (als zip gepackt)
+## Andere sollen es auf dem Handy spielen
+- Klicke auf "Exportieren" → "Für Handy und Browser". Im Ordner export erscheinen ein Ordner "Name-web" und eine "Name-web.zip"
+- Doppelklicke index.html in diesem Ordner, um es im Browser am PC zu testen
+- Lade die zip als HTML-Spiel auf eine Seite wie itch.io hoch und öffne die Seite auf dem Handy. Die Bildschirmtasten (◀ ▶ A B) erscheinen bei Berührung
+! Ein Tippen auf dem Handy kommt als Linksklick an, on_click und mouse_pressed() funktionieren also unverändert
 ]==],
     about = [==[
 # Über Hopla

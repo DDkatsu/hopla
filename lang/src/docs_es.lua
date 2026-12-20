@@ -384,7 +384,12 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 ## El editor es demasiado pequeño o grande
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"
 ## Quiero dar mi juego a alguien
-- Pulsa "Exportar". Aparecen un exe y los recursos en la carpeta export. Da esa carpeta entera (comprimida en zip)
+- Pulsa "Exportar" → "Para PC". Aparecen un exe y los recursos en la carpeta export. Da esa carpeta entera (comprimida en zip)
+## Quiero que lo jueguen en el móvil
+- Pulsa "Exportar" → "Para móviles y navegadores". En la carpeta export aparecen una carpeta "nombre-web" y un "nombre-web.zip"
+- Haz doble clic en index.html de esa carpeta para probarlo en el navegador del PC
+- Sube el zip a un sitio como itch.io como juego HTML y abre esa página en el móvil. Los botones en pantalla (◀ ▶ A B) aparecen al tocar
+! Un toque en el móvil llega como clic izquierdo, así que on_click y mouse_pressed() funcionan igual
 ]==],
     about = [==[
 # Acerca de Hopla

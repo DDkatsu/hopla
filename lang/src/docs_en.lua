@@ -384,7 +384,12 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"
 ## I want to give my game to someone
-- Press "Export". An exe and the assets appear in the export folder. Give that whole folder (zip it)
+- Press "Export" → "For PC". An exe and the assets appear in the export folder. Give that whole folder (zip it)
+## I want people to play on their phones
+- Press "Export" → "For phones and browsers". A "name-web" folder and a "name-web.zip" appear in the export folder
+- Double-click index.html in that folder to try it in a PC browser
+- Upload the zip to a site such as itch.io as an HTML game, then open that page on a phone. The on-screen buttons (◀ ▶ A B) appear when touched
+! A tap on a phone arrives as a left click, so on_click and mouse_pressed() work as they are
 ]==],
     about = [==[
 # About Hopla

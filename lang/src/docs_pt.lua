@@ -384,7 +384,12 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 ## O editor está pequeno ou grande demais
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"
 ## Quero dar meu jogo para alguém
-- Clique em "Exportar". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
+- Clique em "Exportar" → "Para PC". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
+## Quero que joguem no celular
+- Clique em "Exportar" → "Para celular e navegador". Na pasta export aparecem uma pasta "nome-web" e um "nome-web.zip"
+- Clique duas vezes em index.html dessa pasta para testar no navegador do PC
+- Envie o zip para um site como o itch.io como jogo HTML e abra essa página no celular. Os botões na tela (◀ ▶ A B) aparecem ao tocar
+! Um toque no celular chega como clique esquerdo, então on_click e mouse_pressed() funcionam do mesmo jeito
 ]==],
     about = [==[
 # Sobre o Hopla

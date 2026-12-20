@@ -12,6 +12,10 @@ mkdir -p $W/sample-code
 cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
 cp -r $ROOT/sample/. $W/sample-code/
 [ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
+# スマホ・ブラウザ用の書き出しに使う物 (エンジン本体は tools/build_web.sh で作って web/hopla.js に入れてある)
+mkdir -p $W/web
+cp $ROOT/web/index.html $ROOT/web/hopla.js $ROOT/assets/fonts/OFL-BIZUDPGothic.txt $W/web/
+python3 $ROOT/tools/gen_font_js.py $ROOT/assets/fonts/BIZUDPGothic-Regular.ttf $W/web/font-data.js
 rm -f $OUT/hopla-$VER-windows.zip $OUT/hopla-$VER-source.zip
 (cd $TMP && zip -qr $OUT/hopla-$VER-windows.zip hopla-$VER-windows)
 mkdir -p $TMP/src/hopla2

@@ -25,6 +25,9 @@
 #include "effects.h"
 #include "three.h"
 #include "physics.h"
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
 
 #define MAX_LOG 8
 #define LOG_SHOW_SEC 6.0
@@ -314,6 +317,10 @@ static int l_save_write(lua_State *l) {
     if (!SaveFileText(tmp, (char *)text)) { lua_pushboolean(l, 0); return 1; }
     remove(p);
     lua_pushboolean(l, rename(tmp, p) == 0);
+#if defined(__EMSCRIPTEN__)
+    // ブラウザでは IndexedDB に書き戻さないと、ページを閉じた時に消える
+    EM_ASM({ if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); });
+#endif
     return 1;
 }
 static int l_save_path(lua_State *l) { lua_pushstring(l, savePath(luaL_checkstring(l, 1))); return 1; }
@@ -522,8 +529,17 @@ static int l_touch_y(lua_State *l) {
 }
 static int l_mouse_x(lua_State *l) { lua_pushnumber(l, GetMouseX()); return 1; }
 static int l_mouse_y(lua_State *l) { lua_pushnumber(l, GetMouseY()); return 1; }
-static int l_mouse(lua_State *l) { lua_pushboolean(l, IsMouseButtonDown(mouseFromName(l, 1))); return 1; }
-static int l_mouse_pressed(lua_State *l) { lua_pushboolean(l, IsMouseButtonPressed(mouseFromName(l, 1))); return 1; }
+#if defined(__EMSCRIPTEN__)
+// スマホのブラウザ: 指1本のタッチを 左クリックとして扱う (仮想パッドを押している指は除く)
+static bool tapNow = false, tapPrev = false;
+static bool mouseDownW(int b) { return IsMouseButtonDown(b) || (b == MOUSE_BUTTON_LEFT && tapNow); }
+static bool mousePressedW(int b) { return IsMouseButtonPressed(b) || (b == MOUSE_BUTTON_LEFT && tapNow && !tapPrev); }
+#else
+#define mouseDownW IsMouseButtonDown
+#define mousePressedW IsMouseButtonPressed
+#endif
+static int l_mouse(lua_State *l) { lua_pushboolean(l, mouseDownW(mouseFromName(l, 1))); return 1; }
+static int l_mouse_pressed(lua_State *l) { lua_pushboolean(l, mousePressedW(mouseFromName(l, 1))); return 1; }
 
 static int l_sound(lua_State *l) {
     // 音を出す装置が無いPC (スピーカー無しなど) では、止めずに何もしない
@@ -779,7 +795,12 @@ static void loadGame(int firstTime) {
         rtReady = 1;
     }
     gw = w; gh = h;
+#if defined(__EMSCRIPTEN__)
+    EM_ASM({ document.title = UTF8ToString($0); }, title);
+    if (0) {
+#else
     if (!embedded) {
+#endif
         SetWindowTitle(title);
         // 画面の表示倍率 (Windows の 150% など) に合わせて窓を大きくする。画面からはみ出さないようにする
         int m = GetCurrentMonitor(), mw = GetMonitorWidth(m), mh = GetMonitorHeight(m);
@@ -791,7 +812,11 @@ static void loadGame(int firstTime) {
             SetWindowPosition((mw - ww) / 2, (mh - wh) / 2);
         }
     }
-    SetTargetFPS(fps);
+#if !defined(__EMSCRIPTEN__)
+    SetTargetFPS(fps);   // ブラウザでは画面の更新に合わせる (待つと半分の速さになる)
+#else
+    (void)fps;
+#endif
 
     if (!hasError) callGlobal("__hopla_start", 0);
     if (!hasError && !exportedGame) remove(errFile());   // 直ったのでエディタの案内を消す
@@ -876,14 +901,23 @@ static void padUpdate(void) {
     if (padMode == 0 && n > 0) padVisible = true;
     if (padMode == 1) padVisible = true;
     if (padMode == 2) padVisible = false;
-    if (!padVisible) return;
+#if defined(__EMSCRIPTEN__)
+    tapPrev = tapNow;
+    tapNow = false;
+#endif
     Rectangle r[VK_COUNT]; padRects(r);
     for (int t = 0; t < n; t++) {
         Vector2 p = GetTouchPosition(t);
-        for (int i = 0; i < VK_COUNT; i++) {
+        bool onPad = false;
+        for (int i = 0; padVisible && i < VK_COUNT; i++) {
             Rectangle hr = { r[i].x - 10, r[i].y - 10, r[i].width + 20, r[i].height + 20 };
-            if (CheckCollisionPointRec(p, hr)) vkNow[i] = true;
+            if (CheckCollisionPointRec(p, hr)) { vkNow[i] = true; onPad = true; }
         }
+#if defined(__EMSCRIPTEN__)
+        if (t == 0 && !onPad) tapNow = true;
+#else
+        (void)onPad;
+#endif
     }
 }
 
@@ -928,7 +962,12 @@ int game_frame(void) {
         if (IsKeyPressed(KEY_ESCAPE)) stopRequested = 1;
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), stopBtn)) stopRequested = 1;
     }
+#if defined(__EMSCRIPTEN__)
+    if (stopRequested || quitRequested) return 0;   // ブラウザでは WindowShouldClose を呼ばない (止まってしまう)
+    (void)lastScan; (void)lastScanStamp;            // 保存で読み直す仕組みは使わない
+#else
     if (stopRequested || quitRequested || (!embedded && WindowShouldClose())) return 0;
+#endif
 
     Rectangle dst = gameDest();
     float sc = dst.width / gw;
@@ -940,10 +979,12 @@ int game_frame(void) {
 
     // 保存したら自動で再読み込み / F5 で手動再読み込み
     if (IsKeyPressed(KEY_F5)) loadGame(0);
+#if !defined(__EMSCRIPTEN__)
     else if (GetTime() - lastScan > 0.5) {
         lastScan = GetTime();
         if (scanStamp() != lastScanStamp) { addLog(T("保存されたので再読み込みしました")); loadGame(0); }
     }
+#endif
 
     if (musicLoaded) UpdateMusicStream(curMusic);
 
@@ -999,6 +1040,12 @@ void game_end(void) {
     hasError = 0;
 }
 
+#if defined(__EMSCRIPTEN__)
+static void webFrame(void) {
+    if (!game_frame()) { game_end(); emscripten_cancel_main_loop(); }
+}
+#endif
+
 int run_game(const char *dir) {
     SetTraceLogLevel(LOG_WARNING);
     settings_load();
@@ -1007,6 +1054,18 @@ int run_game(const char *dir) {
         char mk[2100]; snprintf(mk, sizeof mk, "%shopla_play.txt", GetApplicationDirectory());
         exportedGame = FileExists(mk);
     }
+#if defined(__EMSCRIPTEN__)
+    exportedGame = 1;
+    // 画面いっぱいのキャンバス。ブラウザの窓の大きさが変わったら付いていく
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT);
+    InitWindow(EM_ASM_INT({ return window.innerWidth; }), EM_ASM_INT({ return window.innerHeight; }), "Hopla");
+    SetExitKey(KEY_NULL);
+    InitAudioDevice();
+    font_init(dir, 48, i18n_current());
+    game_begin(dir, 0);
+    emscripten_set_main_loop(webFrame, 0, 1);
+    return 0;
+#endif
     SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(800, 600, "Hopla");
     SetExitKey(KEY_NULL);

@@ -15,7 +15,7 @@
 #include "external/stb_truetype.h"
 #pragma GCC diagnostic pop
 
-#define MAX_FONTS 16
+#define MAX_FONTS 24
 typedef struct {
     char path[1024];
     unsigned char *data; int size;
@@ -148,6 +148,11 @@ void font_init(const char *gameDir, int baseSize, const char *lang) {
         snprintf(p, sizeof p, "%s/font.otf", gameDir); if (FileExists(p)) addSrc(p);
     }
     if (!lang) lang = "ja";
+#if defined(__EMSCRIPTEN__)
+    // ブラウザ: パソコンのフォントは読めないので、ページと一緒に置いた hopla-font.ttf を使う
+    addSrc("/hopla-font.ttf");
+    (void)JA; (void)SC; (void)TC; (void)KO; (void)LX; (void)LA; (void)addList;
+#else
     // 言語に合った字形のフォントを先に、残りは足りない文字の予備として後ろに並べる
     if (strncmp(lang, "zh-Hant", 7) == 0) { addList(TC); addList(SC); addList(JA); addList(KO); }
     else if (strncmp(lang, "zh", 2) == 0) { addList(SC); addList(TC); addList(JA); addList(KO); }
@@ -156,6 +161,7 @@ void font_init(const char *gameDir, int baseSize, const char *lang) {
     else { addSrc("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); addList(LA); addList(JA); addList(SC); addList(TC); addList(KO); }
     addList(LA);
     addList(LX);
+#endif
     // 同梱フォント (どれも無い時用)
     if (plat_resource_dir()[0]) { snprintf(p, sizeof p, "%shopla-font.ttf", plat_resource_dir()); addSrc(p); }
 

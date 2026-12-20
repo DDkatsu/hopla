@@ -1,4 +1,4 @@
-# Hopla v0.9.0
+# Hopla v0.10.0
 
 軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
 シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
@@ -286,6 +286,18 @@ if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 local sx, sy = to_screen_3d(ex, ey, ez)   -- draw_ui で 3D の場所に印を出す
 ```
 
+## スマホ・ブラウザで遊んでもらう(Web 書き出し)
+
+エディタの「書き出し」→「スマホ・ブラウザ用」で、export フォルダに `名前-web` フォルダと `名前-web.zip` ができます。
+
+- `index.html` をダブルクリックすると、パソコンのブラウザでそのまま試せます
+- zip を [itch.io](https://itch.io/) などに HTML のゲームとして上げると、そのページをスマホで開いて遊べます
+- スマホのタップは左クリックとして届きます。`touch_pad` が `auto` か `on` なら、画面ボタン(◀ ▶ ▲ ▼ A B)も出ます
+- セーブはブラウザの中に残ります(同じブラウザ・同じアドレスの時だけ)
+- 中身は `web/hopla.js`(エンジンを WebAssembly にした物)と、日本語フォント BIZ UDPGothic(`web/font-data.js`)です。全部で約 8.5MB
+
+エンジンを変えた時は、Emscripten を入れて `tools/build_web.sh` で `web/hopla.js` を作り直します。
+
 ## エラーが出たら
 
 ゲームは落ちずに、エラー画面に「どのファイルの何行目で」「何が起きたか」「どう直すか」が出ます。
@@ -309,6 +321,7 @@ Windowsに入っているフォントを言語に合わせて自動で使いま�
 ## 動作環境
 
 - Windows 10 / 11(64bit)。OpenGL 3.3 に対応したグラフィックス(ここ10年くらいのPCならほぼ対応)
+- 書き出したスマホ・ブラウザ用のゲーム: WebGL が使える今のブラウザ(iPhone / Android の Safari・Chrome、パソコンの Chrome・Edge・Firefox など)
 - 画面の大きさは Windows の表示倍率(125%・150% など)に合わせてくっきり表示します
 
 ## ライセンス

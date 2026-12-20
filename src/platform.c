@@ -65,6 +65,25 @@ float plat_dpi_scale(void) {
     return dpi > 0 ? dpi / 96.0f : 1.0f;
 }
 
+#elif defined(__EMSCRIPTEN__)
+// Web 版 (スマホ・パソコンのブラウザ)。ゲームは /game、セーブは /save (ブラウザの IndexedDB に残る)
+#include <emscripten.h>
+const char *plat_self_exe(void) { return ""; }
+int plat_spawn_run(const char *exe, const char *dir) { (void)exe; (void)dir; return 0; }
+void plat_open_path(const char *path) { (void)path; }
+const char *plat_documents_dir(void) { return "/save"; }
+const char *plat_ui_lang(void) {
+    static char buf[16];
+    char *l = (char *)EM_ASM_PTR({
+        var s = (navigator.language || "en");
+        return stringToNewUTF8(s);
+    });
+    if (strncmp(l, "zh", 2) == 0) snprintf(buf, sizeof buf, "%s", (strstr(l, "TW") || strstr(l, "HK") || strstr(l, "Hant")) ? "zh-Hant" : "zh-Hans");
+    else snprintf(buf, sizeof buf, "%.2s", l);
+    free(l);
+    return buf;
+}
+float plat_dpi_scale(void) { return 1.0f; }
 #else
 #include <unistd.h>
 #include <sys/wait.h>
@@ -122,5 +141,9 @@ float plat_dpi_scale(void) {
 #if !(defined(__APPLE__) && defined(HOPLA_IOS))
 void plat_after_init(void) { }
 void plat_text_input(int on) { (void)on; }
+#if defined(__EMSCRIPTEN__)
+const char *plat_resource_dir(void) { return "/"; }   // hopla-font.ttf を / に置く
+#else
 const char *plat_resource_dir(void) { return ""; }
+#endif
 #endif

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Hopla Game</title>
+<!-- Made with Hopla (https://github.com/DDkatsu/hopla) -->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  canvas { display: block; position: fixed; left: 0; top: 0; outline: none; }
+  #cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #ffffff; color: #1f2d33; font-family: system-ui, -apple-system, "Hiragino Sans", "Meiryo", sans-serif; z-index: 10; }
+  #title { font-size: 26px; font-weight: 700; margin: 0 24px 18px; text-align: center; }
+  #bar { width: 220px; height: 8px; border-radius: 4px; background: #d9eef4; overflow: hidden; }
+  #fill { width: 0%; height: 100%; background: #0092b8; transition: width .2s; }
+  #msg { margin-top: 14px; font-size: 15px; color: #5b6b72; text-align: center; padding: 0 24px; white-space: pre-line; }
+  #start { display: none; margin-top: 8px; padding: 16px 44px; font-size: 20px; font-weight: 700; color: #fff; background: #0092b8;
+    border: none; border-radius: 12px; cursor: pointer; }
+  #made { position: fixed; bottom: 14px; font-size: 12px; color: #9aa9ae; }
+</style>
+</head>
+<body>
+<canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<div id="cover">
+  <div id="title"></div>
+  <div id="bar"><div id="fill"></div></div>
+  <button id="start"></button>
+  <div id="msg"></div>
+  <div id="made">Made with Hopla</div>
+</div>
+<script>
+(function () {
+  var ja = (navigator.language || "").slice(0, 2) === "ja";
+  var L = ja ? { loading: "読みこみ中…", start: "▶ タップしてはじめる", fail: "読みこめませんでした。\nページを開き直してみてください。" }
+             : { loading: "Loading…", start: "▶ Tap to start", fail: "Could not load the game.\nPlease reload the page." };
+  var $ = function (id) { return document.getElementById(id); };
+  $("title").textContent = document.title;
+  $("msg").textContent = L.loading;
+  function progress(p) { $("fill").style.width = Math.round(p * 100) + "%"; }
+  function fail(e) { console.error(e); $("bar").style.display = "none"; $("msg").textContent = L.fail; }
+
+  // ゲームのファイル (game.hpak) を /game に広げる
+  function unpack(buf) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), pos = 0;
+    var magic = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]);
+    if (magic !== "HPAK") throw new Error("bad pack");
+    var count = dv.getUint32(4, true); pos = 8;
+    var dec = new TextDecoder("utf-8");
+    for (var i = 0; i < count; i++) {
+      var nl = dv.getUint16(pos, true); pos += 2;
+      var name = dec.decode(u8.subarray(pos, pos + nl)); pos += nl;
+      var size = dv.getUint32(pos, true); pos += 4;
+      var full = "/game/" + name, parts = full.split("/"), dir = "";
+      for (var k = 1; k < parts.length - 1; k++) { dir += "/" + parts[k]; try { FS.mkdir(dir); } catch (e) {} }
+      FS.writeFile(full, u8.subarray(pos, pos + size)); pos += size;
+    }
+  }
+
+  // ファイルを直接開いても (file://) 動くように、データは <script> で読む:
+  //   font-data.js → window.HOPLA_FONT / game-data.js → window.HOPLA_GAME (どちらも base64) / hopla.js (エンジン本体)
+  function load(src, ok, ng) {
+    var s = document.createElement("script");
+    s.src = src; s.onload = ok; s.onerror = ng;
+    document.body.appendChild(s);
+  }
+  function b64(s) {
+    var bin = atob(s), n = bin.length, u8 = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+  var steps = ["font-data.js", "game-data.js", "hopla.js"], done = 0;
+
+  window.Module = {
+    canvas: $("canvas"),
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.warn(t); },
+    onRuntimeInitialized: function () {
+      try { FS.mkdir("/save"); FS.mount(IDBFS, {}, "/save"); } catch (e) {}
+      FS.syncfs(true, function () {
+        try {
+          FS.mkdir("/game");
+          unpack(b64(window.HOPLA_GAME).buffer);
+          if (window.HOPLA_FONT) FS.writeFile("/hopla-font.ttf", b64(window.HOPLA_FONT));
+          window.HOPLA_GAME = window.HOPLA_FONT = null;
+        } catch (e) { fail(e); return; }
+        progress(1);
+        $("bar").style.display = "none";
+        $("msg").textContent = "";
+        var b = $("start"); b.textContent = L.start; b.style.display = "block";
+        var go = function () {
+          b.removeEventListener("click", go);
+          $("cover").style.display = "none";
+          $("canvas").focus();
+          Module.callMain(["--run", "/game"]);
+        };
+        b.addEventListener("click", go);
+      });
+    }
+  };
+  function next() {
+    if (done >= steps.length) return;
+    var src = steps[done];
+    load(src, function () { done++; progress(done / (steps.length + 0.5)); next(); },
+         function () { if (src === "font-data.js") { done++; next(); } else fail(new Error(src)); });
+  }
+  next();
+
+  window.addEventListener("keydown", function (e) {
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault();
+  });
+})();
+</script>
+</body>
+</html>

@@ -3,10 +3,18 @@
 //   hopla.exe --run <フォルダ> → ゲームを実行
 //   hopla.exe <フォルダ>       → project.lua があればエディタで開く / なければ実行
 //   exe と同じフォルダに hopla_play.txt があれば、そのフォルダのゲームを実行 (書き出したゲーム用)
+//   Web 版 (ブラウザ) はいつもゲーム。ページの JavaScript が /game にファイルを置いてから呼ぶ
 #include <stdio.h>
 #include <string.h>
 #include "raylib.h"
 #include "runtime.h"
+#if defined(__EMSCRIPTEN__)
+
+int main(int argc, char **argv) {
+    return run_game(argc > 2 ? argv[2] : "/game");
+}
+
+#else
 #include "editor.h"
 #if defined(HOPLA_IOS)
 #include "SDL.h"   // iPad では SDL が main を用意する (SDL_main)
@@ -35,3 +43,4 @@ int main(int argc, char **argv) {
     }
     return run_editor(NULL);
 }
+#endif
