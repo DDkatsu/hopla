@@ -2652,15 +2652,15 @@ static void drawPickerBody(float W, float H) {
     drawLogo(x - 4 * k, y, 48 * k);
     txt("Hopla", x + 52 * k, y, 40, C_CYAN_DARK);
     {
-        const char *sub = TextFormat("%s  v%s", T("かんたん・かるい 2D ゲームエンジン"), HOPLA_VERSION);
+        const char *sub = TextFormat("%s  v%s", T("かんたん・かるい 2D ゲームエンジン"), update_pretty(HOPLA_VERSION));
         txt(sub, x + 54 * k, y + 48 * k, 16, SUB);
         const char *nv = update_new_version();
         if (nv) {   // 新しい版が出ている: 押すとダウンロードのページを開く
-            char lb[160]; snprintf(lb, sizeof lb, T("新しい版 v%s"), nv);
+            char lb[160]; snprintf(lb, sizeof lb, T("新しい版 v%s"), update_pretty(nv));
             // 「Hopla」の右、オプションのボタンの左に出す。入らない時は版の番号だけ
             float px = x + 52 * k + tw("Hopla", 40) + 16 * k;
             float right = card.x + cw - 24 * k - bw(T("ヘルプ"), 70) - 6 * k - bw(T("オプション"), 70) - 10 * k;
-            if (px + tw(lb, 14) + 22 * k > right) snprintf(lb, sizeof lb, "v%s", nv);
+            if (px + tw(lb, 14) + 22 * k > right) snprintf(lb, sizeof lb, "v%s", update_pretty(nv));
             Rectangle pr = { px, y + 10 * k, fminf(tw(lb, 14) + 22 * k, fmaxf(0, right - px)), 26 * k };
             bool h = hover(pr);
             DrawRectangleRounded(pr, 0.5f, 8, h ? C_CYAN_DARK : C_CYAN);

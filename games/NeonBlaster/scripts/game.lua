@@ -1,0 +1,636 @@
+-- ネオンブラスター: ロボットだらけの地下施設を一人称で進むシューティング
+-- 壁はレイキャスト (画面の縦1列ごとに光線を飛ばして、壁までの距離で高さを決める) で描く
+local MAPS = require("scripts.maps")
+local AUTOTEST = false   -- テスト用
+
+local VH = 630           -- 3D を描く高さ (下は計器)
+local COLW = 4           -- 1本の光線の幅 (ピクセル)
+local FOV = 0.66         -- 視野の広さ
+local MOVE, TURN, STRAFE = 3.4, 2.6, 2.8
+local RAD = 0.25
+
+local S = {}             -- いまの状態
+local grid, GW, GH
+local zbuf = {}
+
+-- マウスで見回す (Hopla 0.4.0 以上。古い版ではキーだけで遊べる)
+local MOUSE_SENS = 0.0032
+local locked = false
+local function lock_mouse(on)
+  if not mouse_lock then return end
+  if on ~= locked then mouse_lock(on); locked = on end
+  if on and mouse_move then mouse_move() end   -- たまった動きを捨てる
+end
+
+
+local WALL = {
+  ["#"] = { base = { 52, 70, 140 }, trim = { 80, 230, 255 } },
+  ["%"] = { base = { 100, 52, 130 }, trim = { 255, 90, 220 } },
+  ["="] = { base = { 40, 100, 100 }, trim = { 170, 255, 90 } },
+  ["D"] = { base = { 190, 150, 30 }, trim = { 255, 240, 120 } },
+  ["E"] = { base = { 30, 150, 80 }, trim = { 220, 255, 230 } },
+}
+local FOG = { 12, 8, 24 }
+
+local function solid(c) return WALL[c] ~= nil end
+local function cell(x, y)
+  local row = grid[math.floor(y) + 1]
+  if not row then return "#" end
+  return row[math.floor(x) + 1] or "#"
+end
+
+local function load_floor(n)
+  local def = MAPS[n]
+  grid = {}
+  S.enemies, S.items, S.orbs = {}, {}, {}
+  S.floor, S.floor_name = n, def.name
+  S.key = false
+  GH = #def.map
+  GW = #def.map[1]
+  for y, line in ipairs(def.map) do
+    grid[y] = {}
+    for x = 1, #line do
+      local c = line:sub(x, x)
+      local cx, cy = x - 0.5, y - 0.5
+      if c == "P" then S.px, S.py = cx, cy; c = "."
+      elseif c == "R" then table.insert(S.enemies, { kind = "robot", x = cx, y = cy, hp = 3, cool = 1.5 + random(0, 10) / 10, hurt = 0, awake = false }); c = "."
+      elseif c == "Y" then table.insert(S.enemies, { kind = "drone", x = cx, y = cy, hp = 2, cool = 1 + random(0, 10) / 10, hurt = 0, awake = false, ph = random(0, 60) / 10 }); c = "."
+      elseif c == "K" or c == "+" or c == "A" then table.insert(S.items, { kind = c, x = cx, y = cy }); c = "."
+      end
+      grid[y][x] = c
+    end
+  end
+  -- 最初はいちばん開けた方を向く
+  local best, ba = -1, 0
+  for k = 0, 3 do
+    local a = k * math.pi / 2
+    local d = 0
+    while d < 20 and not solid(cell(S.px + math.cos(a) * d, S.py + math.sin(a) * d)) do d = d + 0.25 end
+    if d > best then best, ba = d, a end
+  end
+  S.ang = ba
+  S.total_enemies = #S.enemies
+  S.msg, S.msg_t = def.name, 2.5
+end
+
+local function new_game()
+  S = { state = "play", hp = 100, ammo = 30, time = 0, fire_t = 0, flash_t = 0, hurt_t = 0, bob = 0, kills = 0 }
+  load_floor(1)
+  music("sounds/bgm.ogg", 0.3)
+  lock_mouse(true)
+end
+
+function start()
+  lock_mouse(false)
+  S = { state = "title", ang = 0, px = 2.5, py = 2.5, enemies = {}, items = {}, orbs = {}, bob = 0, fire_t = 0, flash_t = 0, hurt_t = 0 }
+  load_floor(1)
+  S.state = "title"
+  S.best = load_save("best_time")
+  music("sounds/bgm.ogg", 0.22)
+end
+
+-- 光線を1本飛ばす (DDA)。距離、当たった壁、横か縦か、壁のどこに当たったか (0〜1) を返す
+local function cast(ox, oy, rx, ry)
+  local mx, my = math.floor(ox), math.floor(oy)
+  local ddx = rx == 0 and 1e30 or math.abs(1 / rx)
+  local ddy = ry == 0 and 1e30 or math.abs(1 / ry)
+  local sx, sy, sdx, sdy
+  if rx < 0 then sx = -1; sdx = (ox - mx) * ddx else sx = 1; sdx = (mx + 1 - ox) * ddx end
+  if ry < 0 then sy = -1; sdy = (oy - my) * ddy else sy = 1; sdy = (my + 1 - oy) * ddy end
+  local side, c = 0, "."
+  for _ = 1, 64 do
+    if sdx < sdy then sdx = sdx + ddx; mx = mx + sx; side = 0
+    else sdy = sdy + ddy; my = my + sy; side = 1 end
+    local row = grid[my + 1]
+    c = row and row[mx + 1] or "#"
+    if solid(c) then break end
+  end
+  local dist
+  if side == 0 then dist = sdx - ddx else dist = sdy - ddy end
+  local wx
+  if side == 0 then wx = oy + dist * ry else wx = ox + dist * rx end
+  wx = wx - math.floor(wx)
+  return dist, c, side, wx
+end
+
+local function los(ax, ay, bx, by)
+  local dx, dy = bx - ax, by - ay
+  local d = math.sqrt(dx * dx + dy * dy)
+  if d < 0.01 then return true end
+  local wall = cast(ax, ay, dx / d, dy / d)
+  return wall > d
+end
+
+local function try_move(o, dx, dy, r)
+  r = r or RAD
+  local nx = o.x + dx
+  if not solid(cell(nx + (dx > 0 and r or -r), o.y - r)) and not solid(cell(nx + (dx > 0 and r or -r), o.y + r)) then o.x = nx end
+  local ny = o.y + dy
+  if not solid(cell(o.x - r, ny + (dy > 0 and r or -r))) and not solid(cell(o.x + r, ny + (dy > 0 and r or -r))) then o.y = ny end
+end
+
+local function say(s, t) S.msg, S.msg_t = s, t or 2 end
+
+-- 前にある扉や出口を調べる
+local function touch_ahead()
+  local fx, fy = math.cos(S.ang), math.sin(S.ang)
+  for _, d in ipairs({ 0.45, 0.7 }) do
+    local x, y = S.px + fx * d, S.py + fy * d
+    local c = cell(x, y)
+    if c == "D" then
+      if S.key then
+        grid[math.floor(y) + 1][math.floor(x) + 1] = "."
+        sound("sounds/door.wav", 0.6)
+        say("扉が開いた!")
+      elseif S.msg_t <= 0 then
+        say("カギが必要だ")
+      end
+      return
+    elseif c == "E" then
+      S.state = "clear"
+      S.clear_t = 0
+      sound("sounds/clear.wav", 0.7)
+      stop_music()
+      return
+    end
+  end
+end
+
+-- ===== 敵 =====
+local function hurt_player(n)
+  if S.state ~= "play" then return end
+  S.hp = S.hp - n
+  S.hurt_t = 0.35
+  sound("sounds/hurt.wav", 0.6)
+  shake(6, 0.2)
+  if S.hp <= 0 then
+    S.hp = 0
+    S.state = "dead"
+    S.dead_t = 0
+    lock_mouse(false)
+    stop_music()
+    sound("sounds/over.wav", 0.7)
+  end
+end
+
+local function update_enemies(dt)
+  for _, e in ipairs(S.enemies) do
+    e.hurt = math.max(0, e.hurt - dt)
+    local dx, dy = S.px - e.x, S.py - e.y
+    local d = math.sqrt(dx * dx + dy * dy)
+    local see = d < 11 and los(e.x, e.y, S.px, S.py)
+    if see then e.awake = true end
+    if e.awake and S.state == "play" then
+      local o = { x = e.x, y = e.y }
+      if e.kind == "robot" then
+        if d > 2.2 then try_move(o, dx / d * 1.3 * dt, dy / d * 1.3 * dt, 0.3) end
+      else
+        e.ph = e.ph + dt
+        local sx, sy = -dy / d, dx / d
+        local side = math.sin(e.ph * 1.5)
+        local fwd = d > 3.5 and 1 or (d < 2.5 and -1 or 0)
+        try_move(o, (dx / d * fwd * 1.8 + sx * side * 2) * dt, (dy / d * fwd * 1.8 + sy * side * 2) * dt, 0.3)
+      end
+      e.x, e.y = o.x, o.y
+      e.cool = e.cool - dt
+      if e.cool <= 0 and see then
+        e.cool = (e.kind == "robot" and 1.9 or 1.4) + random(0, 8) / 10
+        local sp = e.kind == "robot" and 4.2 or 5.2
+        table.insert(S.orbs, { x = e.x, y = e.y, vx = dx / d * sp, vy = dy / d * sp, dmg = e.kind == "robot" and 12 or 8, life = 4 })
+        if d < 9 then sound("sounds/enemy_shot.wav", 0.35) end
+      end
+    end
+  end
+  for i = #S.orbs, 1, -1 do
+    local o = S.orbs[i]
+    o.x, o.y = o.x + o.vx * dt, o.y + o.vy * dt
+    o.life = o.life - dt
+    local hit = false
+    if (o.x - S.px) ^ 2 + (o.y - S.py) ^ 2 < 0.35 ^ 2 then hurt_player(o.dmg); hit = true end
+    if hit or o.life <= 0 or solid(cell(o.x, o.y)) then table.remove(S.orbs, i) end
+  end
+end
+
+-- 画面上の位置 (sx, 深さ, 高さ) を求める
+local function to_cam(x, y)
+  local dx, dy = math.cos(S.ang), math.sin(S.ang)
+  local plx, ply = -dy * FOV, dx * FOV
+  local rx, ry = x - S.px, y - S.py
+  local inv = 1 / (plx * dy - dx * ply)
+  local tx = inv * (dy * rx - dx * ry)
+  local ty = inv * (-ply * rx + plx * ry)
+  return width() / 2 * (1 + tx / ty), ty
+end
+
+local function shoot()
+  if S.fire_t > 0 then return end
+  if S.ammo <= 0 then sound("sounds/empty.wav", 0.4); S.fire_t = 0.3; say("弾がない!", 1); return end
+  S.ammo = S.ammo - 1
+  S.fire_t = 0.22
+  S.flash_t = 0.07
+  sound("sounds/shoot.wav", 0.5)
+  local W = width()
+  local best, bd
+  for _, e in ipairs(S.enemies) do
+    local sx, ty = to_cam(e.x, e.y)
+    if ty > 0.2 then
+      local half = (VH / ty) * 0.32
+      local col = math.floor(W / 2 / COLW)
+      if math.abs(sx - W / 2) < half and ty < (zbuf[col] or 0) + 0.3 and (not bd or ty < bd) then best, bd = e, ty end
+    end
+  end
+  if best then
+    best.hp = best.hp - 1
+    best.hurt = 0.15
+    best.awake = true
+    sound("sounds/hit.wav", 0.5)
+    if best.hp <= 0 then
+      local sx, ty = to_cam(best.x, best.y)
+      particles(sx, VH / 2 + VH / (2 * ty) * 0.3, "explosion", nil, 30)
+      sound("sounds/boom.wav", 0.6)
+      for i, e in ipairs(S.enemies) do if e == best then table.remove(S.enemies, i); break end end
+      S.kills = (S.kills or 0) + 1
+      -- ときどき弾を落とす
+      if random(1, 3) == 1 then table.insert(S.items, { kind = "A", x = best.x, y = best.y }) end
+    end
+  end
+end
+
+local function pickup()
+  for i = #S.items, 1, -1 do
+    local it = S.items[i]
+    if (it.x - S.px) ^ 2 + (it.y - S.py) ^ 2 < 0.55 ^ 2 then
+      local take = true
+      if it.kind == "K" then S.key = true; sound("sounds/key.wav", 0.7); say("カギを手に入れた! 黄色い扉が開けられる")
+      elseif it.kind == "+" then
+        if S.hp >= 100 then take = false else S.hp = math.min(100, S.hp + 35); sound("sounds/pickup.wav", 0.6); say("回復 +35", 1.2) end
+      elseif it.kind == "A" then S.ammo = S.ammo + 12; sound("sounds/pickup.wav", 0.6); say("弾 +12", 1.2) end
+      if take then table.remove(S.items, i) end
+    end
+  end
+end
+
+-- テスト用の自動操作: 敵が見えたら撃ち、あとはカギ→扉→出口へ最短の道をすすむ
+local function bfs_next(gx, gy)
+  local sx, sy = math.floor(S.px) + 1, math.floor(S.py) + 1
+  local prev = { [sy * 1000 + sx] = false }
+  local q, h = { { sx, sy } }, 1
+  while h <= #q do
+    local x, y = q[h][1], q[h][2]; h = h + 1
+    if x == gx and y == gy then
+      local k = y * 1000 + x
+      local path = {}
+      while prev[k] do path[#path + 1] = k; k = prev[k] end
+      local n = path[#path] or (gy * 1000 + gx)
+      return n % 1000, math.floor(n / 1000)
+    end
+    for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+      local nx, ny = x + d[1], y + d[2]
+      local k = ny * 1000 + nx
+      local c = grid[ny] and grid[ny][nx]
+      if c and prev[k] == nil and (not solid(c) or (nx == gx and ny == gy)) then
+        prev[k] = y * 1000 + x
+        q[#q + 1] = { nx, ny }
+      end
+    end
+  end
+end
+
+local function autotest(dt)
+  local near, nd
+  for _, e in ipairs(S.enemies) do
+    local d = math.sqrt((e.x - S.px) ^ 2 + (e.y - S.py) ^ 2)
+    if d < 9 and (not nd or d < nd) and los(S.px, S.py, e.x, e.y) then near, nd = e, d end
+  end
+  for _, e in ipairs({ near }) do
+    local d = nd
+    do
+      local want = math.atan(e.y - S.py, e.x - S.px)
+      local diff = (want - S.ang + math.pi) % (2 * math.pi) - math.pi
+      S.ang = S.ang + math.max(-TURN * dt, math.min(TURN * dt, diff))
+      local col = math.floor(width() / 2 / COLW)
+      if math.abs(diff) < 0.1 and (zbuf[col] or 0) > d - 0.3 then shoot() end
+      return
+    end
+  end
+  local gx, gy
+  if not S.key then
+    for _, it in ipairs(S.items) do if it.kind == "K" then gx, gy = math.floor(it.x) + 1, math.floor(it.y) + 1 end end
+  end
+  if not gx then
+    for y = 1, GH do for x = 1, GW do
+      if grid[y][x] == "D" then gx, gy = x, y end
+    end end
+  end
+  if not gx then
+    for y = 1, GH do for x = 1, GW do
+      if grid[y][x] == "E" then gx, gy = x, y end
+    end end
+  end
+  if not gx then return end
+  local nx, ny = bfs_next(gx, gy)
+  if not nx then return end
+  local tx, ty = nx - 0.5, ny - 0.5
+  local want = math.atan(ty - S.py, tx - S.px)
+  local diff = (want - S.ang + math.pi) % (2 * math.pi) - math.pi
+  S.ang = S.ang + math.max(-TURN * dt, math.min(TURN * dt, diff))
+  if math.abs(diff) < 0.5 then
+    local o = { x = S.px, y = S.py }
+    try_move(o, math.cos(S.ang) * MOVE * dt, math.sin(S.ang) * MOVE * dt)
+    -- 角に引っかからないように、マスの真ん中へ寄せる
+    local cx, cy = math.floor(o.x) + 0.5, math.floor(o.y) + 0.5
+    try_move(o, (cx - o.x) * 3 * dt, (cy - o.y) * 3 * dt)
+    S.px, S.py = o.x, o.y
+    if solid(grid[ny][nx]) then touch_ahead() end
+  end
+end
+
+function update(dt)
+  dt = math.min(dt, 1 / 30)
+  S.fire_t = math.max(0, (S.fire_t or 0) - dt)
+  S.flash_t = math.max(0, (S.flash_t or 0) - dt)
+  S.hurt_t = math.max(0, (S.hurt_t or 0) - dt)
+  if (S.msg_t or 0) > 0 then S.msg_t = S.msg_t - dt end
+  if S.state == "title" then
+    S.ang = S.ang + dt * 0.25
+    if key_pressed("enter") or key_pressed("space") then
+      sound("sounds/pickup.wav", 0.6)
+      fade_out(0.4, function() new_game(); fade_in(0.4) end)
+      S.state = "leaving"
+    end
+    return
+  end
+  if S.state == "leaving" then return end
+  if S.state == "pause" then
+    if key_pressed("p") or mouse_pressed("left") then S.state = "play"; music("sounds/bgm.ogg", 0.3); lock_mouse(true) end
+    if key_pressed("escape") then fade_out(0.4, function() start(); fade_in(0.4) end); S.state = "leaving" end
+    return
+  end
+  if S.state == "dead" then
+    S.dead_t = S.dead_t + dt
+    if S.dead_t > 1 and (key_pressed("enter") or key_pressed("space")) then
+      local f = S.floor
+      fade_out(0.4, function()
+        S.hp, S.ammo, S.state = 100, math.max(S.ammo or 0, 30), "play"
+        load_floor(f); music("sounds/bgm.ogg", 0.3); lock_mouse(true); fade_in(0.4)
+      end)
+      S.state = "leaving"
+    end
+    return
+  end
+  if S.state == "clear" then
+    S.clear_t = S.clear_t + dt
+    if S.clear_t > 2 then
+      if S.floor < #MAPS then
+        local f = S.floor + 1
+        fade_out(0.4, function() load_floor(f); S.state = "play"; music("sounds/bgm.ogg", 0.3); fade_in(0.4) end)
+        S.state = "leaving"
+      else
+        S.state = "win"
+        S.win_t = 0
+        lock_mouse(false)
+        S.best = load_save("best_time")
+        if not S.best or S.time < S.best then S.best = S.time; S.new_best = true; save("best_time", S.time) end
+      end
+    end
+    return
+  end
+  if S.state == "win" then
+    S.win_t = S.win_t + dt
+    if S.win_t > 1.5 and (key_pressed("enter") or key_pressed("space")) then
+      fade_out(0.4, function() start(); fade_in(0.4) end); S.state = "leaving"
+    end
+    return
+  end
+  -- play
+  S.time = S.time + dt
+  -- 弾が少ないときは、ゆっくり自動で充填される
+  if S.ammo < 10 then
+    S.regen = (S.regen or 0) + dt
+    if S.regen >= 1.2 then S.regen = 0; S.ammo = S.ammo + 1 end
+  else S.regen = 0 end
+  if key_pressed("p") or key_pressed("escape") then S.state = "pause"; stop_music(); lock_mouse(false); return end
+  if not locked and mouse_pressed("left") then lock_mouse(true) end
+  local moving = false
+  if AUTOTEST then
+    autotest(dt); moving = true
+  else
+    if locked and mouse_move then
+      local mx = mouse_move()
+      S.ang = S.ang + (mx or 0) * MOUSE_SENS
+    end
+    if key("left") then S.ang = S.ang - TURN * dt end
+    if key("right") then S.ang = S.ang + TURN * dt end
+    local fx, fy = math.cos(S.ang), math.sin(S.ang)
+    local mx, my = 0, 0
+    if key("up") or key("w") then mx, my = mx + fx, my + fy end
+    if key("down") or key("s") then mx, my = mx - fx, my - fy end
+    if key("a") then mx, my = mx + fy, my - fx end
+    if key("d") then mx, my = mx - fy, my + fx end
+    if mx ~= 0 or my ~= 0 then
+      local l = math.sqrt(mx * mx + my * my)
+      local o = { x = S.px, y = S.py }
+      try_move(o, mx / l * MOVE * dt, my / l * MOVE * dt)
+      S.px, S.py = o.x, o.y
+      moving = true
+      if key("up") or key("w") then touch_ahead() end
+    end
+    if key("space") or key("z") or key("x") or mouse("left") then shoot() end
+  end
+  if moving then S.bob = S.bob + dt * 9 end
+  pickup()
+  update_enemies(dt)
+end
+
+-- ===== 描画 =====
+local function mixc(c, f)
+  return { c[1] + (FOG[1] - c[1]) * f, c[2] + (FOG[2] - c[2]) * f, c[3] + (FOG[3] - c[3]) * f }
+end
+
+local function draw_view()
+  local W = width()
+  local half = VH / 2
+  -- 天井と床
+  local n = 16
+  for i = 0, n - 1 do
+    local t = i / n
+    rect(0, i * half / n, W, half / n + 1, { 26 - t * 18, 18 - t * 12, 46 - t * 26 })
+    rect(0, half + i * half / n, W, half / n + 1, { 10 + t * 30, 10 + t * 22, 22 + t * 34 })
+  end
+  -- 床の光の線
+  for k = 1, 6 do
+    local y = half + half * (k / 6) ^ 2
+    rect(0, y, W, 1, { 40, 30, 80 })
+  end
+  local dx, dy = math.cos(S.ang), math.sin(S.ang)
+  local plx, ply = -dy * FOV, dx * FOV
+  local cols = math.floor(W / COLW)
+  local pulse = 0.75 + 0.25 * math.sin(time() * 4)
+  for c = 0, cols - 1 do
+    local camx = 2 * (c + 0.5) / cols - 1
+    local rx, ry = dx + plx * camx, dy + ply * camx
+    local dist, ch, side, wx = cast(S.px, S.py, rx, ry)
+    if dist < 0.05 then dist = 0.05 end
+    zbuf[c] = dist
+    local h = VH / dist
+    local top = half - h / 2
+    local w = WALL[ch] or WALL["#"]
+    local fog = math.min(1, dist / 13)
+    local shade = side == 1 and 0.72 or 1
+    local b = w.base
+    local base = { b[1] * shade, b[2] * shade, b[3] * shade }
+    local x = c * COLW
+    -- 模様: 扉はしま、出口は明るく光る
+    if ch == "D" and math.floor(wx * 6) % 2 == 1 then base = { 50 * shade, 40 * shade, 20 * shade } end
+    if ch == "E" then base = { b[1] * pulse, b[2] * pulse * 1.2, b[3] * pulse } end
+    rect(x, top, COLW, h, mixc(base, fog))
+    local tf = math.min(1, fog * 0.6)
+    local trim = mixc(w.trim, tf)
+    local th = math.max(1, h * 0.03)
+    rect(x, top + h * 0.06, COLW, th, trim)
+    rect(x, top + h * 0.90, COLW, th, trim)
+    -- 継ぎ目
+    if ch ~= "D" and (wx < 0.04 or math.abs(wx - 0.5) < 0.02) then
+      rect(x, top, COLW, h, mixc({ 10, 10, 20 }, fog * 0.5))
+    elseif ch == "#" or ch == "%" then
+      rect(x, top + h * 0.48, COLW, math.max(1, h * 0.012), mixc({ 20, 20, 40 }, fog))
+    end
+    if ch == "E" and wx > 0.3 and wx < 0.7 then
+      rect(x, top + h * 0.35, COLW, h * 0.3, mixc({ 230, 255, 240 }, fog))
+    end
+  end
+  -- 敵・アイテム・弾 (奥から手前へ)
+  local list = {}
+  for _, e in ipairs(S.enemies) do list[#list + 1] = { o = e, t = "e" } end
+  for _, it in ipairs(S.items) do list[#list + 1] = { o = it, t = "i" } end
+  for _, o in ipairs(S.orbs) do list[#list + 1] = { o = o, t = "o" } end
+  for _, s in ipairs(list) do s.sx, s.ty = to_cam(s.o.x, s.o.y) end
+  table.sort(list, function(a, b) return a.ty > b.ty end)
+  for _, s in ipairs(list) do
+    if s.ty > 0.25 then
+      local col = math.floor(s.sx / COLW)
+      local cl = math.max(0, math.min(cols - 1, col))
+      if s.sx > -200 and s.sx < W + 200 and s.ty < (zbuf[cl] or 99) + 0.2 then
+        local hgt = VH / s.ty
+        local floor_y = half + hgt / 2
+        local fog = math.min(1, s.ty / 13)
+        local v = math.floor(255 * (1 - fog * 0.8))
+        local tint = { v, v, v }
+        local o = s.o
+        if s.t == "e" then
+          if o.hurt > 0 then tint = { 255, 120, 120 } end
+          if o.kind == "robot" then
+            local sc = hgt * 0.72 / 64
+            local fr = (math.floor(time() * 4 + o.x) % 2) + 1
+            image_frame("images/robot.png", fr, 64, 64, s.sx - 32 * sc, floor_y - 64 * sc, sc, 0, tint)
+          else
+            local sc = hgt * 0.42 / 48
+            local fr = (math.floor(time() * 12) % 2) + 1
+            local fy = floor_y - hgt * 0.55 + math.sin(time() * 3 + o.ph) * hgt * 0.04
+            image_frame("images/drone.png", fr, 64, 48, s.sx - 32 * sc, fy - 24 * sc, sc, 0, tint)
+          end
+        elseif s.t == "i" then
+          local img = o.kind == "K" and "images/key.png" or (o.kind == "+" and "images/medkit.png" or "images/ammo.png")
+          local sc = hgt * 0.22 / 40
+          local bob = math.sin(time() * 3 + o.x) * hgt * 0.02
+          image(img, s.sx - 20 * sc, floor_y - 40 * sc - hgt * 0.04 + bob, sc, 0, tint)
+        else
+          local sc = hgt * 0.12 / 24
+          image("images/orb.png", s.sx - 12 * sc, half - 12 * sc, sc)
+        end
+      end
+    end
+  end
+end
+
+local function minimap()
+  local W = width()
+  local cs = 6
+  local x0, y0 = W - GW * cs - 16, 16
+  rect(x0 - 4, y0 - 4, GW * cs + 8, GH * cs + 8, "#000000A0")
+  for y = 1, GH do
+    for x = 1, GW do
+      local c = grid[y][x]
+      if solid(c) then
+        local col = c == "D" and "#C8A030" or (c == "E" and "#40D080" or "#3A4A80")
+        rect(x0 + (x - 1) * cs, y0 + (y - 1) * cs, cs, cs, col)
+      end
+    end
+  end
+  for _, it in ipairs(S.items) do
+    if it.kind == "K" then rect(x0 + it.x * cs - 2, y0 + it.y * cs - 2, 4, 4, "#FFD54F") end
+  end
+  circle(x0 + S.px * cs, y0 + S.py * cs, 3, "#FFFFFF")
+  line(x0 + S.px * cs, y0 + S.py * cs, x0 + (S.px + math.cos(S.ang) * 1.6) * cs, y0 + (S.py + math.sin(S.ang) * 1.6) * cs, "#FFFFFF", 2)
+end
+
+local function ctext(s, y, size, col, out)
+  text(s, width() / 2 - text_width(s, size) / 2, y, size, col, out or "#000000")
+end
+
+local function hud()
+  local W, H = width(), height()
+  -- 武器
+  local bx = math.sin(S.bob) * 12
+  local by = math.abs(math.cos(S.bob)) * 10 + (S.fire_t > 0.12 and 18 or 0)
+  if S.flash_t > 0 then image("images/flash.png", W / 2 - 48 + bx, VH - 250 + by, 1) end
+  image("images/blaster.png", W / 2 - 160 + bx, VH - 220 + by, 1)
+  -- 照準
+  local cx, cy = W / 2, VH / 2
+  rect(cx - 14, cy - 1, 10, 2, "#9FF8FF"); rect(cx + 4, cy - 1, 10, 2, "#9FF8FF")
+  rect(cx - 1, cy - 14, 2, 10, "#9FF8FF"); rect(cx - 1, cy + 4, 2, 10, "#9FF8FF")
+  -- 下の計器
+  rect(0, VH, W, H - VH, "#0C0A18")
+  rect(0, VH, W, 3, "#50E0FF")
+  text("HP", 30, VH + 22, 26, "#9FF8FF")
+  rect(80, VH + 24, 300, 28, "#200A18")
+  local hpc = S.hp > 50 and "#50F090" or (S.hp > 25 and "#FFD54F" or "#FF5A5A")
+  rect(80, VH + 24, 300 * S.hp / 100, 28, hpc)
+  text(tostring(math.floor(S.hp)), 390, VH + 20, 30, "white")
+  text("弾 " .. S.ammo, 470, VH + 20, 30, S.ammo > 0 and "white" or "#FF6B6B")
+  if S.ammo < 10 then text("充填中", 470, VH + 56, 16, "#80C8FF") end
+  if S.key then image("images/key.png", 620, VH + 18, 1) ; text("カギ", 664, VH + 24, 24, "#FFD54F") end
+  local left = #S.enemies
+  text("敵 のこり " .. left, 760, VH + 24, 24, "#FFB0E0")
+  text(S.floor_name, 960, VH + 10, 24, "#9FF8FF")
+  text(string.format("%d:%04.1f", math.floor(S.time / 60), S.time % 60), 960, VH + 44, 24, "#C8C8E0")
+  minimap()
+  if S.hurt_t > 0 then rect(0, 0, W, VH, { 255, 0, 0, math.floor(S.hurt_t * 300) }) end
+  if S.msg and S.msg_t > 0 then ctext(S.msg, 120, 34, "white", "#3010A0") end
+end
+
+function draw()
+  draw_view()
+  local W = width()
+  if S.state == "title" then
+    rect(0, 0, W, height(), "#08061080")
+    ctext("ネオンブラスター", 110, 100, "#7FF6FF", "#B0208C")
+    ctext("暴走したロボットの地下施設を、3つのフロアをぬけて脱出しよう", 250, 28, "white")
+    ctext("カギを拾って黄色い扉を開け、緑に光る出口へ", 296, 24, "#E8D8FF")
+    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 400, 34, "#FFFFFF") end
+    ctext("マウス 見回す   左クリック / スペース / Z 撃つ   W S / ↑↓ 前後   A D 横に動く", 470, 22, "#C8D0F0")
+    ctext("← → でも向きを変えられます   Esc / P 一時停止 (マウスがもどります)", 504, 20, "#A8B0D0")
+    if S.best then ctext(string.format("ベストタイム %d:%04.1f", math.floor(S.best / 60), S.best % 60), 548, 24, "#FFD9A0") end
+    return
+  end
+  if S.state == "leaving" and not S.hp then return end
+  hud()
+  if S.state == "pause" then
+    rect(0, 0, W, height(), "#00000090")
+    ctext("一時停止", 230, 64, "white")
+    ctext("P / クリック: つづける    Esc: タイトルへ", 320, 28, "#E0E0E0")
+  elseif S.state == "dead" then
+    rect(0, 0, W, VH, "#40000090")
+    ctext("やられた…", 200, 80, "#FF8080")
+    if S.dead_t > 1 then ctext("Enter: このフロアをやり直す", 330, 30, "white") end
+  elseif S.state == "clear" then
+    ctext(S.floor_name .. " 突破!", 200, 64, "#80FFB0", "#104020")
+  elseif S.state == "win" then
+    rect(0, 0, W, height(), "#000000B0")
+    ctext("脱出成功!", 140, 90, "#7FF6FF", "#B0208C")
+    ctext(string.format("タイム %d:%04.1f", math.floor(S.time / 60), S.time % 60), 290, 40, "white")
+    ctext("たおしたロボット " .. (S.kills or 0), 350, 30, "#FFB0E0")
+    if S.best then ctext(string.format("ベストタイム %d:%04.1f%s", math.floor(S.best / 60), S.best % 60, S.new_best and "  NEW!" or ""), 400, 30, S.new_best and "#FFE45C" or "#C8C8E0") end
+    if S.win_t > 1.5 then ctext("Enter: タイトルへ", 490, 28, "white") end
+  end
+end

@@ -12,7 +12,7 @@
 #define DEFAULT_URL "https://api.github.com/repos/DDkatsu/hopla/releases/latest"
 
 static volatile int state = 0;        // 0 まだ 1 調べている 2 終わった
-static char newVer[32];               // 新しい版 ("0.14.0")。無ければ空
+static char newVer[64];               // 新しい版 ("0.14.0")。無ければ空
 static char pageUrl[512];             // Release のページ
 static char *body = NULL; static size_t bodyLen = 0;
 
@@ -41,15 +41,24 @@ static int jsonStr(const char *js, const char *key, char *out, size_t cap) {
     return *p == '"';
 }
 
-// "v1.2.3" や "1.2.3" を数 3 つに。読めなければ 0
-static int parseVer(const char *s, int v[3]) {
+// "v1.2.3" や "1.2.3-beta.4" を数 4 つに (4 つ目はベータの番号、正式版は とても大きい数)。読めなければ 0
+static int parseVer(const char *s, int v[4]) {
     if (*s == 'v' || *s == 'V') s++;
-    return sscanf(s, "%d.%d.%d", &v[0], &v[1], &v[2]) == 3;
+    int n = 0;
+    if (sscanf(s, "%d.%d.%d%n", &v[0], &v[1], &v[2], &n) < 3) return 0;
+    const char *rest = s + n;
+    v[3] = 1 << 30;                                  // 正式版は どのベータよりも新しい
+    if (*rest == '-') {
+        int b = 0;
+        if (sscanf(rest, "-beta.%d", &b) == 1) v[3] = b;
+        else v[3] = 0;                               // 知らない書き方の試験版は いちばん古い扱い
+    }
+    return 1;
 }
 int update_compare(const char *a, const char *b) {
-    int x[3], y[3];
+    int x[4], y[4];
     if (!parseVer(a, x) || !parseVer(b, y)) return 0;
-    for (int i = 0; i < 3; i++) if (x[i] != y[i]) return x[i] < y[i] ? -1 : 1;
+    for (int i = 0; i < 4; i++) if (x[i] != y[i]) return x[i] < y[i] ? -1 : 1;
     return 0;
 }
 
@@ -143,3 +152,13 @@ void update_check_start(long long *lastCheck) {
 
 const char *update_new_version(void) { return state == 2 && newVer[0] ? newVer : NULL; }
 const char *update_page_url(void) { return pageUrl; }
+
+// 画面に出す形: "1.0.0-beta.1" → "1.0.0 β1"、"0.14.0" → "0.14.0"
+const char *update_pretty(const char *v) {
+    static char buf[2][80]; static int k = 0;
+    k ^= 1;
+    const char *b = strstr(v, "-beta.");
+    if (b) snprintf(buf[k], sizeof buf[k], "%.*s β%s", (int)(b - v), v, b + 6);
+    else snprintf(buf[k], sizeof buf[k], "%s", v);
+    return buf[k];
+}

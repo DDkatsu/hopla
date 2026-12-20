@@ -12,6 +12,9 @@ mkdir -p $W/sample-code
 cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
 cp -r $ROOT/sample/. $W/sample-code/
 [ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
+# すぐ遊べる見本ゲーム (games/)
+mkdir -p $W/games
+cp -r $ROOT/games/. $W/games/
 # Android の apk 書き出しに使うひな形 (tools/build_android.sh で作って android/ に入れてある)
 mkdir -p $W/android
 cp $ROOT/android/hopla-template.apk $W/android/

@@ -1,0 +1,606 @@
+-- そらかぜストライク: 操縦席から見る 3D フライトシューティング
+-- 島の上を飛び、3つの波の敵をたおして、最後に空中要塞をこわす
+local AUTOPILOT = false     -- テスト用: true で自動で飛んで撃つ
+
+local SIZE, CELLS = 2600, 36
+local STEP = SIZE / CELLS
+local ground = {}
+local clouds = {}
+local rings = {}
+local G = {}
+
+local ISLANDS = {
+  { 0, -300, 260, 90 }, { 600, 400, 200, 70 }, { -650, 350, 240, 110 }, { -500, -700, 180, 60 },
+  { 750, -600, 220, 95 }, { 100, 800, 160, 50 }, { -900, -150, 150, 55 }, { 950, 100, 140, 45 },
+}
+
+local function height_at(x, z)
+  local h = -18
+  for _, is in ipairs(ISLANDS) do
+    local dx, dz = x - is[1], z - is[2]
+    h = h + is[4] * math.exp(-(dx * dx + dz * dz) / (is[3] * is[3]))
+  end
+  h = h + 6 * math.sin(x * 0.02) * math.cos(z * 0.017)
+  return h
+end
+
+local function ground_color(h, i, j)
+  local alt = (i + j) % 2 == 0
+  if h < 0 then return alt and "#2B7FC0" or "#2A78B6"
+  elseif h < 5 then return "#E8D9A0"
+  elseif h < 30 then return alt and "#6DB34A" or "#64A844"
+  elseif h < 60 then return alt and "#4E8E36" or "#478531"
+  elseif h < 80 then return "#8D7A62" else return "#F2F2F2" end
+end
+
+local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
+local function len3(x, y, z) return math.sqrt(x * x + y * y + z * z) end
+local function norm3(x, y, z) local l = len3(x, y, z); if l < 1e-6 then return 0, 0, -1 end return x / l, y / l, z / l end
+local function yaw_of(vx, vz) return math.deg(math.atan(vx, -vz)) end
+
+local function build_world()
+  for i = 0, CELLS - 1 do
+    for j = 0, CELLS - 1 do
+      local x0, z0 = -SIZE / 2 + i * STEP, -SIZE / 2 + j * STEP
+      local x1, z1 = x0 + STEP, z0 + STEP
+      local a, b, c, d = height_at(x0, z0), height_at(x1, z0), height_at(x1, z1), height_at(x0, z1)
+      local sa, sb, sc, sd = math.max(a, 0), math.max(b, 0), math.max(c, 0), math.max(d, 0)
+      ground[#ground + 1] = { x0, sa, z0, x1, sb, z0, x1, sc, z1, ground_color((a + b + c) / 3, i, j) }
+      ground[#ground + 1] = { x0, sa, z0, x1, sc, z1, x0, sd, z1, ground_color((a + c + d) / 3, i, j + 1) }
+    end
+  end
+  for k = 1, 22 do
+    local cx, cz = random(-1100, 1100), random(-1100, 1100)
+    local cy = random(170, 260)
+    local parts = {}
+    for p = 1, 5 do parts[p] = { cx + random(-30, 30), cy + random(-6, 6), cz + random(-20, 20), random(14, 26) } end
+    clouds[k] = parts
+  end
+  local spots = { { 0, 120, -300 }, { 600, 110, 400 }, { -650, 160, 350 }, { 300, 90, -50 }, { -300, 100, -500 }, { 750, 150, -600 } }
+  for _, s in ipairs(spots) do rings[#rings + 1] = { x = s[1], y = s[2], z = s[3], r = 22, cool = 0 } end
+end
+
+local function say(s, t) G.msg, G.msg_t = s, t or 2.5 end
+
+-- ===== 敵 =====
+local function add_drone()
+  local a = random() * math.pi * 2
+  local r = random(250, 650)
+  table.insert(G.enemies, { kind = "drone", cx = math.cos(a) * r, cz = math.sin(a) * r, y = random(80, 200),
+    orbit = random(50, 120), a = random() * 6, spin = (random(0, 1) * 2 - 1) * 0.45, hp = 2, hit = 0, cool = random(20, 40) / 10, rad = 7, score = 100 })
+  local e = G.enemies[#G.enemies]
+  e.x, e.z = e.cx + math.cos(e.a) * e.orbit, e.cz + math.sin(e.a) * e.orbit
+end
+
+local function add_fighter()
+  local a = random() * math.pi * 2
+  local e = { kind = "fighter", x = math.cos(a) * 900, y = random(120, 220), z = math.sin(a) * 900, hp = 3, hit = 0,
+    cool = random(20, 35) / 10, rad = 8, score = 250, vx = 0, vy = 0, vz = 0, away = 0 }
+  e.vx, e.vy, e.vz = norm3(-e.x, 0, -e.z)
+  table.insert(G.enemies, e)
+end
+
+local function add_boss()
+  local boss = { kind = "core", x = 0, y = 230, z = -420, hp = 24, hit = 0, cool = 99, rad = 22, score = 3000, a = 0, locked = true }
+  table.insert(G.enemies, boss)
+  for k = 1, 4 do
+    table.insert(G.enemies, { kind = "turret", boss = boss, k = k, x = 0, y = 0, z = 0, hp = 6, hit = 0, cool = 1 + k * 0.5, rad = 9, score = 500 })
+  end
+  G.boss = boss
+end
+
+local function start_wave(n)
+  G.wave = n
+  if n == 1 then for _ = 1, 6 do add_drone() end; say("WAVE 1  ドローンを全部たおせ!")
+  elseif n == 2 then for _ = 1, 5 do add_drone() end; for _ = 1, 3 do add_fighter() end; say("WAVE 2  戦闘機が来るぞ!")
+  else
+    for _ = 1, 2 do add_fighter() end
+    add_boss()
+    say("WAVE 3  空中要塞が接近! まず砲台を4つこわせ", 3.5)
+    music("sounds/boss.ogg", 0.35)
+  end
+  sound("sounds/wave.wav", 0.7)
+end
+
+local function reset(state)
+  G = { state = state, x = 0, y = 150, z = 600, yaw = 0, pitch = 0, roll = 0, speed = 70, hp = 100,
+        bullets = {}, missiles = {}, shots = {}, booms = {}, enemies = {}, score = 0, t = 0, cool = 0,
+        mcool = 0, hurt = 0, msg = nil, msg_t = 0, wave = 0, lock = nil, lock_t = 0, wave_wait = 0,
+        best = load_save("best_score") }
+  for _, r in ipairs(rings) do r.cool = 0 end
+  if state == "play" then start_wave(1); music("sounds/bgm.ogg", 0.35) end
+end
+
+function start()
+  build_world()
+  reset("title")
+  music("sounds/bgm.ogg", 0.25)
+end
+
+local function boom(x, y, z, big)
+  table.insert(G.booms, { x = x, y = y, z = z, t = 0, big = big or 1 })
+  sound("sounds/boom.wav", big and big > 1 and 0.8 or 0.5)
+end
+
+local function hurt(n)
+  if G.state ~= "play" then return end
+  G.hp = G.hp - n
+  G.hurt = 0.4
+  shake(8, 0.25)
+  sound("sounds/hurt.wav", 0.6)
+  if G.hp <= 0 then
+    G.hp = 0
+    G.state = "over"; G.over_t = 0
+    boom(G.x, G.y - 4, G.z, 2)
+    stop_music()
+    sound("sounds/over.wav", 0.7)
+  end
+end
+
+local function enemy_fire(e, sp, dmg)
+  local dx, dy, dz = norm3(G.x - e.x, G.y - e.y, G.z - e.z)
+  -- 少し先を狙う
+  local fx, fy, fz = forward_3d(G.yaw, G.pitch)
+  local d = len3(G.x - e.x, G.y - e.y, G.z - e.z)
+  local lead = d / sp * 0.6
+  dx, dy, dz = norm3(G.x + fx * G.speed * lead - e.x, G.y + fy * G.speed * lead - e.y, G.z + fz * G.speed * lead - e.z)
+  table.insert(G.shots, { x = e.x, y = e.y, z = e.z, dx = dx * sp, dy = dy * sp, dz = dz * sp, life = 6, dmg = dmg })
+  if d < 500 then sound("sounds/enemy.wav", 0.3) end
+end
+
+local function update_enemies(dt)
+  for i = #G.enemies, 1, -1 do
+    local e = G.enemies[i]
+    e.hit = math.max(0, e.hit - dt)
+    if e.kind == "drone" then
+      e.a = e.a + e.spin * dt
+      e.x, e.z = e.cx + math.cos(e.a) * e.orbit, e.cz + math.sin(e.a) * e.orbit
+    elseif e.kind == "fighter" then
+      local tx, ty, tz = G.x - e.x, G.y - e.y, G.z - e.z
+      local d = len3(tx, ty, tz)
+      if d < 60 then e.away = 2.5 end
+      if e.away > 0 then e.away = e.away - dt; tx, ty, tz = -tx + e.vz * 200, 40, -tz - e.vx * 200 end
+      local wx, wy, wz = norm3(tx, ty, tz)
+      local k = math.min(1, 1.3 * dt)
+      e.vx, e.vy, e.vz = norm3(e.vx + (wx - e.vx) * k, e.vy + (wy - e.vy) * k, e.vz + (wz - e.vz) * k)
+      e.x, e.y, e.z = e.x + e.vx * 75 * dt, e.y + e.vy * 75 * dt, e.z + e.vz * 75 * dt
+      e.y = math.max(e.y, math.max(height_at(e.x, e.z), 0) + 40)
+    elseif e.kind == "core" then
+      e.a = e.a + dt * 0.12
+      e.x, e.z = math.sin(e.a) * 420, -math.cos(e.a) * 420
+      local alive = 0
+      for _, o in ipairs(G.enemies) do if o.kind == "turret" then alive = alive + 1 end end
+      if e.locked and alive == 0 then e.locked = false; say("砲台全滅! 赤く光るコアを撃て!", 3) end
+    elseif e.kind == "turret" then
+      local b = e.boss
+      local ang = b.a * 2 + e.k * math.pi / 2
+      e.x, e.y, e.z = b.x + math.cos(ang) * 40, b.y - 4, b.z + math.sin(ang) * 40
+    end
+    -- 撃つ
+    e.cool = e.cool - dt
+    local d = len3(G.x - e.x, G.y - e.y, G.z - e.z)
+    if e.cool <= 0 and G.state == "play" then
+      if e.kind == "drone" then e.cool = random(28, 45) / 10; if d < 450 then enemy_fire(e, 95, 8) end
+      elseif e.kind == "fighter" then e.cool = random(18, 30) / 10; if d < 500 then enemy_fire(e, 130, 10) end
+      elseif e.kind == "turret" then e.cool = random(22, 34) / 10; if d < 650 then enemy_fire(e, 110, 9) end
+      else e.cool = 99 end
+    end
+  end
+  for i = #G.shots, 1, -1 do
+    local s = G.shots[i]
+    s.x, s.y, s.z, s.life = s.x + s.dx * dt, s.y + s.dy * dt, s.z + s.dz * dt, s.life - dt
+    local gone = s.life <= 0
+    if not gone and hit_sphere(s.x, s.y, s.z, 1.5, G.x, G.y, G.z, 4) then hurt(s.dmg); gone = true end
+    if gone then table.remove(G.shots, i) end
+  end
+end
+
+local function kill(e)
+  for i, o in ipairs(G.enemies) do if o == e then table.remove(G.enemies, i); break end end
+  G.score = G.score + e.score
+  boom(e.x, e.y, e.z, e.kind == "core" and 4 or (e.kind == "turret" and 1.6 or 1))
+  float_text("+" .. e.score, width() / 2, height() / 2 - 80, "#FFE45C", 30)
+  if G.lock == e then G.lock = nil end
+  if e.kind == "core" then
+    -- 残りもまとめて落ちる
+    for k = #G.enemies, 1, -1 do local o = G.enemies[k]; boom(o.x, o.y, o.z, 1); table.remove(G.enemies, k) end
+  end
+end
+
+local function damage(e, n)
+  if e.kind == "core" and e.locked then e.hit = 0.05; sound("sounds/hit.wav", 0.2); return end
+  e.hp = e.hp - n
+  e.hit = 0.12
+  sound("sounds/hit.wav", 0.35)
+  if e.hp <= 0 then kill(e) end
+end
+
+-- 前にいる敵をロックオン
+local function find_lock()
+  local fx, fy, fz = forward_3d(G.yaw, G.pitch)
+  local best, bs
+  for _, e in ipairs(G.enemies) do
+    if not (e.kind == "core" and e.locked) then
+      local dx, dy, dz = e.x - G.x, e.y - G.y, e.z - G.z
+      local d = len3(dx, dy, dz)
+      if d < 800 then
+        local dot = (dx * fx + dy * fy + dz * fz) / d
+        if dot > 0.95 then
+          local s = d * (2 - dot)
+          if not bs or s < bs then best, bs = e, s end
+        end
+      end
+    end
+  end
+  return best
+end
+
+local function controls(dt)
+  local roll_in, pitch_in, fire, missile, faster, slower = 0, 0, false, false, false, false
+  if AUTOPILOT then
+    -- いちばん近い敵へ向かい、正面に来たら撃つ
+    local tgt, td
+    for _, e in ipairs(G.enemies) do
+      if not (e.kind == "core" and e.locked) then
+        local d = len3(e.x - G.x, e.y - G.y, e.z - G.z)
+        if not td or d < td then tgt, td = e, d end
+      end
+    end
+    local want_yaw, want_pitch = G.yaw, 0
+    if tgt then
+      local dx, dy, dz = tgt.x - G.x, tgt.y - G.y, tgt.z - G.z
+      if td < 90 then dx, dz = -dx, -dz end
+      want_yaw = yaw_of(dx, dz)
+      want_pitch = math.deg(math.atan(dy, math.sqrt(dx * dx + dz * dz)))
+    end
+    local gh = math.max(height_at(G.x, G.z), 0)
+    if G.y < gh + 60 then want_pitch = 25 end
+    local dy_ = (want_yaw - G.yaw + 540) % 360 - 180
+    roll_in = clamp(dy_ / 25, -1, 1)
+    pitch_in = clamp((G.pitch - want_pitch) / 10, -1, 1)
+    local fx, fy, fz = forward_3d(G.yaw, G.pitch)
+    if tgt then
+      local dx, dy, dz = norm3(tgt.x - G.x, tgt.y - G.y, tgt.z - G.z)
+      if dx * fx + dy * fy + dz * fz > 0.985 and td < 450 then fire = true end
+    end
+    missile = G.lock ~= nil and G.lock_t > 0.6
+  else
+    roll_in = (key("right") and 1 or 0) - (key("left") and 1 or 0)
+    pitch_in = (key("down") and 1 or 0) - (key("up") and 1 or 0)
+    fire = key("space") or key("z")
+    missile = key_pressed("x") or key_pressed("c")
+    faster, slower = key("w"), key("s")
+  end
+  G.roll = G.roll + (roll_in * 70 - G.roll * 0.9) * dt
+  G.roll = clamp(G.roll, -75, 75)
+  G.pitch = clamp(G.pitch - pitch_in * 50 * dt, -60, 60)
+  G.yaw = G.yaw + math.sin(math.rad(G.roll)) * 60 * dt
+  if faster then G.speed = math.min(130, G.speed + 35 * dt) end
+  if slower then G.speed = math.max(40, G.speed - 35 * dt) end
+  return fire, missile
+end
+
+local function update_play(dt)
+  G.t = G.t + dt
+  local fire, missile = controls(dt)
+  local fx, fy, fz = forward_3d(G.yaw, G.pitch)
+  G.x, G.y, G.z = G.x + fx * G.speed * dt, G.y + fy * G.speed * dt, G.z + fz * G.speed * dt
+  if math.abs(G.x) > SIZE / 2 - 150 or math.abs(G.z) > SIZE / 2 - 150 then
+    local want = yaw_of(-G.x, -G.z)
+    G.yaw = G.yaw + ((want - G.yaw + 540) % 360 - 180) * dt * 1.5
+    if G.msg_t <= 0 then say("作戦区域の外だ。もどれ!", 1.5) end
+  end
+  local gh = math.max(height_at(G.x, G.z), 0)
+  if G.y < gh + 3 then
+    hurt(30)
+    G.y = gh + 25
+    G.pitch = 25
+    boom(G.x, gh, G.z, 1)
+  end
+  G.y = math.min(G.y, 480)
+  -- 機銃
+  G.cool = G.cool - dt
+  if fire and G.cool <= 0 then
+    G.cool = 0.1
+    local rx, rz = right_3d(G.yaw)
+    for _, s in ipairs({ -1, 1 }) do
+      table.insert(G.bullets, { x = G.x + rx * s * 2.5, y = G.y - 1.2, z = G.z + rz * s * 2.5, dx = fx, dy = fy, dz = fz, life = 1.6 })
+    end
+    sound("sounds/gun.wav", 0.25)
+  end
+  -- ロックオンとミサイル
+  local l = find_lock()
+  if l ~= G.lock then G.lock = l; G.lock_t = 0; if l then sound("sounds/lock.wav", 0.4) end end
+  if G.lock then G.lock_t = G.lock_t + dt end
+  G.mcool = math.max(0, G.mcool - dt)
+  if missile and G.mcool <= 0 then
+    G.mcool = 1.6
+    table.insert(G.missiles, { x = G.x, y = G.y - 2, z = G.z, vx = fx, vy = fy, vz = fz, target = G.lock, life = 5 })
+    sound("sounds/missile.wav", 0.5)
+  end
+  for i = #G.bullets, 1, -1 do
+    local b = G.bullets[i]
+    local v = G.speed + 260
+    b.x, b.y, b.z, b.life = b.x + b.dx * v * dt, b.y + b.dy * v * dt, b.z + b.dz * v * dt, b.life - dt
+    local gone = b.life <= 0 or b.y < math.max(height_at(b.x, b.z), 0)
+    if not gone then
+      for _, e in ipairs(G.enemies) do
+        if hit_sphere(b.x, b.y, b.z, 1, e.x, e.y, e.z, e.rad) then gone = true; damage(e, 1); break end
+      end
+    end
+    if gone then table.remove(G.bullets, i) end
+  end
+  for i = #G.missiles, 1, -1 do
+    local m = G.missiles[i]
+    local t = m.target
+    local alive = false
+    for _, e in ipairs(G.enemies) do if e == t then alive = true end end
+    if alive then
+      local wx, wy, wz = norm3(t.x - m.x, t.y - m.y, t.z - m.z)
+      local k = math.min(1, 4 * dt)
+      m.vx, m.vy, m.vz = norm3(m.vx + (wx - m.vx) * k, m.vy + (wy - m.vy) * k, m.vz + (wz - m.vz) * k)
+    end
+    local v = 230
+    m.x, m.y, m.z, m.life = m.x + m.vx * v * dt, m.y + m.vy * v * dt, m.z + m.vz * v * dt, m.life - dt
+    local gone = m.life <= 0
+    for _, e in ipairs(G.enemies) do
+      if not gone and hit_sphere(m.x, m.y, m.z, 2, e.x, e.y, e.z, e.rad + 2) then gone = true; damage(e, 4) end
+    end
+    if gone then table.remove(G.missiles, i) end
+  end
+  -- 輪をくぐると回復
+  for _, r in ipairs(rings) do
+    r.cool = math.max(0, r.cool - dt)
+    if r.cool <= 0 and len3(G.x - r.x, G.y - r.y, G.z - r.z) < r.r then
+      r.cool = 20
+      G.hp = math.min(100, G.hp + 25)
+      G.score = G.score + 50
+      sound("sounds/ring.wav", 0.6)
+      say("リング通過! 修理 +25", 1.5)
+    end
+  end
+  update_enemies(dt)
+  -- 次の波
+  if #G.enemies == 0 and G.state == "play" then
+    if G.wave >= 3 then
+      G.state = "clear"; G.clear_t = 0
+      stop_music(); sound("sounds/clear.wav", 0.8)
+      G.score = G.score + math.max(0, math.floor(3000 - G.t * 10)) + G.hp * 20
+      if not G.best or G.score > G.best then G.best = G.score; G.new_best = true; save("best_score", G.score) end
+    else
+      G.wave_wait = G.wave_wait + dt
+      if G.wave_wait > 2 then G.wave_wait = 0; start_wave(G.wave + 1) end
+    end
+  end
+end
+
+function update(dt)
+  dt = math.min(dt, 1 / 30)
+  G.hurt = math.max(0, G.hurt - dt)
+  if G.msg_t > 0 then G.msg_t = G.msg_t - dt end
+  for i = #G.booms, 1, -1 do G.booms[i].t = G.booms[i].t + dt; if G.booms[i].t > 1 then table.remove(G.booms, i) end end
+  if G.state == "title" then
+    G.t = G.t + dt
+    G.yaw = G.yaw + dt * 12
+    local fx, _, fz = forward_3d(G.yaw, 0)
+    G.x, G.z = -fx * 0 + math.sin(math.rad(G.yaw - 90)) * 500, -math.cos(math.rad(G.yaw - 90)) * 500
+    G.y = 170
+    G.pitch = -8
+    G.roll = -10
+    if key_pressed("enter") or key_pressed("space") then
+      sound("sounds/wave.wav", 0.5)
+      fade_out(0.4, function() reset("play"); fade_in(0.4) end)
+      G.state = "leaving"
+    end
+    return
+  end
+  if G.state == "leaving" then return end
+  if G.state == "pause" then
+    if key_pressed("p") then G.state = "play"; music(G.wave >= 3 and "sounds/boss.ogg" or "sounds/bgm.ogg", 0.35) end
+    if key_pressed("escape") then fade_out(0.4, function() reset("title"); music("sounds/bgm.ogg", 0.25); fade_in(0.4) end); G.state = "leaving" end
+    return
+  end
+  if G.state == "play" then
+    if key_pressed("p") or key_pressed("escape") then G.state = "pause"; stop_music(); return end
+    update_play(dt)
+  elseif G.state == "over" or G.state == "clear" then
+    local k = G.state == "over" and "over_t" or "clear_t"
+    G[k] = G[k] + dt
+    if G.state == "clear" then
+      local fx, fy, fz = forward_3d(G.yaw, G.pitch)
+      G.pitch = math.min(20, G.pitch + 10 * dt)
+      G.x, G.y, G.z = G.x + fx * G.speed * dt, G.y + fy * G.speed * dt, G.z + fz * G.speed * dt
+    end
+    if G[k] > 1.5 then
+      if key_pressed("enter") or key_pressed("space") then
+        fade_out(0.4, function() reset("title"); music("sounds/bgm.ogg", 0.25); fade_in(0.4) end); G.state = "leaving"
+      elseif key_pressed("r") then
+        fade_out(0.4, function() reset("play"); fade_in(0.4) end); G.state = "leaving"
+      end
+    end
+  end
+end
+
+-- ===== 描画 =====
+local function draw_enemy(e)
+  local hit = e.hit > 0
+  if e.kind == "drone" then
+    sphere(e.x, e.y, e.z, 4, hit and "#FFFFFF" or "#E8463A")
+    cube(e.x, e.y, e.z, 16, 0.8, 3, "#37474F", math.deg(e.a))
+    sphere(e.x, e.y + 0.5, e.z, 2, "#FFE082")
+    cylinder(e.x, e.y + 4.5, e.z, 0.4, 2.5, "#B0BEC5", 0.4)
+  elseif e.kind == "fighter" then
+    local yaw = yaw_of(e.vx, e.vz)
+    local c = hit and "#FFFFFF" or "#7E57C2"
+    cube(e.x, e.y, e.z, 2.6, 1.8, 10, c, yaw)
+    cube(e.x, e.y, e.z, 14, 0.5, 3.5, hit and "#FFFFFF" or "#4527A0", yaw)
+    cube(e.x, e.y + 1.8, e.z, 0.5, 3, 2, "#4527A0", yaw)
+    local fx, fz = math.sin(math.rad(yaw)), -math.cos(math.rad(yaw))
+    sphere(e.x - fx * 5.5, e.y, e.z - fz * 5.5, 1.1, "#FF9800")
+  elseif e.kind == "core" then
+    local yaw = math.deg(e.a) + 90
+    cube(e.x, e.y + 6, e.z, 120, 8, 26, "#546E7A", yaw)
+    cube(e.x, e.y + 14, e.z, 50, 10, 20, "#607D8B", yaw)
+    cylinder(e.x, e.y - 6, e.z, 30, 10, "#455A64", 18)
+    sphere(e.x, e.y - 8, e.z, 14, e.locked and "#5C6BC0" or (hit and "#FFFFFF" or (math.floor(time() * 6) % 2 == 0 and "#FF1744" or "#FF8A80")))
+    for s = -1, 1, 2 do
+      local fx, fz = math.sin(math.rad(yaw)), -math.cos(math.rad(yaw))
+      cylinder(e.x + fx * 62 * s, e.y + 6, e.z + fz * 62 * s, 4, 6, "#90A4AE", 4)
+    end
+  elseif e.kind == "turret" then
+    sphere(e.x, e.y, e.z, 6, hit and "#FFFFFF" or "#FFB300")
+    cube(e.x, e.y + 5, e.z, 3, 4, 3, "#37474F", 0)
+  end
+end
+
+local function draw_world()
+  local sky = { "#2F6FC4", "#CFE6FA", "#A8C8B0" }
+  local fog = { "#CFE6FA", 350, 1300 }
+  if G.state == "over" then sky = { "#4A3A5A", "#D8A890", "#806050" }; fog = { "#D8A890", 300, 1200 } end
+  begin_3d{ x = G.x, y = G.y, z = G.z, yaw = G.yaw, pitch = G.pitch, roll = G.roll, fov = 72, far = 1800, sky = sky, fog = fog }
+  for _, g in ipairs(ground) do
+    triangle_3d(g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], g[10])
+  end
+  for _, c in ipairs(clouds) do
+    for _, p in ipairs(c) do sphere(p[1], p[2], p[3], p[4], "#FFFFFF") end
+  end
+  for _, r in ipairs(rings) do
+    local col = r.cool > 0 and "#9E9E9E" or "#FFD54F"
+    local fx, fz = 1, 0
+    for k = 0, 15 do
+      local a = k / 16 * math.pi * 2
+      sphere(r.x + math.cos(a) * r.r * fx, r.y + math.sin(a) * r.r, r.z + math.cos(a) * r.r * fz, 1.6, col)
+    end
+  end
+  for _, e in ipairs(G.enemies) do draw_enemy(e) end
+  for _, b in ipairs(G.bullets) do
+    line_3d(b.x, b.y, b.z, b.x - b.dx * 7, b.y - b.dy * 7, b.z - b.dz * 7, "#FFF176")
+  end
+  for _, m in ipairs(G.missiles) do
+    sphere(m.x, m.y, m.z, 0.9, "#ECEFF1")
+    sphere(m.x - m.vx * 3, m.y - m.vy * 3, m.z - m.vz * 3, 1.4, "#FFB74D")
+  end
+  for _, s in ipairs(G.shots) do
+    sphere(s.x, s.y, s.z, 1.8, math.floor(time() * 12) % 2 == 0 and "#FF4081" or "#FFFFFF")
+  end
+  for _, e in ipairs(G.booms) do
+    local r = (3 + e.t * 26) * e.big
+    sphere(e.x, e.y, e.z, r, e.t < 0.25 and "#FFF59D" or (e.t < 0.6 and "#FF7043" or "#616161"))
+  end
+  end_3d()
+end
+
+function draw()
+  draw_world()
+end
+
+local function ctext(s, y, size, col, out)
+  text(s, width() / 2 - text_width(s, size) / 2, y, size, col, out or "#0A1A30")
+end
+
+local function radar(cx, cy, r)
+  circle(cx, cy, r, "#0A2A20C0")
+  circle_line(cx, cy, r, "#7CFFB0", 2)
+  circle_line(cx, cy, r / 2, "#3A8060", 1)
+  local sc = r / 900
+  local yr = math.rad(G.yaw)
+  for _, e in ipairs(G.enemies) do
+    local dx, dz = e.x - G.x, e.z - G.z
+    -- 自分の向きを上にする
+    local lx = dx * math.cos(yr) + dz * math.sin(yr)
+    local lz = -dx * math.sin(yr) + dz * math.cos(yr)
+    local px, py = cx + lx * sc, cy + lz * sc
+    local d = math.sqrt((px - cx) ^ 2 + (py - cy) ^ 2)
+    if d > r - 4 then px, py = cx + (px - cx) / d * (r - 4), cy + (py - cy) / d * (r - 4) end
+    local big = e.kind == "core"
+    circle(px, py, big and 6 or 3.5, e.kind == "turret" and "#FFB300" or "#FF5252")
+  end
+  triangle(cx, cy - 7, cx - 5, cy + 5, cx + 5, cy + 5, "#FFFFFF")
+end
+
+function draw_ui()
+  local w, h = width(), height()
+  if G.state == "title" then
+    rect(0, 0, w, h, "#0A1A3040")
+    ctext("そらかぜストライク", 110, 96, "#FFFFFF", "#1E5AA8")
+    ctext("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう", 240, 28, "white")
+    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース で出撃", 380, 36, "#FFF59D") end
+    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X ミサイル (ロックオン)   P 一時停止", 470, 20, "#E3F2FD")
+    ctext("金色のリングをくぐると修理できます", 506, 20, "#FFE082")
+    if G.best then ctext("ハイスコア " .. G.best, 560, 26, "#FFE082") end
+    return
+  end
+  -- 敵の印
+  for _, e in ipairs(G.enemies) do
+    local sx, sy = to_screen_3d(e.x, e.y, e.z)
+    if sx and sx > 0 and sx < w and sy > 0 and sy < h then
+      local s = e.kind == "core" and 40 or 18
+      local col = (e.kind == "core" and e.locked) and "#90A4AE" or "#FF5252"
+      rect_line(sx - s, sy - s, s * 2, s * 2, col, 2)
+      if e == G.lock then
+        local k = G.lock_t > 0.6 and "#FFEB3B" or "#FFFFFF"
+        local rr = s + 10 + math.max(0, 0.6 - G.lock_t) * 60
+        circle_line(sx, sy, rr, k, 3)
+        if G.lock_t > 0.6 then text("LOCK", sx + rr + 4, sy - 10, 20, "#FFEB3B", "#000000") end
+      end
+    end
+  end
+  for _, r in ipairs(rings) do
+    if r.cool <= 0 then
+      local sx, sy = to_screen_3d(r.x, r.y, r.z)
+      local near = len3(r.x - G.x, r.y - G.y, r.z - G.z) < 700
+      if near and sx and sx > 0 and sx < w and sy > 0 and sy < h - 130 then text("修理", sx - 20, sy - 12, 20, "#FFE082", "#000000") end
+    end
+  end
+  -- 照準
+  circle_line(w / 2, h / 2, 24, "#B2FF59", 2)
+  rect(w / 2 - 2, h / 2 - 2, 4, 4, "#B2FF59")
+  line(w / 2 - 40, h / 2, w / 2 - 28, h / 2, "#B2FF59", 2)
+  line(w / 2 + 28, h / 2, w / 2 + 40, h / 2, "#B2FF59", 2)
+  if G.lock and G.mcool <= 0 and G.lock_t > 0.6 then ctext("X でミサイル発射!", h / 2 + 40, 22, "#FFEB3B", "#000000") end
+  -- 水平線のめやす (かたむき)
+  local a = math.rad(-G.roll)
+  local ox, oy = math.cos(a) * 140, math.sin(a) * 140
+  local py = h / 2 + G.pitch * 4
+  line(w / 2 - ox, py - oy, w / 2 - ox * 0.45, py - oy * 0.45, "#B2FF5980", 2)
+  line(w / 2 + ox * 0.45, py + oy * 0.45, w / 2 + ox, py + oy, "#B2FF5980", 2)
+  -- 操縦席のわく
+  polygon({ 0, h, 0, h - 180, 240, h - 124, w - 240, h - 124, w, h - 180, w, h }, "#22303A")
+  line(240, h - 124, w - 240, h - 124, "#4A5A66", 3)
+  polygon({ 0, 0, 140, 0, 0, 280 }, "#22303A")
+  polygon({ w, 0, w - 140, 0, w, 280 }, "#22303A")
+  line(140, 0, 0, 280, "#4A5A66", 4)
+  line(w - 140, 0, w, 280, "#4A5A66", 4)
+  -- 計器
+  text("HP", 290, h - 104, 22, "#B2FF59")
+  rect(340, h - 102, 220, 20, "#0A1A10")
+  rect(340, h - 102, 220 * G.hp / 100, 20, G.hp > 50 and "#66BB6A" or (G.hp > 25 and "#FFCA28" or "#EF5350"))
+  text(string.format("SPD %3d  ALT %4d", math.floor(G.speed * 3.6), math.floor(G.y)), 290, h - 66, 26, "#B2FF59")
+  text("SCORE " .. G.score, 640, h - 106, 26, "#FFFFFF")
+  local mready = G.mcool <= 0
+  text(mready and "MISSILE OK" or "MISSILE ...", 640, h - 66, 24, mready and "#FFEB3B" or "#78909C")
+  text("WAVE " .. math.max(1, G.wave) .. "/3   敵 " .. #G.enemies, 40, h - 70, 22, "#E3F2FD")
+  text(string.format("%d:%04.1f", math.floor(G.t / 60), G.t % 60), 40, h - 40, 20, "#B0BEC5")
+  radar(w - 110, h - 110, 82)
+  if G.hurt > 0 then rect(0, 0, w, h, { 255, 30, 30, math.floor(G.hurt * 250) }) end
+  if G.msg and G.msg_t > 0 then ctext(G.msg, 70, 32, "white") end
+  if G.y < math.max(height_at(G.x, G.z), 0) + 35 and G.state == "play" and math.floor(time() * 4) % 2 == 0 then
+    ctext("PULL UP!", h / 2 + 60, 34, "#FF5252", "#000000")
+  end
+  if G.state == "pause" then
+    rect(0, 0, w, h, "#00000090")
+    ctext("一時停止", 260, 64, "white")
+    ctext("P: つづける    Esc: タイトルへ", 350, 28, "#E0E0E0")
+  elseif G.state == "over" then
+    rect(0, h / 2 - 110, w, 220, "#000000B0")
+    ctext("撃墜された…", h / 2 - 90, 64, "#FF8A80")
+    ctext("スコア " .. G.score, h / 2 - 6, 30, "white")
+    if G.over_t > 1.5 then ctext("R: もう一度    Enter: タイトルへ", h / 2 + 46, 26, "#E0E0E0") end
+  elseif G.state == "clear" then
+    rect(0, h / 2 - 150, w, 300, "#0A1A30C0")
+    ctext("ミッション完了!", h / 2 - 130, 70, "#FFE082", "#1E5AA8")
+    ctext(string.format("タイム %d:%04.1f", math.floor(G.t / 60), G.t % 60), h / 2 - 30, 30, "white")
+    ctext("スコア " .. G.score .. (G.new_best and "  ハイスコア!" or ""), h / 2 + 14, 34, G.new_best and "#FFE45C" or "white")
+    if G.clear_t > 1.5 then ctext("Enter: タイトルへ    R: もう一度", h / 2 + 80, 26, "#E0E0E0") end
+  end
+end

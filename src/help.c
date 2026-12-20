@@ -9,6 +9,7 @@
 #include <math.h>
 #include "raylib.h"
 #include "help.h"
+#include "update.h"
 #include "font.h"
 #include "i18n.h"
 #include "settings.h"
@@ -331,7 +332,7 @@ void help_draw(float W, float H, Vector2 mouse, bool pressed, bool down, bool re
     else {
         y += renderMarkup(TD("help", id), x, y, w);
         if (strcmp(id, "about") == 0) {
-            char v[200]; snprintf(v, sizeof v, "Hopla v%s", HOPLA_VERSION);
+            char v[200]; snprintf(v, sizeof v, "Hopla v%s", update_pretty(HOPLA_VERSION));
             y += para(v, x, y + 10, w, 15, H_SUB) + 20;
         }
     }

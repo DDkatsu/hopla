@@ -1,0 +1,294 @@
+-- いろどりスライド: ペンキのしずく「ぺとん」をすべらせて、床を全部ぬるパズル
+-- ぺとんは壁にぶつかるまで止まれない。同じ所を何度通ってもよい
+
+local LEVELS = require("scripts.levels")
+
+local PAINTS = {
+  { "#FF7A8A", "#FFC2CA" }, { "#FFB347", "#FFDDA6" }, { "#7BD389", "#C4EFC9" },
+  { "#5DB7F5", "#B5DEFB" }, { "#A98BF5", "#D9CCFB" }, { "#F57BC4", "#FBC6E6" },
+}
+
+local state = "select"        -- select / play / clear
+local cursor = 1
+local progress                 -- progress[i] = 星の数 (0 ならまだ)
+local lv, rows, W, H, tile, ox, oy
+local painted, todo
+local px, py                   -- ぺとんのマス
+local moves, history
+local moving                   -- { path = {...}, i = 1, t = 0, dx, dy }
+local face_dx, face_dy = 0, 1
+local squash = 0
+local clear_t = 0
+local stars_got = 0
+
+local function paint_of(i) return PAINTS[(i - 1) % #PAINTS + 1] end
+
+local function is_wall(x, y)
+  local r = rows[y]
+  if not r then return true end
+  return r:sub(x, x) == "#" or r:sub(x, x) == ""
+end
+
+local function key_of(x, y) return y * 100 + x end
+
+local function load_level(i)
+  lv = i
+  rows = LEVELS[i].map
+  H, W = #rows, #rows[1]
+  tile = math.floor(math.min(64, 520 / H, 1000 / W))
+  ox = math.floor(640 - W * tile / 2)
+  oy = math.floor(390 - H * tile / 2)
+  painted, todo = {}, 0
+  for y = 1, H do
+    for x = 1, W do
+      local ch = rows[y]:sub(x, x)
+      if ch ~= "#" then todo = todo + 1 end
+      if ch == "S" then px, py = x, y end
+    end
+  end
+  painted[key_of(px, py)] = true
+  todo = todo - 1
+  moves, history, moving = 0, {}, nil
+  face_dx, face_dy = 0, 1
+  state = "play"
+end
+
+local function copy(t) local c = {}; for k, v in pairs(t) do c[k] = v end; return c end
+
+local function star_count()
+  local b = LEVELS[lv].best
+  if moves <= b then return 3 elseif moves <= b + 3 then return 2 else return 1 end
+end
+
+local function finish_level()
+  state = "clear"
+  clear_t = 0
+  stars_got = star_count()
+  if stars_got > (progress[lv] or 0) then
+    progress[lv] = stars_got
+    save("progress", progress)
+  end
+  sound("sounds/clear.wav", 0.7)
+  local cx, cy = ox + W * tile / 2, oy + H * tile / 2
+  particles(cx, cy, "confetti")
+  particles(cx, cy - 80, "confetti")
+end
+
+local function try_slide(dx, dy)
+  local path = {}
+  local x, y = px, py
+  while not is_wall(x + dx, y + dy) do
+    x, y = x + dx, y + dy
+    path[#path + 1] = { x, y }
+  end
+  face_dx, face_dy = dx, dy
+  if #path == 0 then
+    sound("sounds/bump.wav", 0.4)
+    squash = 0.25
+    return
+  end
+  table.insert(history, { px = px, py = py, painted = copy(painted), todo = todo, moves = moves })
+  moves = moves + 1
+  moving = { path = path, i = 1, t = 0, dx = dx, dy = dy, fx = px, fy = py }
+  sound("sounds/slide.wav", 0.35)
+end
+
+local function undo()
+  local h = table.remove(history)
+  if not h then return end
+  px, py, painted, todo, moves = h.px, h.py, h.painted, h.todo, h.moves
+  moving = nil
+  sound("sounds/undo.wav", 0.4)
+end
+
+local function unlocked(i) return i == 1 or (progress[i - 1] or 0) > 0 end
+
+-- ===== Hopla から呼ばれる =====
+function start()
+  progress = load_save("progress", {})
+  background_effect("gradient", "#FFF6E8", "#E6F0FF", 0.2)
+  music("sounds/bgm.ogg", 0.3)
+  for i = 1, #LEVELS do if unlocked(i) then cursor = i end end
+end
+
+local function update_select()
+  local cols = 4
+  if key_pressed("right") and cursor < #LEVELS then cursor = cursor + 1; sound("sounds/select.wav", 0.3) end
+  if key_pressed("left") and cursor > 1 then cursor = cursor - 1; sound("sounds/select.wav", 0.3) end
+  if key_pressed("down") and cursor + cols <= #LEVELS then cursor = cursor + cols; sound("sounds/select.wav", 0.3) end
+  if key_pressed("up") and cursor - cols >= 1 then cursor = cursor - cols; sound("sounds/select.wav", 0.3) end
+  -- マウスでも選べる
+  for i = 1, #LEVELS do
+    local bx, by = 340 + ((i - 1) % cols) * 160, 210 + math.floor((i - 1) / cols) * 150
+    if mouse_x() >= bx and mouse_x() < bx + 130 and mouse_y() >= by and mouse_y() < by + 120 then
+      if mouse_pressed("left") then
+        cursor = i
+        if unlocked(i) then load_level(i); return end
+      end
+    end
+  end
+  if (key_pressed("enter") or key_pressed("space")) and unlocked(cursor) then load_level(cursor) end
+end
+
+function update(dt)
+  squash = math.max(0, squash - dt)
+  if state == "select" then update_select(); return end
+
+  if state == "clear" then
+    clear_t = clear_t + dt
+    if clear_t > 0.6 then
+      if key_pressed("enter") or key_pressed("space") then
+        if lv < #LEVELS then load_level(lv + 1) else state = "select" end
+      elseif key_pressed("r") then load_level(lv)
+      elseif key_pressed("escape") then state = "select" end
+    end
+    return
+  end
+
+  -- play
+  if key_pressed("escape") then state = "select"; cursor = lv; return end
+  if key_pressed("r") then load_level(lv); sound("sounds/undo.wav", 0.4); return end
+  if key_pressed("z") or key_pressed("backspace") then undo(); return end
+
+  if moving then
+    moving.t = moving.t + dt * 18
+    while moving and moving.t >= 1 do
+      moving.t = moving.t - 1
+      local c = moving.path[moving.i]
+      moving.fx, moving.fy = px, py
+      px, py = c[1], c[2]
+      local k = key_of(px, py)
+      if not painted[k] then
+        painted[k] = true
+        todo = todo - 1
+        sound("sounds/paint.wav", 0.15)
+      end
+      moving.i = moving.i + 1
+      if moving.i > #moving.path then
+        squash = 0.18
+        moving = nil
+        if todo == 0 then finish_level() end
+      end
+    end
+    return
+  end
+
+  if key_pressed("left") then try_slide(-1, 0)
+  elseif key_pressed("right") then try_slide(1, 0)
+  elseif key_pressed("up") then try_slide(0, -1)
+  elseif key_pressed("down") then try_slide(0, 1) end
+end
+
+-- ===== 描く =====
+local function centered(s, cx, y, size, color)
+  text(s, cx - text_width(s, size) / 2, y, size, color)
+end
+
+local function star(cx, cy, r, on)
+  local pts = {}
+  for i = 0, 9 do
+    local a = math.rad(-90 + i * 36)
+    local rr = (i % 2 == 0) and r or r * 0.45
+    pts[#pts + 1] = { cx + math.cos(a) * rr, cy + math.sin(a) * rr }
+  end
+  local col = on and "#FFC233" or "#D8D2C6"
+  for i = 1, 10 do
+    local a, b = pts[i], pts[i % 10 + 1]
+    line(cx, cy, a[1], a[2], col, r * 0.5)
+    line(a[1], a[2], b[1], b[2], col, 3)
+  end
+  circle(cx, cy, r * 0.45, col)
+end
+
+local function draw_select()
+  centered("いろどりスライド", 640, 50, 56, "#5A4A7A")
+  centered("ぺとんを すべらせて 床を ぜんぶ ぬろう", 640, 126, 24, "#7A6E90")
+  for i = 1, #LEVELS do
+    local bx, by = 340 + ((i - 1) % 4) * 160, 210 + math.floor((i - 1) / 4) * 150
+    local p = paint_of(i)
+    local open = unlocked(i)
+    if i == cursor then rect(bx - 6, by - 6, 142, 132, "#5A4A7A") end
+    rect(bx, by, 130, 120, open and p[2] or "#E4E0DA")
+    rect(bx, by + 96, 130, 24, open and p[1] or "#CFC9C0")
+    centered(tostring(i), bx + 65, by + 14, 48, open and "#3E3358" or "#A8A195")
+    if open then
+      local s = progress[i] or 0
+      for k = 1, 3 do star(bx + 33 + (k - 1) * 32, by + 108, 10, k <= s) end
+    else
+      centered("カギ", bx + 65, by + 70, 20, "#A8A195")
+    end
+  end
+  centered("矢印で えらぶ / Enter で はじめる (マウスでも OK)", 640, 680, 22, "#7A6E90")
+end
+
+local function draw_board()
+  local p = paint_of(lv)
+  -- 盤面の影
+  set_alpha(0.15); rect(ox + 8, oy + 10, W * tile, H * tile, "#3E3358"); set_alpha(1)
+  for y = 1, H do
+    for x = 1, W do
+      local sx, sy = ox + (x - 1) * tile, oy + (y - 1) * tile
+      if is_wall(x, y) then
+        rect(sx, sy, tile, tile, "#4A3F66")
+        if y < H and not is_wall(x, y + 1) then rect(sx, sy + tile * 0.82, tile, tile * 0.18, "#3A3052") end
+        if y > 1 and not is_wall(x, y - 1) then rect(sx, sy, tile, tile * 0.12, "#6A5D8E") end
+      else
+        if painted[key_of(x, y)] then
+          rect(sx, sy, tile, tile, p[1])
+          rect(sx + tile * 0.15, sy + tile * 0.15, tile * 0.7, tile * 0.7, p[2])
+          rect(sx + tile * 0.22, sy + tile * 0.22, tile * 0.56, tile * 0.56, p[1])
+        else
+          rect(sx, sy, tile, tile, "#F7F2E8")
+          rect_line(sx, sy, tile, tile, "#E3DCCD", 1)
+        end
+      end
+    end
+  end
+  -- ぺとん
+  local bx, by = px, py
+  if moving then
+    local c = moving.path[moving.i]
+    bx = px + (c[1] - px) * moving.t
+    by = py + (c[2] - py) * moving.t
+  end
+  local cx, cy = ox + (bx - 0.5) * tile, oy + (by - 0.5) * tile
+  local r = tile * 0.38
+  local sq = squash * 1.5
+  local rx, ry = r, r
+  if moving then
+    if moving.dx ~= 0 then rx, ry = r * 1.2, r * 0.85 else rx, ry = r * 0.85, r * 1.2 end
+  elseif sq > 0 then rx, ry = r * (1 + sq), r * (1 - sq * 0.8) end
+  set_alpha(0.2); circle(cx + 3, cy + r * 0.8, r * 0.9, "#3E3358"); set_alpha(1)
+  __ellipse(cx, cy, rx + 3, ry + 3, "#3E3358")
+  __ellipse(cx, cy, rx, ry, p[1])
+  circle(cx - rx * 0.35, cy - ry * 0.4, r * 0.18, "white")
+  -- 目 (進む方を見る)
+  local ex, ey = face_dx * r * 0.25, face_dy * r * 0.2
+  for _, s in ipairs({ -1, 1 }) do
+    circle(cx + s * r * 0.3 + ex, cy - r * 0.05 + ey, r * 0.2, "white")
+    circle(cx + s * r * 0.3 + ex * 1.4, cy - r * 0.05 + ey * 1.4, r * 0.1, "#2A2140")
+  end
+end
+
+function draw()
+  if state == "select" then draw_select(); return end
+  draw_board()
+  -- 上の表示
+  text("ステージ " .. lv, 40, 28, 36, "#5A4A7A")
+  local mv = "手数 " .. moves .. "  (めやす " .. LEVELS[lv].best .. ")"
+  text(mv, 40, 76, 24, "#7A6E90")
+  local left = "のこり " .. todo .. " マス"
+  text(left, 1240 - text_width(left, 30), 32, 30, "#5A4A7A")
+  centered("矢印 すべる / Z もどす / R やりなおし / Esc ステージ選び", 640, 682, 20, "#8A7FA0")
+
+  if state == "clear" then
+    local k = math.min(1, clear_t / 0.3)
+    set_alpha(k); rect(390, 210, 500, 290, "#FFFDF7")
+    rect_line(390, 210, 500, 290, paint_of(lv)[1], 4)
+    centered("ぬれた!", 640, 236, 56, "#5A4A7A")
+    for i = 1, 3 do star(560 + (i - 1) * 80, 350, 30, i <= stars_got and clear_t > 0.2 + i * 0.15) end
+    centered(moves .. " 手でクリア", 640, 396, 26, "#7A6E90")
+    centered(lv < #LEVELS and "Enter つぎへ / R もう一度 / Esc もどる" or "Enter で ステージ選びへ", 640, 446, 20, "#8A7FA0")
+    set_alpha(1)
+  end
+end

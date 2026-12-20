@@ -6,4 +6,5 @@ void update_check_start(long long *lastCheck);   // 前に調べた時刻 (秒)�
 const char *update_new_version(void);            // 新しい版があれば "0.14.0" など。無ければ NULL
 const char *update_page_url(void);               // ダウンロードのページ
 int update_compare(const char *a, const char *b); // a<b で -1, 同じ 0, a>b で 1
+const char *update_pretty(const char *v);      // "1.0.0-beta.1" → "1.0.0 β1"
 #endif

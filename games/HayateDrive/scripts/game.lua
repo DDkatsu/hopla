@@ -1,0 +1,389 @@
+-- ハヤテドライブ: 運転席から見るレース
+local Road = require("scripts.road")
+local AUTOPILOT = false     -- テスト用: true で自分の車も自動で走る
+
+local MAX = Road.SEG * 60   -- いちばん速いとき (1秒に60区間)
+local ACCEL = MAX / 5
+local BRAKE = -MAX
+local DECEL = -MAX / 5
+local OFF_DECEL = -MAX / 2
+local OFF_LIMIT = MAX / 4
+local CENTRI = 0.3
+local LAPS = 3
+local PLAYER_Z = Road.CAM_H * Road.DEPTH   -- 目から車の先までの距離
+
+local G = {}
+local CPU = {
+  { name = "アサヒ", img = "images/car_blue.png",   speed = 0.88 },
+  { name = "ユウナ", img = "images/car_green.png",  speed = 0.86 },
+  { name = "リク",   img = "images/car_yellow.png", speed = 0.84 },
+  { name = "シオン", img = "images/car_purple.png", speed = 0.82 },
+  { name = "ナギ",   img = "images/car_white.png",  speed = 0.80 },
+  { name = "コウ",   img = "images/car_orange.png", speed = 0.78 },
+  { name = "ミオ",   img = "images/car_red.png",    speed = 0.76 },
+}
+
+local function fmt(t)
+  if not t then return "--:--.--" end
+  return string.format("%d:%05.2f", math.floor(t / 60), t % 60)
+end
+
+local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
+
+local function place_car(c)
+  local seg = Road.find(c.z)
+  if c.seg ~= seg then
+    if c.seg then
+      for i, o in ipairs(c.seg.cars) do if o == c then table.remove(c.seg.cars, i); break end end
+    end
+    table.insert(seg.cars, c)
+    c.seg = seg
+  end
+end
+
+local function reset(state)
+  Road.build()
+  G = { state = state, pos = 0, x = 0, speed = 0, steer = 0, t = 0, count = 3.99,
+        laps = 0, lap_t = 0, best_lap = load_save("best_lap"), best_total = load_save("best_total"),
+        cars = {}, sky = 0, shake = 0, place = 8, msg = nil, msg_t = 0 }
+  -- 自分はいちばん後ろ。CPU は前に2列で並ぶ
+  for i, d in ipairs(CPU) do
+    local row = math.floor(i / 2) + 1
+    local c = { name = d.name, img = d.img, base = d.speed, speed = 0,
+                z = row * Road.SEG * 6 + PLAYER_Z, offset = (i % 2 == 0) and -0.45 or 0.45,
+                laps = 0, done = false }
+    c.offset = (i % 2 == 1) and 0.45 or -0.45
+    G.cars[i] = c
+    place_car(c)
+  end
+  G.x = (8 % 2 == 1) and 0.45 or -0.45
+  G.x = -0.45
+  if state == "title" then G.speed = MAX * 0.55; G.x = 0 end
+end
+
+function start()
+  reset("title")
+  music("sounds/bgm.ogg", 0.25)
+end
+
+-- 自分の進んだ距離 (順位用)
+local function my_dist() return G.laps * Road.LEN + G.pos + PLAYER_Z end
+local function car_dist(c) return c.laps * Road.LEN + c.z end
+
+local function update_cars(dt)
+  for _, c in ipairs(G.cars) do
+    local target = MAX * c.base
+    if G.state == "count" or G.state == "title" then target = 0 end
+    if G.state == "title" then target = MAX * c.base * 0.55 end
+    c.speed = c.speed + clamp(target - c.speed, -MAX * dt, ACCEL * 0.9 * dt)
+    -- 前の車や自分をよける
+    local dodge = 0
+    local myz = (G.pos + PLAYER_Z) % Road.LEN
+    local ahead = (myz - c.z) % Road.LEN
+    if G.state ~= "title" and ahead < Road.SEG * 20 and G.speed < c.speed and math.abs(G.x - c.offset) < 0.5 then
+      dodge = (c.offset > G.x) and 1 or -1
+    end
+    for _, o in ipairs(G.cars) do
+      if o ~= c then
+        local d = (o.z - c.z) % Road.LEN
+        if d < Road.SEG * 15 and o.speed < c.speed and math.abs(o.offset - c.offset) < 0.5 then
+          dodge = (c.offset > o.offset) and 1 or -1
+          if math.abs(c.offset) > 0.75 then dodge = -dodge end
+        end
+      end
+    end
+    c.offset = clamp(c.offset + dodge * dt * 1.2, -0.8, 0.8)
+    local nz = c.z + c.speed * dt
+    if nz >= Road.LEN then nz = nz - Road.LEN; c.laps = c.laps + 1 end
+    c.z = nz
+    place_car(c)
+  end
+end
+
+local function finish()
+  G.state = "finish"
+  G.after = 0
+  G.total = G.t
+  stop_music()
+  sound("sounds/finish.wav", 0.8)
+  if not G.best_total or G.t < G.best_total then G.best_total = G.t; G.new_total = true; save("best_total", G.t) end
+  G.final_place = G.place
+end
+
+local function drive(dt)
+  local seg = Road.find(G.pos + PLAYER_Z)
+  local pct = G.speed / MAX
+  local dx = dt * 2 * pct
+  local left, right, gas, brake = false, false, false, false
+  if G.state == "race" then
+    if AUTOPILOT then
+      -- テスト用の運転: 先のカーブを見て、真ん中より少し内側を走る
+      local ahead = Road.find(G.pos + PLAYER_Z + Road.SEG * 6)
+      local want = clamp(ahead.curve * 0.12, -0.5, 0.5)
+      for _, c in ipairs(G.cars) do
+        local d = (c.z - (G.pos + PLAYER_Z)) % Road.LEN
+        if d < Road.SEG * 14 and math.abs(c.offset - G.x) < 0.5 then want = c.offset > 0 and -0.55 or 0.55 end
+      end
+      left, right = G.x > want + 0.05, G.x < want - 0.05
+      gas = true
+    else
+      left = key("left"); right = key("right")
+      gas = key("up") or key("z")
+      brake = key("down") or key("x")
+    end
+  elseif G.state == "title" then
+    local ahead = Road.find(G.pos + PLAYER_Z + Road.SEG * 5)
+    local want = clamp(ahead.curve * 0.1, -0.4, 0.4)
+    left, right = G.x > want + 0.03, G.x < want - 0.03
+  end
+  if left then G.x = G.x - dx elseif right then G.x = G.x + dx end
+  local st = (right and 1 or 0) - (left and 1 or 0)
+  G.steer = G.steer + (st - G.steer) * math.min(1, dt * 8)
+  G.x = G.x - dx * pct * seg.curve * CENTRI
+  if G.state == "title" then
+    G.speed = MAX * 0.55
+  elseif gas then G.speed = G.speed + ACCEL * dt
+  elseif brake then G.speed = G.speed + BRAKE * dt
+  else G.speed = G.speed + DECEL * dt end
+  G.off = math.abs(G.x) > 1.05
+  if G.off and G.speed > OFF_LIMIT then
+    G.speed = G.speed + OFF_DECEL * dt
+    G.shake = 0.15
+  end
+  -- 道ばたの物にぶつかる
+  if G.off then
+    for _, s in ipairs(seg.sprites) do
+      local w = (s.size / Road.ROAD_W) * 0.35
+      if math.abs(G.x - s.offset) < w + 0.1 then
+        if G.speed > MAX * 0.2 then sound("sounds/crash.wav", 0.7); G.shake = 0.5; flash("#FFFFFF", 0.15) end
+        G.speed = math.min(G.speed, MAX / 6)
+        G.x = G.x * 0.92
+        break
+      end
+    end
+  end
+  -- 車にぶつかる
+  local myz = (G.pos + PLAYER_Z) % Road.LEN
+  for _, c in ipairs(G.cars) do
+    local d = (c.z - myz) % Road.LEN
+    if d < Road.SEG * 1.3 and G.speed > c.speed and math.abs(G.x - c.offset) < 0.42 then
+      G.speed = c.speed * 0.85
+      G.pos = (c.z - PLAYER_Z - Road.SEG * 1.3) % Road.LEN
+      G.shake = 0.35
+      sound("sounds/bump.wav", 0.8)
+      break
+    end
+  end
+  G.x = clamp(G.x, -2.4, 2.4)
+  G.speed = clamp(G.speed, 0, MAX)
+  local np = G.pos + G.speed * dt
+  if np >= Road.LEN then
+    np = np - Road.LEN
+    if G.state == "race" then
+      G.laps = G.laps + 1
+      local lt = G.t - G.lap_t
+      G.lap_t = G.t
+      if not G.best_lap or lt < G.best_lap then G.best_lap = lt; G.new_lap = true; save("best_lap", lt) end
+      if G.laps >= LAPS then finish()
+      else
+        sound("sounds/lap.wav", 0.7)
+        G.msg = (G.laps == LAPS - 1) and "ファイナルラップ!" or ("ラップ " .. fmt(lt)); G.msg_t = 2
+      end
+    end
+  end
+  G.pos = np
+  G.sky = G.sky + seg.curve * pct * dt * 0.012
+end
+
+local function update_place()
+  local me = my_dist()
+  local p = 1
+  for _, c in ipairs(G.cars) do if car_dist(c) > me then p = p + 1 end end
+  if G.state == "race" and p < G.place then sound("sounds/pass.wav", 0.4) end
+  G.place = p
+end
+
+function update(dt)
+  dt = math.min(dt, 1 / 30)
+  G.shake = math.max(0, G.shake - dt)
+  if G.msg_t > 0 then G.msg_t = G.msg_t - dt end
+  if G.state == "title" then
+    if key_pressed("enter") or key_pressed("space") then
+      stop_music()
+      sound("sounds/go.wav", 0.5)
+      fade_out(0.4, function() reset("count"); fade_in(0.4) end)
+      G.state = "leaving"
+    end
+  elseif G.state == "count" then
+    local before = math.ceil(G.count)
+    G.count = G.count - dt
+    local now = math.ceil(G.count)
+    if now ~= before and now >= 1 and now <= 3 then sound("sounds/beep.wav", 0.6) end
+    if G.count <= 0 then
+      G.state = "race"; G.go_t = 1
+      sound("sounds/go.wav", 0.7)
+      music("sounds/bgm.ogg", 0.35)
+    end
+  elseif G.state == "race" then
+    G.t = G.t + dt
+    if G.go_t then G.go_t = G.go_t - dt; if G.go_t <= 0 then G.go_t = nil end end
+    if key_pressed("p") or key_pressed("escape") then G.state = "pause"; stop_music() end
+  elseif G.state == "pause" then
+    if key_pressed("p") then G.state = "race"; music("sounds/bgm.ogg", 0.35) end
+    if key_pressed("escape") then fade_out(0.4, function() reset("title"); music("sounds/bgm.ogg", 0.25); fade_in(0.4) end); G.state = "leaving" end
+    return
+  elseif G.state == "finish" then
+    G.after = G.after + dt
+    G.speed = math.max(MAX * 0.3, G.speed - MAX * 0.5 * dt)
+    if G.after > 2.5 then G.state = "result"; G.result_t = 0 end
+  elseif G.state == "result" then
+    G.result_t = G.result_t + dt
+    G.speed = MAX * 0.3
+    if G.result_t > 0.8 then
+      if key_pressed("enter") or key_pressed("space") then
+        fade_out(0.4, function() reset("title"); music("sounds/bgm.ogg", 0.25); fade_in(0.4) end); G.state = "leaving"
+      elseif key_pressed("r") then
+        fade_out(0.4, function() reset("count"); fade_in(0.4) end); G.state = "leaving"
+      end
+    end
+  end
+  if G.state == "leaving" then return end
+  update_cars(dt)
+  drive(dt)
+  if G.state == "race" then update_place() end
+end
+
+-- ===== 描画 =====
+local function sky()
+  local W = width()
+  local top, bot = { 46, 44, 104 }, { 246, 160, 110 }
+  local band = 12
+  for i = 0, 300 / band do
+    local t = i / (300 / band)
+    rect(0, i * band, W, band + 1, { top[1] + (bot[1] - top[1]) * t, top[2] + (bot[2] - top[2]) * t, top[3] + (bot[3] - top[3]) * t })
+  end
+  circle(W * 0.62 - G.sky * 600 % W, 230, 70, "#FFD98A")
+  circle(W * 0.62 - G.sky * 600 % W, 230, 56, "#FFF1C2")
+  local off = (G.sky * 1280) % 1280
+  image("images/mountains.png", -off, 300 - 240 + 20, 1)
+  image("images/mountains.png", 1280 - off, 300 - 240 + 20, 1)
+  if off < 0 then image("images/mountains.png", -1280 - off, 80, 1) end
+end
+
+local function ctext(s, y, size, col, out)
+  text(s, width() / 2 - text_width(s, size) / 2, y, size, col, out or "#202030")
+end
+
+local function dashboard()
+  local W, H = width(), height()
+  -- 窓わく (左右の柱と上のふち)
+  line(0, 0, 150, 560, "#14141C", 60)
+  line(W, 0, W - 150, 560, "#14141C", 60)
+  rect(0, 0, W, 26, "#14141C")
+  -- バックミラー
+  rect(W / 2 - 150, 22, 300, 64, "#14141C")
+  rect(W / 2 - 140, 28, 280, 52, "#6E5E86")
+  rect(W / 2 - 140, 56, 280, 24, "#7A7A82")
+  local myz = (G.pos + PLAYER_Z) % Road.LEN
+  for _, c in ipairs(G.cars) do
+    local back = (myz - c.z) % Road.LEN
+    if back < Road.SEG * 25 and back > 0 then
+      local s = 1.4 - back / (Road.SEG * 25)
+      image(c.img, W / 2 - c.offset * 90 - 32 * s * 0.8, 66 - 40 * s * 0.8, s * 0.8)
+    end
+  end
+  -- ダッシュボード
+  ellipse(W / 2, 760, 820, 240, "#26262E")
+  ellipse(W / 2, 770, 800, 222, "#30303A")
+  rect(0, 640, W, 80, "#30303A")
+  -- 速度計
+  local kmh = math.floor(G.speed / MAX * 260)
+  local cx, cy = 300, 640
+  circle(cx, cy, 92, "#14141C")
+  circle(cx, cy, 84, "#1E2232")
+  for k = 0, 13 do
+    local a = math.rad(150 + k * 240 / 13)
+    line(cx + math.cos(a) * 70, cy + math.sin(a) * 70, cx + math.cos(a) * 80, cy + math.sin(a) * 80, k >= 11 and "#FF6B6B" or "#C8D0E0", 3)
+  end
+  local a = math.rad(150 + (kmh / 260) * 240)
+  line(cx, cy, cx + math.cos(a) * 72, cy + math.sin(a) * 72, "#FF5A3C", 5)
+  circle(cx, cy, 9, "#C8D0E0")
+  text(tostring(kmh), cx - text_width(tostring(kmh), 30) / 2, cy + 22, 30, "white")
+  text("km/h", cx - text_width("km/h", 16) / 2, cy + 54, 16, "#8890A8")
+  -- 右の画面: 順位・周回・タイム
+  local rx, ry = W - 420, 588
+  rect(rx, ry, 300, 116, "#0E1A24")
+  rect_line(rx, ry, 300, 116, "#3E6A7A", 2)
+  text(G.place .. "/8", rx + 16, ry + 6, 52, G.place == 1 and "#FFD54F" or "#9FF0FF")
+  local lap = math.min(LAPS, G.laps + 1)
+  text("LAP " .. lap .. "/" .. LAPS, rx + 150, ry + 12, 26, "#9FF0FF")
+  text(fmt(G.total or G.t), rx + 150, ry + 46, 26, "#E8F8FF")
+  text("BEST " .. fmt(G.best_lap), rx + 16, ry + 84, 20, "#6FA8B8")
+  -- ハンドル
+  local rot = G.steer * 70 + (G.shake > 0 and math.sin(time() * 60) * 3 or 0)
+  image("images/wheel.png", W / 2 - 160, 520, 1, rot)
+end
+
+local function result()
+  local t = math.min(1, G.result_t / 0.4)
+  local w, h = 600, 330
+  local x, y = width() / 2 - w / 2, 120 + (1 - t) * 50
+  set_alpha(t)
+  rect(x, y, w, h, "#10142AE8")
+  rect_line(x, y, w, h, "#FFD54F", 3)
+  local p = G.final_place
+  local head = p == 1 and "優勝!" or (p .. "位でゴール")
+  text(head, x + w / 2 - text_width(head, 64) / 2, y + 24, 64, p == 1 and "#FFD54F" or "white", "#000000")
+  text("タイム        " .. fmt(G.total), x + 70, y + 130, 30, "white")
+  text("ベストラップ  " .. fmt(G.best_lap) .. (G.new_lap and "  NEW!" or ""), x + 70, y + 172, 26, G.new_lap and "#FFE45C" or "#B0BEC5")
+  text("ベストタイム  " .. fmt(G.best_total) .. (G.new_total and "  NEW!" or ""), x + 70, y + 208, 26, G.new_total and "#FFE45C" or "#B0BEC5")
+  if G.result_t > 0.8 and math.floor(time() * 2) % 2 == 0 then
+    local s = "Enter: タイトルへ    R: もう一度"
+    text(s, x + w / 2 - text_width(s, 24) / 2, y + h - 50, 24, "white")
+  end
+  set_alpha(1)
+end
+
+function draw()
+  local sx, sy = 0, 0
+  sky()
+  Road.draw(G.pos, G.x, G.cars)
+  if G.shake > 0 then
+    -- 揺れは画面の上に細い帯を重ねて表す
+    rect(0, 0, width(), 4, "#00000040")
+  end
+  if G.state == "title" then
+    rect(0, 0, width(), height(), "#10102060")
+    ctext("ハヤテドライブ", 120, 110, "#FFE45C", "#C0392B")
+    ctext("運転席から見る、ゆうやけ海岸線の3周レース", 250, 30, "white")
+    ctext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 300, 24, "#F0E6FF")
+    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 420, 34, "#FFFFFF") end
+    ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル   P 一時停止", 500, 22, "#E0E0F0")
+    local s = "ベストラップ " .. fmt(G.best_lap) .. "    ベストタイム " .. fmt(G.best_total)
+    ctext(s, 560, 22, "#FFD9A0")
+    return
+  end
+  dashboard()
+  if G.state == "count" then
+    local n = math.ceil(G.count)
+    if n >= 1 and n <= 3 then
+      local f = G.count - math.floor(G.count)
+      local size = 120 + f * 80
+      ctext(tostring(n), 200 - size / 2, size, "#FFFFFF", "#E53935")
+    end
+  end
+  if G.go_t then
+    set_alpha(math.min(1, G.go_t * 2))
+    ctext("GO!", 120, 170, "#FFE45C", "#E53935")
+    set_alpha(1)
+  end
+  if G.msg and G.msg_t > 0 and G.state == "race" then ctext(G.msg, 150, 44, "white", "#1E3A8A") end
+  if G.off and G.state == "race" then ctext("コースアウト!", 420, 30, "#FF8A80") end
+  if G.state == "finish" then ctext("FINISH!", 140, 120, "white", "#1E88E5") end
+  if G.state == "pause" then
+    rect(0, 0, width(), height(), "#00000090")
+    ctext("一時停止", 260, 64, "white")
+    ctext("P: つづける    Esc: タイトルへ", 350, 28, "#E0E0E0")
+  end
+  if G.state == "result" then result() end
+end
