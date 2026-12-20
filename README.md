@@ -1,4 +1,4 @@
-# Hopla v0.11.0
+# Hopla v0.12.0
 
 軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
 シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
@@ -321,6 +321,20 @@ end
 - 中身は `web/hopla.js`(エンジンを WebAssembly にした物)と、日本語フォント BIZ UDPGothic(`web/font-data.js`)です。全部で約 8.5MB
 
 エンジンを変えた時は、Emscripten を入れて `tools/build_web.sh` で `web/hopla.js` を作り直します。
+
+## Android のスマホで遊んでもらう(apk 書き出し・試験中)
+
+エディタの「書き出し」→「Android 用 (apk)」で、export フォルダに `名前.apk` ができます。Android の開発ツール(Android Studio や SDK)は要りません。
+
+- apk をスマホに送って(USB・Google ドライブ・メールなど)、スマホで開くとインストールできます。「提供元不明のアプリ」の許可を聞かれたら、開いたアプリに許可します
+- 横長のゲームは横向き、縦長のゲームは縦向きで動きます。タップは左クリックとして届き、`touch_pad` が `auto` か `on` なら画面ボタンも出ます
+- プロジェクトに `images/icon.png` があると、それがホーム画面のアイコンになります
+- 署名のかぎは `ドキュメント/Hopla/android-key.bin` に作られます。同じかぎで書き出した apk なら、前の版の上から入れられます。消さずに取っておいてください
+- アプリの ID はゲームの題名から作ります(例 `com.hopla.game.mygame`)。題名を変えると別のアプリになります
+- 動くのは Android 7.0 以上(arm64 と x86_64)。オンライン対戦は今のところ `ws://` のサーバーだけです(`wss://` はこれから)
+- 画面を出さずに書き出すこともできます: `hopla --export-apk <プロジェクトのフォルダ>`
+
+エンジンを変えた時は、Android NDK と SDK を入れて `tools/build_android.sh` で `android/hopla-template.apk` を作り直します。
 
 ## エラーが出たら
 

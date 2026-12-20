@@ -65,6 +65,16 @@ float plat_dpi_scale(void) {
     return dpi > 0 ? dpi / 96.0f : 1.0f;
 }
 
+#elif defined(__ANDROID__)
+// Android 版 (apk)。セーブは アプリの内部フォルダ (アプリを消すと一緒に消える)
+#include "android.h"
+const char *plat_self_exe(void) { return ""; }
+int plat_spawn_run(const char *exe, const char *dir) { (void)exe; (void)dir; return 0; }
+void plat_open_path(const char *path) { (void)path; }
+const char *plat_documents_dir(void) { return android_data_dir(); }
+const char *plat_ui_lang(void) { return android_lang(); }
+float plat_dpi_scale(void) { return 1.0f; }
+
 #elif defined(__EMSCRIPTEN__)
 // Web 版 (スマホ・パソコンのブラウザ)。ゲームは /game、セーブは /save (ブラウザの IndexedDB に残る)
 #include <emscripten.h>

@@ -2,6 +2,15 @@
 
 少しずつ良くしています(新しいものが上)。バージョンは X.Y.Z で、改良を入れたら Y、バグ修正だけなら Z を1つ上げます。
 
+## v0.12.0 (2026-12-20)
+Android のスマホに入れられるアプリ (apk) を書き出せるようにしました (試験中)。
+- エディタの「書き出し」に「Android 用 (apk)」を追加。Android Studio や SDK は要らず、Hopla だけで apk ができる (Godot と同じく、エンジンだけ入った空のアプリにゲームを詰めて署名する方式)
+- 署名は APK 署名 v2 (ECDSA P-256)。かぎは最初の書き出しの時に `ドキュメント/Hopla/android-key.bin` に作り、次からも同じかぎを使う (前の版の上から入れられる)
+- 画面の向きはゲームの縦横から決める。`images/icon.png` があればアイコンにする。アプリの名前と ID はゲームの題名から
+- 画面を出さずに書き出す `hopla --export-apk <フォルダ>` を追加
+- Android 版のエンジン (arm64 / x86_64、Android 7.0 以上) を `android/hopla-template.apk` に同梱。作り直しは `tools/build_android.sh`
+- まだ: Android でのオンライン対戦は `ws://` のサーバーだけ (`wss://` は次の版で)
+
 ## v0.11.0 (2026-12-20)
 オンライン対戦を入れました。同じ「部屋」に入った人どうしで、データを送りあえます。
 - 命令: `net_join(部屋, サーバー)` `net_leave` `net_send(データ, 相手)` `net_status` `net_id` `net_players` `net_is_host`、表と JSON を行き来する `json_encode` / `json_decode`

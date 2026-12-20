@@ -1,6 +1,9 @@
 // 文字の表示
 // 使われた文字だけをその都度アトラスにする。1つのフォントに無い文字 (韓国語・中国語など) は
 // 別のフォントから探して混ぜる。フォントのファイルは必要になってから読む。
+#if defined(__ANDROID__)
+#include "android.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -148,7 +151,12 @@ void font_init(const char *gameDir, int baseSize, const char *lang) {
         snprintf(p, sizeof p, "%s/font.otf", gameDir); if (FileExists(p)) addSrc(p);
     }
     if (!lang) lang = "ja";
-#if defined(__EMSCRIPTEN__)
+#if defined(__ANDROID__)
+    // Android: apk に入れた hopla-font.ttf (内部フォルダに広げてある)。足りない字は端末のフォントで
+    { char fp[1100]; snprintf(fp, sizeof fp, "%s/hopla-font.ttf", android_data_dir()); addSrc(fp); }
+    addSrc("/system/fonts/NotoSansCJK-Regular.ttc");
+    (void)JA; (void)SC; (void)TC; (void)KO; (void)LX; (void)LA; (void)addList;
+#elif defined(__EMSCRIPTEN__)
     // ブラウザ: パソコンのフォントは読めないので、ページと一緒に置いた hopla-font.ttf を使う
     addSrc("/hopla-font.ttf");
     (void)JA; (void)SC; (void)TC; (void)KO; (void)LX; (void)LA; (void)addList;

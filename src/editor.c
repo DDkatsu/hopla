@@ -23,6 +23,7 @@
 #include "settings.h"
 #include "errhelp.h"
 #include "apidoc.h"
+#include "apk.h"
 #include "help.h"
 #include "rlgl.h"
 #include "icon_pixels.h"
@@ -1366,6 +1367,79 @@ static void exportWeb(void) {
     plat_open_path(out);
 }
 
+// ---- Android 用 (apk) ----
+// hopla.exe の横の android/hopla-template.apk (エンジンだけの空のアプリ) にゲームを詰めて、署名した apk を作る
+// 署名のかぎは ドキュメント/Hopla/android-key.bin。同じかぎで署名しないと、前の版の上から入れられない
+static bool cliMode = false, exportOk = false;   // コマンドで書き出す時 (hopla --export-apk)
+static void exportAndroid(void) {
+    exportOk = false;
+    if (!cliMode) saveScene();
+    char tp[2300]; snprintf(tp, sizeof tp, "%sandroid/hopla-template.apk", GetApplicationDirectory());
+    int tl = 0; unsigned char *tmpl = FileExists(tp) ? LoadFileData(tp, &tl) : NULL;
+    if (!tmpl) { setStatus(T("hopla.exe の横に android フォルダがありません。Hopla の zip を展開し直してください")); return; }
+    Buf pack = packProject();
+    // アイコン: プロジェクトに images/icon.png があれば それを使う (無ければ Hopla のアイコン)
+    static const char *ICON_DIRS[5] = { "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi" };
+    static const int ICON_PX[5] = { 48, 72, 96, 144, 192 };
+    ApkFile add[8]; int an = 0;
+    char iconNames[5][64]; unsigned char *iconData[5] = { 0 };
+    add[an++] = (ApkFile){ "assets/game.hpak", pack.d, pack.len };
+    char ip[2300]; snprintf(ip, sizeof ip, "%s/images/icon.png", projDir);
+    if (FileExists(ip)) {
+        Image src = LoadImage(ip);
+        if (src.data) {
+            ImageFormat(&src, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            for (int i = 0; i < 5; i++) {
+                Image im = ImageCopy(src);
+                if (src.width <= 64) ImageResizeNN(&im, ICON_PX[i], ICON_PX[i]); else ImageResize(&im, ICON_PX[i], ICON_PX[i]);
+                int sz = 0; iconData[i] = ExportImageToMemory(im, ".png", &sz);
+                UnloadImage(im);
+                if (iconData[i]) {
+                    snprintf(iconNames[i], sizeof iconNames[i], "res/mipmap-%s-v4/ic_launcher.png", ICON_DIRS[i]);
+                    add[an++] = (ApkFile){ iconNames[i], iconData[i], (size_t)sz };
+                }
+            }
+            UnloadImage(src);
+        }
+    }
+    char pkg[128]; apk_package_from_title(proj.title[0] ? proj.title : sceneName, pkg, sizeof pkg);
+    char key[2300]; snprintf(key, sizeof key, "%s/Hopla", plat_documents_dir()); MakeDirectory(key);
+    snprintf(key, sizeof key, "%s/Hopla/android-key.bin", plat_documents_dir());
+    int orient = proj.width >= proj.height ? 6 : 7;   // 横長のゲームは横、縦長は縦で固定 (傾けると上下は入れかわる)
+    unsigned char *apk = NULL; size_t apkLen = 0; char err[512] = "";
+    bool ok = apk_build(tmpl, (size_t)tl, add, an, proj.title[0] ? proj.title : "Hopla Game", pkg, orient, 0, key, &apk, &apkLen, err, sizeof err);
+    UnloadFileData(tmpl); free(pack.d);
+    for (int i = 0; i < 5; i++) if (iconData[i]) MemFree(iconData[i]);
+    if (!ok) { char m[700]; snprintf(m, sizeof m, "%s: %s", T("apk を作れませんでした"), err); setStatus(m); return; }
+    char safe[128]; exportSafeName(safe, sizeof safe);
+    char out[2048]; snprintf(out, sizeof out, "%s/export", projDir); MakeDirectory(out);
+    char ap[2300]; snprintf(ap, sizeof ap, "%s/%s.apk", out, safe);
+    bool saved = SaveFileData(ap, apk, (int)apkLen);
+    free(apk);
+    if (!saved) { setStatus(T("apk を保存できませんでした。ほかのアプリで開いていないか確かめてください")); return; }
+    char rd[2300]; snprintf(rd, sizeof rd, "%s/README-android.txt", out);
+    SaveFileText(rd,
+        "Android 用に書き出したゲーム (Made with Hopla)\n"
+        "\n"
+        "- 入れ方: .apk をスマホに送り (USB・Google ドライブ・メールなど)、スマホで開いてインストールします。\n"
+        "  「提供元不明のアプリ」の許可を聞かれたら、開いたアプリ (ファイルやドライブ) に許可してください。\n"
+        "- 上書き: 同じパソコンで書き出した apk なら、前の版の上からそのまま入れられます。\n"
+        "  署名のかぎは ドキュメント/Hopla/android-key.bin です。消すと上書きできなくなるので、大事に取っておいてください。\n"
+        "- アプリの ID はゲームの題名から作ります。題名を変えると別のアプリになります。\n"
+        "\n"
+        "Game exported for Android (Made with Hopla)\n"
+        "\n"
+        "- Install: send the .apk to the phone (USB, Google Drive, mail...) and open it there.\n"
+        "  If asked about unknown apps, allow the app you opened it with.\n"
+        "- Updates: an apk exported on the same PC installs over the older version.\n"
+        "  The signing key is Documents/Hopla/android-key.bin. Keep it safe: without it you cannot update the app.\n"
+        "- The app ID comes from the game title. Changing the title makes it a different app.\n");
+    snprintf(exportDir, sizeof exportDir, "%s", out);
+    setStatus(T("Android 用の apk を書き出しました。スマホに送って開くとインストールできます"));
+    exportOk = true;
+    if (cliMode) printf("%s\n", ap); else plat_open_path(out);
+}
+
 // ============================================================
 // モーダル (ダイアログ)
 // ============================================================
@@ -1556,7 +1630,7 @@ static void drawModal(void) {
     float w = 440, h = 210;
     if (modal == MD_OPTIONS) { w = 640; h = 600; }
     if (modal == MD_WELCOME) { w = 640; h = 430; }
-    if (modal == MD_EXPORT) { w = 600; h = 360; }
+    if (modal == MD_EXPORT) { w = 600; h = 470; }
     if (h > scrH - 20) h = scrH - 20;
     Rectangle box = { (scrW - w) / 2, (scrH - h) / 2, w, h };
     DrawRectangleRounded((Rectangle){ box.x + 2, box.y + 4, box.width, box.height }, 0.04f, 8, (Color){ 0, 60, 80, 30 });
@@ -1601,10 +1675,11 @@ static void drawModal(void) {
         // 書き出し先を選ぶ: パソコン (exe) / スマホ・ブラウザ (Web)
         txt(T("書き出し"), x, y, 22, C_TEXT);
         float cw = box.width - 48;
-        const char *head[2] = { T("パソコン用 (Windows)"), T("スマホ・ブラウザ用 (Web)") };
-        const char *body[2] = { T("exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"),
-                                T("ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます") };
-        for (int i = 0; i < 2; i++) {
+        const char *head[3] = { T("パソコン用 (Windows)"), T("スマホ・ブラウザ用 (Web)"), T("Android 用 (apk)") };
+        const char *body[3] = { T("exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"),
+                                T("ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"),
+                                T("Android のスマホに入れられるアプリ (apk) を作ります。スマホに送って開くとインストールできます") };
+        for (int i = 0; i < 3; i++) {
             Rectangle c = { x, y + 70 + i * 104, cw, 92 };
             bool h2 = hover(c);
             DrawRectangleRounded(c, 0.12f, 8, h2 ? C_CYAN_LIGHT : C_WHITE);
@@ -1613,7 +1688,7 @@ static void drawModal(void) {
             font_draw_wrapped(body[i], c.x + 18, c.y + 46, c.width - 36, 15 * uiMul, 20 * uiMul, C_SUB, true);
             if (h2 && mPressed) {
                 mouseUsed = true; modal = MD_NONE;
-                if (i == 0) exportGame(); else exportWeb();
+                if (i == 0) exportGame(); else if (i == 1) exportWeb(); else exportAndroid();
                 return;
             }
         }
@@ -1675,7 +1750,7 @@ static void drawToolbar(float W) {
     r = (Rectangle){ rx - bw(lHelp, 70), 9, bw(lHelp, 70), 34 }; if (button(ID(6), r, lHelp, BS_GHOST)) help_open(NULL, NULL); tip(r, T("使い方・命令の一覧・よくあるエラーを見られます (F1)")); rx -= r.width + 4;
     r = (Rectangle){ rx - bw(lOpt, 70), 9, bw(lOpt, 70), 34 }; if (button(ID(7), r, lOpt, BS_GHOST)) openModal(MD_OPTIONS, NULL); tip(r, T("言語・画面の大きさ・文字の大きさなどを変えます")); rx -= r.width + 4;
     r = (Rectangle){ rx - bw(lList, 100), 9, bw(lList, 100), 34 }; if (button(ID(3), r, lList, BS_GHOST)) { code_close(); saveScene(); projDir[0] = 0; errShow = false; } tip(r, T("保存して、プロジェクトの選択画面に戻ります")); rx -= r.width + 8;
-    if (!IS_IOS) { r = (Rectangle){ rx - bw(lExp, 80), 9, bw(lExp, 80), 34 }; if (button(ID(4), r, lExp, BS_NORMAL)) openModal(MD_EXPORT, NULL); tip(r, T("配布できる形 (パソコン用の exe か、スマホ・ブラウザ用) に書き出します")); rx -= r.width + 8; }
+    if (!IS_IOS) { r = (Rectangle){ rx - bw(lExp, 80), 9, bw(lExp, 80), 34 }; if (button(ID(4), r, lExp, BS_NORMAL)) openModal(MD_EXPORT, NULL); tip(r, T("配布できる形 (パソコン用の exe、スマホ・ブラウザ用、Android の apk) に書き出します")); rx -= r.width + 8; }
     r = (Rectangle){ rx - bw(lRun, 140), 7, bw(lRun, 140), 38 }; if (button(ID(5), r, lRun, BS_PRIMARY)) runGame(); tip(r, T("保存してゲームを起動します (F5)")); rx -= r.width + 16;
 
     // 真ん中: プロジェクト名 / シーン名
@@ -2744,6 +2819,18 @@ static void updateScale(void) {
     if (s > maxS) s = maxS;
     if (s < 0.5f) s = 0.5f;
     g_uiScale = s;
+}
+
+// 画面を出さずに apk を書き出す: hopla --export-apk <プロジェクトのフォルダ>
+int editor_export_apk(const char *dir) {
+    cliMode = true;
+    snprintf(projDir, sizeof projDir, "%s", dir);
+    size_t l = strlen(projDir);
+    while (l > 1 && (projDir[l - 1] == '/' || projDir[l - 1] == '\\')) projDir[--l] = 0;
+    loadProjectFile();
+    exportAndroid();
+    if (!exportOk) fprintf(stderr, "%s\n", statusMsg);
+    return exportOk ? 0 : 1;
 }
 
 int run_editor(const char *projectDir) {

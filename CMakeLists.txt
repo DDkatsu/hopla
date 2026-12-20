@@ -107,7 +107,7 @@ add_custom_command(OUTPUT ${LANG_INC}
     DEPENDS ${LANG_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py)
 
 set(HOPLA_SRC src/main.c src/runtime.c src/editor.c src/font.c src/codeedit.c
-    src/i18n.c src/settings.c src/errhelp.c src/apidoc.c src/help.c src/effects.c src/three.c src/physics.c src/net.c ${PRELUDE_INC} ${LANG_INC})
+    src/i18n.c src/settings.c src/errhelp.c src/apidoc.c src/help.c src/effects.c src/three.c src/physics.c src/net.c src/apk.c src/third_party/uecc/uECC.c ${PRELUDE_INC} ${LANG_INC})
 set(FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/BIZUDPGothic-Regular.ttf)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -121,7 +121,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.example.hopla"
         MACOSX_BUNDLE_BUNDLE_NAME "Hopla"
         MACOSX_BUNDLE_BUNDLE_VERSION "1"
-        MACOSX_BUNDLE_SHORT_VERSION_STRING "0.11.0"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "0.12.0"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "2"            # iPad
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.example.hopla"
         XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC "YES"

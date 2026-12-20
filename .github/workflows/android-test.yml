@@ -1,0 +1,49 @@
+name: android-test
+# Android のひな形 (android/hopla-template.apk) が変わった時に、エミュレーターで実際に起動して確かめる
+# 結果 (起動したか・画面の色・ログ) は実行結果の注記 (annotations) と、画面写真の artifact に出る
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "src/apk.c", "tools/android_ci_test.sh", ".github/workflows/android-test.yml"]
+  workflow_dispatch:
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: KVM を使えるようにする
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Linux 版の hopla を作る (apk の書き出しに使う)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev python3-pil
+          sh scripts/fetch_deps.sh
+          ./build.sh linux
+      - name: サンプルを apk に書き出す
+        run: |
+          mkdir -p build/linux/android
+          cp android/hopla-template.apk build/linux/android/
+          HOME=$RUNNER_TEMP ./build/linux/hopla --export-apk sample/physics
+          cp "sample/physics/export/Physics Demo.apk" test.apk
+          ls -la test.apk
+      - name: エミュレーターで起動する
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: sh tools/android_ci_test.sh test.apk com.hopla.game.physicsdemo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test-screens
+          path: |
+            shot*.png
+            logcat.txt

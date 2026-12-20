@@ -12,6 +12,9 @@ mkdir -p $W/sample-code
 cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
 cp -r $ROOT/sample/. $W/sample-code/
 [ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
+# Android の apk 書き出しに使うひな形 (tools/build_android.sh で作って android/ に入れてある)
+mkdir -p $W/android
+cp $ROOT/android/hopla-template.apk $W/android/
 # オンライン対戦の中継サーバー (自分のPC用 relay.js と Cloudflare 用)
 mkdir -p $W/server
 cp -r $ROOT/server/. $W/server/

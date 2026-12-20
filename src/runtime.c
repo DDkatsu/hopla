@@ -530,8 +530,8 @@ static int l_touch_y(lua_State *l) {
 }
 static int l_mouse_x(lua_State *l) { lua_pushnumber(l, GetMouseX()); return 1; }
 static int l_mouse_y(lua_State *l) { lua_pushnumber(l, GetMouseY()); return 1; }
-#if defined(__EMSCRIPTEN__)
-// スマホのブラウザ: 指1本のタッチを 左クリックとして扱う (仮想パッドを押している指は除く)
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+// スマホ (ブラウザと Android): 指1本のタッチを 左クリックとして扱う (仮想パッドを押している指は除く)
 static bool tapNow = false, tapPrev = false;
 static bool mouseDownW(int b) { return IsMouseButtonDown(b) || (b == MOUSE_BUTTON_LEFT && tapNow); }
 static bool mousePressedW(int b) { return IsMouseButtonPressed(b) || (b == MOUSE_BUTTON_LEFT && tapNow && !tapPrev); }
@@ -801,6 +801,9 @@ static void loadGame(int firstTime) {
 #if defined(__EMSCRIPTEN__)
     EM_ASM({ document.title = UTF8ToString($0); }, title);
     if (0) {
+#elif defined(__ANDROID__)
+    (void)title;
+    if (0) {
 #else
     if (!embedded) {
 #endif
@@ -904,7 +907,7 @@ static void padUpdate(void) {
     if (padMode == 0 && n > 0) padVisible = true;
     if (padMode == 1) padVisible = true;
     if (padMode == 2) padVisible = false;
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
     tapPrev = tapNow;
     tapNow = false;
 #endif
@@ -916,7 +919,7 @@ static void padUpdate(void) {
             Rectangle hr = { r[i].x - 10, r[i].y - 10, r[i].width + 20, r[i].height + 20 };
             if (CheckCollisionPointRec(p, hr)) { vkNow[i] = true; onPad = true; }
         }
-#if defined(__EMSCRIPTEN__)
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
         if (t == 0 && !onPad) tapNow = true;
 #else
         (void)onPad;
@@ -982,11 +985,13 @@ int game_frame(void) {
 
     // 保存したら自動で再読み込み / F5 で手動再読み込み
     if (IsKeyPressed(KEY_F5)) loadGame(0);
-#if !defined(__EMSCRIPTEN__)
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
     else if (GetTime() - lastScan > 0.5) {
         lastScan = GetTime();
         if (scanStamp() != lastScanStamp) { addLog(T("保存されたので再読み込みしました")); loadGame(0); }
     }
+#elif defined(__ANDROID__)
+    (void)lastScan;
 #endif
 
     if (musicLoaded) UpdateMusicStream(curMusic);
@@ -1068,6 +1073,19 @@ int run_game(const char *dir) {
     font_init(dir, 48, i18n_current());
     game_begin(dir, 0);
     emscripten_set_main_loop(webFrame, 0, 1);
+    return 0;
+#elif defined(__ANDROID__)
+    exportedGame = 1;
+    InitWindow(0, 0, "Hopla");   // 画面いっぱい
+    SetExitKey(KEY_BACK);        // 戻るボタンで終わる
+    InitAudioDevice();
+    font_init(dir, 48, i18n_current());
+    game_begin(dir, 0);
+    while (game_frame()) { }
+    game_end();
+    font_free();
+    CloseAudioDevice();
+    CloseWindow();
     return 0;
 #endif
     SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
