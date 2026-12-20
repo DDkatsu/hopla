@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopla — かんたん・かるい 2D ゲームエンジン</title>
+<meta name="description" content="Hopla は初心者向けの無料の 2D ゲームエンジンです。シーン画面とインスペクターのあるエディタで作って、パソコン・スマホのブラウザ・Android 向けに書き出せます。">
+<link rel="icon" href="favicon.ico">
+<style>
+  :root { --cyan: #0092B8; --cyan-dark: #006E8C; --cyan-light: #E3F5FA; --text: #1F2D33; --sub: #52666E; --line: #D5E6EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif; color: var(--text); background: #fff; line-height: 1.75; }
+  a { color: var(--cyan-dark); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { background: linear-gradient(180deg, var(--cyan-light), #fff); padding: 56px 0 40px; }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .brand img { width: 72px; height: 72px; image-rendering: pixelated; }
+  .brand h1 { margin: 0; font-size: 56px; letter-spacing: .02em; color: var(--cyan-dark); line-height: 1; }
+  .tag { margin: 18px 0 6px; font-size: 22px; font-weight: bold; }
+  .lead { margin: 0 0 26px; color: var(--sub); max-width: 680px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 10px; font-weight: bold; text-decoration: none; border: 2px solid var(--cyan); }
+  .btn.primary { background: var(--cyan); color: #fff; }
+  .btn.primary:hover { background: var(--cyan-dark); border-color: var(--cyan-dark); }
+  .btn.ghost { background: #fff; color: var(--cyan-dark); }
+  .btn.ghost:hover { background: var(--cyan-light); }
+  .note { font-size: 14px; color: var(--sub); margin-top: 12px; }
+  .shot { width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 60, 80, .10); display: block; }
+  section { padding: 44px 0; }
+  h2 { font-size: 28px; margin: 0 0 18px; padding-left: 12px; border-left: 6px solid var(--cyan); line-height: 1.3; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: #fff; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; color: var(--cyan-dark); }
+  .card p { margin: 0; color: var(--sub); font-size: 15px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .game img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .game b { display: block; margin-top: 8px; }
+  .game span { color: var(--sub); font-size: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
+  ol.steps { padding-left: 1.3em; margin: 0; }
+  ol.steps li { margin-bottom: 8px; }
+  .alt { background: #F6FBFD; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--sub); font-size: 14px; }
+  @media (max-width: 760px) { .brand h1 { font-size: 42px; } .two { grid-template-columns: 1fr; } header { padding-top: 36px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><img src="img/logo.png" alt=""><h1>Hopla</h1></div>
+    <p class="tag">かんたん・かるい 2D ゲームエンジン</p>
+    <p class="lead">置いて、動かして、遊ぶ。シーン画面とインスペクターのあるエディタで、はじめての人でもゲームを作れます。できたゲームはパソコン用、スマホのブラウザ用、Android 用に書き出せます。無料で、ソースも公開しています。</p>
+    <div class="buttons">
+      <a class="btn primary" href="https://github.com/DDkatsu/hopla/releases">Windows 版をダウンロード</a>
+      <a class="btn ghost" href="https://github.com/DDkatsu/hopla">GitHub で見る</a>
+      <a class="btn ghost" href="https://github.com/sponsors/DDkatsu">♡ 応援する</a>
+    </div>
+    <p class="note">いまはベータ版です。zip を展開して <code>hopla.exe</code> を開きます。「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」を押してください。</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <img class="shot" src="img/editor.jpg" alt="Hopla のエディタ。左にシーンとオブジェクト、真ん中にゲーム画面、右にインスペクター" loading="lazy">
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>できること</h2>
+    <div class="features">
+      <div class="card"><h3>見て分かるエディタ</h3><p>四角や画像を置いて、ドラッグで動かして、右のインスペクターで調整。スクリプト(Lua)はエディタの中で書けます。</p></div>
+      <div class="card"><h3>エラーをやさしい言葉で</h3><p>書き間違いがあると、どこが・なぜ・どう直すかを出します。「もしかして」の候補も出ます。</p></div>
+      <div class="card"><h3>9 つの言語</h3><p>日本語・English・简体中文・繁體中文・한국어・Español・Français・Deutsch・Português。</p></div>
+      <div class="card"><h3>ゲームの骨組みが入っている</h3><p>タイルマップ、コマ送りアニメ、カメラ、セーブ、2D 物理、画面エフェクトとパーティクル。</p></div>
+      <div class="card"><h3>3D や一人称視点も</h3><p>運転席から見るレース、FPS、フライトシューティングも作れる 3D の命令があります。</p></div>
+      <div class="card"><h3>オンライン対戦</h3><p>部屋に入ってメッセージを送り合う仕組みと、中継サーバーの置き方の説明つき。</p></div>
+      <div class="card"><h3>書き出し</h3><p>Windows 用のフォルダ、スマホ・ブラウザで遊べる形(itch.io にも置ける)、Android の apk(試験中)。</p></div>
+      <div class="card"><h3>かるい</h3><p>C と raylib で作った小さなエンジン。古めのパソコンでもさくさく動くのをめざしています。</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>すぐ遊べる見本ゲーム 8 本</h2>
+    <p>どれも Hopla で作ったゲームで、ダウンロードした zip に入っています。起動画面の「見本ゲームを遊ぶ」から開けて、中のスクリプトも読めます。</p>
+    <div class="games">
+      <div class="game"><img src="img/petaldrop.jpg" alt="ペタルドロップ" loading="lazy"><b>ペタルドロップ</b><span>落ち物パズル</span></div>
+      <div class="game"><img src="img/irodorislide.jpg" alt="いろどりスライド" loading="lazy"><b>いろどりスライド</b><span>一筆ぬりパズル</span></div>
+      <div class="game"><img src="img/lanterngrove.jpg" alt="ランタンの森" loading="lazy"><b>ランタンの森</b><span>横スクロールアクション</span></div>
+      <div class="game"><img src="img/minamotale.jpg" alt="ミナモ村ものがたり" loading="lazy"><b>ミナモ村ものがたり</b><span>RPG</span></div>
+      <div class="game"><img src="img/tsumujigp.jpg" alt="つむじGP" loading="lazy"><b>つむじGP</b><span>見下ろしレース</span></div>
+      <div class="game"><img src="img/hayatedrive.jpg" alt="ハヤテドライブ" loading="lazy"><b>ハヤテドライブ</b><span>運転席から見るレース</span></div>
+      <div class="game"><img src="img/neonblaster.jpg" alt="ネオンブラスター" loading="lazy"><b>ネオンブラスター</b><span>一人称シューティング</span></div>
+      <div class="game"><img src="img/sorakazestrike.jpg" alt="そらかぜストライク" loading="lazy"><b>そらかぜストライク</b><span>3D フライトシューティング</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap two">
+    <div>
+      <h2>はじめかた</h2>
+      <ol class="steps">
+        <li><a href="https://github.com/DDkatsu/hopla/releases">Releases</a> から <code>hopla-…-windows.zip</code> をダウンロードして、好きな場所に展開する</li>
+        <li><code>hopla.exe</code> をダブルクリック</li>
+        <li>名前を入れて「作る」。パソコン用かスマホ用かを選べます</li>
+        <li>「▶ ゲームを実行」で、すぐ遊べるサンプルが動きます</li>
+      </ol>
+      <p class="note">困ったら右上の「ヘルプ」(F1)。はじめかた・スクリプトの基本・命令一覧・エラーの直し方がまとまっています。</p>
+    </div>
+    <img class="shot" src="img/start.jpg" alt="Hopla の起動画面" loading="lazy">
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>応援・バグ報告</h2>
+    <p>Hopla は無料です(MIT ライセンス)。気に入ったら <a href="https://github.com/sponsors/DDkatsu">GitHub Sponsors</a> から応援してもらえると、開発を続けられます。<br>
+    うまく動かない所や「こうなってほしい」は <a href="https://github.com/DDkatsu/hopla/issues/new/choose">Issues</a> へどうぞ。分かる所だけ書けば大丈夫です。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Hopla — MIT License ・ <a href="https://github.com/DDkatsu/hopla">github.com/DDkatsu/hopla</a> ・ <a href="https://github.com/DDkatsu/hopla/blob/main/CHANGELOG.md">変更の記録</a></div>
+</footer>
+</body>
+</html>
