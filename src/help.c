@@ -28,7 +28,7 @@ static const Color H_ERR    = { 0xE0, 0x4F, 0x5F, 255 };
 typedef struct { const char *id, *title; } Page;
 static const Page PAGES[] = {
     { "start", "はじめに" }, { "screen", "画面の見方" }, { "script", "スクリプトの基本" },
-    { "motion", "動きと演出" }, { "cards", "カードゲームを作る" }, { "genre", "ジャンル別の演出" }, { "game", "アクション・RPGの骨組み" }, { "physics", "2D 物理" }, { "three", "3D・一人称視点" }, { "api", "命令の一覧" }, { "errors", "エラーの直し方" }, { "keys", "ショートカット" },
+    { "motion", "動きと演出" }, { "cards", "カードゲームを作る" }, { "genre", "ジャンル別の演出" }, { "game", "アクション・RPGの骨組み" }, { "physics", "2D 物理" }, { "three", "3D・一人称視点" }, { "online", "オンライン対戦" }, { "api", "命令の一覧" }, { "errors", "エラーの直し方" }, { "keys", "ショートカット" },
     { "faq", "困ったとき" }, { "about", "Hopla について" },
 };
 #define PAGE_N (int)(sizeof PAGES / sizeof PAGES[0])
@@ -297,16 +297,18 @@ void help_draw(float W, float H, Vector2 mouse, bool pressed, bool down, bool re
     float navW = fminf(240, bw * 0.26f);
     Rectangle nav = { box.x, box.y + top + 1, navW, bh - top - 1 };
     DrawRectangle((int)nav.x, (int)nav.y, (int)nav.width, (int)nav.height - 10, H_PANEL);
+    // 窓が低い時は 行の間をつめて 全部のページが入るようにする
+    float step = fminf(44, fmaxf(26, (nav.height - 24) / PAGE_N)), ih = step - 6;
     for (int i = 0; i < PAGE_N; i++) {
-        Rectangle it = { nav.x + 10, nav.y + 12 + i * 44, navW - 20, 38 };
+        Rectangle it = { nav.x + 10, nav.y + 12 + i * step, navW - 20, ih };
         bool h = CheckCollisionPointRec(M, it);
         if (i == page) DrawRectangleRounded(it, 0.2f, 6, H_LIGHT);
         else if (h) DrawRectangleRounded(it, 0.2f, 6, (Color){ 0xEE, 0xF7, 0xFA, 255 });
-        if (i == page) DrawRectangle((int)it.x, (int)it.y + 8, 3, 22, H_CYAN);
+        if (i == page) DrawRectangle((int)it.x, (int)(it.y + ih / 2 - 11), 3, 22, H_CYAN);
         const char *lab = T(PAGES[i].title);
-        float fs = TSZ(16); Vector2 ms = font_measure(lab, fs);
+        float fs = fminf(TSZ(16), ih - 6); Vector2 ms = font_measure(lab, fs);
         if (ms.x > it.width - 24) { fs = fmaxf(11, fs * (it.width - 24) / ms.x); }
-        font_draw(lab, it.x + 16, it.y + (38 - fs) / 2 - 1, fs, i == page ? H_CYAN_D : H_TEXT);
+        font_draw(lab, it.x + 16, it.y + (ih - fs) / 2 - 1, fs, i == page ? H_CYAN_D : H_TEXT);
         if (h && P) { page = i; scroll = 0; anchor[0] = 0; anchorPending = false; search[0] = 0; }
     }
 

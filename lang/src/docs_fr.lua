@@ -337,6 +337,38 @@ Dans draw, tout ce qui est entre begin_3d et end_3d est le monde 3D. y est vers 
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
 ! polygon remplit aussi les formes creuses (routes en pente, avions). image_part étire une partie d'image à n'importe quelle taille (murs d'un raycaster).
 ]==],
+    online = [==[
+# Jeu en ligne
+Les joueurs qui entrent dans le même « salon » peuvent s'envoyer des données. L'exemple online utilise tout.
+## Fonctionnement
+Les jeux ne se connectent pas directement entre eux. Ils passent par un « serveur relais ». Le serveur donne à chacun dans le salon un numéro (1P, 2P...) et transmet ce que vous envoyez aux autres du même salon.
+! Pour essayer, lancez node server/relay.js sur votre ordinateur et ouvrez le jeu deux fois. server/README.md explique comment le mettre sur Internet.
+## Entrer dans un salon
+> net_join("lobby")   -- entrer dans le salon lobby
+! Écrivez l'adresse du serveur dans online_server de project.lua (exemple : online_server = "wss://hopla-relay.votrenom.workers.dev"). Vous pouvez aussi la passer directement : net_join("lobby", "ws://...").
+! Les salons sont séparés par titre de jeu, les joueurs de jeux différents ne se mélangent donc pas. Un salon accueille jusqu'à 16 joueurs.
+## Envoyer et recevoir
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- envoyer à tous
+> net_send({ kind = "hit" }, 2)                         -- envoyer seulement à 2P
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! On peut envoyer des nombres, du texte, true/false et des tables. Pas d'objets ni de fonctions : envoyez des valeurs comme x et y.
+! Envoyer à chaque image, c'est trop. Pour des positions, 10 à 20 fois par seconde suffisent. Se rapprocher un peu de la position reçue à chaque image donne un mouvement fluide.
+## Arrivées et départs
+- on_net_connect(id) : vous êtes entré dans le salon. id est votre numéro
+- on_net_join(id) : quelqu'un est arrivé (appelé aussi pour chacun déjà présent quand vous entrez)
+- on_net_leave(id) : quelqu'un est parti
+- on_net_error(why) : connexion impossible ou coupée ("full" : salon plein)
+## Vérifier
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- votre numéro
+> net_players()  -- numéros de tous les joueurs du salon (vous compris)
+> net_is_host()  -- votre numéro est-il le plus petit ?
+! Pour ce qu'un seul joueur doit déplacer et envoyer aux autres, comme des ennemis ou une balle, confiez-le au joueur dont net_is_host() vaut true : rien ne se décale.
+! Le serveur relais ne fait que transmettre et n'a aucune protection contre la triche. Il ne convient pas aux jeux avec des prix ou de l'argent en jeu.
+! json_encode(table) et json_decode(texte) convertissent entre tables et texte JSON.
+]==],
     api = [==[
 # Liste des commandes
 Voici les commandes utilisables dans les scripts. Cherchez avec le champ en haut. Cliquez sur « Copier » sur un exemple pour le coller tel quel. Dans l'éditeur de scripts, appuyez sur F1 sur une commande pour venir ici.
@@ -463,6 +495,19 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["explode"] = "Souffle les objets physiques autour de ce point. radius est la portée, power la force.",
     ["physics_ray"] = "Trace une ligne du point 1 au point 2 et renvoie le premier objet physique touché et le point x, y. nil sinon.",
     ["physics_at"] = "Renvoie l'objet physique à ce point, ou nil.",
+    ["net_join"] = "Entre dans un salon en ligne et se connecte aux joueurs du même nom de salon. Sans server, online_server de project.lua est utilisé.",
+    ["net_leave"] = "Quitte le salon et se déconnecte.",
+    ["net_send"] = "Envoie des données (nombres, texte, true/false, tables) aux joueurs du salon. Avec un numéro dans to, seulement à ce joueur.",
+    ["on_net_message"] = "Appelé quand des données arrivent d'un autre joueur. from est le numéro de l'expéditeur, data ce qui est arrivé.",
+    ["on_net_connect"] = "Appelé quand vous êtes entré dans le salon. id est votre numéro.",
+    ["on_net_join"] = "Appelé quand quelqu'un entre dans le salon. Aussi pour chacun déjà présent quand vous entrez.",
+    ["on_net_leave"] = "Appelé quand quelqu'un quitte le salon.",
+    ["on_net_error"] = "Appelé si la connexion échoue ou est coupée. why vaut \"full\" si le salon est plein.",
+    ["net_status"] = "Renvoie \"offline\", \"connecting\", \"online\", \"full\" ou \"error\".",
+    ["net_id"] = "Renvoie votre numéro dans le salon (1, 2, 3... dans l'ordre d'arrivée). nil avant d'entrer.",
+    ["net_players"] = "Renvoie les numéros de tous les joueurs du salon, du plus petit au plus grand. Vous compris.",
+    ["net_is_host"] = "true si votre numéro est le plus petit du salon. Pour ce qu'un seul joueur doit faire, comme déplacer les ennemis.",
+    ["json_encode"] = "Transforme une table en texte JSON. json_decode fait l'inverse et renvoie nil si le texte est illisible.",
     ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue.",
     ["end_3d"] = "Termine le dessin du monde 3D. S'utilise avec begin_3d.",
     ["cube"] = "Dessine une boîte. x, y, z est le centre ; w, h, d sont largeur, hauteur et profondeur. yaw la tourne. Chaque face a sa propre luminosité pour paraître solide.",

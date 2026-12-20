@@ -1240,6 +1240,201 @@ end
 -- explode(x, y [, 半径, 強さ]) : まわりの物を吹き飛ばす
 function explode(x, y, radius, power) __ph_explode(x, y, radius or 150, power or 10) end
 
+-- ===== オンライン対戦 =====
+-- net_join("部屋の名前") で中継サーバーにつないで、同じ部屋の人と net_send(データ) で送り合う
+-- 届くと on_net_message(from, data)、人が来ると on_net_join(id)、帰ると on_net_leave(id) が呼ばれる
+-- (オブジェクトのスクリプトにも main.lua にも書ける)。サーバーは project.lua の online_server か net_join の2番目
+local net = { status = "offline", id = nil, peers = {}, room = nil, error = nil }
+
+-- JSON (サーバーとのやりとりの形)
+local function jesc(s)
+  return '"' .. s:gsub('[%c"\\]', function(c)
+    local m = { ['"'] = '\\"', ['\\'] = '\\\\', ['\n'] = '\\n', ['\r'] = '\\r', ['\t'] = '\\t' }
+    return m[c] or string.format("\\u%04x", c:byte())
+  end) .. '"'
+end
+local function jenc(v, depth)
+  depth = depth or 0
+  if depth > 20 then error(__T("net_send で送る表の入れ子が深すぎます"), 0) end
+  local t = type(v)
+  if t == "nil" then return "null"
+  elseif t == "boolean" then return v and "true" or "false"
+  elseif t == "number" then
+    if v ~= v or v == math.huge or v == -math.huge then return "0" end
+    if math.type(v) == "integer" then return tostring(v) end
+    return string.format("%.14g", v)
+  elseif t == "string" then return jesc(v)
+  elseif t == "table" then
+    local n = #v
+    local isArr = n > 0 or next(v) == nil
+    if isArr then for k in pairs(v) do if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 then isArr = false; break end end end
+    local out = {}
+    if isArr then
+      for i = 1, n do out[i] = jenc(v[i], depth + 1) end
+      return "[" .. table.concat(out, ",") .. "]"
+    end
+    for k, x in pairs(v) do
+      local tx = type(x)
+      if (type(k) == "string" or type(k) == "number") and tx ~= "function" and tx ~= "userdata" and tx ~= "thread"
+        and not (type(k) == "string" and k:sub(1, 2) == "__") then
+        out[#out + 1] = jesc(tostring(k)) .. ":" .. jenc(x, depth + 1)
+      end
+    end
+    return "{" .. table.concat(out, ",") .. "}"
+  end
+  return "null"
+end
+local function jdec(s)
+  local pos = 1
+  local function ws() pos = s:find("[^ \t\r\n]", pos) or #s + 1 end
+  local val
+  local function str()
+    local out, i = {}, pos + 1
+    while true do
+      local c = s:sub(i, i)
+      if c == "" then error("json") end
+      if c == '"' then pos = i + 1; return table.concat(out) end
+      if c == "\\" then
+        local e = s:sub(i + 1, i + 1)
+        local map = { b = "\b", f = "\f", n = "\n", r = "\r", t = "\t", ['"'] = '"', ["\\"] = "\\", ["/"] = "/" }
+        if e == "u" then
+          local cp = tonumber(s:sub(i + 2, i + 5), 16) or 63
+          i = i + 6
+          if cp >= 0xD800 and cp <= 0xDBFF and s:sub(i, i + 1) == "\\u" then
+            local lo = tonumber(s:sub(i + 2, i + 5), 16) or 0xDC00
+            cp = 0x10000 + (cp - 0xD800) * 0x400 + (lo - 0xDC00); i = i + 6
+          end
+          out[#out + 1] = utf8.char(cp)
+        else out[#out + 1] = map[e] or e; i = i + 2 end
+      else
+        local j = s:find('["\\]', i) or #s + 1
+        out[#out + 1] = s:sub(i, j - 1); i = j
+      end
+    end
+  end
+  function val()
+    ws()
+    local c = s:sub(pos, pos)
+    if c == "{" then
+      local t = {}; pos = pos + 1; ws()
+      if s:sub(pos, pos) == "}" then pos = pos + 1; return t end
+      while true do
+        ws(); local k = str(); ws(); pos = pos + 1   -- :
+        local key = tonumber(k) and math.tointeger(tonumber(k)) or k
+        t[key] = val(); ws()
+        local d = s:sub(pos, pos); pos = pos + 1
+        if d == "}" then return t end
+      end
+    elseif c == "[" then
+      local t = {}; pos = pos + 1; ws()
+      if s:sub(pos, pos) == "]" then pos = pos + 1; return t end
+      while true do
+        t[#t + 1] = val(); ws()
+        local d = s:sub(pos, pos); pos = pos + 1
+        if d == "]" then return t end
+      end
+    elseif c == '"' then return str()
+    elseif s:sub(pos, pos + 3) == "true" then pos = pos + 4; return true
+    elseif s:sub(pos, pos + 4) == "false" then pos = pos + 5; return false
+    elseif s:sub(pos, pos + 3) == "null" then pos = pos + 4; return nil
+    else
+      local num = s:match("^-?%d+%.?%d*[eE]?[-+]?%d*", pos)
+      if not num or num == "" then error("json") end
+      pos = pos + #num
+      return math.tointeger(tonumber(num)) or tonumber(num)
+    end
+  end
+  return val()
+end
+json_encode, json_decode = jenc, function(s) local ok, v = pcall(jdec, s); if ok then return v end return nil end
+
+local function net_fire(name, ...)
+  for _, o in ipairs(objects) do if not o.__removed then call(o, name, ...) end end
+  local f = rawget(_G, name)
+  if type(f) == "function" then f(...) end
+end
+
+local function url_part(s)
+  return (s:gsub("[^%w%-%._~/]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+-- net_join(部屋の名前 [, サーバー]) : 部屋に入る (同じ名前の部屋の人とつながる)
+function net_join(room, server)
+  room = tostring(room or "lobby")
+  server = server or (__project and __project.online_server) or (config and config.online_server) or "ws://localhost:8787"
+  if type(server) ~= "string" or not (server:find("^wss?://")) then
+    error(__T("サーバーは \"ws://\" か \"wss://\" で始まるアドレスで書きます (例: \"ws://localhost:8787\")"), 2)
+  end
+  local game = (config and config.title) or (__project and __project.title) or "game"
+  net.room, net.game = room, game
+  net.id, net.peers, net.error = nil, {}, nil
+  net.status = "connecting"
+  local sep = server:find("?", 1, true) and "&" or "?"
+  if not __net_open(server .. sep .. "room=" .. url_part(game .. "/" .. room)) then
+    net.status = "error"; net.error = "connect"
+  end
+end
+-- net_leave() : 部屋を出る
+function net_leave() __net_close(); net.status = "offline"; net.id = nil; net.peers = {} end
+-- net_send(データ [, 相手の番号]) : 同じ部屋の人 (全員か、番号の人) に送る。数・文字・true/false・表 が送れる
+function net_send(data, to)
+  if net.status ~= "online" then return false end
+  __net_send(jenc({ t = "send", d = data, to = to }))
+  return true
+end
+-- net_status() : "offline" (つないでいない) / "connecting" (つないでいる途中) / "online" (部屋に入った) / "full" (満員) / "error"
+function net_status() return net.status end
+-- net_id() : 自分の番号 (部屋に入った順に 1, 2, 3...)
+function net_id() return net.id end
+-- net_players() : 部屋にいる人の番号の一覧 (自分も入る。小さい順)
+function net_players()
+  local list = {}
+  if net.id then list[1] = net.id end
+  for id in pairs(net.peers) do list[#list + 1] = id end
+  table.sort(list)
+  return list
+end
+-- net_is_host() : 部屋にいる中で 自分の番号が一番小さいか (敵を動かすなど、1人だけがやる処理に)
+function net_is_host()
+  if not net.id then return false end
+  for id in pairs(net.peers) do if id < net.id then return false end end
+  return true
+end
+
+local function update_net()
+  if net.status == "offline" then return end
+  local ev = __net_poll()
+  for i = 1, #ev, 2 do
+    local kind, text = ev[i], ev[i + 1]
+    if kind == 1 then
+      __net_send(jenc({ t = "join", game = net.game, room = net.room }))
+    elseif kind == 2 then
+      local m = json_decode(text)
+      if type(m) == "table" then
+        if m.t == "welcome" then
+          net.id = m.id; net.status = "online"; net.peers = {}
+          for _, p in ipairs(m.peers or {}) do net.peers[p] = true end
+          net_fire("on_net_connect", net.id)
+          for _, p in ipairs(m.peers or {}) do net_fire("on_net_join", p) end
+        elseif m.t == "join" then net.peers[m.id] = true; net_fire("on_net_join", m.id)
+        elseif m.t == "leave" then net.peers[m.id] = nil; net_fire("on_net_leave", m.id)
+        elseif m.t == "msg" then net_fire("on_net_message", m.from, m.d)
+        elseif m.t == "full" then net.status = "full"; __net_close(); net_fire("on_net_error", "full")
+        end
+      end
+    elseif kind == 3 then
+      local was = net.status
+      net.status = "offline"; net.id = nil
+      for id in pairs(net.peers) do net_fire("on_net_leave", id) end
+      net.peers = {}
+      if was == "online" then net_fire("on_net_error", "closed") end
+    elseif kind == 4 then
+      net.status = "error"; net.error = text
+      net_fire("on_net_error", text)
+    end
+  end
+end
+
 -- ===== 毎フレームの処理 =====
 local function draw_obj(o, ghost)
   if o.visible == false or o.__blink then return end
@@ -1296,6 +1491,7 @@ function __hopla_update(dt)
   end
   if update then update(dt) end
   update_physics(dt)
+  update_net()
   for i = #objects, 1, -1 do
     if objects[i].__removed then table.remove(objects, i) end
   end

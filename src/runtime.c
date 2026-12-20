@@ -25,6 +25,7 @@
 #include "effects.h"
 #include "three.h"
 #include "physics.h"
+#include "net.h"
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
 #endif
@@ -732,6 +733,8 @@ static void loadGame(int firstTime) {
     three_register(L, getTexture, getColor, gamePath, gameSize);
     physics_reset();
     physics_register(L);
+    net_reset();
+    net_register(L);
     lua_pushstring(L, HOPLA_VERSION); lua_setglobal(L, "HOPLA_VERSION");
 
     // require がゲームフォルダを探すようにする
@@ -1033,6 +1036,7 @@ void game_end(void) {
     fx_reset();
     three_reset();
     physics_reset();
+    net_reset();
     EnableCursor();
     unloadAssets();
     if (rtReady) { UnloadRenderTexture(gameRT); rtReady = 0; }

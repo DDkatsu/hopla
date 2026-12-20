@@ -2,6 +2,16 @@
 
 少しずつ良くしています(新しいものが上)。バージョンは X.Y.Z で、改良を入れたら Y、バグ修正だけなら Z を1つ上げます。
 
+## v0.11.0 (2026-12-20)
+オンライン対戦を入れました。同じ「部屋」に入った人どうしで、データを送りあえます。
+- 命令: `net_join(部屋, サーバー)` `net_leave` `net_send(データ, 相手)` `net_status` `net_id` `net_players` `net_is_host`、表と JSON を行き来する `json_encode` / `json_decode`
+- スクリプトに書く関数: `on_net_message(from, data)` `on_net_connect(id)` `on_net_join(id)` `on_net_leave(id)` `on_net_error(why)`
+- Windows・Linux・スマホ/ブラウザ版のどれでも同じ部屋に入れる
+- 中継サーバーを2種類同梱: 自分のパソコンで動かす `server/relay.js`(Node.js だけで動く)と、ネットに置く `server/cloudflare`(Cloudflare Workers + Durable Objects、無料枠で置ける)。置き方は `server/README.md`
+- `project.lua` に `online_server` を書くと、そのサーバーにつなぐ
+- サンプル `online`(丸を動かすと、同じ部屋の人の画面でも動く。スペースで手をふる)
+- ヘルプ「オンライン対戦」と命令一覧を9言語で追加
+
 ## v0.10.0 (2026-12-20)
 スマホ・ブラウザで遊べる形に書き出せるようにしました。
 - エディタの「書き出し」で「パソコン用 (Windows)」と「スマホ・ブラウザ用 (Web)」を選べる

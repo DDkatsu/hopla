@@ -337,6 +337,38 @@ In draw ist alles zwischen begin_3d und end_3d die 3D-Welt. y zeigt nach oben un
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
 ! polygon füllt auch eingebuchtete Formen (schräge Straßen, Flugzeuge). image_part streckt einen Bildteil auf jede Größe (Wände in einem Raycaster).
 ]==],
+    online = [==[
+# Online-Spiel
+Spieler im selben „Raum“ können sich gegenseitig Daten schicken. Das Beispiel online nutzt alles davon.
+## So funktioniert es
+Die Spiele verbinden sich nicht direkt miteinander, sondern über einen „Relay-Server“. Der Server gibt jedem im Raum eine Nummer (1P, 2P...) und leitet gesendete Daten an die anderen im selben Raum weiter.
+! Zum Ausprobieren startest du node server/relay.js auf deinem Computer und öffnest das Spiel zweimal. Wie man den Server ins Internet stellt, steht in server/README.md.
+## Einen Raum betreten
+> net_join("lobby")   -- den Raum lobby betreten
+! Die Serveradresse steht als online_server in project.lua (Beispiel: online_server = "wss://hopla-relay.deinname.workers.dev"). Du kannst sie auch direkt übergeben: net_join("lobby", "ws://...").
+! Räume sind nach Spieltitel getrennt, Spieler verschiedener Spiele mischen sich also nicht. Ein Raum fasst bis zu 16 Spieler.
+## Senden und empfangen
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- an alle senden
+> net_send({ kind = "hit" }, 2)                         -- nur an 2P senden
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! Senden kann man Zahlen, Text, true/false und Tabellen. Objekte und Funktionen nicht, also Werte wie x und y schicken.
+! Jedes Bild zu senden ist zu viel. Für Positionen reichen 10 bis 20 Mal pro Sekunde. Wenn man sich jedes Bild ein Stück der empfangenen Position nähert, sieht es flüssig aus.
+## Kommen und Gehen
+- on_net_connect(id) : du bist im Raum. id ist deine Nummer
+- on_net_join(id) : jemand ist gekommen (beim Betreten auch für jeden, der schon da war)
+- on_net_leave(id) : jemand ist gegangen
+- on_net_error(why) : keine Verbindung oder getrennt ("full" heißt Raum voll)
+## Abfragen
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- deine Nummer
+> net_players()  -- Nummern aller im Raum (du eingeschlossen)
+> net_is_host()  -- ist deine Nummer die kleinste?
+! Dinge, die nur ein Spieler bewegt und an alle schickt, etwa Gegner oder ein Ball, übernimmt am besten der Spieler, bei dem net_is_host() true ist. Dann läuft nichts auseinander.
+! Der Relay-Server leitet nur weiter und hat keinen Schutz gegen Schummeln. Für Spiele mit Preisen oder Geld ist er nicht geeignet.
+! json_encode(Tabelle) und json_decode(Text) wandeln zwischen Tabellen und JSON-Text um.
+]==],
     api = [==[
 # Befehlsliste
 Diese Befehle kannst du in Skripten verwenden. Suche mit dem Feld oben. Klicke bei einem Beispiel auf "Kopieren", um es direkt einzufügen. Im Skript-Editor bringt dich F1 auf einem Befehl hierher.
@@ -463,6 +495,19 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["explode"] = "Schleudert Physikobjekte rund um diesen Punkt weg. radius ist die Reichweite, power die Stärke.",
     ["physics_ray"] = "Zieht eine Linie von Punkt 1 zu Punkt 2 und gibt das erste getroffene Physikobjekt und den Trefferpunkt x, y zurück. nil, wenn nichts.",
     ["physics_at"] = "Gibt das Physikobjekt an diesem Punkt zurück, sonst nil.",
+    ["net_join"] = "Betritt einen Online-Raum und verbindet sich mit Spielern mit demselben Raumnamen. Ohne server wird online_server aus project.lua benutzt.",
+    ["net_leave"] = "Verlässt den Raum und trennt die Verbindung.",
+    ["net_send"] = "Schickt Daten (Zahlen, Text, true/false, Tabellen) an die Spieler im Raum. Mit einer Nummer in to nur an diesen Spieler.",
+    ["on_net_message"] = "Wird aufgerufen, wenn Daten von einem anderen Spieler ankommen. from ist die Nummer des Absenders, data die Daten.",
+    ["on_net_connect"] = "Wird aufgerufen, wenn du den Raum betreten hast. id ist deine Nummer.",
+    ["on_net_join"] = "Wird aufgerufen, wenn jemand den Raum betritt. Beim eigenen Betreten auch für jeden, der schon da war.",
+    ["on_net_leave"] = "Wird aufgerufen, wenn jemand den Raum verlässt.",
+    ["on_net_error"] = "Wird aufgerufen, wenn keine Verbindung möglich ist oder sie abbricht. why ist \"full\", wenn der Raum voll ist.",
+    ["net_status"] = "Gibt \"offline\", \"connecting\", \"online\", \"full\" oder \"error\" zurück.",
+    ["net_id"] = "Gibt deine Nummer im Raum zurück (1, 2, 3... in Reihenfolge des Betretens). nil vor dem Betreten.",
+    ["net_players"] = "Gibt die Nummern aller im Raum zurück, die kleinste zuerst. Du bist dabei.",
+    ["net_is_host"] = "true, wenn deine Nummer im Raum die kleinste ist. Für Dinge, die nur einer tun soll, etwa Gegner bewegen.",
+    ["json_encode"] = "Macht aus einer Tabelle JSON-Text. json_decode macht das Umgekehrte und gibt nil zurück, wenn der Text nicht lesbar ist.",
     ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite.",
     ["end_3d"] = "Beendet das Zeichnen der 3D-Welt. Immer zusammen mit begin_3d.",
     ["cube"] = "Zeichnet eine Kiste. x, y, z ist die Mitte; w, h, d sind Breite, Höhe und Tiefe. yaw dreht sie. Jede Seite hat eine eigene Helligkeit und wirkt dadurch räumlich.",

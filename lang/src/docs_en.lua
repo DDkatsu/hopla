@@ -337,6 +337,38 @@ Inside draw, everything between begin_3d and end_3d is the 3D world. y is up and
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
 ! polygon can fill shapes that bend inward (sloped roads, plane bodies). image_part stretches part of a picture to any size (walls in a raycaster).
 ]==],
+    online = [==[
+# Online play
+Players who join the same "room" can send data to each other. The online sample uses all of it.
+## How it works
+Games don't connect to each other directly. They talk through a "relay server". The server gives everyone in a room a number (1P, 2P...) and passes the data you send on to the others in the same room.
+! To just try it, run node server/relay.js on your computer and start the game twice. server/README.md explains how to put the server on the internet.
+## Joining a room
+> net_join("lobby")   -- join the room called lobby
+! Write the server address as online_server in project.lua (example: online_server = "wss://hopla-relay.yourname.workers.dev"). You can also pass it directly: net_join("lobby", "ws://...").
+! Rooms are separate for each game title, so players of different games never mix. A room holds up to 16 players.
+## Sending and receiving
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- send to everyone
+> net_send({ kind = "hit" }, 2)                         -- send only to 2P
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! You can send numbers, text, true/false and tables. Objects and functions can't be sent, so send values such as x and y.
+! Sending every frame is too much. For positions, 10 to 20 times a second is plenty. Moving toward the received position a little each frame makes it look smooth.
+## People coming and going
+- on_net_connect(id) : you joined the room. id is your number
+- on_net_join(id) : someone arrived (also called for everyone already there when you join)
+- on_net_leave(id) : someone left
+- on_net_error(why) : couldn't connect or got cut off ("full" means the room is full)
+## Checking
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- your number
+> net_players()  -- numbers of everyone in the room (you included)
+> net_is_host()  -- is your number the smallest?
+! For things one player should move and send to everyone, like enemies or a ball, let the player whose net_is_host() is true handle them so nothing drifts apart.
+! The relay server just passes data along and has no cheat protection. It isn't suited to games with prizes or money at stake.
+! json_encode(table) and json_decode(text) convert between tables and JSON text.
+]==],
     api = [==[
 # Command list
 These are the commands you can use in scripts. Search with the box at the top. Press "Copy" on an example to paste it as is. In the script editor, press F1 on a command to jump here.
@@ -463,6 +495,19 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["explode"] = "Blows physics objects away from that point. radius is how far it reaches, power is how strong.",
     ["physics_ray"] = "Casts a line from point 1 to point 2 and returns the first physics object hit and the hit point x, y. nil if nothing.",
     ["physics_at"] = "Returns the physics object at that point, or nil.",
+    ["net_join"] = "Joins an online room and connects to players with the same room name. Without server, online_server in project.lua is used.",
+    ["net_leave"] = "Leaves the room and disconnects.",
+    ["net_send"] = "Sends data (numbers, text, true/false, tables) to the players in the room. Give a number as to to send only to that player.",
+    ["on_net_message"] = "Called when data arrives from another player. from is the sender's number, data is what arrived.",
+    ["on_net_connect"] = "Called when you have joined the room. id is your number.",
+    ["on_net_join"] = "Called when someone joins the room. Also called for everyone already there when you join.",
+    ["on_net_leave"] = "Called when someone leaves the room.",
+    ["on_net_error"] = "Called when you can't connect or get cut off. why is \"full\" when the room is full.",
+    ["net_status"] = "Returns \"offline\", \"connecting\", \"online\", \"full\" or \"error\".",
+    ["net_id"] = "Returns your number in the room (1, 2, 3... in joining order). nil before you join.",
+    ["net_players"] = "Returns the numbers of everyone in the room, smallest first. You are included.",
+    ["net_is_host"] = "true if your number is the smallest in the room. Use it for things only one player should do, like moving enemies.",
+    ["json_encode"] = "Turns a table into JSON text. json_decode does the reverse and returns nil if the text can't be read.",
     ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see.",
     ["end_3d"] = "Finishes drawing the 3D world. Use it as a pair with begin_3d.",
     ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid.",

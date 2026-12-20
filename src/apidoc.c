@@ -152,6 +152,20 @@ const ApiDoc API_DOCS[] = {
     { "to_screen_3d", "to_screen_3d(x, y, z)", "-- in draw_ui: mark above an enemy\nlocal sx, sy = to_screen_3d(ex, ey + 2, ez)\nif sx then text(\"!\", sx, sy, 32, \"red\") end", AC_3D },
     { "mouse_lock", "mouse_lock(true / false)", "if mouse_pressed(\"left\") then mouse_lock(true) end\nif key_pressed(\"escape\") then mouse_lock(false) end", AC_3D },
     { "mouse_move", "mouse_move()", "local mx, my = mouse_move()\nyaw = yaw + mx * 0.12\npitch = pitch - my * 0.12", AC_3D },
+    // オンライン対戦 (net.c + prelude)
+    { "net_join", "net_join(room, server)", "net_join(\"lobby\")\n-- server comes from online_server in project.lua\nnet_join(\"room1\", \"ws://localhost:8787\")", AC_NET },
+    { "net_leave", "net_leave()", "net_leave()", AC_NET },
+    { "net_send", "net_send(data, to)", "net_send({ kind = \"pos\", x = self.x, y = self.y })\nnet_send({ kind = \"hit\" }, 2)   -- only to 2P", AC_NET },
+    { "on_net_message", "function on_net_message(from, data)", "function on_net_message(from, data)\n  if data.kind == \"pos\" then\n    others[from].x, others[from].y = data.x, data.y\n  end\nend", AC_NET },
+    { "on_net_connect", "function on_net_connect(id)", "function on_net_connect(id)\n  print(\"I am \" .. id .. \"P\")\nend", AC_NET },
+    { "on_net_join", "function on_net_join(id)", "function on_net_join(id)\n  others[id] = spawn(\"Other\", 0, 0)\nend", AC_NET },
+    { "on_net_leave", "function on_net_leave(id)", "function on_net_leave(id)\n  remove(others[id]); others[id] = nil\nend", AC_NET },
+    { "on_net_error", "function on_net_error(why)", "function on_net_error(why)\n  if why == \"full\" then print(\"room is full\") end\nend", AC_NET },
+    { "net_status", "net_status()", "if net_status() == \"online\" then ... end", AC_NET },
+    { "net_id", "net_id()", "local me = net_id()", AC_NET },
+    { "net_players", "net_players()", "for _, id in ipairs(net_players()) do print(id) end", AC_NET },
+    { "net_is_host", "net_is_host()", "if net_is_host() then\n  -- move the enemies and send them\nend", AC_NET },
+    { "json_encode", "json_encode(value) / json_decode(text)", "local s = json_encode({ score = 10 })\nlocal t = json_decode(s)", AC_NET },
     // ゲームの骨組み (タイルマップ・アニメ・カメラ・セーブ)
     { "tilemap", "tilemap{ tile, map / file, tiles, solid }", "local map = tilemap{\n  tile = 32,\n  map = {\n    \"........\",\n    \"..o..o..\",\n    \"########\",\n  },\n  tiles = { [\"#\"] = \"images/ground.png\" },\n  solid = \"#\",\n}", AC_GAME },
     { "map:find", "map:find(char) / map:replace(char, new)", "for _, p in ipairs(map:replace(\"o\", \".\")) do\n  spawn(\"Coin\", p.x, p.y)\nend", AC_GAME },
@@ -200,7 +214,7 @@ const ApiDoc API_DOCS[] = {
 const int API_DOC_COUNT = sizeof API_DOCS / sizeof API_DOCS[0];
 
 const char *api_cat_name(int cat) {
-    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "ゲームの骨組み (地図・アニメ・カメラ・セーブ)", "2D 物理 (落ちる・ぶつかる・はねる)", "3D・一人称視点 (レース・FPS・フライト)", "音", "画面・時間・そのほか", "Lua の基本" };
+    static const char *n[AC_COUNT] = { "スクリプトに書く関数", "オブジェクトの値 (self)", "描く", "キー・マウス・タッチ", "オブジェクトとシーン", "なめらかに動かす", "画面の演出", "カード・並べる・マウス", "ゲームの骨組み (地図・アニメ・カメラ・セーブ)", "2D 物理 (落ちる・ぶつかる・はねる)", "3D・一人称視点 (レース・FPS・フライト)", "オンライン対戦 (同じ部屋の人とつながる)", "音", "画面・時間・そのほか", "Lua の基本" };
     return (cat >= 0 && cat < AC_COUNT) ? T(n[cat]) : "";
 }
 

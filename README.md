@@ -1,4 +1,4 @@
-# Hopla v0.10.0
+# Hopla v0.11.0
 
 軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
 シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
@@ -285,6 +285,30 @@ local w = ray_hit_cube(px, 1.6, pz, dx, dy, dz, wx, wy, wz, 4, 3, 4)
 if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 local sx, sy = to_screen_3d(ex, ey, ez)   -- draw_ui で 3D の場所に印を出す
 ```
+
+## オンライン対戦(同じ部屋の人とつながる)
+
+同じ「部屋」に入った人どうしで、データを送りあえます。Windows・スマホ・ブラウザのどれからでも、同じ部屋に入れます。サンプル `online` で全部使っています。
+
+```lua
+function start()
+  net_join("lobby")                 -- lobby という部屋に入る
+end
+
+function update(dt)
+  net_send({ x = self.x, y = self.y })   -- みんなに送る (1秒に10〜20回で十分)
+end
+
+function on_net_message(from, data)     -- だれかから届いた
+  others[from].x, others[from].y = data.x, data.y
+end
+```
+
+- 人の出入りは `on_net_connect(id)` `on_net_join(id)` `on_net_leave(id)` `on_net_error(why)`
+- `net_id()`(自分の番号)`net_players()`(部屋にいる人)`net_is_host()`(番号が一番小さい人。敵を動かす係に)`net_status()` `net_leave()`
+- ゲームどうしは「中継サーバー」を通してつながります。試すだけなら `node server/relay.js` を動かすだけ。ネットに置く方法(Cloudflare の無料枠)は [server/README.md](server/README.md) にあります
+- サーバーの場所は `project.lua` に `online_server = "wss://〜"` と書きます
+- 中継サーバーはデータを配るだけで、ずるを防ぐ仕組みはありません
 
 ## スマホ・ブラウザで遊んでもらう(Web 書き出し)
 

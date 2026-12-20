@@ -10,7 +10,7 @@ LUASRC="lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes 
 RLSRC="rcore rshapes rtextures rtext rmodels utils raudio rglfw"
 if [ "$TARGET" = windows ]; then
   CC=x86_64-w64-mingw32-gcc; EXE=hopla.exe
-  LIBS="-static -lopengl32 -lgdi32 -lwinmm -lshell32 -lole32 -mwindows"
+  LIBS="-static -lopengl32 -lgdi32 -lwinmm -lshell32 -lole32 -lwinhttp -mwindows"
   RLDEF="-DPLATFORM_DESKTOP -DGRAPHICS_API_OPENGL_33"
 elif [ "$TARGET" = linux-sdl ]; then
   # iPad 版と同じ土台 (SDL + OpenGL ES2) を Linux で確かめる用
@@ -21,7 +21,7 @@ elif [ "$TARGET" = linux-sdl ]; then
 elif [ "$TARGET" = web ]; then
   # スマホ・パソコンのブラウザ用 (Emscripten が要る: emcc)。できるのは hopla.js と hopla.wasm
   CC=emcc; EXE=hopla.js
-  LIBS="-sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -lidbfs.js -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sENVIRONMENT=web -sEXPORTED_RUNTIME_METHODS=callMain,FS,IDBFS,HEAPF32,HEAPU8 -sMIN_WEBGL_VERSION=1 -sMAX_WEBGL_VERSION=2 -sSINGLE_FILE=1"
+  LIBS="-sUSE_GLFW=3 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -lidbfs.js -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -sENVIRONMENT=web -sEXPORTED_RUNTIME_METHODS=callMain,FS,IDBFS,HEAPF32,HEAPU8 -sMIN_WEBGL_VERSION=1 -sMAX_WEBGL_VERSION=2 -sSINGLE_FILE=1 -lwebsocket.js"
   RLDEF="-DPLATFORM_WEB -DGRAPHICS_API_OPENGL_ES2"
   RLSRC="rcore rshapes rtextures rtext rmodels utils raudio"
 else
@@ -38,8 +38,8 @@ for c in $DEPS/box2d/src/*.c; do f=b2_$(basename $c .c); [ $OUT/obj/$f.o -nt $c 
 # prelude.lua と言語ファイルを C の文字列に埋め込む
 python3 $ROOT/tools/embed.py prelude $ROOT/src/prelude.lua $ROOT/src/prelude.inc
 python3 $ROOT/tools/embed.py lang $ROOT/src/lang.inc $ROOT/lang/ja.lua $ROOT/lang/en.lua $ROOT/lang/zh-Hans.lua $ROOT/lang/zh-Hant.lua $ROOT/lang/ko.lua $ROOT/lang/es.lua $ROOT/lang/fr.lua $ROOT/lang/de.lua $ROOT/lang/pt.lua
-SRCS="main runtime editor font codeedit i18n settings errhelp apidoc help effects three physics"
-[ "$TARGET" = web ] && SRCS="main runtime font i18n settings errhelp apidoc effects three physics"   # Web はゲームだけ (エディタなし)
+SRCS="main runtime editor font codeedit i18n settings errhelp apidoc help effects three physics net"
+[ "$TARGET" = web ] && SRCS="main runtime font i18n settings errhelp apidoc effects three physics net"   # Web はゲームだけ (エディタなし)
 for f in $SRCS; do
   STD=""; [ $f = physics ] && STD="-std=gnu11"   # Box2D のヘッダは C11
   $CC $CFLAGS $STD -Wall -Wno-misleading-indentation -Wno-format-truncation -I$DEPS/lua -I$DEPS/raylib/src -I$DEPS/box2d/include -c $ROOT/src/$f.c -o $OUT/obj/$f.o

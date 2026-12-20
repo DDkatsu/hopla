@@ -332,6 +332,10 @@ return {
     ["配布できる形 (パソコン用の exe か、スマホ・ブラウザ用) に書き出します"] = "导出成可以分发的形式（电脑用 exe，或手机・浏览器用）",
     ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "hopla.exe 旁边没有 web 文件夹。请重新解压 Hopla 的 zip",
     ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "已导出为手机・浏览器用。可以用 index.html 试玩。把 -web.zip 上传到 itch.io 等网站，就能在手机上玩",
+    ["オンライン対戦"] = "在线对战",
+    ["オンライン対戦 (同じ部屋の人とつながる)"] = "在线对战 (和同一房间的人连接)",
+    ["サーバーは \"ws://\" か \"wss://\" で始まるアドレスで書きます (例: \"ws://localhost:8787\")"] = "服务器请写成以 \"ws://\" 或 \"wss://\" 开头的地址 (例: \"ws://localhost:8787\")",
+    ["net_send で送る表の入れ子が深すぎます"] = "net_send 发送的表嵌套太深",
   },
   help = {
     start = [==[
@@ -672,6 +676,38 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
 ! polygon 也能填充凹形 (坡道、机体)。image_part 把图片的一部分拉伸成任意大小 (射线投射的墙等)。
 ]==],
+    online = [==[
+# 在线对战
+进入同一个“房间”的玩家之间可以互相发送数据。示例 online 用到了全部功能。
+## 原理
+游戏之间不直接连接，而是通过“中继服务器”通信。服务器给进入房间的人分配编号 (1P、2P...)，并把收到的数据转发给同一房间的其他人。
+! 只想试试的话，在自己的电脑上运行 node server/relay.js，然后启动两次游戏。放到网上的方法见 server/README.md。
+## 进入房间
+> net_join("lobby")   -- 进入名为 lobby 的房间
+! 服务器地址写在 project.lua 的 online_server 里 (例: online_server = "wss://hopla-relay.你的名字.workers.dev")。也可以直接传入: net_join("lobby", "ws://...")。
+! 房间按游戏标题分开，不会和其他游戏的玩家混在一起。一个房间最多 16 人。
+## 发送与接收
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- 发给所有人
+> net_send({ kind = "hit" }, 2)                         -- 只发给 2P
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! 能发送的是 数字、文字、true/false、表。对象和函数不能发送，请改成 x、y 等数值再发。
+! 每帧都发太多了。位置的话每秒 10〜20 次就够了。每帧向收到的位置靠近一点，看起来就很流畅。
+## 玩家进出
+- on_net_connect(id) : 自己进入了房间。id 是自己的编号
+- on_net_join(id) : 有人来了 (进入时已在房间里的人也会各调用一次)
+- on_net_leave(id) : 有人离开了
+- on_net_error(why) : 连不上或断开了 ("full" 表示满员)
+## 查询
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- 自己的编号
+> net_players()  -- 房间里所有人的编号 (包括自己)
+> net_is_host()  -- 自己的编号是否最小
+! 像敌人、球这种“由一个人移动再发给大家”的东西，交给 net_is_host() 为 true 的人处理就不会错位。
+! 中继服务器只是原样转发数据，没有防作弊机制。不适合涉及奖品或金钱的游戏。
+! 用 json_encode(表) 和 json_decode(文字) 可以在表和 JSON 文字之间转换。
+]==],
     api = [==[
 # 命令列表
 这些是脚本中可以使用的命令。可以用上方的搜索框查找。点击示例右上角的「复制」即可直接粘贴。在脚本编辑器中，把光标放在命令上按 F1 会打开这里。
@@ -798,6 +834,19 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["explode"] = "从那个位置把周围的物理对象炸飞。radius 是范围，power 是强度。",
     ["physics_ray"] = "从点1 向点2 拉一条线，返回第一个碰到的物理对象和碰到的位置 x, y。没有则返回 nil。",
     ["physics_at"] = "返回该点上的物理对象。没有则返回 nil。",
+    ["net_join"] = "进入在线房间，和房间名相同的玩家连接。省略 server 时使用 project.lua 的 online_server。",
+    ["net_leave"] = "离开房间并断开连接。",
+    ["net_send"] = "向同一房间的人发送数据 (数字、文字、true/false、表)。to 写编号时只发给那个人。",
+    ["on_net_message"] = "收到其他人的数据时调用。from 是发送者的编号，data 是收到的数据。",
+    ["on_net_connect"] = "进入房间时调用。id 是自己的编号。",
+    ["on_net_join"] = "有人进入房间时调用。自己进入时，已在房间里的人也会各调用一次。",
+    ["on_net_leave"] = "有人离开房间时调用。",
+    ["on_net_error"] = "连不上或断开时调用。why 为 \"full\" 表示满员。",
+    ["net_status"] = "返回 \"offline\"、\"connecting\"、\"online\"、\"full\"、\"error\" 之一。",
+    ["net_id"] = "返回自己在房间里的编号 (按进入顺序 1、2、3...)。进入前是 nil。",
+    ["net_players"] = "按从小到大返回房间里所有人的编号，包括自己。",
+    ["net_is_host"] = "自己的编号在房间里最小时为 true。用于移动敌人等只需一个人做的处理。",
+    ["json_encode"] = "把表变成 JSON 文字。json_decode 相反，无法读取时返回 nil。",
     ["begin_3d"] = "从这里开始绘制 3D 世界。x, y, z 是镜头位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是倾斜 (度)。sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}，fov 是视野宽度，far 是可见距离。",
     ["end_3d"] = "结束绘制 3D 世界。与 begin_3d 成对使用。",
     ["cube"] = "绘制方块。x, y, z 是中心，w, h, d 是宽、高、深。yaw 可以水平旋转。每个面亮度不同，看起来更立体。",
