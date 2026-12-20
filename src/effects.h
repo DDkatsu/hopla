@@ -10,6 +10,7 @@ void fx_update(float dt);
 void fx_draw_background(int w, int h);
 void fx_begin_shake(void);
 void fx_end_shake(void);
+void fx_shake_offset(float *x, float *y);   // このフレームの揺れ (3D のカメラも揺らすため)
 bool fx_post_begin(int w, int h);
 void fx_post_end(void);
 void fx_end_frame(void);   // 描き終わりの後片付け

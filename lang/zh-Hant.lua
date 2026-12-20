@@ -303,6 +303,56 @@ return {
     ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "無法寫入存檔（請確認可以寫入文件資料夾）",
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "save 的第 1 個引數要傳名字（文字）（例如 save(\"best\", 100)）",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save 只能儲存 數字・文字・true/false・表",
+    ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "image_frame 的格子寬度和高度 (第3個和第4個) 必須大於 0",
+    ["3D・一人称視点 (レース・FPS・フライト)"] = "3D・第一人稱視角 (賽車・FPS・飛行)",
+    ["3D・一人称視点"] = "3D・第一人稱視角",
+    ["begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"] = "begin_3d 被連續呼叫了兩次 (請先呼叫 end_3d)",
+    ["%s は begin_3d と end_3d の間で使います"] = "%s 要在 begin_3d 和 end_3d 之間使用",
+    ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "找不到 3D 模型 \"%s\" (請把 .obj / .glb / .gltf 放進 models 資料夾並寫上它的位置)",
+    ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "無法讀取 3D 模型 \"%s\" (請使用 .obj / .glb / .gltf)",
+    ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon 需要像 {x1, y1, x2, y2, ...} 這樣 3 個以上點的表",
+    ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d 要傳入像 { x = 0, y = 1.6, z = 0, yaw = 0 } 這樣的表 (用花括號 { } 而不是圓括號 ( ))",
+    ["2D 物理 (落ちる・ぶつかる・はねる)"] = "2D 物理 (下落・碰撞・彈跳)",
+    ["2D 物理"] = "2D 物理",
+    ["%s の1番目にはオブジェクトを渡します"] = "%s 的第1個值必須是物件",
+    ["%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"] = "%s 用於寫了 body 的物件（例如：body = \"dynamic\"）",
+    ["body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"] = "body 要寫 \"dynamic\"（會動）、\"static\"（不動）或 \"kinematic\"（由指令碼移動）之一（現在是 %s）",
+    ["物理"] = "物理",
+    ["なし"] = "無",
+    ["動く (落ちる・はねる)"] = "會動 (下落・彈跳)",
+    ["動かない (床・壁)"] = "不動 (地面・牆)",
+    ["決まった動き (動く床)"] = "固定運動 (移動平臺)",
+    ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "選擇「會動」後，遊戲開始時會因重力下落，並與其他物理物件碰撞",
+    ["はね"] = "彈性",
+    ["0 ははねない、1 に近いほど よくはねます"] = "0 不彈，越接近 1 彈得越高",
+    ["パソコン用 (Windows)"] = "電腦用 (Windows)",
+    ["スマホ・ブラウザ用 (Web)"] = "手機・瀏覽器用 (Web)",
+    ["exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"] = "生成包含 exe 和素材的資料夾。把整個資料夾發出去就能直接玩",
+    ["ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"] = "生成可在瀏覽器中玩的版本。把生成的 zip 上傳到 itch.io 等網站，手機上也能玩",
+    ["配布できる形 (パソコン用の exe、スマホ・ブラウザ用、Android の apk) に書き出します"] = "匯出為可釋出的形式 (電腦用 exe、手機・瀏覽器版、Android 的 apk)",
+    ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "hopla.exe 旁邊沒有 web 資料夾。請重新解壓 Hopla 的 zip",
+    ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "已匯出為手機・瀏覽器用。可以用 index.html 試玩。把 -web.zip 上傳到 itch.io 等網站，就能在手機上玩",
+    ["オンライン対戦"] = "線上對戰",
+    ["オンライン対戦 (同じ部屋の人とつながる)"] = "線上對戰 (和同一房間的人連線)",
+    ["サーバーは \"ws://\" か \"wss://\" で始まるアドレスで書きます (例: \"ws://localhost:8787\")"] = "伺服器請寫成以 \"ws://\" 或 \"wss://\" 開頭的地址 (例: \"ws://localhost:8787\")",
+    ["net_send で送る表の入れ子が深すぎます"] = "net_send 傳送的表巢狀太深",
+    ["Android 用 (apk)"] = "Android 版 (apk)",
+    ["Android のスマホに入れられるアプリ (apk) を作ります。スマホに送って開くとインストールできます"] = "製作可以裝到 Android 手機上的應用 (apk)。傳送到手機上開啟即可安裝",
+    ["hopla.exe の横に android フォルダがありません。Hopla の zip を展開し直してください"] = "hopla.exe 旁邊沒有 android 資料夾。請重新解壓 Hopla 的 zip",
+    ["apk を作れませんでした"] = "無法制作 apk",
+    ["apk を保存できませんでした。ほかのアプリで開いていないか確かめてください"] = "無法儲存 apk。請確認沒有被其他應用開啟",
+    ["Android 用の apk を書き出しました。スマホに送って開くとインストールできます"] = "已匯出 Android 用的 apk。傳送到手機上開啟即可安裝",
+    ["新しい版が出たら起動画面で知らせる"] = "有新版本時在啟動畫面提示",
+    ["1 日に 1 回、GitHub に新しい版が出ていないか調べます"] = "每天一次在 GitHub 上檢查是否有新版本",
+    ["新しい版 v%s"] = "新版本 v%s",
+    ["押すとダウンロードのページを開きます"] = "點選開啟下載頁面",
+    ["見本ゲーム"] = "示例遊戲",
+    ["見本ゲームを遊ぶ"] = "玩示例遊戲",
+    ["自分のプロジェクトに戻る"] = "返回我的專案",
+    ["Hopla で作ったゲームを遊んだり、中のスクリプトを読んだりできます"] = "可以玩用 Hopla 做的遊戲，也可以閱讀裡面的指令碼",
+    ["押すと「ドキュメント」の Hopla フォルダにコピーして開きます (元のゲームはそのまま残ります)"] = "點選後複製到“文件”中的 Hopla 資料夾並開啟（原遊戲保持不變）",
+    ["見本ゲームを開きました。「▶ ゲームを実行」で遊べます"] = "已開啟示例遊戲。按“▶ 運行遊戲”即可遊玩",
+    ["見本ゲームをコピーできませんでした"] = "無法複製示例遊戲",
   },
   help = {
     start = [==[
@@ -552,6 +602,129 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 > delete_save()                             -- 全部刪除
 ! 能儲存的是 數字・文字・true/false・表。
 ]==],
+    physics = [==[
+# 2D 物理
+下落、碰撞、彈跳、滾動、堆疊，都由引擎來計算。示例 physics 用到了全部功能。
+## 用法
+只要給物件寫上 body。也可以在檢查器的「物理」裡選擇。
+- body = "dynamic" : 會動的物體。受重力下落，碰撞時會彈開或滾動（箱子・球・玩家）
+- body = "static" : 不動的物體。用於地面・牆・平臺
+- body = "kinematic" : 由指令碼改變 x, y 的物體。會帶著站在上面的東西一起移動（移動平臺・電梯）
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! 圓（type = "circle"）按圓形碰撞，其他按方形碰撞。寫 shape = "circle" 可以讓圖片也按圓形碰撞。
+! 瓦片地圖中 solid 的格子會自動成為不動的牆。
+## 屬性
+- bounce : 彈性（0〜1）
+- friction : 摩擦（0 很滑，一般 0.6）
+- density : 重量（一般 1）
+- fixed_rotation = true : 不旋轉（適合玩家）
+- gravity_scale : 重力的影響（0 會漂浮，-1 往上掉）
+- bullet = true : 非常快的子彈（不會穿過薄牆）
+- sensor = true : 不碰撞、可以穿過，但能知道進入了（終點・尖刺・道具）
+- damping : 空氣阻力
+## 推動・移動
+> push(self, 0, -600)        -- 向上推一下（跳躍）
+> force(self, 1500, 0)       -- 每幀呼叫就會一直推（火箭・風）
+> set_velocity(self, 300, nil)  -- 設定速度（nil 的方向保持不變）
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- 旋轉（每秒多少度）
+> explode(x, y, 200, 12)     -- 把周圍炸飛
+! 直接改寫 x, y 會瞬間移動到那裡（速度保持不變）。
+! self.on_ground 可以知道腳下是否碰到東西。
+## 碰撞時
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit 寫在物件的腳本里。other 是碰到的物件（瓦片地圖時是那張地圖），info.speed 是碰撞速度。main.lua 裡可以寫 on_hit(a, b, info)。
+## 連線
+> hinge(self, nil, cx, cy, 90, 5000)    -- 釘在畫面上，用馬達旋轉
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- 把輪子裝到車上
+> rope(self, { x = 640, y = 40 })       -- 從一個點吊下來（鐘擺）
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- 繩子 / 彈簧
+! hinge 和 rope 會返回「連線」。用 unjoin(連線) 可以解開。
+## 查詢
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- 線上第一個碰到的物體
+> local o = physics_at(mouse_world())            -- 該點上的物體
+> physics_gravity(0, 0)                          -- 無重力（一般是 0, 980）
+! 大小的參考是 50 畫素 = 1 米。非常小（小於 5 畫素）或非常大的物體，動作容易變得奇怪。
+]==],
+    three = [==[
+# 3D・第一人稱視角
+可以製作用自己的眼睛看 3D 世界的遊戲，比如賽車、FPS、飛行射擊。示例 race3d・fps3d・flight3d 全部用到了。
+## 繪製 3D
+在 draw 裡用 begin_3d 和 end_3d 夾住的部分就是 3D 世界。y 朝上，1 大約是 1 米。形狀的 x, y, z 是中心。
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! 鏡頭用 yaw (左右朝向。0 朝前，增大向右)、pitch (上下)、roll (傾斜) 決定。也可以用 look_x, look_y, look_z 指定看的位置。
+! sky 是天空顏色 {上, 地平線, 地面}，fog 是霧 {顏色, 開始距離, 結束距離}。遠處融入霧中會顯得更廣，執行也更輕快。
+## 形狀一覽
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! cylinder 的 top_r 為 0 時是圓錐 (樹葉)。plane 寫上 color2 和 tile 是棋盤格。billboard 是始終面向你的圖片 (敵人、樹)。model 繪製 models 資料夾裡的 .obj / .glb / .gltf。
+## 前進・環視
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) 隱藏滑鼠即可環視。mouse_lock(false) 恢復。讓 Esc 鍵也能恢復會更友好。
+## 碰撞判定
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! 以 ray_hit_ 開頭的命令返回直線 (子彈或視線) 碰到的距離 (沒碰到則 nil)。分數和準星畫在 draw_ui 裡就會顯示在 3D 上面。
+## 2D 形狀
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon 也能填充凹形 (坡道、機體)。image_part 把圖片的一部分拉伸成任意大小 (射線投射的牆等)。
+]==],
+    online = [==[
+# 線上對戰
+進入同一個“房間”的玩家之間可以互相傳送資料。示例 online 用到了全部功能。
+## 原理
+遊戲之間不直接連線，而是通過“中繼伺服器”通訊。伺服器給進入房間的人分配編號 (1P、2P...)，並把收到的資料轉發給同一房間的其他人。
+! 只想試試的話，在自己的電腦上執行 node server/relay.js，然後啟動兩次遊戲。放到網上的方法見 server/README.md。
+## 進入房間
+> net_join("lobby")   -- 進入名為 lobby 的房間
+! 伺服器地址寫在 project.lua 的 online_server 裡 (例: online_server = "wss://hopla-relay.你的名字.workers.dev")。也可以直接傳入: net_join("lobby", "ws://...")。
+! 房間按遊戲標題分開，不會和其他遊戲的玩家混在一起。一個房間最多 16 人。
+## 傳送與接收
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- 發給所有人
+> net_send({ kind = "hit" }, 2)                         -- 只發給 2P
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! 能傳送的是 數字、文字、true/false、表。物件和函式不能傳送，請改成 x、y 等數值再發。
+! 每幀都發太多了。位置的話每秒 10〜20 次就夠了。每幀向收到的位置靠近一點，看起來就很流暢。
+## 玩家進出
+- on_net_connect(id) : 自己進入了房間。id 是自己的編號
+- on_net_join(id) : 有人來了 (進入時已在房間裡的人也會各呼叫一次)
+- on_net_leave(id) : 有人離開了
+- on_net_error(why) : 連不上或斷開了 ("full" 表示滿員)
+## 查詢
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- 自己的編號
+> net_players()  -- 房間裡所有人的編號 (包括自己)
+> net_is_host()  -- 自己的編號是否最小
+! 像敵人、球這種“由一個人移動再發給大家”的東西，交給 net_is_host() 為 true 的人處理就不會錯位。
+! 中繼伺服器只是原樣轉發資料，沒有防作弊機制。不適合涉及獎品或金錢的遊戲。
+! 用 json_encode(表) 和 json_decode(文字) 可以在表和 JSON 文字之間轉換。
+]==],
     api = [==[
 # 命令列表
 這些是指令碼中可以使用的命令。可以用上方的搜尋框查詢。點選示例右上角的「複製」即可直接貼上。在指令碼編輯器中，把游標放在命令上按 F1 會開啟這裡。
@@ -586,6 +759,10 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 ]==],
     faq = [==[
 # 遇到問題時
+## 出現“Windows 已保護你的電腦”，無法啟動
+- Hopla 和匯出的遊戲沒有付費的數字簽名，所以第一次開啟時 Windows 可能會阻止
+- 在藍色畫面上點“更多資訊”，就會出現“仍要執行”按鈕，點它即可。第二次以後不會再出現
+- 如果沒有“仍要執行”，請右鍵 zip →“屬性”→ 勾選下方的“解除鎖定”→ 確定，然後重新解壓
 ## 遊戲畫面是黑的 / 什麼都不顯示
 - 檢查物件是否在青色邊框（遊戲畫面）之外
 - 檢查檢查器中的「顯示」是否勾選，不透明度是否為 0
@@ -599,12 +776,17 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 ## 編輯器的文字或介面太小 / 太大
 - 可以在「選項」的「介面大小」和「文字大小」中調整
 ## 想把做好的遊戲給別人
-- 點選「匯出」，export 資料夾中會生成 exe 和素材。把整個資料夾（壓縮成 zip）發給對方即可
+- 點選「匯出」→「電腦用」，export 資料夾中會生成 exe 和素材。把整個資料夾（壓縮成 zip）發給對方即可
+## 想讓別人在手機上玩
+- 點選「匯出」→「手機・瀏覽器用」，export 資料夾中會生成「名稱-web」資料夾和「名稱-web.zip」
+- 雙擊該資料夾裡的 index.html，就能在電腦瀏覽器裡試玩
+- 把 zip 作為 HTML 遊戲上傳到 itch.io 等遊戲釋出網站，再用手機開啟那個頁面即可。螢幕按鈕（◀ ▶ A B）觸控後會出現
+! 手機上的點按會被當作滑鼠左鍵，所以 on_click 和 mouse_pressed() 可以直接使用
 ]==],
     about = [==[
 # 關於 Hopla
 Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2D 遊戲。可以免費使用（MIT 許可證）。
-- 內部：raylib（繪圖、聲音、輸入）和 Lua 5.4（指令碼）
+- 內部：raylib（繪圖、聲音、輸入）、Lua 5.4（指令碼）和 Box2D（2D 物理）
 - 你做的遊戲可以自由分發。隨遊戲一起分發的 THIRD_PARTY_LICENSES.txt 中寫有所用元件的許可證
 ## 想修改或新增翻譯時
 在 hopla.exe 所在的資料夾中新建 lang 資料夾，放入語言檔案（例如 en.lua），就會使用其中的翻譯。放入新語言的檔案，選項中的語言列表就會增加該語言。
@@ -646,10 +828,68 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     ["rect_line"] = "繪製方塊的邊框。",
     ["circle"] = "繪製圓形。x, y 是圓心。",
     ["circle_line"] = "繪製圓形的邊框。",
+    ["ellipse"] = "繪製橢圓。x, y 是中心，rx 是橫向半徑，ry 是縱向半徑。可用來畫影子等。",
+    ["ellipse_line"] = "繪製橢圓的邊框。",
     ["line"] = "繪製線條。",
     ["text"] = "繪製文字。size 和 color 可以省略。傳入第 6 個顏色可以描邊。",
     ["text_width"] = "返回文字繪製後的寬度。居中對齊時很有用。",
     ["image"] = "繪製圖片。x, y 是左上角。scale 為 -1 時左右翻轉。",
+    ["image_frame"] = "把一張圖片按 frame_w × frame_h 切成格子，只繪製從左上開始橫向數的第 frame 格 (從1開始)。scale 為 -1 時左右翻轉。",
+    ["triangle"] = "繪製填充的三角形。點的順序可以是任意方向。",
+    ["triangle_line"] = "繪製三角形的邊框。",
+    ["polygon"] = "把點表 {x1, y1, x2, y2, ...} 連起來的形狀填充繪製。梯形和凹形也可以。",
+    ["polygon_line"] = "繪製點表連成的形狀的邊框。",
+    ["image_part"] = "把圖片的一部分 (sx, sy, sw, sh) 拉伸到任意方框 (x, y, w, h) 繪製。w 為負數時左右翻轉。",
+    ["body"] = "讓物件按物理運動。\"dynamic\" 會下落和碰撞，\"static\" 是不動的地面或牆，\"kinematic\" 是由指令碼移動的平臺。",
+    ["bounce"] = "物理屬性：bounce（彈性 0〜1）、friction（摩擦）、density（重量）、shape（\"box\" / \"circle\"）、fixed_rotation（不旋轉）、gravity_scale（重力影響）、bullet（快速子彈）、sensor（穿過但能知道碰到）、damping（空氣阻力）。",
+    ["on_hit"] = "兩個物理物件開始接觸時呼叫。other 是對方（瓦片地圖時是地圖），info.speed 是碰撞速度，info.nx, info.ny 是對方的方向。",
+    ["push"] = "向那個方向推一下物理物件。速度增加 x, y（跳躍・發射）。",
+    ["force"] = "朝那個方向持續推物理物件。每幀呼叫（火箭・風・奔跑）。",
+    ["set_velocity"] = "設定物理物件的速度（每秒移動的畫素）。傳入 nil 的方向不改變。",
+    ["get_velocity"] = "返回物理物件的速度 vx, vy 和旋轉速度（度/秒）。",
+    ["set_spin"] = "設定物理物件旋轉的速度（每秒多少度）。",
+    ["physics_gravity"] = "設定重力。一般是 0, 980。0, 0 為無重力，也可以朝橫向。",
+    ["hinge"] = "在點 (x, y) 把兩個物體釘在一起，可以旋轉。b 為 nil 時釘在畫面上。寫 motor_speed（度/秒）會用馬達旋轉。返回連線。",
+    ["rope"] = "用繩子連線兩個物體。b 傳 { x = , y = } 時從該點吊下。寫 spring（1〜10）會變成彈簧。返回連線。",
+    ["unjoin"] = "解開用 hinge 或 rope 做的連線。",
+    ["explode"] = "從那個位置把周圍的物理物件炸飛。radius 是範圍，power 是強度。",
+    ["physics_ray"] = "從點1 向點2 拉一條線，返回第一個碰到的物理物件和碰到的位置 x, y。沒有則返回 nil。",
+    ["physics_at"] = "返回該點上的物理物件。沒有則返回 nil。",
+    ["net_join"] = "進入線上房間，和房間名相同的玩家連線。省略 server 時使用 project.lua 的 online_server。",
+    ["net_leave"] = "離開房間並斷開連線。",
+    ["net_send"] = "向同一房間的人傳送資料 (數字、文字、true/false、表)。to 寫編號時只發給那個人。",
+    ["on_net_message"] = "收到其他人的資料時呼叫。from 是傳送者的編號，data 是收到的資料。",
+    ["on_net_connect"] = "進入房間時呼叫。id 是自己的編號。",
+    ["on_net_join"] = "有人進入房間時呼叫。自己進入時，已在房間裡的人也會各呼叫一次。",
+    ["on_net_leave"] = "有人離開房間時呼叫。",
+    ["on_net_error"] = "連不上或斷開時呼叫。why 為 \"full\" 表示滿員。",
+    ["net_status"] = "返回 \"offline\"、\"connecting\"、\"online\"、\"full\"、\"error\" 之一。",
+    ["net_id"] = "返回自己在房間裡的編號 (按進入順序 1、2、3...)。進入前是 nil。",
+    ["net_players"] = "按從小到大返回房間裡所有人的編號，包括自己。",
+    ["net_is_host"] = "自己的編號在房間裡最小時為 true。用於移動敵人等只需一個人做的處理。",
+    ["json_encode"] = "把表變成 JSON 文字。json_decode 相反，無法讀取時返回 nil。",
+    ["begin_3d"] = "從這裡開始繪製 3D 世界。x, y, z 是鏡頭位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是傾斜 (度)。sky 是天空顏色 {上, 地平線, 地面}，fog 是霧 {顏色, 開始距離, 結束距離}，fov 是視野寬度，far 是可見距離。",
+    ["end_3d"] = "結束繪製 3D 世界。與 begin_3d 成對使用。",
+    ["cube"] = "繪製方塊。x, y, z 是中心，w, h, d 是寬、高、深。yaw 可以水平旋轉。每個面亮度不同，看起來更立體。",
+    ["cube_line"] = "繪製方塊的邊框。",
+    ["sphere"] = "繪製球。x, y, z 是中心。",
+    ["cylinder"] = "繪製圓柱。x, y, z 是中心，h 是高度。top_r (上半徑) 為 0 時是圓錐。",
+    ["plane"] = "在高度 y 繪製平面 (地面、地板、天花板、水面)。寫上 color2 和 tile 會變成棋盤格，更容易感受到速度。",
+    ["triangle_3d"] = "繪製 3D 三角形。可用來做道路、山地、機體等自由形狀。",
+    ["line_3d"] = "繪製 3D 線。適合子彈軌跡。",
+    ["billboard"] = "繪製始終面向鏡頭的圖片 (敵人、樹、道具等)。size 是高度。用 frame, frame_w, frame_h 可只用一格。",
+    ["model"] = "繪製 3D 模型檔案 (.obj / .glb / .gltf)。放在 models 資料夾裡使用。scale 是大小，yaw・pitch・roll 是朝向 (度)。",
+    ["forward_3d"] = "以 dx, dy, dz 返回 yaw 和 pitch 朝向的“前方” (長度 1)。用於前進和射擊方向。",
+    ["right_3d"] = "以 rx, rz 返回 yaw 朝向的“右方”。用於橫向移動。",
+    ["angle_3d"] = "返回從位置1看向位置2的 yaw 和 pitch (度)。用於讓敵人轉向玩家或追蹤導彈。",
+    ["distance_3d"] = "返回兩個位置之間的距離。",
+    ["ray_hit_cube"] = "從 (ox, oy, oz) 向 (dx, dy, dz) 拉一條直線，返回碰到方塊的距離。沒碰到則返回 nil。用於子彈和視線判定。",
+    ["ray_hit_sphere"] = "返回直線碰到球的距離。沒碰到則返回 nil。用於 FPS 的子彈判定。",
+    ["hit_cube"] = "兩個方塊 (中心與寬、高、深) 重疊時返回 true。",
+    ["hit_sphere"] = "兩個球重疊時返回 true。",
+    ["to_screen_3d"] = "以 sx, sy 返回 3D 位置在畫面上的位置 (在鏡頭後方則為 nil)。使用最後一次 begin_3d 的鏡頭，所以在 draw_ui 中使用。",
+    ["mouse_lock"] = "true 時隱藏滑鼠並讓它不離開視窗 (FPS 環視時用)。false 時恢復。",
+    ["mouse_move"] = "返回從上一幀起滑鼠移動的量 mx, my。mouse_lock 時也能用。",
     ["image_size"] = "返回圖片的寬度和高度。",
     ["key"] = "按住按鍵期間為 true。",
     ["key_pressed"] = "只在按下按鍵的瞬間為 true。適合跳躍或確認。",

@@ -9,7 +9,7 @@
 #include "settings.h"
 #include "platform.h"
 
-Settings g_set = { "", 0, 1.0f, 18, 16, true, true, true, true, false };
+Settings g_set = { "", 0, 1.0f, 18, 16, true, true, true, true, false, true, 0 };
 
 const char *settings_dir(void) {
     static char buf[1200];
@@ -51,6 +51,8 @@ void settings_load(void) {
             BOOL("check_before_run", g_set.checkBeforeRun);
             BOOL("autocomplete", g_set.autocomplete);
             BOOL("welcome_done", g_set.welcomeDone);
+            BOOL("check_update", g_set.checkUpdate);
+            lua_getfield(l, -1, "update_checked"); if (lua_isnumber(l, -1)) g_set.updateChecked = (long long)lua_tonumber(l, -1); lua_pop(l, 1);
         }
     }
     lua_close(l);
@@ -64,10 +66,12 @@ void settings_save(void) {
         "-- Hopla のオプション / Hopla options\n"
         "return {\n"
         "  language = \"%s\",\n  ui_scale = %g,\n  text_scale = %g,\n  code_font = %d,\n  grid = %d,\n"
-        "  autosave = %s,\n  show_tips = %s,\n  check_before_run = %s,\n  autocomplete = %s,\n  welcome_done = %s,\n}\n",
+        "  autosave = %s,\n  show_tips = %s,\n  check_before_run = %s,\n  autocomplete = %s,\n  welcome_done = %s,\n"
+        "  check_update = %s,\n  update_checked = %.0f,\n}\n",
         g_set.lang, g_set.uiScale, g_set.textScale, g_set.codeFont, g_set.grid,
         g_set.autosave ? "true" : "false", g_set.showTips ? "true" : "false", g_set.checkBeforeRun ? "true" : "false",
-        g_set.autocomplete ? "true" : "false", g_set.welcomeDone ? "true" : "false");
+        g_set.autocomplete ? "true" : "false", g_set.welcomeDone ? "true" : "false",
+        g_set.checkUpdate ? "true" : "false", (double)g_set.updateChecked);
     SaveFileText(path(), buf);
 }
 

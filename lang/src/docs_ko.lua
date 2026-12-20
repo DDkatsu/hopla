@@ -246,6 +246,129 @@ ui = true 인 오브젝트와 draw_ui 안에서 그린 것은 카메라와 관�
 > delete_save()                             -- 전부 지우기
 ! 저장할 수 있는 것은 숫자・문자・true/false・표 입니다.
 ]==],
+    physics = [==[
+# 2D 물리
+떨어지고, 부딪히고, 튕기고, 구르고, 쌓이는 움직임을 엔진이 계산합니다. 샘플 physics에서 전부 쓰고 있습니다.
+## 쓰는 법
+오브젝트에 body를 적기만 하면 됩니다. 인스펙터의 「물리」에서도 고를 수 있습니다.
+- body = "dynamic" : 움직이는 것. 중력으로 떨어지고, 부딪히면 튕기거나 구릅니다 (상자・공・플레이어)
+- body = "static" : 움직이지 않는 것. 바닥・벽・발판에 씁니다
+- body = "kinematic" : 스크립트로 x, y를 움직이는 것. 위에 올라탄 것을 함께 옮깁니다 (움직이는 발판・엘리베이터)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! 원 (type = "circle")은 둥글게, 나머지는 사각형으로 부딪힙니다. shape = "circle"로 그림도 둥글게 할 수 있습니다.
+! 타일맵의 solid 칸도 자동으로 움직이지 않는 벽이 됩니다.
+## 성질
+- bounce : 튕김 (0〜1)
+- friction : 미끄러지지 않는 정도 (0이면 미끌미끌. 보통 0.6)
+- density : 무게 (보통 1)
+- fixed_rotation = true : 회전하지 않음 (플레이어에)
+- gravity_scale : 중력이 듣는 정도 (0이면 뜨고, -1이면 위로 떨어짐)
+- bullet = true : 아주 빠른 탄 (얇은 벽도 뚫지 않음)
+- sensor = true : 부딪히지 않고 통과하지만, 들어온 것은 알 수 있음 (골・가시・아이템)
+- damping : 공기 저항
+## 밀기・움직이기
+> push(self, 0, -600)        -- 위로 툭 밀기 (점프)
+> force(self, 1500, 0)       -- 매 프레임 부르면 계속 밀기 (로켓・바람)
+> set_velocity(self, 300, nil)  -- 속도 정하기 (nil인 방향은 그대로)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- 돌리기 (1초에 몇 도)
+> explode(x, y, 200, 12)     -- 주위를 날려 버리기
+! x, y를 직접 바꾸면 그 자리로 옮겨집니다 (속도는 그대로).
+! self.on_ground로 발밑에 무언가 닿아 있는지 알 수 있습니다.
+## 부딪혔을 때
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit은 오브젝트의 스크립트에 적습니다. other는 부딪힌 상대 (타일맵이면 그 지도), info.speed는 부딪힌 속도. main.lua에는 on_hit(a, b, info)로 적을 수 있습니다.
+## 잇기
+> hinge(self, nil, cx, cy, 90, 5000)    -- 화면에 못 박고 모터로 돌리기
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- 바퀴를 차에 달기
+> rope(self, { x = 640, y = 40 })       -- 점에 매달기 (진자)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- 끈 / 용수철
+! hinge와 rope는 「연결」을 돌려줍니다. unjoin(연결)로 뗄 수 있습니다.
+## 알아보기
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- 선 위에서 처음 닿는 것
+> local o = physics_at(mouse_world())            -- 그 점에 있는 것
+> physics_gravity(0, 0)                          -- 무중력 (보통은 0, 980)
+! 크기의 기준은 50점 = 1미터입니다. 아주 작은 것 (5점보다 작음)이나 아주 큰 것은 움직임이 이상해지기 쉽습니다.
+]==],
+    three = [==[
+# 3D・1인칭 시점
+레이싱, FPS, 비행 슈팅처럼 3D 세계를 자기 눈으로 보는 게임을 만들 수 있습니다. 샘플 race3d・fps3d・flight3d 에서 모두 씁니다.
+## 3D 그리기
+draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고, 1 은 약 1미터입니다. 모양의 x, y, z 는 가운데입니다.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! 카메라는 yaw (좌우 방향. 0 은 앞, 늘리면 오른쪽), pitch (위아래), roll (기울기) 로 정합니다. look_x, look_y, look_z 로 볼 곳을 정해도 됩니다.
+! sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리} 입니다. 먼 곳이 안개에 녹으면 넓어 보이고 가벼워집니다.
+## 모양 목록
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! cylinder 의 top_r 을 0 으로 하면 원뿔 (나뭇잎). plane 에 color2 와 tile 을 쓰면 체크 무늬. billboard 는 항상 이쪽을 보는 그림 (적・나무). model 은 models 폴더의 .obj / .glb / .gltf.
+## 앞으로 가기・둘러보기
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) 로 마우스를 숨기고 둘러볼 수 있습니다. mouse_lock(false) 로 돌아옵니다. Esc 키로 돌아올 수 있게 해 두면 친절합니다.
+## 충돌 판정
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! ray_hit_ 로 시작하는 명령은 직선 (총알이나 시선) 이 닿는 거리를 돌려줍니다 (빗나가면 nil). 점수와 조준은 draw_ui 에 그리면 3D 위에 나옵니다.
+## 2D 모양
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon 은 오목한 모양도 칠할 수 있습니다 (경사진 길, 기체). image_part 는 그림의 일부를 원하는 크기로 늘립니다 (레이캐스트의 벽 등).
+]==],
+    online = [==[
+# 온라인 대전
+같은 "방"에 들어온 사람끼리 데이터를 주고받을 수 있습니다. 샘플 online에서 전부 사용합니다.
+## 구조
+게임끼리 직접 연결하지 않고 "중계 서버"를 거쳐 주고받습니다. 서버는 방에 온 사람에게 번호(1P, 2P...)를 붙이고, 보낸 데이터를 같은 방의 다른 사람에게 전달합니다.
+! 시험만 해 볼 때는 내 컴퓨터에서 node server/relay.js를 실행하고 게임을 두 개 켭니다. 인터넷에 올리는 방법은 server/README.md에 있습니다.
+## 방에 들어가기
+> net_join("lobby")   -- lobby라는 방에 들어간다
+! 서버 주소는 project.lua의 online_server에 씁니다 (예: online_server = "wss://hopla-relay.내이름.workers.dev"). net_join("lobby", "ws://...")처럼 바로 넘길 수도 있습니다.
+! 방은 게임 제목별로 나뉘므로 다른 게임의 사람과 섞이지 않습니다. 방 하나에 16명까지입니다.
+## 보내기・받기
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- 모두에게 보낸다
+> net_send({ kind = "hit" }, 2)                         -- 2P에게만 보낸다
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! 보낼 수 있는 것은 수・문자・true/false・표입니다. 오브젝트나 함수는 보낼 수 없으니 x, y 같은 값으로 바꿔 보냅니다.
+! 매 프레임 보내면 너무 많습니다. 위치라면 1초에 10〜20번이면 충분합니다. 받은 위치로 조금씩 다가가게 하면 부드럽게 보입니다.
+## 사람의 출입
+- on_net_connect(id) : 내가 방에 들어왔다. id는 내 번호
+- on_net_join(id) : 누군가 왔다 (들어왔을 때 이미 있던 사람 몫도 불립니다)
+- on_net_leave(id) : 누군가 나갔다
+- on_net_error(why) : 연결 안 됨・끊김 ("full"은 만원)
+## 알아보기
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- 내 번호
+> net_players()  -- 방에 있는 사람의 번호 목록 (나도 포함)
+> net_is_host()  -- 내 번호가 가장 작은가
+! 적이나 공처럼 "한 사람만 움직여서 모두에게 보내는" 것은 net_is_host()가 true인 사람에게 맡기면 어긋나지 않습니다.
+! 중계 서버는 받은 것을 그대로 전달할 뿐, 부정행위를 막는 장치는 없습니다. 상품이나 돈이 걸린 게임에는 맞지 않습니다.
+! json_encode(표)와 json_decode(문자)로 표와 JSON 문자를 서로 바꿀 수 있습니다.
+]==],
     api = [==[
 # 명령 목록
 스크립트에서 쓸 수 있는 명령입니다. 위쪽 칸에서 검색할 수 있습니다. 예제의 "복사"를 누르면 그대로 붙여 넣을 수 있습니다. 스크립트 에디터에서 명령 위에 커서를 두고 F1을 누르면 여기로 옵니다.
@@ -280,6 +403,10 @@ ui = true 인 오브젝트와 draw_ui 안에서 그린 것은 카메라와 관�
 ]==],
     faq = [==[
 # 문제가 생겼을 때
+## "Windows의 PC 보호" 화면이 나오고 실행되지 않는다
+- Hopla와 내보낸 게임에는 유료 전자 서명이 없어서, 처음 열 때 Windows가 막을 수 있습니다
+- 파란 화면에서 "추가 정보"를 누르면 "실행" 버튼이 나오니 그것을 누릅니다. 두 번째부터는 나오지 않습니다
+- "실행"이 나오지 않으면 zip을 오른쪽 클릭 → "속성" → 아래의 "차단 해제"에 체크 → 확인 후 다시 압축을 풉니다
 ## 게임 화면이 검거나 아무것도 안 보여요
 - 오브젝트가 시안색 테두리(게임 화면) 안에 있는지 확인하세요
 - 인스펙터에서 "표시"에 체크되어 있는지, 불투명도가 0이 아닌지 확인하세요
@@ -293,12 +420,17 @@ ui = true 인 오브젝트와 draw_ui 안에서 그린 것은 카메라와 관�
 ## 에디터가 너무 작아요 / 너무 커요
 - "옵션"의 "화면 크기"와 "글자 크기"를 바꾸세요
 ## 게임을 다른 사람에게 주고 싶어요
-- "내보내기"를 누르세요. export 폴더에 exe와 소재가 생깁니다. 그 폴더를 통째로(zip으로 묶어서) 주면 됩니다
+- "내보내기" → "PC용"을 누르세요. export 폴더에 exe와 소재가 생깁니다. 그 폴더를 통째로(zip으로 묶어서) 주면 됩니다
+## 스마트폰에서 플레이하게 하고 싶어요
+- "내보내기" → "스마트폰・브라우저용"을 누르면 export 폴더에 "이름-web" 폴더와 "이름-web.zip"이 생깁니다
+- 그 폴더의 index.html을 더블클릭하면 PC 브라우저에서 시험할 수 있습니다
+- zip을 itch.io 같은 게임 투고 사이트에 HTML 게임으로 올리고, 그 페이지를 스마트폰에서 열면 됩니다. 화면 버튼(◀ ▶ A B)은 터치하면 나타납니다
+! 스마트폰의 탭은 왼쪽 클릭으로 전달되므로 on_click과 mouse_pressed()도 그대로 쓸 수 있습니다
 ]==],
     about = [==[
 # Hopla에 대해
 Hopla는 초보자도 2D 게임을 쉽게 만들 수 있도록 만든 가벼운 게임 엔진입니다. 무료로 쓸 수 있습니다(MIT 라이선스).
-- 내부: raylib(그래픽, 소리, 입력)와 Lua 5.4(스크립트)
+- 내부: raylib(그래픽, 소리, 입력), Lua 5.4(스크립트), Box2D(2D 물리)
 - 만든 게임은 자유롭게 배포할 수 있습니다. 함께 들어 있는 THIRD_PARTY_LICENSES.txt에 Hopla가 쓰는 부품의 라이선스가 적혀 있습니다
 ## 번역 고치기 / 추가하기
 hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으면 그 번역이 쓰입니다. 새 언어의 파일을 넣으면 옵션의 언어 목록에 추가됩니다.
@@ -340,10 +472,68 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     ["rect_line"] = "사각형의 테두리를 그립니다.",
     ["circle"] = "원을 그립니다. x, y는 중심입니다.",
     ["circle_line"] = "원의 테두리를 그립니다.",
+    ["ellipse"] = "타원을 그립니다. x, y는 중심, rx는 가로 반지름, ry는 세로 반지름입니다. 그림자 등에 쓸 수 있습니다.",
+    ["ellipse_line"] = "타원의 테두리를 그립니다.",
     ["line"] = "선을 그립니다.",
     ["text"] = "글자를 그립니다. size와 color는 생략할 수 있습니다. 6번째에 색을 넘기면 테두리를 그립니다.",
     ["text_width"] = "글자의 너비를 돌려줍니다. 가운데 정렬할 때 편리합니다.",
     ["image"] = "이미지를 그립니다. x, y는 왼쪽 위입니다. scale을 -1로 하면 반전됩니다.",
+    ["image_frame"] = "이미지 한 장을 frame_w × frame_h 칸으로 나누고, 왼쪽 위부터 가로로 세어 frame 번째 (1부터) 칸만 그립니다. scale을 -1로 하면 반전됩니다.",
+    ["triangle"] = "채운 삼각형을 그립니다. 점의 순서는 어느 방향이든 괜찮습니다.",
+    ["triangle_line"] = "삼각형의 테두리를 그립니다.",
+    ["polygon"] = "점의 표 {x1, y1, x2, y2, ...} 를 이은 모양을 채워서 그립니다. 사다리꼴이나 오목한 모양도 됩니다.",
+    ["polygon_line"] = "점의 표를 이은 모양의 테두리를 그립니다.",
+    ["image_part"] = "이미지의 일부 (sx, sy, sw, sh) 를 원하는 사각형 (x, y, w, h) 으로 늘려서 그립니다. w 를 마이너스로 하면 좌우 반전됩니다.",
+    ["body"] = "물리로 움직이게 할 때 적습니다. \"dynamic\"은 떨어지고 부딪히는 것, \"static\"은 움직이지 않는 바닥이나 벽, \"kinematic\"은 스크립트로 움직이는 발판입니다.",
+    ["bounce"] = "물리 성질입니다. bounce (튕김 0〜1), friction (미끄러지지 않는 정도), density (무게), shape (\"box\" / \"circle\"), fixed_rotation (회전 안 함), gravity_scale (중력이 듣는 정도), bullet (빠른 탄), sensor (통과하지만 닿은 것은 앎), damping (공기 저항).",
+    ["on_hit"] = "물리 오브젝트끼리 닿기 시작했을 때 불립니다. other는 상대 (타일맵이면 지도), info.speed는 부딪힌 속도, info.nx, info.ny는 상대 쪽 방향입니다.",
+    ["push"] = "물리 오브젝트를 그 방향으로 툭 밉니다. 속도가 x, y만큼 늘어납니다 (점프・발사).",
+    ["force"] = "물리 오브젝트를 그 방향으로 계속 밉니다. 매 프레임 불러서 씁니다 (로켓・바람・달리기).",
+    ["set_velocity"] = "물리 오브젝트의 속도 (1초에 가는 점)를 정합니다. nil을 넘긴 방향은 바꾸지 않습니다.",
+    ["get_velocity"] = "물리 오브젝트의 속도 vx, vy와 회전 속도 (도/초)를 돌려줍니다.",
+    ["set_spin"] = "물리 오브젝트가 도는 속도 (1초에 몇 도)를 정합니다.",
+    ["physics_gravity"] = "중력을 정합니다. 보통은 0, 980. 0, 0이면 무중력, 옆 방향으로도 할 수 있습니다.",
+    ["hinge"] = "점 (x, y)에서 두 개를 못으로 고정해 돌 수 있게 합니다. b를 nil로 하면 화면에 고정. motor_speed (도/초)를 적으면 모터로 돕니다. 연결을 돌려줍니다.",
+    ["rope"] = "두 개를 끈으로 잇습니다. b에 { x = , y = }를 넘기면 그 점에 매달립니다. spring (1〜10)을 적으면 용수철이 됩니다. 연결을 돌려줍니다.",
+    ["unjoin"] = "hinge나 rope로 만든 연결을 뗍니다.",
+    ["explode"] = "그 자리에서 주위의 물리 오브젝트를 날려 버립니다. radius는 닿는 넓이, power는 세기입니다.",
+    ["physics_ray"] = "점1에서 점2로 선을 뻗어, 처음 닿은 물리 오브젝트와 닿은 자리 x, y를 돌려줍니다. 없으면 nil.",
+    ["physics_at"] = "그 점에 있는 물리 오브젝트를 돌려줍니다. 없으면 nil.",
+    ["net_join"] = "온라인 방에 들어갑니다. 같은 방 이름의 사람과 연결됩니다. server를 생략하면 project.lua의 online_server를 씁니다.",
+    ["net_leave"] = "방에서 나가고 연결을 끊습니다.",
+    ["net_send"] = "같은 방의 사람에게 데이터(수・문자・true/false・표)를 보냅니다. to에 번호를 쓰면 그 사람에게만 보냅니다.",
+    ["on_net_message"] = "다른 사람에게서 데이터가 왔을 때 불립니다. from은 보낸 사람의 번호, data는 받은 데이터입니다.",
+    ["on_net_connect"] = "방에 들어왔을 때 불립니다. id는 내 번호입니다.",
+    ["on_net_join"] = "누군가 방에 왔을 때 불립니다. 내가 들어왔을 때 이미 있던 사람 몫도 불립니다.",
+    ["on_net_leave"] = "누군가 방에서 나갔을 때 불립니다.",
+    ["on_net_error"] = "연결이 안 되거나 끊겼을 때 불립니다. why가 \"full\"이면 만원입니다.",
+    ["net_status"] = "\"offline\" / \"connecting\" / \"online\" / \"full\" / \"error\" 중 하나를 돌려줍니다.",
+    ["net_id"] = "방에서의 내 번호(들어온 순서대로 1, 2, 3...)를 돌려줍니다. 들어가기 전에는 nil.",
+    ["net_players"] = "방에 있는 사람의 번호 목록을 작은 순서로 돌려줍니다. 나도 포함됩니다.",
+    ["net_is_host"] = "방에서 내 번호가 가장 작으면 true. 적을 움직이는 등 한 사람만 하는 처리에 씁니다.",
+    ["json_encode"] = "표를 JSON 문자로 바꿉니다. json_decode는 그 반대이며, 읽을 수 없으면 nil을 돌려줍니다.",
+    ["begin_3d"] = "여기서부터 3D 세계를 그립니다. x, y, z 는 카메라 위치, yaw 는 좌우 방향 (0 은 앞, 늘리면 오른쪽), pitch 는 위아래, roll 은 기울기 (도). sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리}, fov 는 보이는 넓이, far 는 보이는 거리입니다.",
+    ["end_3d"] = "3D 세계 그리기를 끝냅니다. begin_3d 와 짝으로 씁니다.",
+    ["cube"] = "상자를 그립니다. x, y, z 는 가운데, w, h, d 는 너비・높이・깊이. yaw 로 옆으로 돌릴 수 있습니다. 면마다 밝기가 달라 입체로 보입니다.",
+    ["cube_line"] = "상자의 테두리를 그립니다.",
+    ["sphere"] = "공을 그립니다. x, y, z 는 가운데입니다.",
+    ["cylinder"] = "원기둥을 그립니다. x, y, z 는 가운데, h 는 높이. top_r (위 반지름) 을 0 으로 하면 원뿔이 됩니다.",
+    ["plane"] = "높이 y 에 평평한 면을 그립니다 (땅・바닥・천장・수면). color2 와 tile 을 쓰면 체크 무늬가 되어 속도를 느끼기 쉽습니다.",
+    ["triangle_3d"] = "3D 삼각형을 그립니다. 길이나 산의 땅, 기체 모양 등 자유로운 모양을 만들 수 있습니다.",
+    ["line_3d"] = "3D 선을 그립니다. 총알 자국 등에.",
+    ["billboard"] = "항상 카메라 쪽을 보는 그림을 그립니다 (적・나무・아이템 등). size 는 높이입니다. frame, frame_w, frame_h 로 한 칸만 쓸 수 있습니다.",
+    ["model"] = "3D 모델 파일 (.obj / .glb / .gltf) 을 그립니다. models 폴더에 넣어서 씁니다. scale 은 크기, yaw・pitch・roll 은 방향 (도) 입니다.",
+    ["forward_3d"] = "yaw 와 pitch 방향의 '앞' 을 dx, dy, dz 로 돌려줍니다 (길이 1). 나아가거나 쏘는 방향에 씁니다.",
+    ["right_3d"] = "yaw 방향에서 본 '오른쪽' 을 rx, rz 로 돌려줍니다. 옆걸음에 씁니다.",
+    ["angle_3d"] = "위치1 에서 위치2 를 보기 위한 yaw 와 pitch (도) 를 돌려줍니다. 적을 플레이어 쪽으로 돌리거나 유도 미사일에 씁니다.",
+    ["distance_3d"] = "두 위치 사이의 거리를 돌려줍니다.",
+    ["ray_hit_cube"] = "(ox, oy, oz) 에서 (dx, dy, dz) 방향으로 직선을 뻗어 상자에 닿는 거리를 돌려줍니다. 닿지 않으면 nil. 총알이나 시선 판정에.",
+    ["ray_hit_sphere"] = "직선이 공에 닿는 거리를 돌려줍니다. 닿지 않으면 nil. FPS 총알 판정에.",
+    ["hit_cube"] = "두 상자 (가운데와 너비・높이・깊이) 가 겹치면 true 를 돌려줍니다.",
+    ["hit_sphere"] = "두 공이 겹치면 true 를 돌려줍니다.",
+    ["to_screen_3d"] = "3D 위치가 화면의 어디에 보이는지 sx, sy 로 돌려줍니다 (카메라 뒤면 nil). 마지막 begin_3d 의 카메라를 쓰므로 draw_ui 안에서 씁니다.",
+    ["mouse_lock"] = "true 로 마우스를 숨기고 창 밖으로 나가지 않게 합니다 (FPS 에서 둘러볼 때). false 로 되돌립니다.",
+    ["mouse_move"] = "앞 프레임부터 마우스가 움직인 양 mx, my 를 돌려줍니다. mouse_lock 중에도 쓸 수 있습니다.",
     ["image_size"] = "이미지의 너비와 높이를 돌려줍니다.",
     ["key"] = "키를 누르고 있는 동안 true입니다.",
     ["key_pressed"] = "키를 누른 순간에만 true입니다. 점프나 결정에 좋습니다.",

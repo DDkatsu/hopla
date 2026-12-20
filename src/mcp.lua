@@ -313,33 +313,39 @@ The user's language is "%s". Talk to the user in that language and use it for in
 - Text supports Japanese and other languages.
 ]]
 
-local GUIDE_TOPICS = { "script", "motion", "cards", "genre", "game" }
+local GUIDE_MAIN = { "script", "motion", "game" }
+local GUIDE_EXTRA = { "cards", "genre", "physics", "three", "online" }
 
 tool({
   name = "hopla_guide",
   title = "Hopla guide",
-  description = "Read this first. Explains how Hopla projects, scenes and scripts work and lists every scripting command with examples. Call once before writing Hopla code.",
+  description = "Read this first. Explains how Hopla projects, scenes and scripts work and lists every scripting command with examples. Call once (no arguments) before writing Hopla code. Extra chapters on demand: section = cards (card games, mouse, drag), genre (particles and effects by genre), physics (Box2D), three (3D games), online (multiplayer).",
   inputSchema = { type = "object", properties = {
-    section = { type = "string", enum = { "all", "basics", "commands" }, description = "all (default), basics (layout + how-to), or commands (API list only)" },
+    section = { type = "string", enum = { "main", "commands", "cards", "genre", "physics", "three", "online", "all" },
+      description = "main (default: basics + command list), commands (command list only), one extra chapter, or all" },
   } },
   annotations = { readOnlyHint = true },
 }, function(a)
-  local section = nonnull(a.section) or "all"
+  local section = nonnull(a.section) or "main"
   local out = {}
+  local function chapter(t)
+    local h = __help(t, "en")
+    if h then out[#out + 1] = (h:gsub("\n> ", "\n    "):gsub("^> ", "    "):gsub("\n! ", "\nNote: ")) end
+  end
+  local extra = false
+  for _, t in ipairs(GUIDE_EXTRA) do if t == section then extra = true end end
+  if extra then chapter(section); return text_result(table.concat(out, "\n")) end
   if section ~= "commands" then
     out[#out + 1] = string.format(GUIDE_HEAD, HOPLA_VERSION, __home(), __lang())
-    for _, t in ipairs(GUIDE_TOPICS) do
-      local h = __help(t, "en")
-      if h then out[#out + 1] = (h:gsub("\n> ", "\n    "):gsub("^> ", "    "):gsub("\n! ", "\nNote: ")) end
-    end
+    for _, t in ipairs(GUIDE_MAIN) do chapter(t) end
+    if section == "all" then for _, t in ipairs(GUIDE_EXTRA) do chapter(t) end
+    else out[#out + 1] = "# More chapters\nCall hopla_guide again with section = \"cards\" (card games, mouse, drag and drop), \"genre\" (particles, lighting, weather, retro looks), \"physics\" (Box2D bodies and joints), \"three\" (3D games) or \"online\" (multiplayer) when the game needs them. Their commands are already in the list below." end
   end
-  if section ~= "basics" then
-    out[#out + 1] = "# Command reference"
-    local cat
-    for _, d in ipairs(__api("en")) do
-      if d.category ~= cat then cat = d.category; out[#out + 1] = "\n## " .. cat end
-      out[#out + 1] = "- `" .. d.sig .. "` — " .. (d.desc or ""):gsub("\n", " ") .. "\n    " .. d.example:gsub("\n", "\n    ")
-    end
+  out[#out + 1] = "# Command reference"
+  local cat
+  for _, d in ipairs(__api("en")) do
+    if d.category ~= cat then cat = d.category; out[#out + 1] = "\n## " .. cat end
+    out[#out + 1] = "- `" .. d.sig .. "` — " .. (d.desc or ""):gsub("\n", " ") .. "\n    " .. d.example:gsub("\n", "\n    ")
   end
   return text_result(table.concat(out, "\n"))
 end)

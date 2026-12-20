@@ -9,11 +9,24 @@ VER=$(sed -n 's/^#define HOPLA_VERSION "\(.*\)"/\1/p' $ROOT/src/runtime.h)
 TMP=$(mktemp -d)
 W=$TMP/hopla-$VER-windows
 mkdir -p $W/sample-code
-cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
+cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/README.en.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
 cp -r $ROOT/sample/. $W/sample-code/
 cp $ROOT/tools/windows/claude-setup.bat $W/
 mkdir -p $W/docs && cp $ROOT/docs/CLAUDE-MCP.md $W/docs/
 [ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
+# すぐ遊べる見本ゲーム (games/)
+mkdir -p $W/games
+cp -r $ROOT/games/. $W/games/
+# Android の apk 書き出しに使うひな形 (tools/build_android.sh で作って android/ に入れてある)
+mkdir -p $W/android
+cp $ROOT/android/hopla-template.apk $W/android/
+# オンライン対戦の中継サーバー (自分のPC用 relay.js と Cloudflare 用)
+mkdir -p $W/server
+cp -r $ROOT/server/. $W/server/
+# スマホ・ブラウザ用の書き出しに使う物 (エンジン本体は tools/build_web.sh で作って web/hopla.js に入れてある)
+mkdir -p $W/web
+cp $ROOT/web/index.html $ROOT/web/hopla.js $ROOT/assets/fonts/OFL-BIZUDPGothic.txt $W/web/
+python3 $ROOT/tools/gen_font_js.py $ROOT/assets/fonts/BIZUDPGothic-Regular.ttf $W/web/font-data.js
 rm -f $OUT/hopla-$VER-windows.zip $OUT/hopla-$VER-source.zip
 (cd $TMP && zip -qr $OUT/hopla-$VER-windows.zip hopla-$VER-windows)
 mkdir -p $TMP/src/hopla2

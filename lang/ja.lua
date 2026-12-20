@@ -251,6 +251,129 @@ ui = true のオブジェクトと draw_ui の中で描いた物は、カメラ�
 > delete_save()                             -- 全部消す
 ! 保存できるのは 数・文字・true/false・表 です。
 ]==],
+    physics = [==[
+# 2D 物理
+物が落ちる・ぶつかる・はねる・転がる・積み上がる動きを、エンジンが計算します。サンプルの physics で全部使っています。
+## 使い方
+オブジェクトに body を書くだけです。インスペクターの「物理」でも選べます。
+- body = "dynamic" : 動く物。重力で落ちて、ぶつかるとはねたり転がったりします (箱・玉・プレイヤー)
+- body = "static" : 動かない物。床・壁・足場に使います
+- body = "kinematic" : スクリプトで x, y を動かす物。上に乗った物を運びます (動く床・エレベーター)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! 丸 (type = "circle") は丸い形、それ以外は四角でぶつかります。shape = "circle" で絵も丸くできます。
+! タイルマップの solid のマスも、自動で動かない壁になります。
+## 性質
+- bounce : はね (0〜1)
+- friction : すべりにくさ (0 でつるつる。ふつう 0.6)
+- density : 重さ (ふつう 1)
+- fixed_rotation = true : 回らない (プレイヤーに)
+- gravity_scale : 重力の効き (0 で浮く、-1 で上に落ちる)
+- bullet = true : とても速い弾 (薄い壁もすり抜けない)
+- sensor = true : ぶつからずにすり抜けて、入ったことだけ分かる (ゴール・トゲ・アイテム)
+- damping : 空気の抵抗
+## 押す・動かす
+> push(self, 0, -600)        -- 上へ ぽんと押す (ジャンプ)
+> force(self, 1500, 0)       -- 毎フレーム押し続ける (ロケット・風)
+> set_velocity(self, 300, nil)  -- 速さを決める (nil の向きはそのまま)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- 回す (1秒に何度)
+> explode(x, y, 200, 12)     -- まわりを吹き飛ばす
+! x, y を直接書きかえると、その場所へ移ります (速さはそのまま)。
+! self.on_ground で、足の下に何かが触れているか分かります。
+## ぶつかった時
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit はオブジェクトのスクリプトに書きます。other はぶつかった相手 (タイルマップの時はその地図)、info.speed はぶつかった速さ。main.lua には on_hit(a, b, info) と書けます。
+## つなぐ
+> hinge(self, nil, cx, cy, 90, 5000)    -- 画面にくぎ付けして、モーターで回す
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- タイヤを車につける
+> rope(self, { x = 640, y = 40 })       -- 点からぶら下げる (ふりこ)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- ひも / ばね
+! hinge と rope は「つなぎ」を返します。unjoin(つなぎ) で外せます。
+## 調べる
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- 線の先で最初に当たる物
+> local o = physics_at(mouse_world())            -- その点にある物
+> physics_gravity(0, 0)                          -- 無重力 (ふつうは 0, 980)
+! 大きさの目安は 50 点 = 1 メートルです。とても小さい物 (5 点より小さい) や、とても大きい物は動きがおかしくなりやすいです。
+]==],
+    three = [==[
+# 3D・一人称視点
+レースゲーム、FPS、フライトシューティングのように、3D の世界を自分の目で見るゲームが作れます。サンプルの race3d・fps3d・flight3d で全部使っています。
+## 3D を描く
+draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界です。y が上で、1 は 1メートルのつもりです。形の x, y, z は真ん中です。
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! カメラは yaw (左右の向き。0 で奥、増やすと右)、pitch (上下)、roll (かたむき) で決めます。look_x, look_y, look_z で見る場所を決めてもかまいません。
+! sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離} です。遠くが霧に溶けると広く見えて、動きも軽くなります。
+## 形の一覧
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! cylinder の top_r を 0 にすると円すい (木の葉に)。plane に color2 と tile を書くとチェック模様。billboard はいつもこちらを向く絵 (敵・木)。model は models フォルダの .obj / .glb / .gltf。
+## 前に進む・見回す
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) でマウスを隠して見回せます。mouse_lock(false) で戻ります。Esc キーで戻せるようにしておくと親切です。
+## 当たり判定
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! ray_hit_ で始まる命令は、まっすぐな線 (弾や視線) が当たる距離を返します (外れたら nil)。スコアや照準は draw_ui に描くと 3D の上に出ます。
+## 2D の形
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon はへこんだ形もぬれます (坂の道路や機体の形)。image_part は絵の一部を好きな大きさに引きのばします (レイキャストの壁などに)。
+]==],
+    online = [==[
+# オンライン対戦
+同じ「部屋」に入った人どうしで、データを送りあえます。サンプルの online で全部使っています。
+## しくみ
+ゲームどうしは直接つながらず、「中継サーバー」を通してやりとりします。サーバーは部屋に来た人に番号 (1P, 2P...) を付けて、送られたデータを同じ部屋のほかの人へ届けます。
+! ためすだけなら、自分のパソコンで node server/relay.js を動かして、ゲームを2つ起動します。ネットに置く方法は server/README.md にあります。
+## 部屋に入る
+> net_join("lobby")   -- lobby という部屋に入る
+! サーバーの場所は project.lua の online_server に書きます (例: online_server = "wss://hopla-relay.〇〇.workers.dev")。net_join("lobby", "ws://...") とその場で渡すこともできます。
+! 部屋はゲームの題名ごとに分かれるので、ちがうゲームの人とはまざりません。1つの部屋は 16人までです。
+## 送る・受け取る
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- みんなに送る
+> net_send({ kind = "hit" }, 2)                         -- 2P だけに送る
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! 送れるのは 数・文字・true/false・表 です。オブジェクトや関数は送れないので、x, y などの値にして送ります。
+! 毎フレーム送ると多すぎます。位置なら 1秒に 10〜20回で十分です。届いた位置へ少しずつ寄せると、なめらかに見えます。
+## 人の出入り
+- on_net_connect(id) : 自分が部屋に入れた。id は自分の番号
+- on_net_join(id) : だれかが来た (入った時に もういた人の分も呼ばれます)
+- on_net_leave(id) : だれかが帰った
+- on_net_error(why) : つながらない・切れた ("full" は満員)
+## 調べる
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- 自分の番号
+> net_players()  -- 部屋にいる人の番号の一覧 (自分も入る)
+> net_is_host()  -- 自分の番号が一番小さいか
+! 敵やボールのように「1人だけが動かして みんなに送る」物は、net_is_host() が true の人に任せると ずれません。
+! 中継サーバーは届いた物をそのまま配るだけで、ずるを防ぐ仕組みはありません。賞品やお金がからむゲームには向きません。
+! json_encode(表) と json_decode(文字) で、表と JSON の文字を行き来できます。
+]==],
     api = [==[
 # 命令の一覧
 スクリプトで使える命令です。上の欄で探せます。例の右上の「コピー」で、そのまま貼り付けられます。スクリプトエディタでは命令の上で F1 を押すと、ここが開きます。
@@ -285,6 +408,10 @@ ui = true のオブジェクトと draw_ui の中で描いた物は、カメラ�
 ]==],
     faq = [==[
 # 困ったとき
+## 「Windows によって PC が保護されました」と出て起動できない
+- Hopla や書き出したゲームには、有料の電子署名を付けていないので、初めて開く時に Windows が止めることがあります
+- 青い画面の「詳細情報」を押すと「実行」ボタンが出るので、それを押します。2回目からは出ません
+- 「実行」が出ない時は、zip を右クリック →「プロパティ」→ 下の「許可する」にチェック → OK のあと、展開し直します
 ## ゲームの画面が真っ黒・何も出ない
 - オブジェクトが水色の枠 (ゲーム画面) の外にないか確かめましょう
 - インスペクターの「表示する」にチェックが入っているか、不透明度が 0 になっていないか確かめましょう
@@ -298,12 +425,17 @@ ui = true のオブジェクトと draw_ui の中で描いた物は、カメラ�
 ## エディタの文字や画面が小さい・大きい
 - 「オプション」の「画面の大きさ」と「文字の大きさ」で変えられます
 ## 作ったゲームを人に渡したい
-- 「書き出し」を押すと、export フォルダに exe と素材ができます。そのフォルダごと (zip にして) 渡します
+- 「書き出し」→「パソコン用」を押すと、export フォルダに exe と素材ができます。そのフォルダごと (zip にして) 渡します
+## スマホで遊んでもらいたい
+- 「書き出し」→「スマホ・ブラウザ用」を押すと、export フォルダに「名前-web」のフォルダと「名前-web.zip」ができます
+- フォルダの index.html をダブルクリックすると、パソコンのブラウザで試せます
+- zip を itch.io などのゲーム投稿サイトに HTML のゲームとして上げると、そのページをスマホで開いて遊べます。画面ボタン (◀ ▶ A B) は、さわると出ます
+! スマホのタップは左クリックとして届くので、on_click や mouse_pressed() もそのまま使えます
 ]==],
     about = [==[
 # Hopla について
 Hopla は、初心者でもかんたんに 2D ゲームを作れることを目指した、軽いゲームエンジンです。無料で使えます (MIT ライセンス)。
-- 中身: raylib (描画・音・入力) と Lua 5.4 (スクリプト)
+- 中身: raylib (描画・音・入力)・Lua 5.4 (スクリプト)・Box2D (2D 物理)
 - 作ったゲームは自由に配布できます。一緒に配る THIRD_PARTY_LICENSES.txt には、使っている部品のライセンスが書いてあります
 ## 翻訳を直したい・増やしたい時
 hopla.exe と同じフォルダに lang フォルダを作り、言語ファイル (例: en.lua) を入れると、その訳が使われます。新しい言語のファイルを入れると、オプションの言語に増えます。
@@ -345,10 +477,68 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     ["rect_line"] = "四角の枠を描きます。",
     ["circle"] = "丸を描きます。x, y は真ん中です。",
     ["circle_line"] = "丸の枠を描きます。",
+    ["ellipse"] = "楕円を描きます。x, y は中心、rx は横の半径、ry は縦の半径です。影などに使えます。",
+    ["ellipse_line"] = "楕円の枠を描きます。",
     ["line"] = "線を描きます。",
     ["text"] = "文字を描きます。size と color は省略できます。 6番目に色を渡すと縁取りします。",
     ["text_width"] = "文字を描いた時の幅を返します。真ん中にそろえる時に使います。",
     ["image"] = "画像を描きます。x, y は左上です。scale を -1 にすると左右反転します。",
+    ["image_frame"] = "1枚の絵を frame_w × frame_h のコマに区切り、左上から横に数えて frame 番目 (1から) のコマだけを描きます。scale を -1 にすると左右反転します。",
+    ["triangle"] = "三角形を塗りつぶして描きます。点の順番はどちら回りでもかまいません。",
+    ["triangle_line"] = "三角形の枠を描きます。",
+    ["polygon"] = "点の表 {x1, y1, x2, y2, ...} をつないだ形を塗りつぶします。台形や へこんだ形もぬれます。",
+    ["polygon_line"] = "点の表をつないだ形の枠を描きます。",
+    ["image_part"] = "画像の一部 (sx, sy, sw, sh) を、好きな四角 (x, y, w, h) に引きのばして描きます。w をマイナスにすると左右反転します。",
+    ["body"] = "物理で動かす時に書きます。\"dynamic\" は落ちてぶつかる物、\"static\" は動かない床や壁、\"kinematic\" はスクリプトで動かす床です。",
+    ["bounce"] = "物理の性質です。bounce (はね 0〜1)、friction (すべりにくさ)、density (重さ)、shape (\"box\" / \"circle\")、fixed_rotation (回らない)、gravity_scale (重力の効き)、bullet (速い弾)、sensor (すり抜けて当たりだけ知る)、damping (空気の抵抗)。",
+    ["on_hit"] = "物理の物どうしがぶつかり始めた時に呼ばれます。other は相手 (タイルマップなら地図)、info.speed はぶつかった速さ、info.nx, info.ny は相手の方向です。",
+    ["push"] = "物理の物を、その向きにぽんと押します。速さが x, y だけ増えます (ジャンプや発射に)。",
+    ["force"] = "物理の物を、その向きに押し続けます。毎フレーム呼んで使います (ロケット・風・走る)。",
+    ["set_velocity"] = "物理の物の速さ (1秒に進む点) を決めます。nil を渡した向きは変えません。",
+    ["get_velocity"] = "物理の物の速さ vx, vy と、回る速さ (度/秒) を返します。",
+    ["set_spin"] = "物理の物を回す速さ (1秒に何度) を決めます。",
+    ["physics_gravity"] = "重力を決めます。ふつうは 0, 980。0, 0 で無重力、横向きにもできます。",
+    ["hinge"] = "点 (x, y) で 2つをくぎで止めて、回るようにします。b を nil にすると画面にくぎ付け。motor_speed (度/秒) を書くとモーターで回ります。つなぎを返します。",
+    ["rope"] = "2つをひもでつなぎます。b に { x = , y = } を渡すと、その点からぶら下がります。spring (1〜10) を書くとばねになります。つなぎを返します。",
+    ["unjoin"] = "hinge や rope で作ったつなぎを外します。",
+    ["explode"] = "その場所から、まわりの物理の物を吹き飛ばします。radius は届く広さ、power は強さです。",
+    ["physics_ray"] = "点1 から 点2 へ線をのばして、最初に当たった物理の物と、当たった場所 x, y を返します。当たらなければ nil。",
+    ["physics_at"] = "その点にある物理の物を返します。無ければ nil。",
+    ["net_join"] = "オンラインの部屋に入ります。同じ部屋の名前の人とつながります。server を省くと project.lua の online_server を使います。",
+    ["net_leave"] = "部屋を出て、つながりを切ります。",
+    ["net_send"] = "同じ部屋の人にデータ (数・文字・true/false・表) を送ります。to に番号を書くとその人だけに送ります。",
+    ["on_net_message"] = "ほかの人からデータが届いた時に呼ばれます。from は送った人の番号、data は届いたデータです。",
+    ["on_net_connect"] = "部屋に入れた時に呼ばれます。id は自分の番号です。",
+    ["on_net_join"] = "だれかが部屋に来た時に呼ばれます。入った時に もういた人の分も呼ばれます。",
+    ["on_net_leave"] = "だれかが部屋から帰った時に呼ばれます。",
+    ["on_net_error"] = "つながらない時・切れた時に呼ばれます。why が \"full\" なら満員です。",
+    ["net_status"] = "\"offline\" / \"connecting\" / \"online\" / \"full\" / \"error\" のどれかを返します。",
+    ["net_id"] = "部屋での自分の番号 (入った順に 1, 2, 3...) を返します。入る前は nil。",
+    ["net_players"] = "部屋にいる人の番号の一覧を、小さい順に返します。自分も入ります。",
+    ["net_is_host"] = "部屋の中で自分の番号が一番小さければ true。敵を動かすなど、1人だけがやる処理に使います。",
+    ["json_encode"] = "表を JSON の文字にします。json_decode はその逆で、読めない時は nil を返します。",
+    ["begin_3d"] = "ここから 3D の世界を描きます。x, y, z はカメラの場所、yaw は左右の向き (0 で奥、増やすと右)、pitch は上下、roll はかたむき (度)。sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離}、fov は見える広さ、far は見える遠さです。",
+    ["end_3d"] = "3D の世界を描き終わります。begin_3d と組で使います。",
+    ["cube"] = "箱を描きます。x, y, z は真ん中、w, h, d は幅・高さ・奥行き。yaw で横に回せます。面ごとに明るさが変わるので立体に見えます。",
+    ["cube_line"] = "箱の枠を描きます。",
+    ["sphere"] = "球を描きます。x, y, z は真ん中です。",
+    ["cylinder"] = "円柱を描きます。x, y, z は真ん中、h は高さ。top_r (上の半径) を 0 にすると円すいになります。",
+    ["plane"] = "高さ y に平らな面を描きます (地面・床・天井・水面)。color2 と tile を書くとチェック模様になり、動く速さが分かりやすくなります。",
+    ["triangle_3d"] = "3D の三角形を描きます。道や山の地面、機体の形など、自由な形を作れます。",
+    ["line_3d"] = "3D の線を描きます。弾の跡などに。",
+    ["billboard"] = "いつもカメラの方を向く絵を描きます (敵・木・アイテムなど)。size は高さです。frame, frame_w, frame_h で1コマだけ使えます。",
+    ["model"] = "3Dモデルのファイル (.obj / .glb / .gltf) を描きます。models フォルダに入れて使います。scale は大きさ、yaw・pitch・roll は向き (度) です。",
+    ["forward_3d"] = "yaw と pitch の向きの「前」の方向を dx, dy, dz で返します (長さ1)。進む・撃つ向きに使います。",
+    ["right_3d"] = "yaw の向きから見た「右」の方向を rx, rz で返します。横歩きに使います。",
+    ["angle_3d"] = "場所1 から 場所2 を向くための yaw と pitch (度) を返します。敵をプレイヤーの方に向けたり、追いかけるミサイルに使います。",
+    ["distance_3d"] = "2つの場所の距離を返します。",
+    ["ray_hit_cube"] = "場所 (ox, oy, oz) から 向き (dx, dy, dz) にまっすぐ線をのばして、箱に当たる距離を返します。当たらなければ nil。弾や視線の判定に。",
+    ["ray_hit_sphere"] = "まっすぐな線が球に当たる距離を返します。当たらなければ nil。FPS の弾の判定に。",
+    ["hit_cube"] = "2つの箱 (真ん中と 幅・高さ・奥行き) が重なっていれば true を返します。",
+    ["hit_sphere"] = "2つの球が重なっていれば true を返します。",
+    ["to_screen_3d"] = "3D の場所が 画面のどこに映るかを sx, sy で返します (カメラの後ろなら nil)。最後の begin_3d のカメラを使うので、draw_ui の中で使います。",
+    ["mouse_lock"] = "true でマウスを隠して 画面から出ないようにします (FPS で見回す時)。false で元に戻します。",
+    ["mouse_move"] = "前のフレームから マウスが動いた量 mx, my を返します。mouse_lock 中でも使えます。",
     ["image_size"] = "画像の幅と高さを返します。",
     ["key"] = "キーが押されている間 true になります。",
     ["key_pressed"] = "キーを押した瞬間だけ true になります。ジャンプや決定に使います。",

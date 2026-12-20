@@ -347,6 +347,13 @@ static void fxExtraReset(void) {
     if (waveW) { UnloadRenderTexture(waveRT); waveW = waveH = 0; }
 }
 
+// __fx_scene_reset()  シーンを切り替えた時に、暗さと背景エフェクトを消す (screen_effect と揺れは残す)
+static int l_fx_scene_reset(lua_State *l) {
+    (void)l;
+    fxOff(&bg);
+    darkAmount = 0; darkColor = (Color){ 0, 0, 0, 255 }; lightCount = 0; waveCount = 0;
+    return 0;
+}
 // darkness(amount [, color])  画面を暗くする (0 で消える)。light や self.light の所だけ明るい
 static int l_darkness(lua_State *l) {
     float a = (float)luaL_optnumber(l, 1, 0.85);
@@ -456,6 +463,7 @@ void fx_register(lua_State *l, const char *(*readFile)(const char *), Color (*ge
     lua_register(l, "shake", l_shake);
     lua_register(l, "set_alpha", l_set_alpha);
     lua_register(l, "darkness", l_darkness);
+    lua_register(l, "__fx_scene_reset", l_fx_scene_reset);
     lua_register(l, "light", l_light);
     lua_register(l, "shockwave", l_shockwave);
     lua_register(l, "__draw_darkness", l_draw_darkness);
@@ -480,13 +488,18 @@ void fx_draw_background(int w, int h) {
     EndShaderMode();
 }
 
+static float shakeX = 0, shakeY = 0;   // このフレームの揺れ (画面の点の数)
 void fx_begin_shake(void) {
     rlPushMatrix();
+    shakeX = shakeY = 0;
     if (shakeLeft > 0 && shakeDur > 0) {
         float k = shakeStr * (shakeLeft / shakeDur);
-        rlTranslatef((float)GetRandomValue(-1000, 1000) / 1000.0f * k, (float)GetRandomValue(-1000, 1000) / 1000.0f * k, 0);
+        shakeX = (float)GetRandomValue(-1000, 1000) / 1000.0f * k;
+        shakeY = (float)GetRandomValue(-1000, 1000) / 1000.0f * k;
+        rlTranslatef(shakeX, shakeY, 0);
     }
 }
+void fx_shake_offset(float *x, float *y) { *x = shakeX; *y = shakeY; }
 void fx_end_shake(void) { rlPopMatrix(); }
 
 bool fx_post_begin(int w, int h) {

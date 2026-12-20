@@ -854,6 +854,8 @@ function tilemap(def)
   end
   m.rows = #rows
   m.width, m.height = m.cols * m.tile, m.rows * m.tile
+  m.physics = def.physics
+  m.friction, m.bounce = def.friction, def.bounce
   maps[#maps + 1] = m
   return m
 end
@@ -865,6 +867,7 @@ function TM:set(c, r, ch)
   self.grid[r] = self.grid[r] or {}
   for i = #self.grid[r] + 1, c - 1 do self.grid[r][i] = " " end
   self.grid[r][c] = ch
+  rawset(self, "__ph_dirty", true)
   if c > self.cols then self.cols = c; self.width = c * self.tile end
   if r > self.rows then self.rows = r; self.height = r * self.tile end
 end
@@ -888,9 +891,12 @@ end
 function TM:replace(ch, to)
   local list = self:find(ch)
   for _, p in ipairs(list) do self.grid[p.row][p.col] = to end
+  rawset(self, "__ph_dirty", true)
   return list
 end
 function TM:remove()
+  for _, id in ipairs(rawget(self, "__bodies") or {}) do __ph_remove(id) end
+  rawset(self, "__bodies", {})
   for i = #maps, 1, -1 do if maps[i] == self then table.remove(maps, i) end end
 end
 
@@ -1031,10 +1037,16 @@ function save(key, value)
   t[key] = value
   save_flush()
 end
+local function deep_copy(v)
+  if type(v) ~= "table" then return v end
+  local c = {}
+  for k, x in pairs(v) do c[k] = deep_copy(x) end
+  return c
+end
 function load_save(key, default)
   local v = save_load_all()[key]
   if v == nil then return default end
-  return v
+  return deep_copy(v)   -- 写しを返す (書きかえても save するまで保存の中身は変わらない)
 end
 function delete_save(key)
   local t = save_load_all()
@@ -1042,6 +1054,386 @@ function delete_save(key)
   save_flush()
 end
 function has_save(key) return save_load_all()[key] ~= nil end
+
+-- ===== 2D 物理 (Box2D) =====
+-- オブジェクトに body = "dynamic" (落ちる・はねる) / "static" (動かない床や壁) / "kinematic" (決まった動きの床)
+-- と書くだけで物理で動く。 bounce (はね 0〜1) friction (すべりにくさ) density (重さ) shape ("box" / "circle")
+-- fixed_rotation (回らない) gravity_scale (重力の効き) bullet (速い弾) sensor (すり抜けて当たりだけ知る) damping (空気の抵抗)
+-- タイルマップの solid のマスも、物理を使う物があれば自動で動かない壁になる
+local ph_objs = {}      -- 番号 → オブジェクト (タイルマップの壁は その map)
+local ph_used = false
+
+local function ph_kind(o)
+  local k = o.body
+  if k == true then k = "dynamic" end
+  if k ~= "dynamic" and k ~= "static" and k ~= "kinematic" then
+    error(string.format(__T("body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"), tostring(o.body)), 0)
+  end
+  return k
+end
+
+local function ph_make(o)
+  local kind = ph_kind(o)
+  local w, h = (o.w or 0) * (o.scale or 1), (o.h or 0) * (o.scale or 1)
+  local shape = o.shape or (o.type == "circle" and "circle" or "box")
+  local id = __ph_add(kind, shape, o.x + (o.w or 0) / 2, o.y + (o.h or 0) / 2, w, h, o.rotation or 0,
+    o.density or 1, o.friction or 0.6, o.bounce or 0, o.fixed_rotation and true or false,
+    o.gravity_scale or 1, o.bullet and true or false, o.sensor and true or false, o.damping or 0)
+  rawset(o, "__body", id); rawset(o, "__body_kind", kind)
+  rawset(o, "__sx", o.x); rawset(o, "__sy", o.y); rawset(o, "__sr", o.rotation or 0)
+  ph_objs[id] = o
+  ph_used = true
+  return id
+end
+
+local function ph_drop(o)
+  local id = rawget(o, "__body")
+  if id then
+    __ph_remove(id)
+    ph_objs[id] = nil
+    rawset(o, "__body", nil)
+  end
+end
+
+-- 物理の命令に渡されたオブジェクトの体 (まだ無ければ作る)
+local function body_of(o, fname)
+  if type(o) ~= "table" or o.x == nil then error(string.format(__T("%s の1番目にはオブジェクトを渡します"), fname), 3) end
+  if not o.body then error(string.format(__T("%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"), fname), 3) end
+  return rawget(o, "__body") or ph_make(o)
+end
+
+local function map_drop_bodies(m)
+  for _, id in ipairs(rawget(m, "__bodies") or {}) do __ph_remove(id); ph_objs[id] = nil end
+  rawset(m, "__bodies", {})
+end
+
+-- タイルマップの solid のマスを、横につながった分ずつ 1つの壁にする
+local function map_build_bodies(m)
+  map_drop_bodies(m)
+  if m.physics == false then return end
+  local list = rawget(m, "__bodies")
+  local ts = m.tile
+  for r = 1, m.rows do
+    local row = m.grid[r] or {}
+    local c = 1
+    while c <= #row do
+      if m.solid[row[c]] then
+        local c2 = c
+        while c2 + 1 <= #row and m.solid[row[c2 + 1]] do c2 = c2 + 1 end
+        local n = c2 - c + 1
+        local id = __ph_add("static", "box", m.x + (c - 1) * ts + n * ts / 2, m.y + (r - 1) * ts + ts / 2, n * ts, ts, 0,
+          1, m.friction or 0.6, m.bounce or 0, false, 1, false, false, 0)
+        ph_objs[id] = m
+        list[#list + 1] = id
+        c = c2 + 1
+      else c = c + 1 end
+    end
+  end
+  rawset(m, "__ph_dirty", false)
+end
+
+local function ph_scene_reset()
+  ph_objs = {}
+  ph_used = false
+  __ph_reset()
+end
+
+local function update_physics(dt)
+  if not ph_used then
+    local any = false
+    for _, o in ipairs(objects) do if o.body and not o.__removed then any = true; break end end
+    if not any then return end
+  end
+  -- 体を作る・消す・スクリプトで動かした分を体に伝える
+  for _, o in ipairs(objects) do
+    local id = rawget(o, "__body")
+    if o.__removed then
+      if id then ph_drop(o) end
+    elseif not o.body then
+      if id then ph_drop(o) end
+    else
+      local kind = ph_kind(o)
+      if id and kind ~= rawget(o, "__body_kind") then ph_drop(o); id = nil end
+      if not id then ph_make(o)
+      elseif o.x ~= o.__sx or o.y ~= o.__sy or (o.rotation or 0) ~= o.__sr then
+        if kind == "kinematic" or o.dragging then
+          -- 決まった動き・ドラッグ中は 速さで動かす (上に乗った物も一緒に運ばれる・離すと投げられる)
+          local d = math.max(dt, 1 / 240)
+          __ph_setvel(id, (o.x - o.__sx) / d, (o.y - o.__sy) / d, ((o.rotation or 0) - o.__sr) / d)
+          rawset(o, "__vmove", true)
+        else
+          __ph_set(id, o.x + (o.w or 0) / 2, o.y + (o.h or 0) / 2, o.rotation or 0)
+        end
+      elseif rawget(o, "__vmove") then
+        __ph_setvel(id, 0, 0, 0)
+        rawset(o, "__vmove", nil)
+      end
+    end
+  end
+  for _, m in ipairs(maps) do
+    if rawget(m, "__ph_dirty") ~= false then map_build_bodies(m) end
+  end
+  __ph_step(dt)
+  -- 体の場所をオブジェクトに戻す
+  for id, o in pairs(ph_objs) do
+    if getmetatable(o) ~= TM and rawget(o, "__body_kind") ~= "static" then
+      local cx, cy, r = __ph_get(id)
+      if cx then
+        o.x, o.y, o.rotation = cx - (o.w or 0) / 2, cy - (o.h or 0) / 2, r
+        rawset(o, "__sx", o.x); rawset(o, "__sy", o.y); rawset(o, "__sr", r)
+        if rawget(o, "__body_kind") == "dynamic" then o.on_ground = __ph_ground(id) end
+      end
+    elseif getmetatable(o) ~= TM then
+      rawset(o, "__sx", o.x); rawset(o, "__sy", o.y); rawset(o, "__sr", o.rotation or 0)
+    end
+  end
+  -- ぶつかり始めを知らせる: オブジェクトのスクリプトの on_hit(相手, info) と main の on_hit(a, b, info)
+  local hs = __ph_hits()
+  for i = 1, #hs, 5 do
+    local a, b = ph_objs[hs[i]], ph_objs[hs[i + 1]]
+    if a and b and not a.__removed and not b.__removed then
+      local sp, nx, ny = hs[i + 2], hs[i + 3], hs[i + 4]
+      call(a, "on_hit", b, { speed = sp, nx = nx, ny = ny })
+      call(b, "on_hit", a, { speed = sp, nx = -nx, ny = -ny })
+      if on_hit then on_hit(a, b, { speed = sp, nx = nx, ny = ny }) end
+    end
+  end
+end
+
+-- physics_gravity(x, y) : 重力 (ふつうは 0, 980。0, 0 で無重力)
+function physics_gravity(x, y) __ph_gravity(tonumber(x) or 0, tonumber(y) or 980) end
+-- push(obj, x, y) : その向きに ぽんと押す (速さが x, y だけ増える。ジャンプ・ショット)
+function push(o, x, y) __ph_push(body_of(o, "push"), tonumber(x) or 0, tonumber(y) or 0, 0) end
+-- force(obj, x, y) : 毎フレーム呼ぶと その向きに押し続ける (ロケット・風)
+function force(o, x, y) __ph_push(body_of(o, "force"), tonumber(x) or 0, tonumber(y) or 0, 1) end
+-- set_velocity(obj, vx, vy) / get_velocity(obj) : 速さ (1秒に進む点)。 nil の向きは変えない
+function set_velocity(o, vx, vy) __ph_setvel(body_of(o, "set_velocity"), vx, vy) end
+function get_velocity(o) return __ph_getvel(body_of(o, "get_velocity")) end
+-- set_spin(obj, 度/秒) : 回る速さ
+function set_spin(o, s) __ph_setvel(body_of(o, "set_spin"), nil, nil, tonumber(s) or 0) end
+-- hinge(a, b, x, y [, モーターの速さ, 強さ]) : (x, y) の点で 2つをくぎで止める。 b が nil なら 画面にくぎ付け
+function hinge(a, b, x, y, speed, power)
+  local ib = b and body_of(b, "hinge") or 0
+  return __ph_hinge(body_of(a, "hinge"), ib, tonumber(x) or 0, tonumber(y) or 0, speed, power)
+end
+-- rope(a, b [, 長さ, ばね]) : 2つをひもでつなぐ。 ばね (1〜10) を入れると ばねになる
+--   b に { x = , y = } を渡すと その点につなぐ
+function rope(a, b, len, spring)
+  if type(b) == "table" and b.body == nil and b.x and b.y and b.w == nil then
+    return __ph_rope(body_of(a, "rope"), 0, len, spring, b.x, b.y)
+  end
+  return __ph_rope(body_of(a, "rope"), body_of(b, "rope"), len, spring)
+end
+-- unjoin(つなぎ) : hinge / rope を外す
+function unjoin(j) if j then __ph_unjoin(j) end end
+-- physics_ray(x1, y1, x2, y2) : 線の先で最初に当たる物 (無ければ nil)。 当たった物, x, y
+function physics_ray(x1, y1, x2, y2)
+  local id, hx, hy, nx, ny = __ph_ray(x1, y1, x2, y2)
+  if not id then return nil end
+  return ph_objs[id], hx, hy, nx, ny
+end
+-- physics_at(x, y) : その点にある 物理の物
+function physics_at(x, y)
+  local id = __ph_at(x, y)
+  return id and ph_objs[id] or nil
+end
+-- explode(x, y [, 半径, 強さ]) : まわりの物を吹き飛ばす
+function explode(x, y, radius, power) __ph_explode(x, y, radius or 150, power or 10) end
+
+-- ===== オンライン対戦 =====
+-- net_join("部屋の名前") で中継サーバーにつないで、同じ部屋の人と net_send(データ) で送り合う
+-- 届くと on_net_message(from, data)、人が来ると on_net_join(id)、帰ると on_net_leave(id) が呼ばれる
+-- (オブジェクトのスクリプトにも main.lua にも書ける)。サーバーは project.lua の online_server か net_join の2番目
+local net = { status = "offline", id = nil, peers = {}, room = nil, error = nil }
+
+-- JSON (サーバーとのやりとりの形)
+local function jesc(s)
+  return '"' .. s:gsub('[%c"\\]', function(c)
+    local m = { ['"'] = '\\"', ['\\'] = '\\\\', ['\n'] = '\\n', ['\r'] = '\\r', ['\t'] = '\\t' }
+    return m[c] or string.format("\\u%04x", c:byte())
+  end) .. '"'
+end
+local function jenc(v, depth)
+  depth = depth or 0
+  if depth > 20 then error(__T("net_send で送る表の入れ子が深すぎます"), 0) end
+  local t = type(v)
+  if t == "nil" then return "null"
+  elseif t == "boolean" then return v and "true" or "false"
+  elseif t == "number" then
+    if v ~= v or v == math.huge or v == -math.huge then return "0" end
+    if math.type(v) == "integer" then return tostring(v) end
+    return string.format("%.14g", v)
+  elseif t == "string" then return jesc(v)
+  elseif t == "table" then
+    local n = #v
+    local isArr = n > 0 or next(v) == nil
+    if isArr then for k in pairs(v) do if type(k) ~= "number" or k < 1 or k > n or k % 1 ~= 0 then isArr = false; break end end end
+    local out = {}
+    if isArr then
+      for i = 1, n do out[i] = jenc(v[i], depth + 1) end
+      return "[" .. table.concat(out, ",") .. "]"
+    end
+    for k, x in pairs(v) do
+      local tx = type(x)
+      if (type(k) == "string" or type(k) == "number") and tx ~= "function" and tx ~= "userdata" and tx ~= "thread"
+        and not (type(k) == "string" and k:sub(1, 2) == "__") then
+        out[#out + 1] = jesc(tostring(k)) .. ":" .. jenc(x, depth + 1)
+      end
+    end
+    return "{" .. table.concat(out, ",") .. "}"
+  end
+  return "null"
+end
+local function jdec(s)
+  local pos = 1
+  local function ws() pos = s:find("[^ \t\r\n]", pos) or #s + 1 end
+  local val
+  local function str()
+    local out, i = {}, pos + 1
+    while true do
+      local c = s:sub(i, i)
+      if c == "" then error("json") end
+      if c == '"' then pos = i + 1; return table.concat(out) end
+      if c == "\\" then
+        local e = s:sub(i + 1, i + 1)
+        local map = { b = "\b", f = "\f", n = "\n", r = "\r", t = "\t", ['"'] = '"', ["\\"] = "\\", ["/"] = "/" }
+        if e == "u" then
+          local cp = tonumber(s:sub(i + 2, i + 5), 16) or 63
+          i = i + 6
+          if cp >= 0xD800 and cp <= 0xDBFF and s:sub(i, i + 1) == "\\u" then
+            local lo = tonumber(s:sub(i + 2, i + 5), 16) or 0xDC00
+            cp = 0x10000 + (cp - 0xD800) * 0x400 + (lo - 0xDC00); i = i + 6
+          end
+          out[#out + 1] = utf8.char(cp)
+        else out[#out + 1] = map[e] or e; i = i + 2 end
+      else
+        local j = s:find('["\\]', i) or #s + 1
+        out[#out + 1] = s:sub(i, j - 1); i = j
+      end
+    end
+  end
+  function val()
+    ws()
+    local c = s:sub(pos, pos)
+    if c == "{" then
+      local t = {}; pos = pos + 1; ws()
+      if s:sub(pos, pos) == "}" then pos = pos + 1; return t end
+      while true do
+        ws(); local k = str(); ws(); pos = pos + 1   -- :
+        local key = tonumber(k) and math.tointeger(tonumber(k)) or k
+        t[key] = val(); ws()
+        local d = s:sub(pos, pos); pos = pos + 1
+        if d == "}" then return t end
+      end
+    elseif c == "[" then
+      local t = {}; pos = pos + 1; ws()
+      if s:sub(pos, pos) == "]" then pos = pos + 1; return t end
+      while true do
+        t[#t + 1] = val(); ws()
+        local d = s:sub(pos, pos); pos = pos + 1
+        if d == "]" then return t end
+      end
+    elseif c == '"' then return str()
+    elseif s:sub(pos, pos + 3) == "true" then pos = pos + 4; return true
+    elseif s:sub(pos, pos + 4) == "false" then pos = pos + 5; return false
+    elseif s:sub(pos, pos + 3) == "null" then pos = pos + 4; return nil
+    else
+      local num = s:match("^-?%d+%.?%d*[eE]?[-+]?%d*", pos)
+      if not num or num == "" then error("json") end
+      pos = pos + #num
+      return math.tointeger(tonumber(num)) or tonumber(num)
+    end
+  end
+  return val()
+end
+json_encode, json_decode = jenc, function(s) local ok, v = pcall(jdec, s); if ok then return v end return nil end
+
+local function net_fire(name, ...)
+  for _, o in ipairs(objects) do if not o.__removed then call(o, name, ...) end end
+  local f = rawget(_G, name)
+  if type(f) == "function" then f(...) end
+end
+
+local function url_part(s)
+  return (s:gsub("[^%w%-%._~/]", function(c) return string.format("%%%02X", c:byte()) end))
+end
+
+-- net_join(部屋の名前 [, サーバー]) : 部屋に入る (同じ名前の部屋の人とつながる)
+function net_join(room, server)
+  room = tostring(room or "lobby")
+  server = server or (__project and __project.online_server) or (config and config.online_server) or "ws://localhost:8787"
+  if type(server) ~= "string" or not (server:find("^wss?://")) then
+    error(__T("サーバーは \"ws://\" か \"wss://\" で始まるアドレスで書きます (例: \"ws://localhost:8787\")"), 2)
+  end
+  local game = (config and config.title) or (__project and __project.title) or "game"
+  net.room, net.game = room, game
+  net.id, net.peers, net.error = nil, {}, nil
+  net.status = "connecting"
+  local sep = server:find("?", 1, true) and "&" or "?"
+  if not __net_open(server .. sep .. "room=" .. url_part(game .. "/" .. room)) then
+    net.status = "error"; net.error = "connect"
+  end
+end
+-- net_leave() : 部屋を出る
+function net_leave() __net_close(); net.status = "offline"; net.id = nil; net.peers = {} end
+-- net_send(データ [, 相手の番号]) : 同じ部屋の人 (全員か、番号の人) に送る。数・文字・true/false・表 が送れる
+function net_send(data, to)
+  if net.status ~= "online" then return false end
+  __net_send(jenc({ t = "send", d = data, to = to }))
+  return true
+end
+-- net_status() : "offline" (つないでいない) / "connecting" (つないでいる途中) / "online" (部屋に入った) / "full" (満員) / "error"
+function net_status() return net.status end
+-- net_id() : 自分の番号 (部屋に入った順に 1, 2, 3...)
+function net_id() return net.id end
+-- net_players() : 部屋にいる人の番号の一覧 (自分も入る。小さい順)
+function net_players()
+  local list = {}
+  if net.id then list[1] = net.id end
+  for id in pairs(net.peers) do list[#list + 1] = id end
+  table.sort(list)
+  return list
+end
+-- net_is_host() : 部屋にいる中で 自分の番号が一番小さいか (敵を動かすなど、1人だけがやる処理に)
+function net_is_host()
+  if not net.id then return false end
+  for id in pairs(net.peers) do if id < net.id then return false end end
+  return true
+end
+
+local function update_net()
+  if net.status == "offline" then return end
+  local ev = __net_poll()
+  for i = 1, #ev, 2 do
+    local kind, text = ev[i], ev[i + 1]
+    if kind == 1 then
+      __net_send(jenc({ t = "join", game = net.game, room = net.room }))
+    elseif kind == 2 then
+      local m = json_decode(text)
+      if type(m) == "table" then
+        if m.t == "welcome" then
+          net.id = m.id; net.status = "online"; net.peers = {}
+          for _, p in ipairs(m.peers or {}) do net.peers[p] = true end
+          net_fire("on_net_connect", net.id)
+          for _, p in ipairs(m.peers or {}) do net_fire("on_net_join", p) end
+        elseif m.t == "join" then net.peers[m.id] = true; net_fire("on_net_join", m.id)
+        elseif m.t == "leave" then net.peers[m.id] = nil; net_fire("on_net_leave", m.id)
+        elseif m.t == "msg" then net_fire("on_net_message", m.from, m.d)
+        elseif m.t == "full" then net.status = "full"; __net_close(); net_fire("on_net_error", "full")
+        end
+      end
+    elseif kind == 3 then
+      local was = net.status
+      net.status = "offline"; net.id = nil
+      for id in pairs(net.peers) do net_fire("on_net_leave", id) end
+      net.peers = {}
+      if was == "online" then net_fire("on_net_error", "closed") end
+    elseif kind == 4 then
+      net.status = "error"; net.error = text
+      net_fire("on_net_error", text)
+    end
+  end
+end
 
 -- ===== 毎フレームの処理 =====
 local function draw_obj(o, ghost)
@@ -1098,6 +1490,8 @@ function __hopla_update(dt)
     if not o.__removed then call(o, "update", dt) end
   end
   if update then update(dt) end
+  update_physics(dt)
+  update_net()
   for i = #objects, 1, -1 do
     if objects[i].__removed then table.remove(objects, i) end
   end
@@ -1119,6 +1513,8 @@ function __hopla_update(dt)
     drag = nil; press = nil; floaters = {}; overlay = nil
     parts = {}; emitters = {}; stop_left = 0; weather_now = nil
     maps = {}; anims = {}; camera_reset()
+    ph_scene_reset()
+    __fx_scene_reset()   -- darkness と background_effect は前のシーンから持ちこさない
     build_scene(s)
   end
 end
@@ -1176,6 +1572,11 @@ function __hopla_draw()
     if not o.__blink then call(o, "draw") end
     __obj_fx()
     set_alpha(1)
+  end
+  -- オブジェクトのスクリプトの draw_ui も、カメラに関係なく画面に描く
+  for i = 1, #arr do
+    local o = arr[i]
+    if not o.__removed and not o.__blink then call(o, "draw_ui"); set_alpha(1) end
   end
   if draw_ui then draw_ui() end
   set_alpha(1)

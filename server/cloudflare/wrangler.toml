@@ -1,0 +1,13 @@
+# Hopla のオンライン対戦用 中継サーバー (Cloudflare Workers + Durable Objects 版)
+# 置き方は ../README.md を見てください
+name = "hopla-relay"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

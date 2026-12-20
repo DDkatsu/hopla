@@ -784,6 +784,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         if (i == cl) {
             caretX = textX + prefixW(lines[i], cc); caretY = y;
             if (fmod(GetTime() - caretT, 1.0) < 0.55) DrawRectangle((int)caretX, (int)y - 1, 2, (int)LH - 4, K_CYAN);
+            if (input) ime_draw(caretX, y - 1, LH - 4, FS);
         }
     }
     ui_clip_end();

@@ -1,6 +1,9 @@
 // 文字の表示
 // 使われた文字だけをその都度アトラスにする。1つのフォントに無い文字 (韓国語・中国語など) は
 // 別のフォントから探して混ぜる。フォントのファイルは必要になってから読む。
+#if defined(__ANDROID__)
+#include "android.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +18,7 @@
 #include "external/stb_truetype.h"
 #pragma GCC diagnostic pop
 
-#define MAX_FONTS 16
+#define MAX_FONTS 24
 typedef struct {
     char path[1024];
     unsigned char *data; int size;
@@ -148,6 +151,16 @@ void font_init(const char *gameDir, int baseSize, const char *lang) {
         snprintf(p, sizeof p, "%s/font.otf", gameDir); if (FileExists(p)) addSrc(p);
     }
     if (!lang) lang = "ja";
+#if defined(__ANDROID__)
+    // Android: apk に入れた hopla-font.ttf (内部フォルダに広げてある)。足りない字は端末のフォントで
+    { char fp[1100]; snprintf(fp, sizeof fp, "%s/hopla-font.ttf", android_data_dir()); addSrc(fp); }
+    addSrc("/system/fonts/NotoSansCJK-Regular.ttc");
+    (void)JA; (void)SC; (void)TC; (void)KO; (void)LX; (void)LA; (void)addList;
+#elif defined(__EMSCRIPTEN__)
+    // ブラウザ: パソコンのフォントは読めないので、ページと一緒に置いた hopla-font.ttf を使う
+    addSrc("/hopla-font.ttf");
+    (void)JA; (void)SC; (void)TC; (void)KO; (void)LX; (void)LA; (void)addList;
+#else
     // 言語に合った字形のフォントを先に、残りは足りない文字の予備として後ろに並べる
     if (strncmp(lang, "zh-Hant", 7) == 0) { addList(TC); addList(SC); addList(JA); addList(KO); }
     else if (strncmp(lang, "zh", 2) == 0) { addList(SC); addList(TC); addList(JA); addList(KO); }
@@ -156,6 +169,7 @@ void font_init(const char *gameDir, int baseSize, const char *lang) {
     else { addSrc("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"); addList(LA); addList(JA); addList(SC); addList(TC); addList(KO); }
     addList(LA);
     addList(LX);
+#endif
     // 同梱フォント (どれも無い時用)
     if (plat_resource_dir()[0]) { snprintf(p, sizeof p, "%shopla-font.ttf", plat_resource_dir()); addSrc(p); }
 
@@ -253,4 +267,19 @@ float font_draw_wrapped(const char *s, float x, float y, float maxW, float size,
         else while (*p == ' ') p++;
     }
     return cy - y;
+}
+
+// 日本語入力の変換中の文字を カーソルの所に描く (x, y はカーソルの左上、h は行の高さ。エディタの座標)
+// 変換の候補の窓も ここに出るよう OS に伝える
+#include "settings.h"
+void ime_draw(float x, float y, float h, float size) {
+    plat_ime_caret(x * g_uiScale, (y + h) * g_uiScale, h * g_uiScale);
+    const char *p = plat_ime_preedit();
+    if (!p || !p[0]) return;
+    Vector2 m = font_measure(p, size);
+    Color bg = { 0xE0, 0xF4, 0xF8, 255 }, line = { 0x00, 0x92, 0xB8, 255 }, ink = { 0x1F, 0x2D, 0x33, 255 };
+    DrawRectangle((int)x, (int)y, (int)m.x + 4, (int)h, bg);
+    font_draw(p, x + 2, y + (h - size) / 2 - 1, size, ink);
+    DrawRectangle((int)x + 1, (int)(y + h - 3), (int)m.x + 2, 2, line);
+    DrawRectangle((int)(x + m.x + 3), (int)y + 2, 2, (int)h - 4, line);   // 変換中のカーソル
 }

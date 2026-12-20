@@ -23,6 +23,12 @@
 #include "errhelp.h"
 #include "platform.h"
 #include "effects.h"
+#include "three.h"
+#include "physics.h"
+#include "net.h"
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
 
 #define MAX_LOG 8
 #define LOG_SHOW_SEC 6.0
@@ -326,6 +332,10 @@ static int l_save_write(lua_State *l) {
     if (!SaveFileText(tmp, (char *)text)) { lua_pushboolean(l, 0); return 1; }
     remove(p);
     lua_pushboolean(l, rename(tmp, p) == 0);
+#if defined(__EMSCRIPTEN__)
+    // ブラウザでは IndexedDB に書き戻さないと、ページを閉じた時に消える
+    EM_ASM({ if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); });
+#endif
     return 1;
 }
 static int l_save_path(lua_State *l) { lua_pushstring(l, savePath(luaL_checkstring(l, 1))); return 1; }
@@ -395,6 +405,107 @@ static int l_image(lua_State *l) {
     DrawTexturePro(*t, src, dst, (Vector2){ w / 2, h / 2 }, rot, c);
     return 0;
 }
+// image_frame(path, frame, frame_w, frame_h, x, y [, scale [, rotation [, color]]])
+// 1枚の絵を frame_w × frame_h で区切り、左上から横に数えて frame 番目 (1から) のコマだけを描く
+static int l_image_frame(lua_State *l) {
+    Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
+    int frame = (int)luaL_checkinteger(l, 2);
+    float fw = num(l,3), fh = num(l,4), x = num(l,5), y = num(l,6);
+    if (fw <= 0 || fh <= 0) return luaL_error(l, T("image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"));
+    float sc = (float)luaL_optnumber(l, 7, 1), rot = (float)luaL_optnumber(l, 8, 0);
+    Color c = getColor(l, 9, WHITE);
+    int cols = (int)(t->width / fw); if (cols < 1) cols = 1;
+    int rows = (int)(t->height / fh); if (rows < 1) rows = 1;
+    int n = cols * rows, i = ((frame - 1) % n + n) % n;
+    float w = fw * fabsf(sc), h = fh * fabsf(sc);
+    Rectangle src = { (i % cols) * fw, (i / cols) * fh, fw * (sc < 0 ? -1 : 1), fh };
+    DrawTexturePro(*t, src, (Rectangle){ x + w / 2, y + h / 2, w, h }, (Vector2){ w / 2, h / 2 }, rot, c);
+    return 0;
+}
+// ellipse(x, y, rx, ry, color)  x, y は中心 / ellipse_line は枠だけ
+static int l_ellipse_line(lua_State *l) {
+    DrawEllipseLines((int)num(l,1), (int)num(l,2), num(l,3), num(l,4), getColor(l, 5, WHITE));
+    return 0;
+}
+// image_part(path, sx, sy, sw, sh, x, y, w, h [, color])  絵の一部 (sx,sy,sw,sh) を 好きな四角 (x,y,w,h) に引きのばして描く
+static int l_image_part(lua_State *l) {
+    Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
+    Rectangle src = { num(l,2), num(l,3), num(l,4), num(l,5) };
+    Rectangle dst = { num(l,6), num(l,7), num(l,8), num(l,9) };
+    if (dst.width < 0) { dst.x += dst.width; dst.width = -dst.width; src.width = -src.width; }     // 幅がマイナスなら左右反転
+    if (dst.height < 0) { dst.y += dst.height; dst.height = -dst.height; src.height = -src.height; }
+    DrawTexturePro(*t, src, dst, (Vector2){ 0, 0 }, 0, getColor(l, 10, WHITE));
+    return 0;
+}
+// triangle(x1, y1, x2, y2, x3, y3, color)  三角形 (点の順番はどちら回りでもよい)
+static void triFill(Vector2 a, Vector2 b, Vector2 c, Color col) {
+    float cr = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    if (cr > 0) DrawTriangle(a, c, b, col); else DrawTriangle(a, b, c, col);   // raylib は左回りが表
+}
+static int l_triangle(lua_State *l) {
+    triFill((Vector2){ num(l,1), num(l,2) }, (Vector2){ num(l,3), num(l,4) }, (Vector2){ num(l,5), num(l,6) }, getColor(l, 7, WHITE));
+    return 0;
+}
+static int l_triangle_line(lua_State *l) {
+    float th = (float)luaL_optnumber(l, 8, 1);
+    Color c = getColor(l, 7, WHITE);
+    Vector2 p[3] = { { num(l,1), num(l,2) }, { num(l,3), num(l,4) }, { num(l,5), num(l,6) } };
+    for (int i = 0; i < 3; i++) DrawLineEx(p[i], p[(i + 1) % 3], th, c);
+    return 0;
+}
+// polygon({x1, y1, x2, y2, ...}, color)  多角形 (へこんだ形でもよい。耳を切り取る方法で三角形に分ける)
+#define POLY_MAX 512
+static int polyPoints(lua_State *l, Vector2 *p) {
+    if (!lua_istable(l, 1)) luaL_error(l, T("polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"));
+    int n = (int)lua_rawlen(l, 1) / 2;
+    if (n < 3) luaL_error(l, T("polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"));
+    if (n > POLY_MAX) n = POLY_MAX;
+    for (int i = 0; i < n; i++) {
+        lua_rawgeti(l, 1, i * 2 + 1); lua_rawgeti(l, 1, i * 2 + 2);
+        p[i] = (Vector2){ (float)lua_tonumber(l, -2), (float)lua_tonumber(l, -1) };
+        lua_pop(l, 2);
+    }
+    return n;
+}
+static float cross2(Vector2 o, Vector2 a, Vector2 b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+static int l_polygon(lua_State *l) {
+    static Vector2 p[POLY_MAX]; static int idx[POLY_MAX];
+    int n = polyPoints(l, p);
+    Color c = getColor(l, 2, WHITE);
+    float area = 0;
+    for (int i = 0; i < n; i++) { Vector2 a = p[i], b = p[(i + 1) % n]; area += a.x * b.y - b.x * a.y; }
+    for (int i = 0; i < n; i++) idx[i] = area > 0 ? i : n - 1 - i;   // 向きをそろえる
+    int m = n, guard = 0;
+    while (m > 3 && guard++ < POLY_MAX * POLY_MAX) {
+        bool cut = false;
+        for (int i = 0; i < m; i++) {
+            Vector2 a = p[idx[(i + m - 1) % m]], b = p[idx[i]], d = p[idx[(i + 1) % m]];
+            if (cross2(a, b, d) <= 0) continue;   // へこんだ角は耳にならない
+            bool inside = false;
+            for (int j = 0; j < m && !inside; j++) {
+                int k = idx[j];
+                if (k == idx[(i + m - 1) % m] || k == idx[i] || k == idx[(i + 1) % m]) continue;
+                Vector2 q = p[k];
+                if (cross2(a, b, q) >= 0 && cross2(b, d, q) >= 0 && cross2(d, a, q) >= 0) inside = true;
+            }
+            if (inside) continue;
+            triFill(a, b, d, c);
+            memmove(idx + i, idx + i + 1, sizeof(int) * (m - i - 1)); m--;
+            cut = true; break;
+        }
+        if (!cut) break;   // 自分と交わる形など: 残りは扇形で描く
+    }
+    for (int i = 1; i + 1 < m; i++) triFill(p[idx[0]], p[idx[i]], p[idx[i + 1]], c);
+    return 0;
+}
+static int l_polygon_line(lua_State *l) {
+    static Vector2 p[POLY_MAX];
+    int n = polyPoints(l, p);
+    Color c = getColor(l, 2, WHITE);
+    float th = (float)luaL_optnumber(l, 3, 1);
+    for (int i = 0; i < n; i++) DrawLineEx(p[i], p[(i + 1) % n], th, c);
+    return 0;
+}
 static int l_image_size(lua_State *l) {
     Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
     lua_pushinteger(l, t->width); lua_pushinteger(l, t->height);
@@ -433,8 +544,17 @@ static int l_touch_y(lua_State *l) {
 }
 static int l_mouse_x(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, x); return 1; } lua_pushnumber(l, GetMouseX()); return 1; }
 static int l_mouse_y(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, y); return 1; } lua_pushnumber(l, GetMouseY()); return 1; }
-static int l_mouse(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, IsMouseButtonDown(b) || tk_mouse(b, 1, NULL, NULL)); return 1; }
-static int l_mouse_pressed(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, IsMouseButtonPressed(b) || tk_mouse(b, 2, NULL, NULL)); return 1; }
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+// スマホ (ブラウザと Android): 指1本のタッチを 左クリックとして扱う (仮想パッドを押している指は除く)
+static bool tapNow = false, tapPrev = false;
+static bool mouseDownW(int b) { return IsMouseButtonDown(b) || (b == MOUSE_BUTTON_LEFT && tapNow); }
+static bool mousePressedW(int b) { return IsMouseButtonPressed(b) || (b == MOUSE_BUTTON_LEFT && tapNow && !tapPrev); }
+#else
+#define mouseDownW IsMouseButtonDown
+#define mousePressedW IsMouseButtonPressed
+#endif
+static int l_mouse(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, mouseDownW(b) || tk_mouse(b, 1, NULL, NULL)); return 1; }
+static int l_mouse_pressed(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, mousePressedW(b) || tk_mouse(b, 2, NULL, NULL)); return 1; }
 
 static int l_sound(lua_State *l) {
     // 音を出す装置が無いPC (スピーカー無しなど) では、止めずに何もしない
@@ -527,7 +647,8 @@ static const luaL_Reg api[] = {
     {"mouse_x", l_mouse_x}, {"mouse_y", l_mouse_y}, {"mouse", l_mouse}, {"mouse_pressed", l_mouse_pressed},
     {"sound", l_sound}, {"music", l_music}, {"stop_music", l_stop_music},
     {"width", l_width}, {"height", l_height}, {"time", l_time}, {"fps", l_fps}, {"quit", l_quit},
-    {"hit", l_hit}, {"__ellipse", l_ellipse}, {"__image_box", l_image_box},
+    {"hit", l_hit}, {"__ellipse", l_ellipse}, {"ellipse", l_ellipse}, {"ellipse_line", l_ellipse_line}, {"image_frame", l_image_frame}, {"image_part", l_image_part},
+    {"triangle", l_triangle}, {"triangle_line", l_triangle_line}, {"polygon", l_polygon}, {"polygon_line", l_polygon_line}, {"__image_box", l_image_box},
     {"__camera_push", l_camera_push}, {"__camera_pop", l_camera_pop}, {"__read_text", l_read_text},
     {"__save_read", l_save_read}, {"__save_write", l_save_write}, {"__save_path", l_save_path},
     {"__file_exists", l_file_exists}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},
@@ -604,6 +725,7 @@ static int intField(const char *k, int def) {
 }
 
 // シェーダーなどのファイルを文字列で読む (次に呼ぶまで有効)
+static void gameSize(int *w, int *h) { *w = gw; *h = gh; }
 static const char *readGameFile(const char *rel) {
     static char *last = NULL;
     if (last) { UnloadFileText(last); last = NULL; }
@@ -623,6 +745,12 @@ static void loadGame(int firstTime) {
     for (const luaL_Reg *r = api; r->name; r++) { lua_pushcfunction(L, r->func); lua_setglobal(L, r->name); }
     fx_reset();
     fx_register(L, readGameFile, getColor);
+    three_reset();
+    three_register(L, getTexture, getColor, gamePath, gameSize);
+    physics_reset();
+    physics_register(L);
+    net_reset();
+    net_register(L);
     lua_pushstring(L, HOPLA_VERSION); lua_setglobal(L, "HOPLA_VERSION");
 
     // require がゲームフォルダを探すようにする
@@ -686,7 +814,15 @@ static void loadGame(int firstTime) {
         rtReady = 1;
     }
     gw = w; gh = h;
+#if defined(__EMSCRIPTEN__)
+    EM_ASM({ document.title = UTF8ToString($0); }, title);
+    if (0) {
+#elif defined(__ANDROID__)
+    (void)title;
+    if (0) {
+#else
     if (!embedded) {
+#endif
         SetWindowTitle(title);
         // 画面の表示倍率 (Windows の 150% など) に合わせて窓を大きくする。画面からはみ出さないようにする
         int m = GetCurrentMonitor(), mw = GetMonitorWidth(m), mh = GetMonitorHeight(m);
@@ -698,7 +834,11 @@ static void loadGame(int firstTime) {
             SetWindowPosition((mw - ww) / 2, (mh - wh) / 2);
         }
     }
-    SetTargetFPS(fps);
+#if !defined(__EMSCRIPTEN__)
+    SetTargetFPS(fps);   // ブラウザでは画面の更新に合わせる (待つと半分の速さになる)
+#else
+    (void)fps;
+#endif
 
     if (!hasError) callGlobal("__hopla_start", 0);
     if (!hasError && !exportedGame) remove(errFile());   // 直ったのでエディタの案内を消す
@@ -783,14 +923,23 @@ static void padUpdate(void) {
     if (padMode == 0 && n > 0) padVisible = true;
     if (padMode == 1) padVisible = true;
     if (padMode == 2) padVisible = false;
-    if (!padVisible) return;
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+    tapPrev = tapNow;
+    tapNow = false;
+#endif
     Rectangle r[VK_COUNT]; padRects(r);
     for (int t = 0; t < n; t++) {
         Vector2 p = GetTouchPosition(t);
-        for (int i = 0; i < VK_COUNT; i++) {
+        bool onPad = false;
+        for (int i = 0; padVisible && i < VK_COUNT; i++) {
             Rectangle hr = { r[i].x - 10, r[i].y - 10, r[i].width + 20, r[i].height + 20 };
-            if (CheckCollisionPointRec(p, hr)) vkNow[i] = true;
+            if (CheckCollisionPointRec(p, hr)) { vkNow[i] = true; onPad = true; }
         }
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+        if (t == 0 && !onPad) tapNow = true;
+#else
+        (void)onPad;
+#endif
     }
 }
 
@@ -835,7 +984,12 @@ int game_frame(void) {
         if (IsKeyPressed(KEY_ESCAPE)) stopRequested = 1;
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && CheckCollisionPointRec(GetMousePosition(), stopBtn)) stopRequested = 1;
     }
+#if defined(__EMSCRIPTEN__)
+    if (stopRequested || quitRequested) return 0;   // ブラウザでは WindowShouldClose を呼ばない (止まってしまう)
+    (void)lastScan; (void)lastScanStamp;            // 保存で読み直す仕組みは使わない
+#else
     if (stopRequested || quitRequested || (!embedded && WindowShouldClose())) return 0;
+#endif
 
     Rectangle dst = gameDest();
     float sc = dst.width / gw;
@@ -843,14 +997,19 @@ int game_frame(void) {
     padUpdate();
     SetMouseOffset((int)-dst.x, (int)-dst.y);
     SetMouseScale(1 / sc, 1 / sc);
+    three_mouse_scale = 1 / sc;
 
     // 保存したら自動で再読み込み / F5 で手動再読み込み
     if (testMode) { }
     else if (IsKeyPressed(KEY_F5)) loadGame(0);
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
     else if (GetTime() - lastScan > 0.5) {
         lastScan = GetTime();
         if (scanStamp() != lastScanStamp) { addLog(T("保存されたので再読み込みしました")); loadGame(0); }
     }
+#elif defined(__ANDROID__)
+    (void)lastScan;
+#endif
 
     if (musicLoaded) UpdateMusicStream(curMusic);
 
@@ -861,6 +1020,7 @@ int game_frame(void) {
         callGlobal("__hopla_update", 1);
     }
 
+    if (hasError && IsCursorHidden()) EnableCursor();   // mouse_lock 中にエラーになってもマウスを戻す
     BeginTextureMode(gameRT);
     if (hasError) drawErrorScreen();
     else {
@@ -868,6 +1028,7 @@ int game_frame(void) {
         fx_draw_background(gw, gh);
         fx_begin_shake();
         callGlobal("__hopla_draw", 0);
+        three_frame_end();
         fx_end_shake();
         fx_end_frame();
         fx_alpha = 1;
@@ -896,11 +1057,21 @@ int game_frame(void) {
 void game_end(void) {
     if (L) { lua_close(L); L = NULL; }
     fx_reset();
+    three_reset();
+    physics_reset();
+    net_reset();
+    EnableCursor();
     unloadAssets();
     if (rtReady) { UnloadRenderTexture(gameRT); rtReady = 0; }
     SetMouseOffset(0, 0); SetMouseScale(1, 1);
     hasError = 0;
 }
+
+#if defined(__EMSCRIPTEN__)
+static void webFrame(void) {
+    if (!game_frame()) { game_end(); emscripten_cancel_main_loop(); }
+}
+#endif
 
 int run_game(const char *dir) {
     SetTraceLogLevel(LOG_WARNING);
@@ -910,6 +1081,31 @@ int run_game(const char *dir) {
         char mk[2100]; snprintf(mk, sizeof mk, "%shopla_play.txt", GetApplicationDirectory());
         exportedGame = FileExists(mk);
     }
+#if defined(__EMSCRIPTEN__)
+    exportedGame = 1;
+    // 画面いっぱいのキャンバス。ブラウザの窓の大きさが変わったら付いていく
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT);
+    InitWindow(EM_ASM_INT({ return window.innerWidth; }), EM_ASM_INT({ return window.innerHeight; }), "Hopla");
+    SetExitKey(KEY_NULL);
+    InitAudioDevice();
+    font_init(dir, 48, i18n_current());
+    game_begin(dir, 0);
+    emscripten_set_main_loop(webFrame, 0, 1);
+    return 0;
+#elif defined(__ANDROID__)
+    exportedGame = 1;
+    InitWindow(0, 0, "Hopla");   // 画面いっぱい
+    SetExitKey(KEY_BACK);        // 戻るボタンで終わる
+    InitAudioDevice();
+    font_init(dir, 48, i18n_current());
+    game_begin(dir, 0);
+    while (game_frame()) { }
+    game_end();
+    font_free();
+    CloseAudioDevice();
+    CloseWindow();
+    return 0;
+#endif
     SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(800, 600, "Hopla");
     SetExitKey(KEY_NULL);

@@ -246,6 +246,129 @@ Les données restent après la fermeture du jeu. Elles vont dans « Documents/Ho
 > delete_save()                             -- tout effacer
 ! On peut sauvegarder des nombres, du texte, true/false et des tables.
 ]==],
+    physics = [==[
+# Physique 2D
+Le moteur calcule les chutes, les chocs, les rebonds, les roulades et les empilements. L'exemple physics utilise tout.
+## Utilisation
+Ajoutez simplement body à un objet. Vous pouvez aussi le choisir dans « Physique » de l'inspecteur.
+- body = "dynamic" : bouge. Tombe avec la gravité, rebondit ou roule en heurtant (caisses, balles, le joueur)
+- body = "static" : ne bouge jamais. Pour les sols, murs et plateformes
+- body = "kinematic" : vous déplacez son x, y depuis un script. Il transporte ce qui est posé dessus (plateformes mobiles, ascenseurs)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! Les cercles (type = "circle") se heurtent comme des cercles, le reste comme des boîtes. shape = "circle" rend aussi une image ronde.
+! Les cases solid d'un tilemap deviennent automatiquement des murs fixes.
+## Propriétés
+- bounce : rebond (0 à 1)
+- friction : adhérence (0 = glace, normal 0.6)
+- density : poids (normal 1)
+- fixed_rotation = true : ne tourne pas (idéal pour le joueur)
+- gravity_scale : effet de la gravité (0 flotte, -1 tombe vers le haut)
+- bullet = true : projectile très rapide (ne traverse pas les murs fins)
+- sensor = true : traverse tout mais signale le contact (arrivées, pics, objets)
+- damping : résistance de l'air
+## Pousser et déplacer
+> push(self, 0, -600)        -- une poussée vers le haut (saut)
+> force(self, 1500, 0)       -- pousse tant qu'on l'appelle à chaque image (fusée, vent)
+> set_velocity(self, 300, nil)  -- fixe la vitesse (nil garde cet axe)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- fait tourner (degrés par seconde)
+> explode(x, y, 200, 12)     -- souffle tout autour
+! Modifier x, y directement téléporte l'objet (sa vitesse reste).
+! self.on_ground indique si quelque chose touche ses pieds.
+## Quand ça se heurte
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit s'écrit dans le script de l'objet. other est ce qui a été touché (la carte pour un tilemap), info.speed la vitesse du choc. Dans main.lua, écrivez on_hit(a, b, info).
+## Relier
+> hinge(self, nil, cx, cy, 90, 5000)    -- épingler à l'écran et tourner avec un moteur
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- fixer une roue à une voiture
+> rope(self, { x = 640, y = 40 })       -- suspendre à un point (pendule)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- corde / ressort
+! hinge et rope renvoient une liaison. unjoin(liaison) la retire.
+## Interroger
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- première chose sur une ligne
+> local o = physics_at(mouse_world())            -- chose à un point
+> physics_gravity(0, 0)                          -- apesanteur (normal 0, 980)
+! Repère : 50 pixels = 1 mètre. Les objets minuscules (moins de 5 pixels) ou énormes se comportent souvent bizarrement.
+]==],
+    three = [==[
+# 3D et vue à la première personne
+Créez des jeux où l'on voit un monde 3D de ses propres yeux, comme la course, le FPS ou le combat aérien. Les exemples race3d, fps3d et flight3d utilisent tout cela.
+## Dessiner en 3D
+Dans draw, tout ce qui est entre begin_3d et end_3d est le monde 3D. y est vers le haut et 1 vaut environ un mètre. Le x, y, z d'une forme est son centre.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! La caméra se règle avec yaw (gauche/droite ; 0 regarde devant, plus tourne à droite), pitch (haut/bas) et roll (inclinaison). Vous pouvez aussi donner look_x, look_y, look_z pour viser un point.
+! sky donne les couleurs du ciel {haut, horizon, sol} ; fog est {couleur, distance de début, distance de fin}. Si le lointain se fond dans le brouillard, le monde paraît grand et reste rapide.
+## Formes
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! Un cylinder avec top_r à 0 est un cône (feuillage). plane avec color2 et tile fait un damier. billboard est une image toujours tournée vers vous (ennemis, arbres). model dessine les fichiers .obj / .glb / .gltf du dossier models.
+## Avancer et regarder autour
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) cache la souris pour regarder autour. mouse_lock(false) la rend. Laisser la touche Échap le faire, c'est gentil pour les joueurs.
+## Collisions
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! Les commandes qui commencent par ray_hit_ renvoient à quelle distance une ligne droite (une balle ou un regard) touche, ou nil si elle rate. Dessinez le score et le viseur dans draw_ui pour qu'ils passent devant la 3D.
+## Formes 2D
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon remplit aussi les formes creuses (routes en pente, avions). image_part étire une partie d'image à n'importe quelle taille (murs d'un raycaster).
+]==],
+    online = [==[
+# Jeu en ligne
+Les joueurs qui entrent dans le même « salon » peuvent s'envoyer des données. L'exemple online utilise tout.
+## Fonctionnement
+Les jeux ne se connectent pas directement entre eux. Ils passent par un « serveur relais ». Le serveur donne à chacun dans le salon un numéro (1P, 2P...) et transmet ce que vous envoyez aux autres du même salon.
+! Pour essayer, lancez node server/relay.js sur votre ordinateur et ouvrez le jeu deux fois. server/README.md explique comment le mettre sur Internet.
+## Entrer dans un salon
+> net_join("lobby")   -- entrer dans le salon lobby
+! Écrivez l'adresse du serveur dans online_server de project.lua (exemple : online_server = "wss://hopla-relay.votrenom.workers.dev"). Vous pouvez aussi la passer directement : net_join("lobby", "ws://...").
+! Les salons sont séparés par titre de jeu, les joueurs de jeux différents ne se mélangent donc pas. Un salon accueille jusqu'à 16 joueurs.
+## Envoyer et recevoir
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- envoyer à tous
+> net_send({ kind = "hit" }, 2)                         -- envoyer seulement à 2P
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! On peut envoyer des nombres, du texte, true/false et des tables. Pas d'objets ni de fonctions : envoyez des valeurs comme x et y.
+! Envoyer à chaque image, c'est trop. Pour des positions, 10 à 20 fois par seconde suffisent. Se rapprocher un peu de la position reçue à chaque image donne un mouvement fluide.
+## Arrivées et départs
+- on_net_connect(id) : vous êtes entré dans le salon. id est votre numéro
+- on_net_join(id) : quelqu'un est arrivé (appelé aussi pour chacun déjà présent quand vous entrez)
+- on_net_leave(id) : quelqu'un est parti
+- on_net_error(why) : connexion impossible ou coupée ("full" : salon plein)
+## Vérifier
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- votre numéro
+> net_players()  -- numéros de tous les joueurs du salon (vous compris)
+> net_is_host()  -- votre numéro est-il le plus petit ?
+! Pour ce qu'un seul joueur doit déplacer et envoyer aux autres, comme des ennemis ou une balle, confiez-le au joueur dont net_is_host() vaut true : rien ne se décale.
+! Le serveur relais ne fait que transmettre et n'a aucune protection contre la triche. Il ne convient pas aux jeux avec des prix ou de l'argent en jeu.
+! json_encode(table) et json_decode(texte) convertissent entre tables et texte JSON.
+]==],
     api = [==[
 # Liste des commandes
 Voici les commandes utilisables dans les scripts. Cherchez avec le champ en haut. Cliquez sur « Copier » sur un exemple pour le coller tel quel. Dans l'éditeur de scripts, appuyez sur F1 sur une commande pour venir ici.
@@ -280,6 +403,10 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 ]==],
     faq = [==[
 # Dépannage
+## « Windows a protégé votre ordinateur » s'affiche et rien ne démarre
+- Hopla et les jeux exportés n'ont pas de signature numérique payante, Windows peut donc les bloquer la première fois
+- Sur l'écran bleu, cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ». Cela n'apparaît plus ensuite
+- Si « Exécuter quand même » n'apparaît pas, clic droit sur le zip → « Propriétés » → cochez « Débloquer » en bas → OK, puis décompressez-le à nouveau
 ## L'écran du jeu est noir ou vide
 - Vérifiez que vos objets sont dans le cadre cyan (l'écran du jeu)
 - Vérifiez que « Visible » est coché dans l'Inspecteur et que l'opacité n'est pas à 0
@@ -293,12 +420,17 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 ## L'éditeur est trop petit ou trop grand
 - Modifiez « Taille de l'interface » et « Taille du texte » dans « Options »
 ## Je veux donner mon jeu à quelqu'un
-- Cliquez sur « Exporter ». Un exe et les ressources apparaissent dans le dossier export. Donnez ce dossier en entier (compressé en zip)
+- Cliquez sur « Exporter » → « Pour PC ». Un exe et les ressources apparaissent dans le dossier export. Donnez ce dossier en entier (compressé en zip)
+## Je veux qu'on y joue sur téléphone
+- Cliquez sur « Exporter » → « Pour téléphones et navigateurs ». Un dossier « nom-web » et un « nom-web.zip » apparaissent dans le dossier export
+- Double-cliquez sur index.html dans ce dossier pour l'essayer dans le navigateur du PC
+- Envoyez le zip sur un site comme itch.io en tant que jeu HTML, puis ouvrez la page sur le téléphone. Les boutons à l'écran (◀ ▶ A B) apparaissent au toucher
+! Un appui sur le téléphone arrive comme un clic gauche : on_click et mouse_pressed() marchent tels quels
 ]==],
     about = [==[
 # À propos de Hopla
 Hopla est un moteur de jeu léger conçu pour que les débutants créent facilement des jeux 2D. Il est gratuit (licence MIT).
-- À l'intérieur : raylib (graphismes, son, entrées) et Lua 5.4 (scripts)
+- À l'intérieur : raylib (graphismes, son, entrées), Lua 5.4 (scripts) et Box2D (physique 2D)
 - Vous pouvez partager librement les jeux que vous créez. Le fichier THIRD_PARTY_LICENSES.txt qui les accompagne liste les licences des composants utilisés par Hopla
 ## Corriger ou ajouter une traduction
 Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (par exemple fr.lua) : cette traduction sera utilisée. Un fichier pour une nouvelle langue l'ajoute à la liste des langues dans Options.
@@ -340,10 +472,68 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["rect_line"] = "Dessine le contour d'un rectangle.",
     ["circle"] = "Dessine un cercle. x, y est le centre.",
     ["circle_line"] = "Dessine le contour d'un cercle.",
+    ["ellipse"] = "Dessine une ellipse. x, y est le centre ; rx est le rayon horizontal et ry le rayon vertical. Pratique pour les ombres.",
+    ["ellipse_line"] = "Dessine le contour d'une ellipse.",
     ["line"] = "Dessine une ligne.",
     ["text"] = "Dessine du texte. size et color sont facultatifs. Une 6e couleur ajoute un contour.",
     ["text_width"] = "Renvoie la largeur du texte. Pratique pour centrer.",
     ["image"] = "Dessine une image. x, y est le coin supérieur gauche. Une échelle de -1 la retourne.",
+    ["image_frame"] = "Découpe une image en cases de frame_w × frame_h et dessine seulement la case numéro frame (à partir de 1, de gauche à droite depuis le coin supérieur gauche). Une échelle de -1 la retourne.",
+    ["triangle"] = "Dessine un triangle plein. Les points peuvent tourner dans les deux sens.",
+    ["triangle_line"] = "Dessine le contour d'un triangle.",
+    ["polygon"] = "Remplit la forme qui relie une liste de points {x1, y1, x2, y2, ...}. Trapèzes et formes creuses fonctionnent aussi.",
+    ["polygon_line"] = "Dessine le contour de la forme qui relie une liste de points.",
+    ["image_part"] = "Dessine une partie de l'image (sx, sy, sw, sh) étirée dans n'importe quelle case (x, y, w, h). Un w négatif la retourne.",
+    ["body"] = "Fait bouger l'objet avec la physique. \"dynamic\" tombe et heurte, \"static\" est un sol ou un mur immobile, \"kinematic\" est une plateforme déplacée par un script.",
+    ["bounce"] = "Propriétés physiques : bounce (rebond 0 à 1), friction (adhérence), density (poids), shape (\"box\" / \"circle\"), fixed_rotation (ne tourne pas), gravity_scale (effet de la gravité), bullet (projectile rapide), sensor (traverse mais signale), damping (résistance de l'air).",
+    ["on_hit"] = "Appelée quand deux objets physiques commencent à se toucher. other est l'autre objet (la carte pour un tilemap), info.speed la vitesse du choc, info.nx, info.ny pointent vers l'autre.",
+    ["push"] = "Donne une poussée à un objet physique dans cette direction. Sa vitesse augmente de x, y (sauts, tirs).",
+    ["force"] = "Pousse un objet physique en continu. À appeler à chaque image (fusées, vent, course).",
+    ["set_velocity"] = "Fixe la vitesse d'un objet physique (pixels par seconde). nil garde cet axe.",
+    ["get_velocity"] = "Renvoie la vitesse vx, vy d'un objet physique et sa rotation (degrés par seconde).",
+    ["set_spin"] = "Fixe la vitesse de rotation d'un objet physique (degrés par seconde).",
+    ["physics_gravity"] = "Fixe la gravité. Normal : 0, 980. 0, 0 = apesanteur, elle peut aussi être horizontale.",
+    ["hinge"] = "Épingle deux objets au point (x, y) pour qu'ils puissent tourner. Avec b = nil, épinglé à l'écran. Avec motor_speed (degrés par seconde), un moteur le fait tourner. Renvoie la liaison.",
+    ["rope"] = "Relie deux objets par une corde. Passez { x = , y = } comme b pour suspendre à ce point. Avec spring (1 à 10), c'est un ressort. Renvoie la liaison.",
+    ["unjoin"] = "Retire une liaison créée par hinge ou rope.",
+    ["explode"] = "Souffle les objets physiques autour de ce point. radius est la portée, power la force.",
+    ["physics_ray"] = "Trace une ligne du point 1 au point 2 et renvoie le premier objet physique touché et le point x, y. nil sinon.",
+    ["physics_at"] = "Renvoie l'objet physique à ce point, ou nil.",
+    ["net_join"] = "Entre dans un salon en ligne et se connecte aux joueurs du même nom de salon. Sans server, online_server de project.lua est utilisé.",
+    ["net_leave"] = "Quitte le salon et se déconnecte.",
+    ["net_send"] = "Envoie des données (nombres, texte, true/false, tables) aux joueurs du salon. Avec un numéro dans to, seulement à ce joueur.",
+    ["on_net_message"] = "Appelé quand des données arrivent d'un autre joueur. from est le numéro de l'expéditeur, data ce qui est arrivé.",
+    ["on_net_connect"] = "Appelé quand vous êtes entré dans le salon. id est votre numéro.",
+    ["on_net_join"] = "Appelé quand quelqu'un entre dans le salon. Aussi pour chacun déjà présent quand vous entrez.",
+    ["on_net_leave"] = "Appelé quand quelqu'un quitte le salon.",
+    ["on_net_error"] = "Appelé si la connexion échoue ou est coupée. why vaut \"full\" si le salon est plein.",
+    ["net_status"] = "Renvoie \"offline\", \"connecting\", \"online\", \"full\" ou \"error\".",
+    ["net_id"] = "Renvoie votre numéro dans le salon (1, 2, 3... dans l'ordre d'arrivée). nil avant d'entrer.",
+    ["net_players"] = "Renvoie les numéros de tous les joueurs du salon, du plus petit au plus grand. Vous compris.",
+    ["net_is_host"] = "true si votre numéro est le plus petit du salon. Pour ce qu'un seul joueur doit faire, comme déplacer les ennemis.",
+    ["json_encode"] = "Transforme une table en texte JSON. json_decode fait l'inverse et renvoie nil si le texte est illisible.",
+    ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue.",
+    ["end_3d"] = "Termine le dessin du monde 3D. S'utilise avec begin_3d.",
+    ["cube"] = "Dessine une boîte. x, y, z est le centre ; w, h, d sont largeur, hauteur et profondeur. yaw la tourne. Chaque face a sa propre luminosité pour paraître solide.",
+    ["cube_line"] = "Dessine le contour d'une boîte.",
+    ["sphere"] = "Dessine une boule. x, y, z est le centre.",
+    ["cylinder"] = "Dessine un cylindre. x, y, z est le centre, h la hauteur. Avec top_r (rayon du haut) à 0, c'est un cône.",
+    ["plane"] = "Dessine une surface plate à la hauteur y (sol, plancher, plafond, eau). Avec color2 et tile, c'est un damier qui fait mieux sentir la vitesse.",
+    ["triangle_3d"] = "Dessine un triangle 3D. Pour les routes, les collines, les avions et toutes les formes.",
+    ["line_3d"] = "Dessine une ligne 3D. Pratique pour les traces de balles.",
+    ["billboard"] = "Dessine une image toujours tournée vers la caméra (ennemis, arbres, objets). size est sa hauteur. frame, frame_w, frame_h choisissent une case.",
+    ["model"] = "Dessine un fichier de modèle 3D (.obj / .glb / .gltf). Mettez-le dans le dossier models. scale est la taille ; yaw, pitch, roll le tournent (degrés).",
+    ["forward_3d"] = "Renvoie la direction avant de yaw et pitch en dx, dy, dz (longueur 1). Pour avancer et tirer.",
+    ["right_3d"] = "Renvoie la direction droite de yaw en rx, rz. Pour les pas de côté.",
+    ["angle_3d"] = "Renvoie le yaw et le pitch (degrés) pour regarder du point 1 vers le point 2. Pour tourner les ennemis vers le joueur ou pour des missiles à tête chercheuse.",
+    ["distance_3d"] = "Renvoie la distance entre deux points.",
+    ["ray_hit_cube"] = "Trace une ligne droite depuis (ox, oy, oz) vers (dx, dy, dz) et renvoie à quelle distance elle touche la boîte, ou nil. Pour les balles et la ligne de vue.",
+    ["ray_hit_sphere"] = "Renvoie à quelle distance une ligne droite touche une boule, ou nil. Pour les balles d'un FPS.",
+    ["hit_cube"] = "Renvoie true si deux boîtes (centre plus largeur, hauteur, profondeur) se touchent.",
+    ["hit_sphere"] = "Renvoie true si deux boules se touchent.",
+    ["to_screen_3d"] = "Renvoie où un point 3D apparaît à l'écran en sx, sy (nil s'il est derrière la caméra). Utilise la caméra du dernier begin_3d, donc à utiliser dans draw_ui.",
+    ["mouse_lock"] = "true cache la souris et la garde dans la fenêtre (pour regarder autour dans un FPS). false la rend.",
+    ["mouse_move"] = "Renvoie le déplacement de la souris depuis l'image précédente en mx, my. Marche aussi avec mouse_lock.",
     ["image_size"] = "Renvoie la largeur et la hauteur d'une image.",
     ["key"] = "true tant que la touche est enfoncée.",
     ["key_pressed"] = "true seulement au moment où la touche est enfoncée. Idéal pour sauter ou valider.",

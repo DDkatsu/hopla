@@ -303,6 +303,56 @@ return {
     ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Could not write the save (check that the Documents folder is writable)",
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "The 1st value of save is a name (text) (e.g. save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save can only store numbers, text, true/false and tables",
+    ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "In image_frame, the frame width and height (3rd and 4th values) must be bigger than 0",
+    ["3D・一人称視点 (レース・FPS・フライト)"] = "3D and first-person (racing, FPS, flight)",
+    ["3D・一人称視点"] = "3D and first-person view",
+    ["begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"] = "begin_3d was called twice in a row (call end_3d first)",
+    ["%s は begin_3d と end_3d の間で使います"] = "%s is used between begin_3d and end_3d",
+    ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "3D model \"%s\" was not found (put a .obj / .glb / .gltf file in the models folder and write its path)",
+    ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "Cannot load 3D model \"%s\" (use .obj / .glb / .gltf)",
+    ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon needs a list of 3 or more points like {x1, y1, x2, y2, ...}",
+    ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d takes a table like { x = 0, y = 1.6, z = 0, yaw = 0 } (write it with curly braces { }, not round brackets ( ))",
+    ["2D 物理 (落ちる・ぶつかる・はねる)"] = "2D physics (fall, collide, bounce)",
+    ["2D 物理"] = "2D physics",
+    ["%s の1番目にはオブジェクトを渡します"] = "The first value of %s must be an object",
+    ["%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"] = "%s works on objects that have a body (example: body = \"dynamic\")",
+    ["body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"] = "body must be \"dynamic\" (moves), \"static\" (never moves) or \"kinematic\" (moved by script) (now: %s)",
+    ["物理"] = "Physics",
+    ["なし"] = "None",
+    ["動く (落ちる・はねる)"] = "Dynamic (falls, bounces)",
+    ["動かない (床・壁)"] = "Static (floors, walls)",
+    ["決まった動き (動く床)"] = "Kinematic (moving platforms)",
+    ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "With \"Dynamic\", it falls with gravity when the game starts and collides with other physics objects",
+    ["はね"] = "Bounce",
+    ["0 ははねない、1 に近いほど よくはねます"] = "0 = no bounce, closer to 1 = bouncier",
+    ["パソコン用 (Windows)"] = "For PC (Windows)",
+    ["スマホ・ブラウザ用 (Web)"] = "For phones and browsers (Web)",
+    ["exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"] = "Makes a folder with the exe and assets. Share the whole folder and it plays as is",
+    ["ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"] = "Makes a version that plays in a browser. Upload the zip to a site such as itch.io and it plays on phones too",
+    ["配布できる形 (パソコン用の exe、スマホ・ブラウザ用、Android の apk) に書き出します"] = "Export in a shareable form (PC exe, phone/browser version, or Android apk)",
+    ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "There is no web folder next to hopla.exe. Please extract the Hopla zip again",
+    ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "Exported for phones and browsers. Try it with index.html. Upload the -web.zip to a site such as itch.io to play on phones",
+    ["オンライン対戦"] = "Online play",
+    ["オンライン対戦 (同じ部屋の人とつながる)"] = "Online play (connect with people in the same room)",
+    ["サーバーは \"ws://\" か \"wss://\" で始まるアドレスで書きます (例: \"ws://localhost:8787\")"] = "Write the server as an address starting with \"ws://\" or \"wss://\" (example: \"ws://localhost:8787\")",
+    ["net_send で送る表の入れ子が深すぎます"] = "The table sent with net_send is nested too deeply",
+    ["Android 用 (apk)"] = "For Android (apk)",
+    ["Android のスマホに入れられるアプリ (apk) を作ります。スマホに送って開くとインストールできます"] = "Makes an app (apk) for Android phones. Send it to the phone and open it to install",
+    ["hopla.exe の横に android フォルダがありません。Hopla の zip を展開し直してください"] = "There is no android folder next to hopla.exe. Extract the Hopla zip again",
+    ["apk を作れませんでした"] = "Could not make the apk",
+    ["apk を保存できませんでした。ほかのアプリで開いていないか確かめてください"] = "Could not save the apk. Check that no other app has it open",
+    ["Android 用の apk を書き出しました。スマホに送って開くとインストールできます"] = "Exported the Android apk. Send it to the phone and open it to install",
+    ["新しい版が出たら起動画面で知らせる"] = "Tell me on the start screen when a new version is out",
+    ["1 日に 1 回、GitHub に新しい版が出ていないか調べます"] = "Checks GitHub once a day for a new version",
+    ["新しい版 v%s"] = "New: v%s",
+    ["押すとダウンロードのページを開きます"] = "Click to open the download page",
+    ["見本ゲーム"] = "Sample games",
+    ["見本ゲームを遊ぶ"] = "Play sample games",
+    ["自分のプロジェクトに戻る"] = "Back to my projects",
+    ["Hopla で作ったゲームを遊んだり、中のスクリプトを読んだりできます"] = "Play games made with Hopla and read the scripts inside",
+    ["押すと「ドキュメント」の Hopla フォルダにコピーして開きます (元のゲームはそのまま残ります)"] = "Click to copy it to the Hopla folder in Documents and open it (the original stays as it is)",
+    ["見本ゲームを開きました。「▶ ゲームを実行」で遊べます"] = "Opened the sample game. Press \"▶ Run game\" to play",
+    ["見本ゲームをコピーできませんでした"] = "Could not copy the sample game",
   },
   help = {
     start = [==[
@@ -552,6 +602,129 @@ Saved data stays after the game is closed. It goes to "Documents/Hopla/saves/<ga
 > delete_save()                             -- delete everything
 ! You can save numbers, text, true/false and tables.
 ]==],
+    physics = [==[
+# 2D physics
+The engine calculates falling, colliding, bouncing, rolling and stacking for you. The physics sample uses all of it.
+## How to use it
+Just give an object a body. You can also pick it under "Physics" in the inspector.
+- body = "dynamic" : moves. Falls with gravity, bounces and rolls when it hits things (boxes, balls, the player)
+- body = "static" : never moves. For floors, walls and platforms
+- body = "kinematic" : you move its x, y from a script. Carries whatever stands on it (moving platforms, elevators)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! Circles (type = "circle") collide as circles, everything else as boxes. shape = "circle" makes an image round too.
+! Solid tiles of a tilemap become static walls automatically.
+## Properties
+- bounce : bounciness (0 to 1)
+- friction : grip (0 is ice, normal is 0.6)
+- density : weight (normal is 1)
+- fixed_rotation = true : never rotates (good for the player)
+- gravity_scale : how much gravity applies (0 floats, -1 falls upward)
+- bullet = true : very fast projectile (won't pass through thin walls)
+- sensor = true : passes through things but still reports hits (goals, spikes, items)
+- damping : air resistance
+## Pushing and moving
+> push(self, 0, -600)        -- a quick push upward (jump)
+> force(self, 1500, 0)       -- keeps pushing while called every frame (rocket, wind)
+> set_velocity(self, 300, nil)  -- set the speed (nil keeps that axis)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- spin (degrees per second)
+> explode(x, y, 200, 12)     -- blow things away
+! Writing x, y directly teleports the object there (its speed stays).
+! self.on_ground tells you whether something is touching its feet.
+## When things hit
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! Write on_hit in an object's script. other is what it hit (the map for tilemaps), info.speed is the impact speed. In main.lua you can write on_hit(a, b, info).
+## Joining
+> hinge(self, nil, cx, cy, 90, 5000)    -- pin to the screen and spin with a motor
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- attach a wheel to a car
+> rope(self, { x = 640, y = 40 })       -- hang from a point (pendulum)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- rope / spring
+! hinge and rope return a joint. unjoin(joint) removes it.
+## Looking things up
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- first thing along a line
+> local o = physics_at(mouse_world())            -- thing at a point
+> physics_gravity(0, 0)                          -- zero gravity (normal is 0, 980)
+! As a guide, 50 pixels = 1 meter. Very small things (under 5 pixels) or huge things tend to behave oddly.
+]==],
+    three = [==[
+# 3D and first-person view
+Make games where you see a 3D world through your own eyes, like racing, FPS and flight shooters. The samples race3d, fps3d and flight3d use all of it.
+## Drawing in 3D
+Inside draw, everything between begin_3d and end_3d is the 3D world. y is up and 1 means about one meter. The x, y, z of a shape is its center.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! The camera is set with yaw (left/right; 0 looks ahead, more turns right), pitch (up/down) and roll (tilt). You can also give look_x, look_y, look_z to aim at a spot.
+! sky is the sky colors {top, horizon, ground}; fog is {color, start distance, end distance}. Fading far things into fog makes the world feel big and keeps it fast.
+## Shapes
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! A cylinder with top_r 0 is a cone (tree leaves). plane with color2 and tile is a checker pattern. billboard is a picture that always faces you (enemies, trees). model draws .obj / .glb / .gltf files from the models folder.
+## Moving and looking around
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) hides the mouse so you can look around. mouse_lock(false) gives it back. Letting the Esc key do that is kind to players.
+## Collisions
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! Commands starting with ray_hit_ return how far a straight line (a bullet or a look) hits, or nil if it misses. Draw the score and crosshair in draw_ui so they show on top of the 3D.
+## 2D shapes
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon can fill shapes that bend inward (sloped roads, plane bodies). image_part stretches part of a picture to any size (walls in a raycaster).
+]==],
+    online = [==[
+# Online play
+Players who join the same "room" can send data to each other. The online sample uses all of it.
+## How it works
+Games don't connect to each other directly. They talk through a "relay server". The server gives everyone in a room a number (1P, 2P...) and passes the data you send on to the others in the same room.
+! To just try it, run node server/relay.js on your computer and start the game twice. server/README.md explains how to put the server on the internet.
+## Joining a room
+> net_join("lobby")   -- join the room called lobby
+! Write the server address as online_server in project.lua (example: online_server = "wss://hopla-relay.yourname.workers.dev"). You can also pass it directly: net_join("lobby", "ws://...").
+! Rooms are separate for each game title, so players of different games never mix. A room holds up to 16 players.
+## Sending and receiving
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- send to everyone
+> net_send({ kind = "hit" }, 2)                         -- send only to 2P
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! You can send numbers, text, true/false and tables. Objects and functions can't be sent, so send values such as x and y.
+! Sending every frame is too much. For positions, 10 to 20 times a second is plenty. Moving toward the received position a little each frame makes it look smooth.
+## People coming and going
+- on_net_connect(id) : you joined the room. id is your number
+- on_net_join(id) : someone arrived (also called for everyone already there when you join)
+- on_net_leave(id) : someone left
+- on_net_error(why) : couldn't connect or got cut off ("full" means the room is full)
+## Checking
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- your number
+> net_players()  -- numbers of everyone in the room (you included)
+> net_is_host()  -- is your number the smallest?
+! For things one player should move and send to everyone, like enemies or a ball, let the player whose net_is_host() is true handle them so nothing drifts apart.
+! The relay server just passes data along and has no cheat protection. It isn't suited to games with prizes or money at stake.
+! json_encode(table) and json_decode(text) convert between tables and JSON text.
+]==],
     api = [==[
 # Command list
 These are the commands you can use in scripts. Search with the box at the top. Press "Copy" on an example to paste it as is. In the script editor, press F1 on a command to jump here.
@@ -586,6 +759,10 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 ]==],
     faq = [==[
 # Troubleshooting
+## "Windows protected your PC" appears and it won't start
+- Hopla and exported games have no paid code signature, so Windows may stop them the first time
+- On the blue screen, press "More info", then "Run anyway". It won't appear again after that
+- If "Run anyway" doesn't appear, right-click the zip → "Properties" → check "Unblock" at the bottom → OK, then extract it again
 ## The game screen is black or empty
 - Check that your objects are inside the cyan frame (the game screen)
 - Check that "Visible" is ticked in the Inspector and that opacity is not 0
@@ -599,12 +776,17 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"
 ## I want to give my game to someone
-- Press "Export". An exe and the assets appear in the export folder. Give that whole folder (zip it)
+- Press "Export" → "For PC". An exe and the assets appear in the export folder. Give that whole folder (zip it)
+## I want people to play on their phones
+- Press "Export" → "For phones and browsers". A "name-web" folder and a "name-web.zip" appear in the export folder
+- Double-click index.html in that folder to try it in a PC browser
+- Upload the zip to a site such as itch.io as an HTML game, then open that page on a phone. The on-screen buttons (◀ ▶ A B) appear when touched
+! A tap on a phone arrives as a left click, so on_click and mouse_pressed() work as they are
 ]==],
     about = [==[
 # About Hopla
 Hopla is a lightweight game engine that aims to let beginners make 2D games easily. It is free to use (MIT license).
-- Inside: raylib (graphics, sound, input) and Lua 5.4 (scripts)
+- Inside: raylib (graphics, sound, input), Lua 5.4 (scripts) and Box2D (2D physics)
 - You can share the games you make freely. THIRD_PARTY_LICENSES.txt, which goes with them, lists the licenses of the parts Hopla uses
 ## Fixing or adding translations
 Create a lang folder next to hopla.exe and put a language file (for example en.lua) in it, and that translation will be used. A file for a new language adds it to the language list in Options.
@@ -646,10 +828,68 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["rect_line"] = "Draws the outline of a box.",
     ["circle"] = "Draws a circle. x, y is the center.",
     ["circle_line"] = "Draws the outline of a circle.",
+    ["ellipse"] = "Draws an ellipse. x, y is the center; rx is the horizontal radius and ry the vertical one. Handy for shadows.",
+    ["ellipse_line"] = "Draws the outline of an ellipse.",
     ["line"] = "Draws a line.",
     ["text"] = "Draws text. size and color are optional. Pass a 6th color to add an outline.",
     ["text_width"] = "Returns how wide the text will be. Useful for centering.",
     ["image"] = "Draws an image. x, y is the top-left corner. A scale of -1 flips it.",
+    ["image_frame"] = "Cuts one image into frame_w × frame_h frames and draws only frame number frame (from 1, counting left to right from the top-left). A scale of -1 flips it.",
+    ["triangle"] = "Draws a filled triangle. The points can go either way around.",
+    ["triangle_line"] = "Draws the outline of a triangle.",
+    ["polygon"] = "Fills the shape made by joining a list of points {x1, y1, x2, y2, ...}. Trapezoids and shapes that bend inward work too.",
+    ["polygon_line"] = "Draws the outline of the shape made by joining a list of points.",
+    ["image_part"] = "Draws part of an image (sx, sy, sw, sh) stretched into any box (x, y, w, h). A negative w flips it.",
+    ["body"] = "Makes the object move with physics. \"dynamic\" falls and collides, \"static\" is a floor or wall that never moves, \"kinematic\" is a platform you move from a script.",
+    ["bounce"] = "Physics properties: bounce (0 to 1), friction (grip), density (weight), shape (\"box\" / \"circle\"), fixed_rotation (no rotating), gravity_scale (gravity strength), bullet (fast projectile), sensor (pass through but still report hits), damping (air resistance).",
+    ["on_hit"] = "Called when two physics objects start touching. other is what was hit (the map for tilemaps), info.speed is the impact speed, info.nx, info.ny point toward the other object.",
+    ["push"] = "Gives a physics object a quick push in that direction. Its speed grows by x, y (jumps, launches).",
+    ["force"] = "Keeps pushing a physics object in that direction. Call it every frame (rockets, wind, running).",
+    ["set_velocity"] = "Sets the speed of a physics object (pixels per second). Passing nil keeps that axis.",
+    ["get_velocity"] = "Returns the speed vx, vy of a physics object and its spin (degrees per second).",
+    ["set_spin"] = "Sets how fast a physics object spins (degrees per second).",
+    ["physics_gravity"] = "Sets gravity. Normal is 0, 980. 0, 0 is zero gravity, and it can point sideways too.",
+    ["hinge"] = "Pins two objects together at point (x, y) so they can rotate. With b = nil it is pinned to the screen. Give motor_speed (degrees per second) to spin it with a motor. Returns the joint.",
+    ["rope"] = "Ties two objects with a rope. Pass { x = , y = } as b to hang from that point. Give spring (1 to 10) to make it a spring. Returns the joint.",
+    ["unjoin"] = "Removes a joint made by hinge or rope.",
+    ["explode"] = "Blows physics objects away from that point. radius is how far it reaches, power is how strong.",
+    ["physics_ray"] = "Casts a line from point 1 to point 2 and returns the first physics object hit and the hit point x, y. nil if nothing.",
+    ["physics_at"] = "Returns the physics object at that point, or nil.",
+    ["net_join"] = "Joins an online room and connects to players with the same room name. Without server, online_server in project.lua is used.",
+    ["net_leave"] = "Leaves the room and disconnects.",
+    ["net_send"] = "Sends data (numbers, text, true/false, tables) to the players in the room. Give a number as to to send only to that player.",
+    ["on_net_message"] = "Called when data arrives from another player. from is the sender's number, data is what arrived.",
+    ["on_net_connect"] = "Called when you have joined the room. id is your number.",
+    ["on_net_join"] = "Called when someone joins the room. Also called for everyone already there when you join.",
+    ["on_net_leave"] = "Called when someone leaves the room.",
+    ["on_net_error"] = "Called when you can't connect or get cut off. why is \"full\" when the room is full.",
+    ["net_status"] = "Returns \"offline\", \"connecting\", \"online\", \"full\" or \"error\".",
+    ["net_id"] = "Returns your number in the room (1, 2, 3... in joining order). nil before you join.",
+    ["net_players"] = "Returns the numbers of everyone in the room, smallest first. You are included.",
+    ["net_is_host"] = "true if your number is the smallest in the room. Use it for things only one player should do, like moving enemies.",
+    ["json_encode"] = "Turns a table into JSON text. json_decode does the reverse and returns nil if the text can't be read.",
+    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see.",
+    ["end_3d"] = "Finishes drawing the 3D world. Use it as a pair with begin_3d.",
+    ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid.",
+    ["cube_line"] = "Draws the outline of a box.",
+    ["sphere"] = "Draws a ball. x, y, z is the center.",
+    ["cylinder"] = "Draws a cylinder. x, y, z is the center, h is the height. A top_r (top radius) of 0 makes a cone.",
+    ["plane"] = "Draws a flat surface at height y (ground, floor, ceiling, water). With color2 and tile it becomes a checker pattern, which makes speed easy to feel.",
+    ["triangle_3d"] = "Draws a 3D triangle. Use it for roads, hills, plane bodies and any shape you like.",
+    ["line_3d"] = "Draws a 3D line. Good for bullet trails.",
+    ["billboard"] = "Draws a picture that always faces the camera (enemies, trees, items). size is its height. frame, frame_w, frame_h pick one frame.",
+    ["model"] = "Draws a 3D model file (.obj / .glb / .gltf). Put it in the models folder. scale is the size; yaw, pitch, roll turn it (degrees).",
+    ["forward_3d"] = "Returns the forward direction for yaw and pitch as dx, dy, dz (length 1). Use it for moving and shooting.",
+    ["right_3d"] = "Returns the right direction for yaw as rx, rz. Use it for side steps.",
+    ["angle_3d"] = "Returns the yaw and pitch (degrees) for looking from point 1 to point 2. Use it to turn enemies toward the player or for homing missiles.",
+    ["distance_3d"] = "Returns the distance between two points.",
+    ["ray_hit_cube"] = "Shoots a straight line from (ox, oy, oz) toward (dx, dy, dz) and returns how far away it hits the box, or nil. For bullets and line of sight.",
+    ["ray_hit_sphere"] = "Returns how far away a straight line hits a ball, or nil. For FPS bullets.",
+    ["hit_cube"] = "Returns true if two boxes (center plus width, height, depth) overlap.",
+    ["hit_sphere"] = "Returns true if two balls overlap.",
+    ["to_screen_3d"] = "Returns where a 3D point shows up on the screen as sx, sy (nil if it is behind the camera). It uses the last begin_3d camera, so use it in draw_ui.",
+    ["mouse_lock"] = "true hides the mouse and keeps it in the window (for looking around in an FPS). false gives it back.",
+    ["mouse_move"] = "Returns how far the mouse moved since the last frame as mx, my. Works while mouse_lock is on.",
     ["image_size"] = "Returns the width and height of an image.",
     ["key"] = "true while the key is held down.",
     ["key_pressed"] = "true only at the moment the key is pressed. Good for jumping or confirming.",

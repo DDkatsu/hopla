@@ -303,6 +303,56 @@ return {
     ["セーブを書きこめませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Não foi possível gravar o save (confira se a pasta Documentos permite gravação)",
     ["save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"] = "O 1º valor de save é um nome (texto) (ex.: save(\"best\", 100))",
     ["save で保存できるのは 数・文字・true/false・表 だけです"] = "save só guarda números, texto, true/false e tabelas",
+    ["image_frame の コマの幅・高さ (3番目と4番目) は 0 より大きい数にします"] = "Em image_frame, a largura e a altura do quadro (3.º e 4.º valores) devem ser maiores que 0",
+    ["3D・一人称視点 (レース・FPS・フライト)"] = "3D e primeira pessoa (corrida, FPS, voo)",
+    ["3D・一人称視点"] = "3D e visão em primeira pessoa",
+    ["begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"] = "begin_3d foi chamado duas vezes seguidas (chame end_3d antes)",
+    ["%s は begin_3d と end_3d の間で使います"] = "%s é usado entre begin_3d e end_3d",
+    ["3Dモデル \"%s\" が見つかりません (models フォルダに .obj / .glb / .gltf を入れて、その場所を書いてください)"] = "Modelo 3D \"%s\" não encontrado (coloque um arquivo .obj / .glb / .gltf na pasta models e escreva o caminho)",
+    ["3Dモデル \"%s\" を読み込めません (.obj / .glb / .gltf を使ってください)"] = "Não é possível carregar o modelo 3D \"%s\" (use .obj / .glb / .gltf)",
+    ["polygon には {x1, y1, x2, y2, ...} のように 3つ以上の点の表を渡します"] = "polygon precisa de uma lista de 3 ou mais pontos como {x1, y1, x2, y2, ...}",
+    ["begin_3d には { x = 0, y = 1.6, z = 0, yaw = 0 } のような表を渡します (丸かっこ ( ) ではなく波かっこ { } で書きます)"] = "begin_3d recebe uma tabela como { x = 0, y = 1.6, z = 0, yaw = 0 } (escreva com chaves { }, não com parênteses ( ))",
+    ["2D 物理 (落ちる・ぶつかる・はねる)"] = "Física 2D (cair, colidir, quicar)",
+    ["2D 物理"] = "Física 2D",
+    ["%s の1番目にはオブジェクトを渡します"] = "O primeiro valor de %s deve ser um objeto",
+    ["%s は body を書いたオブジェクトに使います (例: body = \"dynamic\")"] = "%s funciona em objetos que têm body (exemplo: body = \"dynamic\")",
+    ["body には \"dynamic\" (動く)・\"static\" (動かない)・\"kinematic\" (決まった動き) のどれかを書きます (今は %s)"] = "body deve ser \"dynamic\" (se move), \"static\" (não se move) ou \"kinematic\" (movido pelo script) (agora: %s)",
+    ["物理"] = "Física",
+    ["なし"] = "Nenhuma",
+    ["動く (落ちる・はねる)"] = "Dinâmico (cai, quica)",
+    ["動かない (床・壁)"] = "Estático (chão, paredes)",
+    ["決まった動き (動く床)"] = "Cinemático (plataformas móveis)",
+    ["「動く」にすると、ゲームを始めた時に重力で落ちて、ほかの物理の物とぶつかります"] = "Com «Dinâmico», cai com a gravidade quando o jogo começa e colide com outros objetos físicos",
+    ["はね"] = "Quique",
+    ["0 ははねない、1 に近いほど よくはねます"] = "0 = não quica, quanto mais perto de 1, mais quica",
+    ["パソコン用 (Windows)"] = "Para PC (Windows)",
+    ["スマホ・ブラウザ用 (Web)"] = "Para celular e navegador (Web)",
+    ["exe と素材のフォルダを作ります。フォルダごと配れば、そのまま遊べます"] = "Cria uma pasta com o exe e os recursos. Compartilhe a pasta inteira e ela roda direto",
+    ["ブラウザで遊べる形にします。できた zip を itch.io などに上げると、スマホでも遊べます"] = "Cria uma versão que roda no navegador. Envie o zip para um site como o itch.io e dá para jogar no celular também",
+    ["配布できる形 (パソコン用の exe、スマホ・ブラウザ用、Android の apk) に書き出します"] = "Exporta numa forma para distribuir (exe para PC, versão para celular/navegador ou apk Android)",
+    ["hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください"] = "Não há pasta web ao lado do hopla.exe. Extraia o zip do Hopla de novo",
+    ["スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"] = "Exportado para celular e navegador. Teste com index.html. Envie o -web.zip para um site como o itch.io para jogar no celular",
+    ["オンライン対戦"] = "Jogo online",
+    ["オンライン対戦 (同じ部屋の人とつながる)"] = "Jogo online (conectar com quem está na mesma sala)",
+    ["サーバーは \"ws://\" か \"wss://\" で始まるアドレスで書きます (例: \"ws://localhost:8787\")"] = "Escreva o servidor como um endereço que começa com \"ws://\" ou \"wss://\" (exemplo: \"ws://localhost:8787\")",
+    ["net_send で送る表の入れ子が深すぎます"] = "A tabela enviada com net_send está aninhada demais",
+    ["Android 用 (apk)"] = "Para Android (apk)",
+    ["Android のスマホに入れられるアプリ (apk) を作ります。スマホに送って開くとインストールできます"] = "Cria um app (apk) para celulares Android. Envie para o celular e abra para instalar",
+    ["hopla.exe の横に android フォルダがありません。Hopla の zip を展開し直してください"] = "Não há pasta android ao lado do hopla.exe. Extraia o zip do Hopla de novo",
+    ["apk を作れませんでした"] = "Não foi possível criar o apk",
+    ["apk を保存できませんでした。ほかのアプリで開いていないか確かめてください"] = "Não foi possível salvar o apk. Verifique se outro app não está com ele aberto",
+    ["Android 用の apk を書き出しました。スマホに送って開くとインストールできます"] = "O apk Android foi exportado. Envie para o celular e abra para instalar",
+    ["新しい版が出たら起動画面で知らせる"] = "Avisar na tela inicial quando sair uma versão nova",
+    ["1 日に 1 回、GitHub に新しい版が出ていないか調べます"] = "Verifica no GitHub uma vez por dia se há uma versão nova",
+    ["新しい版 v%s"] = "Nova: v%s",
+    ["押すとダウンロードのページを開きます"] = "Clique para abrir a página de download",
+    ["見本ゲーム"] = "Jogos de exemplo",
+    ["見本ゲームを遊ぶ"] = "Jogar os exemplos",
+    ["自分のプロジェクトに戻る"] = "Voltar aos meus projetos",
+    ["Hopla で作ったゲームを遊んだり、中のスクリプトを読んだりできます"] = "Jogue jogos feitos com Hopla e leia os scripts",
+    ["押すと「ドキュメント」の Hopla フォルダにコピーして開きます (元のゲームはそのまま残ります)"] = "Clique para copiar para a pasta Hopla em Documentos e abrir (o original fica como está)",
+    ["見本ゲームを開きました。「▶ ゲームを実行」で遊べます"] = "O jogo de exemplo foi aberto. Clique em \"▶ Executar jogo\" para jogar",
+    ["見本ゲームをコピーできませんでした"] = "Não foi possível copiar o jogo de exemplo",
   },
   help = {
     start = [==[
@@ -552,6 +602,129 @@ O que foi salvo continua lá depois de fechar o jogo. Fica em "Documentos/Hopla/
 > delete_save()                             -- apagar tudo
 ! Dá para salvar números, texto, true/false e tabelas.
 ]==],
+    physics = [==[
+# Física 2D
+O motor calcula as quedas, colisões, quiques, rolagens e empilhamentos. O exemplo physics usa tudo isso.
+## Como usar
+Basta escrever body num objeto. Também dá para escolher em «Física» no inspetor.
+- body = "dynamic" : se move. Cai com a gravidade, quica ou rola ao bater (caixas, bolas, o jogador)
+- body = "static" : nunca se move. Para chão, paredes e plataformas
+- body = "kinematic" : você move o x, y pelo script. Leva junto o que estiver em cima (plataformas móveis, elevadores)
+> { name = "Ball", type = "circle", x = 300, y = 0, w = 40, h = 40, body = "dynamic", bounce = 0.7 }
+! Círculos (type = "circle") colidem como círculos, o resto como caixas. Com shape = "circle" uma imagem também fica redonda.
+! As casas solid de um tilemap viram paredes fixas automaticamente.
+## Propriedades
+- bounce : quique (0 a 1)
+- friction : aderência (0 é gelo, o normal é 0.6)
+- density : peso (o normal é 1)
+- fixed_rotation = true : não gira (bom para o jogador)
+- gravity_scale : quanto a gravidade age (0 flutua, -1 cai para cima)
+- bullet = true : projétil muito rápido (não atravessa paredes finas)
+- sensor = true : atravessa tudo mas avisa do contato (metas, espinhos, itens)
+- damping : resistência do ar
+## Empurrar e mover
+> push(self, 0, -600)        -- um empurrão para cima (pulo)
+> force(self, 1500, 0)       -- empurra enquanto for chamado a cada quadro (foguete, vento)
+> set_velocity(self, 300, nil)  -- define a velocidade (nil mantém esse eixo)
+> local vx, vy = get_velocity(self)
+> set_spin(self, 360)        -- gira (graus por segundo)
+> explode(x, y, 200, 12)     -- joga tudo pelos ares
+! Mudar x, y diretamente teletransporta o objeto (a velocidade continua).
+! self.on_ground diz se algo está tocando os pés dele.
+## Quando bate
+> function on_hit(other, info)
+>   if other.name == "Enemy" then hp = hp - 1 end
+>   if info.speed > 300 then sound("sounds/hit.wav") end
+> end
+! on_hit vai no script do objeto. other é o que ele atingiu (o mapa, se for tilemap) e info.speed a velocidade da batida. No main.lua dá para escrever on_hit(a, b, info).
+## Ligar
+> hinge(self, nil, cx, cy, 90, 5000)    -- prender na tela e girar com motor
+> hinge(wheel, car, wheel.x + 20, wheel.y + 20)  -- colocar uma roda num carro
+> rope(self, { x = 640, y = 40 })       -- pendurar num ponto (pêndulo)
+> rope(a, b, 80)  /  rope(a, b, nil, 4)  -- corda / mola
+! hinge e rope devolvem uma ligação. unjoin(ligação) a remove.
+## Consultar
+> local o, hx, hy = physics_ray(x1, y1, x2, y2)  -- a primeira coisa numa linha
+> local o = physics_at(mouse_world())            -- o que está num ponto
+> physics_gravity(0, 0)                          -- sem gravidade (o normal é 0, 980)
+! Como referência, 50 pixels = 1 metro. Coisas muito pequenas (menos de 5 pixels) ou enormes costumam se mover de um jeito estranho.
+]==],
+    three = [==[
+# 3D e visão em primeira pessoa
+Faça jogos em que você vê um mundo 3D com os próprios olhos, como corrida, FPS e combate aéreo. Os exemplos race3d, fps3d e flight3d usam tudo isso.
+## Desenhar em 3D
+Dentro de draw, tudo entre begin_3d e end_3d é o mundo 3D. y é para cima e 1 é mais ou menos um metro. O x, y, z de uma forma é o centro.
+> function draw()
+>   begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,
+>             sky = { "#4A90D9", "#D8ECF7", "#6E9E54" }, fog = { "#D8ECF7", 40, 300 } }
+>   plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+>   cube(0, 1, -10, 2, 2, 2, "#0092B8")
+>   sphere(4, 1, -12, 1, "red")
+>   billboard("images/enemy.png", -4, 1, -12, 2)
+>   end_3d()
+> end
+! A câmera é ajustada com yaw (esquerda/direita; 0 olha para frente, mais vira à direita), pitch (cima/baixo) e roll (inclinação). Você também pode dar look_x, look_y, look_z para mirar um ponto.
+! sky são as cores do céu {cima, horizonte, chão}; fog é {cor, distância inicial, distância final}. Quando o que está longe some na neblina, o mundo parece grande e fica rápido.
+## Formas
+- cube(x, y, z, w, h, d, color, yaw) / cube_line(...)
+- sphere(x, y, z, r, color)
+- cylinder(x, y, z, r, h, color, top_r)
+- plane(x, y, z, w, d, color, color2, tile)
+- triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)
+- line_3d(...) / billboard(path, x, y, z, size) / model("models/car.obj", x, y, z, scale, yaw, pitch, roll)
+! Um cylinder com top_r 0 é um cone (folhas de árvore). plane com color2 e tile é um xadrez. billboard é uma imagem que sempre olha para você (inimigos, árvores). model desenha arquivos .obj / .glb / .gltf da pasta models.
+## Andar e olhar em volta
+> local dx, dy, dz = forward_3d(yaw, pitch)
+> x, z = x + dx * speed * dt, z + dz * speed * dt
+> local rx, rz = right_3d(yaw)
+> if mouse_pressed("left") then mouse_lock(true) end
+> local mx, my = mouse_move()
+> yaw = yaw + mx * 0.12
+! mouse_lock(true) esconde o mouse para olhar em volta. mouse_lock(false) devolve. É gentil deixar a tecla Esc fazer isso.
+## Colisões
+> local d = ray_hit_sphere(x, 1.6, z, dx, dy, dz, ex, ey, ez, 1)
+> local w = ray_hit_cube(x, 1.6, z, dx, dy, dz, wx, wy, wz, 4, 3, 4)
+> if d and (not w or d < w) then score = score + 100 end
+> if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
+> local sx, sy = to_screen_3d(ex, ey, ez)
+! Os comandos que começam com ray_hit_ devolvem a que distância uma linha reta (um tiro ou um olhar) acerta, ou nil se errar. Desenhe a pontuação e a mira em draw_ui para que fiquem por cima do 3D.
+## Formas 2D
+- triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
+- image_part(path, sx, sy, sw, sh, x, y, w, h, color)
+! polygon também preenche formas côncavas (estradas inclinadas, aviões). image_part estica parte de uma imagem para qualquer tamanho (paredes de um raycaster).
+]==],
+    online = [==[
+# Jogo online
+Jogadores que entram na mesma "sala" podem enviar dados uns aos outros. O exemplo online usa tudo isso.
+## Como funciona
+Os jogos não se ligam diretamente. Comunicam através de um "servidor de retransmissão". O servidor dá a cada pessoa na sala um número (1P, 2P...) e repassa o que você envia para os outros da mesma sala.
+! Para experimentar, rode node server/relay.js no seu computador e abra o jogo duas vezes. server/README.md explica como colocá-lo na internet.
+## Entrar numa sala
+> net_join("lobby")   -- entrar na sala lobby
+! Escreva o endereço do servidor em online_server no project.lua (exemplo: online_server = "wss://hopla-relay.seunome.workers.dev"). Também pode passá-lo direto: net_join("lobby", "ws://...").
+! As salas são separadas por título do jogo, então jogadores de jogos diferentes não se misturam. Uma sala tem até 16 jogadores.
+## Enviar e receber
+> net_send({ kind = "pos", x = self.x, y = self.y })   -- enviar para todos
+> net_send({ kind = "hit" }, 2)                         -- enviar só para 2P
+> function on_net_message(from, data)
+>   if data.kind == "pos" then ... end
+> end
+! Dá para enviar números, texto, true/false e tabelas. Objetos e funções não, então envie valores como x e y.
+! Enviar a cada quadro é demais. Para posições, 10 a 20 vezes por segundo bastam. Aproximar-se um pouco da posição recebida a cada quadro deixa o movimento suave.
+## Entradas e saídas
+- on_net_connect(id) : você entrou na sala. id é o seu número
+- on_net_join(id) : alguém chegou (também é chamado para cada um que já estava quando você entra)
+- on_net_leave(id) : alguém saiu
+- on_net_error(why) : não conectou ou caiu ("full" significa sala cheia)
+## Consultar
+> net_status()   -- "offline" / "connecting" / "online" / "full" / "error"
+> net_id()       -- o seu número
+> net_players()  -- números de todos na sala (incluindo você)
+> net_is_host()  -- o seu número é o menor?
+! Para coisas que um só jogador move e envia a todos, como inimigos ou uma bola, deixe com quem tem net_is_host() true e nada sai de sincronia.
+! O servidor só repassa os dados e não tem proteção contra trapaça. Não serve para jogos com prêmios ou dinheiro.
+! json_encode(tabela) e json_decode(texto) convertem entre tabelas e texto JSON.
+]==],
     api = [==[
 # Lista de comandos
 Estes são os comandos que você pode usar nos scripts. Pesquise com a caixa no topo. Clique em "Copiar" num exemplo para colá-lo do jeito que está. No editor de scripts, aperte F1 sobre um comando para vir até aqui.
@@ -586,6 +759,10 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 ]==],
     faq = [==[
 # Resolução de problemas
+## Aparece "O Windows protegeu o computador" e não abre
+- O Hopla e os jogos exportados não têm assinatura digital paga, então o Windows pode bloqueá-los na primeira vez
+- Na tela azul, clique em "Mais informações" e depois em "Executar assim mesmo". Depois disso não aparece mais
+- Se "Executar assim mesmo" não aparecer, clique com o botão direito no zip → "Propriedades" → marque "Desbloquear" embaixo → OK e extraia de novo
 ## A tela do jogo está preta ou vazia
 - Confira se os seus objetos estão dentro da moldura ciano (a tela do jogo)
 - Confira se "Visível" está marcado no Inspetor e se a opacidade não está em 0
@@ -599,12 +776,17 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 ## O editor está pequeno ou grande demais
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"
 ## Quero dar meu jogo para alguém
-- Clique em "Exportar". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
+- Clique em "Exportar" → "Para PC". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
+## Quero que joguem no celular
+- Clique em "Exportar" → "Para celular e navegador". Na pasta export aparecem uma pasta "nome-web" e um "nome-web.zip"
+- Clique duas vezes em index.html dessa pasta para testar no navegador do PC
+- Envie o zip para um site como o itch.io como jogo HTML e abra essa página no celular. Os botões na tela (◀ ▶ A B) aparecem ao tocar
+! Um toque no celular chega como clique esquerdo, então on_click e mouse_pressed() funcionam do mesmo jeito
 ]==],
     about = [==[
 # Sobre o Hopla
 Hopla é um motor de jogos leve feito para que iniciantes criem jogos 2D com facilidade. É gratuito (licença MIT).
-- Por dentro: raylib (gráficos, som, entrada) e Lua 5.4 (scripts)
+- Por dentro: raylib (gráficos, som, entrada), Lua 5.4 (scripts) e Box2D (física 2D)
 - Você pode distribuir livremente os jogos que criar. O THIRD_PARTY_LICENSES.txt que vai junto lista as licenças das peças que o Hopla usa
 ## Corrigir ou adicionar traduções
 Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (por exemplo pt.lua): essa tradução será usada. Um arquivo de um idioma novo o adiciona à lista de idiomas em Opções.
@@ -646,10 +828,68 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["rect_line"] = "Desenha o contorno de um retângulo.",
     ["circle"] = "Desenha um círculo. x, y é o centro.",
     ["circle_line"] = "Desenha o contorno de um círculo.",
+    ["ellipse"] = "Desenha uma elipse. x, y é o centro; rx é o raio horizontal e ry o vertical. Útil para sombras.",
+    ["ellipse_line"] = "Desenha o contorno de uma elipse.",
     ["line"] = "Desenha uma linha.",
     ["text"] = "Desenha texto. size e color são opcionais. Passe uma 6ª cor para adicionar contorno.",
     ["text_width"] = "Devolve a largura que o texto terá. Útil para centralizar.",
     ["image"] = "Desenha uma imagem. x, y é o canto superior esquerdo. Uma escala de -1 a espelha.",
+    ["image_frame"] = "Divide uma imagem em quadros de frame_w × frame_h e desenha só o quadro número frame (a partir de 1, da esquerda para a direita a partir do canto superior esquerdo). Uma escala de -1 a espelha.",
+    ["triangle"] = "Desenha um triângulo preenchido. Os pontos podem ir em qualquer sentido.",
+    ["triangle_line"] = "Desenha o contorno de um triângulo.",
+    ["polygon"] = "Preenche a forma que liga uma lista de pontos {x1, y1, x2, y2, ...}. Trapézios e formas côncavas também funcionam.",
+    ["polygon_line"] = "Desenha o contorno da forma que liga uma lista de pontos.",
+    ["image_part"] = "Desenha uma parte da imagem (sx, sy, sw, sh) esticada em qualquer caixa (x, y, w, h). Com w negativo ela é espelhada.",
+    ["body"] = "Faz o objeto se mover com física. \"dynamic\" cai e colide, \"static\" é um chão ou parede que nunca se move, \"kinematic\" é uma plataforma que você move pelo script.",
+    ["bounce"] = "Propriedades físicas: bounce (quique 0 a 1), friction (aderência), density (peso), shape (\"box\" / \"circle\"), fixed_rotation (não gira), gravity_scale (força da gravidade), bullet (projétil rápido), sensor (atravessa mas avisa), damping (resistência do ar).",
+    ["on_hit"] = "Chamada quando dois objetos físicos começam a se tocar. other é o outro (o mapa, se for tilemap), info.speed a velocidade da batida, info.nx, info.ny apontam para o outro.",
+    ["push"] = "Dá um empurrão num objeto físico nessa direção. A velocidade aumenta em x, y (pulos, disparos).",
+    ["force"] = "Empurra um objeto físico sem parar. Chame a cada quadro (foguetes, vento, corrida).",
+    ["set_velocity"] = "Define a velocidade de um objeto físico (pixels por segundo). nil mantém esse eixo.",
+    ["get_velocity"] = "Devolve a velocidade vx, vy de um objeto físico e o giro (graus por segundo).",
+    ["set_spin"] = "Define a velocidade de giro de um objeto físico (graus por segundo).",
+    ["physics_gravity"] = "Define a gravidade. O normal é 0, 980. 0, 0 é sem gravidade, e ela pode apontar para o lado.",
+    ["hinge"] = "Prende dois objetos no ponto (x, y) para que possam girar. Com b = nil fica preso na tela. Com motor_speed (graus por segundo) um motor faz girar. Devolve a ligação.",
+    ["rope"] = "Liga dois objetos com uma corda. Passe { x = , y = } como b para pendurar nesse ponto. Com spring (1 a 10) vira uma mola. Devolve a ligação.",
+    ["unjoin"] = "Remove uma ligação feita com hinge ou rope.",
+    ["explode"] = "Joga pelos ares os objetos físicos ao redor desse ponto. radius é o alcance e power a força.",
+    ["physics_ray"] = "Traça uma linha do ponto 1 ao ponto 2 e devolve o primeiro objeto físico atingido e o ponto x, y. nil se nada.",
+    ["physics_at"] = "Devolve o objeto físico nesse ponto, ou nil.",
+    ["net_join"] = "Entra numa sala online e conecta com os jogadores do mesmo nome de sala. Sem server, usa online_server do project.lua.",
+    ["net_leave"] = "Sai da sala e desconecta.",
+    ["net_send"] = "Envia dados (números, texto, true/false, tabelas) aos jogadores da sala. Com um número em to, só para esse jogador.",
+    ["on_net_message"] = "Chamado quando chegam dados de outro jogador. from é o número de quem enviou, data é o que chegou.",
+    ["on_net_connect"] = "Chamado ao entrar na sala. id é o seu número.",
+    ["on_net_join"] = "Chamado quando alguém entra na sala. Também para cada um que já estava quando você entra.",
+    ["on_net_leave"] = "Chamado quando alguém sai da sala.",
+    ["on_net_error"] = "Chamado quando não conecta ou a conexão cai. why é \"full\" se a sala estiver cheia.",
+    ["net_status"] = "Devolve \"offline\", \"connecting\", \"online\", \"full\" ou \"error\".",
+    ["net_id"] = "Devolve o seu número na sala (1, 2, 3... por ordem de entrada). nil antes de entrar.",
+    ["net_players"] = "Devolve os números de todos na sala, do menor ao maior. Você incluído.",
+    ["net_is_host"] = "true se o seu número for o menor da sala. Use para o que só um deve fazer, como mover inimigos.",
+    ["json_encode"] = "Transforma uma tabela em texto JSON. json_decode faz o contrário e devolve nil se não conseguir ler.",
+    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão.",
+    ["end_3d"] = "Termina de desenhar o mundo 3D. Use junto com begin_3d.",
+    ["cube"] = "Desenha uma caixa. x, y, z é o centro; w, h, d são largura, altura e profundidade. yaw a gira. Cada face tem seu próprio brilho, então parece sólida.",
+    ["cube_line"] = "Desenha o contorno de uma caixa.",
+    ["sphere"] = "Desenha uma bola. x, y, z é o centro.",
+    ["cylinder"] = "Desenha um cilindro. x, y, z é o centro, h é a altura. Com top_r (raio de cima) 0 vira um cone.",
+    ["plane"] = "Desenha uma superfície plana na altura y (chão, piso, teto, água). Com color2 e tile vira um xadrez, e a velocidade fica fácil de sentir.",
+    ["triangle_3d"] = "Desenha um triângulo 3D. Use para estradas, morros, aviões e qualquer forma.",
+    ["line_3d"] = "Desenha uma linha 3D. Bom para rastros de tiros.",
+    ["billboard"] = "Desenha uma imagem que sempre olha para a câmera (inimigos, árvores, itens). size é a altura. frame, frame_w, frame_h escolhem um quadro.",
+    ["model"] = "Desenha um arquivo de modelo 3D (.obj / .glb / .gltf). Coloque na pasta models. scale é o tamanho; yaw, pitch, roll o giram (graus).",
+    ["forward_3d"] = "Devolve a direção para frente de yaw e pitch como dx, dy, dz (comprimento 1). Para andar e atirar.",
+    ["right_3d"] = "Devolve a direção para a direita de yaw como rx, rz. Para andar de lado.",
+    ["angle_3d"] = "Devolve o yaw e o pitch (graus) para olhar do ponto 1 para o ponto 2. Use para virar inimigos para o jogador ou para mísseis teleguiados.",
+    ["distance_3d"] = "Devolve a distância entre dois pontos.",
+    ["ray_hit_cube"] = "Lança uma linha reta de (ox, oy, oz) na direção (dx, dy, dz) e devolve a que distância ela toca a caixa, ou nil. Para tiros e linha de visão.",
+    ["ray_hit_sphere"] = "Devolve a que distância uma linha reta toca uma bola, ou nil. Para tiros de FPS.",
+    ["hit_cube"] = "Devolve true se duas caixas (centro mais largura, altura, profundidade) se encostam.",
+    ["hit_sphere"] = "Devolve true se duas bolas se encostam.",
+    ["to_screen_3d"] = "Devolve onde um ponto 3D aparece na tela como sx, sy (nil se estiver atrás da câmera). Usa a câmera do último begin_3d, então use em draw_ui.",
+    ["mouse_lock"] = "true esconde o mouse e o mantém na janela (para olhar em volta num FPS). false devolve o mouse.",
+    ["mouse_move"] = "Devolve quanto o mouse se moveu desde o quadro anterior como mx, my. Funciona com mouse_lock ligado.",
     ["image_size"] = "Devolve a largura e a altura de uma imagem.",
     ["key"] = "true enquanto a tecla estiver pressionada.",
     ["key_pressed"] = "true só no momento em que a tecla é pressionada. Bom para pular ou confirmar.",
