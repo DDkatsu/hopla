@@ -652,6 +652,8 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     op_assign = { "Lua には {name} がありません", "「{name}」はほかの言語の書き方で、Lua では使えません。", "x {name} 1 ではなく、x = x + 1 のように「名前 = 名前 + 数」の形で書いてください (- * / も同じです)。" },
     op_incr = { "Lua には ++ がありません", "「++」で1増やす書き方は、Lua では使えません。", "x++ ではなく x = x + 1 と書いてください。" },
     op_neq = { "「同じでない」は ~= と書きます", "「!=」はほかの言語の書き方で、Lua では使えません。", "if a != b then を if a ~= b then に直してください。" },
+    op_brace = { "{ } でかこむ書き方は Lua では使えません", "ほかの言語では { } でかこみますが、Lua では「then … end」「do … end」「function … end」でかこみます。{ } は表を作る時だけに使います。", "function update(dt) { … } は function update(dt) … end に、if a then { … } は if a then … end に直してください。" },
+    else_if = { "else if は elseif と1語で書きます", "else if と2語に分けると「else の中に新しい if」になり、end が1つ足りなくなります。", "else if を elseif (すき間なし) に直してください。" },
     op_and = { "「かつ」は and と書きます", "「&&」はほかの言語の書き方で、Lua では使えません。", "if a && b then を if a and b then に直してください。" },
     op_or = { "「または」は or と書きます", "「||」はほかの言語の書き方で、Lua では使えません。", "if a || b then を if a or b then に直してください。" },
     op_not = { "「〜ではない」は not と書きます", "「!」はほかの言語の書き方で、Lua では使えません。", "if !a then を if not a then に直してください。" },

@@ -652,6 +652,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     op_assign = { "Lua kennt kein {name}", "\"{name}\" stammt aus anderen Sprachen und funktioniert in Lua nicht.", "Statt x {name} 1 schreibe x = x + 1 (genauso bei - * /)." },
     op_incr = { "Lua kennt kein ++", "1 addieren mit \"++\" funktioniert in Lua nicht.", "Schreibe x = x + 1 statt x++." },
     op_neq = { "\"Ungleich\" schreibt man ~=", "\"!=\" stammt aus anderen Sprachen und funktioniert in Lua nicht.", "Ändere if a != b then in if a ~= b then." },
+    op_brace = { "Lua benutzt keine { } für Blöcke", "Andere Sprachen fassen Blöcke in { }, Lua aber in „then ... end\", „do ... end\" und „function ... end\". { } ist nur für Tabellen da.", "Ändere function update(dt) { ... } in function update(dt) ... end und if a then { ... } in if a then ... end." },
+    else_if = { "else if schreibt man als ein Wort: elseif", "Mit else if in zwei Wörtern beginnt im else ein neues if, und dann fehlt ein end.", "Ändere else if in elseif (ohne Leerzeichen)." },
     op_and = { "\"Und\" schreibt man and", "\"&&\" stammt aus anderen Sprachen und funktioniert in Lua nicht.", "Ändere if a && b then in if a and b then." },
     op_or = { "\"Oder\" schreibt man or", "\"||\" stammt aus anderen Sprachen und funktioniert in Lua nicht.", "Ändere if a || b then in if a or b then." },
     op_not = { "\"Nicht\" schreibt man not", "\"!\" stammt aus anderen Sprachen und funktioniert in Lua nicht.", "Ändere if !a then in if not a then." },

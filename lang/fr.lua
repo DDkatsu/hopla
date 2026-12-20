@@ -1008,6 +1008,8 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     op_assign = { "Lua n'a pas de {name}", "« {name} » vient d'autres langages et ne marche pas en Lua.", "Au lieu de x {name} 1, écrivez x = x + 1 (pareil pour - * /)." },
     op_incr = { "Lua n'a pas de ++", "Ajouter 1 avec « ++ » ne marche pas en Lua.", "Écrivez x = x + 1 au lieu de x++." },
     op_neq = { "« Différent » s'écrit ~=", "« != » vient d'autres langages et ne marche pas en Lua.", "Remplacez if a != b then par if a ~= b then." },
+    op_brace = { "Lua n'utilise pas { } pour les blocs", "D'autres langages entourent les blocs de { }, mais Lua utilise « then ... end », « do ... end » et « function ... end ». { } sert seulement à créer des tables.", "Remplacez function update(dt) { ... } par function update(dt) ... end, et if a then { ... } par if a then ... end." },
+    else_if = { "else if s'écrit en un seul mot : elseif", "En séparant else if en deux mots, on commence un nouveau if dans le else, et il manque un end.", "Remplacez else if par elseif (sans espace)." },
     op_and = { "« Et » s'écrit and", "« && » vient d'autres langages et ne marche pas en Lua.", "Remplacez if a && b then par if a and b then." },
     op_or = { "« Ou » s'écrit or", "« || » vient d'autres langages et ne marche pas en Lua.", "Remplacez if a || b then par if a or b then." },
     op_not = { "« Non » s'écrit not", "« ! » vient d'autres langages et ne marche pas en Lua.", "Remplacez if !a then par if not a then." },

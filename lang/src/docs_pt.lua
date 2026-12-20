@@ -652,6 +652,8 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     op_assign = { "Lua não tem {name}", "\"{name}\" é de outras linguagens e não funciona em Lua.", "Em vez de x {name} 1, escreva x = x + 1 (o mesmo vale para - * /)." },
     op_incr = { "Lua não tem ++", "Somar 1 com \"++\" não funciona em Lua.", "Escreva x = x + 1 em vez de x++." },
     op_neq = { "\"Diferente\" se escreve ~=", "\"!=\" é de outras linguagens e não funciona em Lua.", "Troque if a != b then por if a ~= b then." },
+    op_brace = { "Lua não usa { } para blocos", "Outras linguagens envolvem blocos com { }, mas Lua usa \"then ... end\", \"do ... end\" e \"function ... end\". { } serve só para criar tabelas.", "Troque function update(dt) { ... } por function update(dt) ... end, e if a then { ... } por if a then ... end." },
+    else_if = { "else if se escreve junto: elseif", "Separando else if em duas palavras, começa um if novo dentro do else e fica faltando um end.", "Troque else if por elseif (sem espaço)." },
     op_and = { "\"E\" se escreve and", "\"&&\" é de outras linguagens e não funciona em Lua.", "Troque if a && b then por if a and b then." },
     op_or = { "\"Ou\" se escreve or", "\"||\" é de outras linguagens e não funciona em Lua.", "Troque if a || b then por if a or b then." },
     op_not = { "\"Não\" se escreve not", "\"!\" é de outras linguagens e não funciona em Lua.", "Troque if !a then por if not a then." },

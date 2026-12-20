@@ -652,6 +652,8 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     op_assign = { "Lua has no {name}", "\"{name}\" is from other languages and does not work in Lua.", "Instead of x {name} 1, write x = x + 1 (the same goes for - * /)." },
     op_incr = { "Lua has no ++", "Adding 1 with \"++\" does not work in Lua.", "Write x = x + 1 instead of x++." },
     op_neq = { "\"Not equal\" is written ~=", "\"!=\" is from other languages and does not work in Lua.", "Change if a != b then to if a ~= b then." },
+    op_brace = { "Lua does not use { } for blocks", "Other languages wrap blocks in { }, but Lua uses \"then ... end\", \"do ... end\" and \"function ... end\". { } is only for making tables.", "Change function update(dt) { ... } to function update(dt) ... end, and if a then { ... } to if a then ... end." },
+    else_if = { "else if is written as one word: elseif", "Writing else if as two words starts a new if inside the else, so one end is missing.", "Change else if to elseif (no space)." },
     op_and = { "\"And\" is written and", "\"&&\" is from other languages and does not work in Lua.", "Change if a && b then to if a and b then." },
     op_or = { "\"Or\" is written or", "\"||\" is from other languages and does not work in Lua.", "Change if a || b then to if a or b then." },
     op_not = { "\"Not\" is written not", "\"!\" is from other languages and does not work in Lua.", "Change if !a then to if not a then." },

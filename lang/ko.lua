@@ -1008,6 +1008,8 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     op_assign = { "Lua에는 {name} 이 없습니다", "\"{name}\" 은 다른 언어의 문법이라 Lua에서는 쓸 수 없습니다.", "x {name} 1 대신 x = x + 1 처럼 쓰세요 (- * / 도 같습니다)." },
     op_incr = { "Lua에는 ++ 이 없습니다", "\"++\" 로 1을 더하는 문법은 Lua에서 쓸 수 없습니다.", "x++ 대신 x = x + 1 이라고 쓰세요." },
     op_neq = { "\"같지 않다\"는 ~= 로 씁니다", "\"!=\" 는 다른 언어의 문법이라 Lua에서는 쓸 수 없습니다.", "if a != b then 을 if a ~= b then 으로 고치세요." },
+    op_brace = { "Lua에서는 { } 로 블록을 감싸지 않습니다", "다른 언어는 { } 로 감싸지만 Lua는 \"then … end\", \"do … end\", \"function … end\" 로 감쌉니다. { } 는 표를 만들 때만 씁니다.", "function update(dt) { … } 는 function update(dt) … end 로, if a then { … } 는 if a then … end 로 고치세요." },
+    else_if = { "else if 는 elseif 한 단어로 씁니다", "else if 로 띄어 쓰면 else 안에 새 if 가 생겨서 end 가 하나 모자라게 됩니다.", "else if 를 elseif (띄어쓰기 없이) 로 고치세요." },
     op_and = { "\"그리고\"는 and 로 씁니다", "\"&&\" 는 다른 언어의 문법이라 Lua에서는 쓸 수 없습니다.", "if a && b then 을 if a and b then 으로 고치세요." },
     op_or = { "\"또는\"은 or 로 씁니다", "\"||\" 는 다른 언어의 문법이라 Lua에서는 쓸 수 없습니다.", "if a || b then 을 if a or b then 으로 고치세요." },
     op_not = { "\"아니다\"는 not 으로 씁니다", "\"!\" 는 다른 언어의 문법이라 Lua에서는 쓸 수 없습니다.", "if !a then 을 if not a then 으로 고치세요." },

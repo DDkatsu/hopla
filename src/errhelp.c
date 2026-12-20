@@ -85,6 +85,12 @@ static const char *otherLangOp(const char *msg, const char *code, char *op, size
     };
     for (size_t i = 0; i < sizeof T_ / sizeof T_[0]; i++)
         if (strstr(c, T_[i].op)) { snprintf(op, n, "%s", T_[i].op); return T_[i].id; }
+    // { } でかこむ書き方 (function f() { や if a then { / } など)。Lua の表 { } とまちがえないよう、行の終わりの { と } だけの行を見る
+    size_t e = w; while (e > 0 && (c[e - 1] == ' ' || c[e - 1] == '\t' || c[e - 1] == '\r')) e--;
+    size_t b = 0; while (b < e && (c[b] == ' ' || c[b] == '\t')) b++;
+    if (strstr(msg, "'{'") || strstr(msg, "'}'")) {
+        if ((e > 0 && c[e - 1] == '{' && !strchr(c + b, '=')) || (e > b && c[b] == '}')) { snprintf(op, n, "%s", "{ }"); return "op_brace"; }
+    }
     return NULL;
 }
 
@@ -169,6 +175,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("attempt to concatenate")) { if (quoted(m, "(", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm); ID("concat"); }
     else if (HAS("attempt to compare")) ID("compare");
     else if (HAS("attempt to get length")) ID("length");
+    else if (HAS("'end' expected") && srcText && strstr(srcText, "else if ")) ID("else_if");   // else if と2語に分けると end が1つ足りなくなる
     else if (HAS("'end' expected")) {
         const char *p = strstr(m, "at line ");
         if (p) snprintf(e->name, sizeof e->name, "%d", atoi(p + 8));

@@ -1008,6 +1008,8 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     op_assign = { "Lua 沒有 {name}", "「{name}」是其他語言的寫法，在 Lua 中不能用。", "不要寫 x {name} 1，請寫成 x = x + 1 這樣（- * / 也一樣）。" },
     op_incr = { "Lua 沒有 ++", "用「++」加 1 的寫法在 Lua 中不能用。", "請把 x++ 寫成 x = x + 1。" },
     op_neq = { "「不等於」要寫成 ~=", "「!=」是其他語言的寫法，在 Lua 中不能用。", "把 if a != b then 改成 if a ~= b then。" },
+    op_brace = { "Lua 不用 { } 包住程式碼塊", "其他語言用 { } 包住程式碼塊，Lua 則用「then … end」「do … end」「function … end」。{ } 只用來做表。", "把 function update(dt) { … } 改成 function update(dt) … end，把 if a then { … } 改成 if a then … end。" },
+    else_if = { "else if 要連寫成 elseif", "把 else if 分成兩個詞，會變成「else 裡面又有一個新的 if」，於是少了一個 end。", "把 else if 改成 elseif（不留空格）。" },
     op_and = { "「並且」要寫成 and", "「&&」是其他語言的寫法，在 Lua 中不能用。", "把 if a && b then 改成 if a and b then。" },
     op_or = { "「或者」要寫成 or", "「||」是其他語言的寫法，在 Lua 中不能用。", "把 if a || b then 改成 if a or b then。" },
     op_not = { "「不是」要寫成 not", "「!」是其他語言的寫法，在 Lua 中不能用。", "把 if !a then 改成 if not a then。" },
