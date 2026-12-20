@@ -8,7 +8,7 @@
 
 - **ダウンロード**: [Releases](../../releases/latest) から `hopla-…-windows.zip` を取ってください
 - **バグ報告・要望**: [Issues](../../issues/new/choose) からどうぞ。分かる所だけ書けば大丈夫です
-- **応援(寄付)**: Hopla は無料です。気に入ったら寄付で応援してもらえると、開発を続けられます(受け口は準備中)
+- **応援(寄付)**: Hopla は無料です。気に入ったら [GitHub Sponsors](https://github.com/sponsors/DDkatsu) から応援してもらえると、開発を続けられます(このページ上の「♡ Sponsor」ボタンからも開けます)
 
 Windows で「PC が保護されました」と出たら、「詳細情報」→「実行」を押してください。署名していない exe なので出る表示です。
 
