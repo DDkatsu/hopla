@@ -359,3 +359,35 @@ const char *plat_resource_dir(void) { return "/"; }   // hopla-font.ttf を / �
 const char *plat_resource_dir(void) { return ""; }
 #endif
 #endif
+
+// ---- 安全な保存 ----
+// いったん「名前.tmp」に書き、書けたことを確かめてから本物と入れかえる。
+// 途中で失敗しても (ディスクがいっぱい・ほかのアプリが開いている・書き込めない場所)、元のファイルは無事なまま残る。
+#if defined(_WIN32)
+static int replaceFile(const char *tmp, const char *dst) {
+    WCHAR wt[2048], wd[2048];
+    if (!MultiByteToWideChar(CP_UTF8, 0, tmp, -1, wt, 2048) || !MultiByteToWideChar(CP_UTF8, 0, dst, -1, wd, 2048)) return 0;
+    return MoveFileExW(wt, wd, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+}
+#else
+static int replaceFile(const char *tmp, const char *dst) { return rename(tmp, dst) == 0; }   // 同じフォルダ内なら一度に入れかわる
+#endif
+
+int plat_write_file(const char *path, const void *data, size_t len) {
+    if (!path || !path[0]) return 0;
+    char tmp[2100];
+    if (snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int)sizeof tmp) return 0;
+    FILE *f = fopen(tmp, "wb");
+    if (!f) return 0;
+    int ok = (len == 0 || fwrite(data, 1, len, f) == len);
+    if (fflush(f) != 0) ok = 0;
+    if (fclose(f) != 0) ok = 0;
+    if (ok) ok = replaceFile(tmp, path);
+    if (!ok) remove(tmp);
+#if defined(__EMSCRIPTEN__)
+    if (ok) EM_ASM({ if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); });
+#endif
+    return ok;
+}
+
+int plat_write_text(const char *path, const char *text) { return plat_write_file(path, text, text ? strlen(text) : 0); }

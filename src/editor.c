@@ -141,7 +141,7 @@ static bool snapOn = true;
 static float scrW = 1280, scrH = 780;   // 論理座標での画面の大きさ
 
 // メッセージ
-static char statusMsg[256] = ""; static double statusTime = -10;
+static char statusMsg[512] = ""; static double statusTime = -10;
 static const char *hintText = "";
 
 // ============================================================
@@ -497,21 +497,38 @@ static void loadProjectFile(void) {
     UnloadFileText(text);
 }
 
-static void saveProjectFile(void) {
-    char *t = serializeProject();
-    SaveFileText(pj("project.lua"), t);
-    free(t);
+// 保存できなかった時: 元のファイルは無事 (plat_write_text が別名に書いてから入れかえる)。
+// 今の内容は ドキュメント/Hopla/rescue に予備として残し、何が起きたかを知らせる
+static double saveFailT = -100;
+static void saveFailed(const char *file, const char *text) {
+    char name[400]; snprintf(name, sizeof name, "%s_%s", GetFileName(projDir), file);
+    bool r = text && settings_rescue(name, text);
+    char m[512];
+    snprintf(m, sizeof m, "%s%s%s", T("保存できませんでした。ほかのアプリでファイルを開いていないか、書き込めるフォルダかを確かめてください"),
+             r ? "  " : "", r ? T("予備を ドキュメント/Hopla/rescue に残しました") : "");
+    setStatus(m);
+    saveFailT = GetTime();
 }
 
-static void saveScene(void) {
-    if (!projDir[0]) return;
+static bool saveProjectFile(void) {
+    char *t = serializeProject();
+    bool ok = plat_write_text(pj("project.lua"), t);
+    if (!ok) saveFailed("project.lua", t);
+    free(t);
+    return ok;
+}
+
+static bool saveScene(void) {
+    if (!projDir[0]) return true;
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
     char *t = serializeScene();
     MakeDirectory(pj("scenes"));
-    SaveFileText(pj(rel), t);
+    bool ok = plat_write_text(pj(rel), t);
+    if (!ok) { char f[300]; snprintf(f, sizeof f, "%s.lua", sceneName); saveFailed(f, t); }
     free(t);
-    saveProjectFile();
-    dirty = false;
+    if (!saveProjectFile()) ok = false;
+    if (ok) dirty = false;   // 失敗したら「まだ保存していない」印 (●) を残す
+    return ok;
 }
 
 static void clearUndo(void) {
@@ -1768,7 +1785,7 @@ static void drawToolbar(float W) {
     float x = 130;
     Rectangle r;
     const char *lSave = T("保存"), *lUndo = T("元に戻す"), *lRedo = T("やり直す");
-    r = (Rectangle){ x, 9, bw(lSave, 64), 34 }; if (button(ID(0), r, lSave, BS_NORMAL)) { saveScene(); setStatus(T("保存しました")); } tip(r, T("シーンとプロジェクトを保存します (Ctrl+S)")); x += r.width + 8;
+    r = (Rectangle){ x, 9, bw(lSave, 64), 34 }; if (button(ID(0), r, lSave, BS_NORMAL)) { if (saveScene()) setStatus(T("保存しました")); } tip(r, T("シーンとプロジェクトを保存します (Ctrl+S)")); x += r.width + 8;
     r = (Rectangle){ x, 9, bw(lUndo, 80), 34 }; if (button(ID(1), r, lUndo, BS_NORMAL)) doUndo(); tip(r, T("ひとつ前の状態に戻します (Ctrl+Z)")); x += r.width + 8;
     r = (Rectangle){ x, 9, bw(lRedo, 80), 34 }; if (button(ID(2), r, lRedo, BS_NORMAL)) doRedo(); tip(r, T("戻した操作をやり直します (Ctrl+Y)")); x += r.width + 16;
 
@@ -1777,7 +1794,7 @@ static void drawToolbar(float W) {
     const char *lHelp = T("ヘルプ"), *lOpt = T("オプション"), *lList = T("プロジェクト一覧"), *lExp = T("書き出し"), *lRun = T("▶  ゲームを実行");
     r = (Rectangle){ rx - bw(lHelp, 70), 9, bw(lHelp, 70), 34 }; if (button(ID(6), r, lHelp, BS_GHOST)) help_open(NULL, NULL); tip(r, T("使い方・命令の一覧・よくあるエラーを見られます (F1)")); rx -= r.width + 4;
     r = (Rectangle){ rx - bw(lOpt, 70), 9, bw(lOpt, 70), 34 }; if (button(ID(7), r, lOpt, BS_GHOST)) openModal(MD_OPTIONS, NULL); tip(r, T("言語・画面の大きさ・文字の大きさなどを変えます")); rx -= r.width + 4;
-    r = (Rectangle){ rx - bw(lList, 100), 9, bw(lList, 100), 34 }; if (button(ID(3), r, lList, BS_GHOST)) { code_close(); saveScene(); projDir[0] = 0; errShow = false; } tip(r, T("保存して、プロジェクトの選択画面に戻ります")); rx -= r.width + 8;
+    r = (Rectangle){ rx - bw(lList, 100), 9, bw(lList, 100), 34 }; if (button(ID(3), r, lList, BS_GHOST)) { bool ok = code_close(); if (saveScene() && ok) { projDir[0] = 0; errShow = false; } else if (!ok) setStatus(code_status()); } tip(r, T("保存して、プロジェクトの選択画面に戻ります")); rx -= r.width + 8;
     if (!IS_IOS) { r = (Rectangle){ rx - bw(lExp, 80), 9, bw(lExp, 80), 34 }; if (button(ID(4), r, lExp, BS_NORMAL)) openModal(MD_EXPORT, NULL); tip(r, T("配布できる形 (パソコン用の exe、スマホ・ブラウザ用、Android の apk) に書き出します")); rx -= r.width + 8; }
     r = (Rectangle){ rx - bw(lRun, 140), 7, bw(lRun, 140), 38 }; if (button(ID(5), r, lRun, BS_PRIMARY)) runGame(); tip(r, T("保存してゲームを起動します (F5)")); rx -= r.width + 16;
 
@@ -2689,7 +2706,7 @@ static bool copySampleGame(const SampleGame *g, char *out, size_t cap) {
 }
 
 static void openProject(const char *dir) {
-    code_close();
+    code_close_anyway();
     snprintf(projDir, sizeof projDir, "%s", dir);
     size_t l = strlen(projDir);
     while (l > 1 && (projDir[l - 1] == '/' || projDir[l - 1] == '\\')) projDir[--l] = 0;
@@ -2934,7 +2951,7 @@ static void shortcuts(void) {
     bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
     if (ctrl && IsKeyPressed(KEY_Z)) { if (IsKeyDown(KEY_LEFT_SHIFT)) doRedo(); else doUndo(); }
     if (ctrl && IsKeyPressed(KEY_Y)) doRedo();
-    if (ctrl && IsKeyPressed(KEY_S)) { saveScene(); setStatus(T("保存しました")); }
+    if (ctrl && IsKeyPressed(KEY_S)) { if (saveScene()) setStatus(T("保存しました")); }
     if (ctrl && IsKeyPressed(KEY_D)) duplicateSelected();
     if (IsKeyPressed(KEY_F5)) runGame();
     if (IsKeyPressed(KEY_DELETE) || (IsKeyPressed(KEY_BACKSPACE) && sel >= 0)) deleteSelected();
@@ -3061,7 +3078,7 @@ int run_editor(const char *projectDir) {
         updateTextSizes();
         if (!helpOpen) shortcuts();
         // こまめに自動保存 (操作が落ち着いてから)
-        if (g_set.autosave && dirty && activeId == 0 && focusId == 0 && dragMode == 0 && GetTime() - lastChange > 1.5) saveScene();
+        if (g_set.autosave && dirty && activeId == 0 && focusId == 0 && dragMode == 0 && GetTime() - lastChange > 1.5 && GetTime() - saveFailT > 10) saveScene();   // 失敗したら10秒おいて試し直す
 
         ClearBackground(C_WHITE);
         bool blocked = modal != MD_NONE || ddOpen != 0 || helpOpen;
@@ -3134,8 +3151,9 @@ int run_editor(const char *projectDir) {
     }
 
     if (playing) game_end();
-    code_close();
-    if (projDir[0]) saveScene();
+    bool codeOk = code_close();
+    if ((projDir[0] && !saveScene()) || !codeOk)
+        plat_message_box("Hopla", statusMsg[0] ? statusMsg : T("保存できませんでした。ほかのアプリでファイルを開いていないか、書き込めるフォルダかを確かめてください"));
     unloadTexCache();
     if (previewLoaded) UnloadSound(previewSnd);
     font_free();

@@ -353,6 +353,8 @@ return {
     ["押すと「ドキュメント」の Hopla フォルダにコピーして開きます (元のゲームはそのまま残ります)"] = "Cliquez pour le copier dans le dossier Hopla des Documents et l'ouvrir (l'original reste intact)",
     ["見本ゲームを開きました。「▶ ゲームを実行」で遊べます"] = "Le jeu d'exemple est ouvert. Appuyez sur « ▶ Lancer le jeu » pour jouer",
     ["見本ゲームをコピーできませんでした"] = "Impossible de copier le jeu d'exemple",
+    ["保存できませんでした。ほかのアプリでファイルを開いていないか、書き込めるフォルダかを確かめてください"] = "Impossible d'enregistrer. Vérifiez qu'aucune autre app n'a ouvert le fichier et que le dossier est accessible en écriture",
+    ["予備を ドキュメント/Hopla/rescue に残しました"] = "Une copie de secours a été laissée dans Documents/Hopla/rescue",
   },
   help = {
     start = [==[

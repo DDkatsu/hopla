@@ -20,4 +20,8 @@ int plat_spawn(const char *const *argv);                      // 起動するだ
 const char *plat_temp_dir(void);                              // 一時ファイルの場所 (最後の / なし)
 void plat_message_box(const char *title, const char *text);   // Windows: メッセージ窓 / ほか: 端末に表示
 void plat_copy_text(const char *text);                        // クリップボードにコピー (Windows のみ)
+// 安全な保存: 別名に書いてから入れかえる (失敗しても元のファイルは残る)。成功で 1
+#include <stddef.h>
+int plat_write_file(const char *path, const void *data, size_t len);
+int plat_write_text(const char *path, const char *text);
 #endif

@@ -18,6 +18,8 @@ typedef struct {
 } Settings;
 extern Settings g_set;
 const char *settings_dir(void);   // ドキュメント/Hopla
+// 保存できなかった時の予備: ドキュメント/Hopla/rescue/<name> に書く。成功で 1
+int settings_rescue(const char *name, const char *text);
 void settings_load(void);
 void settings_save(void);
 float settings_ui_scale(void);    // 自動のときは実際の倍率を返す

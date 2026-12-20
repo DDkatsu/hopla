@@ -328,15 +328,9 @@ static int l_save_read(lua_State *l) {
 static int l_save_write(lua_State *l) {
     const char *p = savePath(luaL_checkstring(l, 1));
     const char *text = luaL_checkstring(l, 2);
-    // いったん別名で書いてから置きかえる (途中で落ちてもセーブが壊れないように)
-    char tmp[2100]; snprintf(tmp, sizeof tmp, "%s.tmp", p);
-    if (!SaveFileText(tmp, (char *)text)) { lua_pushboolean(l, 0); return 1; }
-    remove(p);
-    lua_pushboolean(l, rename(tmp, p) == 0);
-#if defined(__EMSCRIPTEN__)
-    // ブラウザでは IndexedDB に書き戻さないと、ページを閉じた時に消える
-    EM_ASM({ if (typeof FS !== "undefined" && FS.syncfs) FS.syncfs(false, function () {}); });
-#endif
+    // いったん別名で書いてから置きかえる (途中で落ちてもセーブが壊れないように)。
+    // ブラウザでは中で IndexedDB にも書き戻す (ページを閉じた時に消えないように)
+    lua_pushboolean(l, plat_write_text(p, text));
     return 1;
 }
 static int l_save_path(lua_State *l) { lua_pushstring(l, savePath(luaL_checkstring(l, 1))); return 1; }

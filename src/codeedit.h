@@ -6,7 +6,9 @@ enum { CODE_NONE, CODE_SAVED, CODE_CLOSED, CODE_EXTERNAL, CODE_HELP };
 bool code_open(const char *file, const char *name);
 bool code_is_open(void);
 const char *code_path(void);
-void code_close(void);
+bool code_close(void);        // 保存できなかった時は false (開いたまま)
+const char *code_status(void);
+void code_close_anyway(void);   // 別のプロジェクトを開く時など  // 最後に出した知らせ
 void code_save(void);
 // その行へ移って赤く印を付ける (ゲームで起きたエラーの場所)
 void code_goto(int line, const char *note);

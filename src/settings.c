@@ -21,6 +21,19 @@ const char *settings_dir(void) {
     return buf;
 }
 
+int settings_rescue(const char *name, const char *text) {
+    char dir[1300], p[1600], safe[256];
+    snprintf(dir, sizeof dir, "%s/rescue", settings_dir());
+    MakeDirectory(settings_dir()); MakeDirectory(dir);
+    // フォルダの区切りや使えない文字は _ にする
+    size_t n = 0;
+    for (const char *c = name; *c && n < sizeof safe - 1; c++)
+        safe[n++] = (strchr("/\\:*?\"<>|", *c) ? '_' : *c);
+    safe[n] = 0;
+    snprintf(p, sizeof p, "%s/%s", dir, safe[0] ? safe : "unsaved.lua");
+    return plat_write_text(p, text);
+}
+
 static const char *path(void) {
     static char buf[1300];
     snprintf(buf, sizeof buf, "%s/settings.lua", settings_dir());
@@ -72,7 +85,7 @@ void settings_save(void) {
         g_set.autosave ? "true" : "false", g_set.showTips ? "true" : "false", g_set.checkBeforeRun ? "true" : "false",
         g_set.autocomplete ? "true" : "false", g_set.welcomeDone ? "true" : "false",
         g_set.checkUpdate ? "true" : "false", (double)g_set.updateChecked);
-    SaveFileText(path(), buf);
+    plat_write_text(path(), buf);
 }
 
 float settings_ui_scale(void) {

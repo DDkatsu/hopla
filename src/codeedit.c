@@ -16,6 +16,7 @@
 #include "settings.h"
 #include "errhelp.h"
 #include "apidoc.h"
+#include "platform.h"
 
 static const Color K_CYAN   = { 0x00, 0x92, 0xB8, 255 };
 static const Color K_CYAN_D = { 0x00, 0x76, 0x96, 255 };
@@ -41,7 +42,7 @@ static int cl = 0, cc = 0;           // カーソルの行と列 (バイト位�
 static float scrollY = 0, scrollX = 0;
 static bool modified = false;
 static double caretT = 0;
-static char status[300] = ""; static double statusT = -10;
+static char status[512] = ""; static double statusT = -10;
 static char *undoBuf[60]; static int undoN = 0;
 static int lastEditKind = 0; static double lastEditT = 0;
 static int pressedBtn = -1;
@@ -125,7 +126,7 @@ static void setStatusK(const char *m) { snprintf(status, sizeof status, "%s", m)
 
 // ---------------- 公開する関数 ----------------
 bool code_open(const char *file, const char *name) {
-    if (isOpen) code_close();
+    if (isOpen && !code_close()) return false;   // 前のファイルを保存できなかった時は開きかえない
     char *t = LoadFileText(file);
     snprintf(path, sizeof path, "%s", file);
     snprintf(title, sizeof title, "%s", name ? name : GetFileName(file));
@@ -143,21 +144,37 @@ bool code_open(const char *file, const char *name) {
 bool code_is_open(void) { return isOpen; }
 const char *code_path(void) { return path; }
 
-static void saveFile(void) {
+// 保存できなかった時は元のファイルを残し (plat_write_text)、今の内容を ドキュメント/Hopla/rescue に予備として書く
+static bool saveFile(void) {
     char *t = getText();
-    SaveFileText(path, t);
+    bool ok = plat_write_text(path, t);
+    if (ok) {
+        modified = false;
+        setStatusK(T("保存しました"));
+    } else {
+        // 予備の名前: プロジェクトのフォルダ名_ファイル名 (…/<プロジェクト>/scripts/x.lua)
+        char dir[1100]; snprintf(dir, sizeof dir, "%s", GetDirectoryPath(path));
+        char name[400]; snprintf(name, sizeof name, "%s_%s", GetFileName(GetDirectoryPath(dir)), GetFileName(path));
+        bool r = settings_rescue(name, t);
+        snprintf(status, sizeof status, "%s%s%s", T("保存できませんでした。ほかのアプリでファイルを開いていないか、書き込めるフォルダかを確かめてください"),
+                 r ? "  " : "", r ? T("予備を ドキュメント/Hopla/rescue に残しました") : "");
+        statusT = GetTime();
+    }
     free(t);
-    modified = false;
-    setStatusK(T("保存しました"));
+    return ok;
 }
 
 void code_save(void) { if (isOpen && modified) saveFile(); }
+const char *code_status(void) { return status; }
 
-void code_close(void) {
-    if (!isOpen) return;
-    if (modified) saveFile();
+bool code_close(void) {
+    if (!isOpen) return true;
+    if (modified && !saveFile()) return false;   // 閉じずに、知らせを見せる
     isOpen = false;
+    return true;
 }
+
+void code_close_anyway(void) { if (isOpen && !code_close()) isOpen = false; }   // 保存できなくても閉じる (予備は rescue に残る)
 
 // ---------------- 編集操作 ----------------
 static void clampCaret(void) {
@@ -605,15 +622,15 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     font_draw("{ }", bx, by + 6, 16 * ts, K_CYAN);
     char t[300]; snprintf(t, sizeof t, "%s%s", title, modified ? "  ●" : "");
     textFit(t, bx + 34, by + 6, 17 * ts, K_TEXT, rx - bx - 40);
-    if (kbtn(1, bClose, lClose, false, m, pressed, released, input)) { code_close(); return CODE_CLOSED; }
-    if (kbtn(2, bSave, lSave, true, m, pressed, released, input)) { saveFile(); result = CODE_SAVED; }
+    if (kbtn(1, bClose, lClose, false, m, pressed, released, input)) { if (code_close()) return CODE_CLOSED; }
+    if (kbtn(2, bSave, lSave, true, m, pressed, released, input)) { if (saveFile()) result = CODE_SAVED; }
     if (kbtn(3, bUndo, lUndo, false, m, pressed, released, input)) undo();
     if (kbtn(5, bHelp, lHelp, false, m, pressed, released, input)) {
         const ApiDoc *d = apiAtCaret();
         snprintf(helpPage, sizeof helpPage, "api"); snprintf(helpWord, sizeof helpWord, "%s", d ? d->name : "");
         result = CODE_HELP;
     }
-    if (allowExternal && kbtn(4, bExt, lExt, false, m, pressed, released, input)) { saveFile(); result = CODE_EXTERNAL; }
+    if (allowExternal && kbtn(4, bExt, lExt, false, m, pressed, released, input)) { if (saveFile()) result = CODE_EXTERNAL; }
 
     // 入力補助のボタン (タッチでも書きやすいように)
     // { ボタンの文字, 入れる文字, 入れた後カーソルを何文字戻すか }
@@ -733,9 +750,9 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             if (KP(KEY_DOWN) && cl < lineCount - 1) { float px = prefixW(lines[cl], cc); cl++; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
             if (KP(KEY_HOME)) cc = indentOf(lines[cl]) < cc ? indentOf(lines[cl]) : 0;
             if (KP(KEY_END)) cc = (int)strlen(lines[cl]);
-            if (IsKeyPressed(KEY_ESCAPE)) { code_close(); return CODE_CLOSED; }
+            if (IsKeyPressed(KEY_ESCAPE)) { if (code_close()) return CODE_CLOSED; }
         }
-        if (ctrl && IsKeyPressed(KEY_S)) { saveFile(); result = CODE_SAVED; }
+        if (ctrl && IsKeyPressed(KEY_S)) { if (saveFile()) result = CODE_SAVED; }
         if (ctrl && IsKeyPressed(KEY_Z)) undo();
         if (ctrl && IsKeyPressed(KEY_V)) { const char *cb = GetClipboardText(); if (cb && cb[0]) { snapshot(0); insertText(cb); } }
         if (ctrl && IsKeyPressed(KEY_C)) { SetClipboardText(lines[cl]); setStatusK(T("この行をコピーしました")); }
