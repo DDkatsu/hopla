@@ -11,6 +11,8 @@ W=$TMP/hopla-$VER-windows
 mkdir -p $W/sample-code
 cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/README.en.md $ROOT/THIRD_PARTY_LICENSES.txt $ROOT/LICENSE $W/
 cp -r $ROOT/sample/. $W/sample-code/
+cp $ROOT/tools/windows/claude-setup.bat $W/
+mkdir -p $W/docs && cp $ROOT/docs/CLAUDE-MCP.md $W/docs/
 [ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
 # すぐ遊べる見本ゲーム (games/)
 mkdir -p $W/games

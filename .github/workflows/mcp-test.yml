@@ -1,0 +1,56 @@
+name: mcp-test
+
+# Claude などから操作する MCP サーバー (hopla --mcp) の動作確認。
+# Linux と Windows の両方で、tests/mcp_test.py がツールを一通り呼んで確かめる。
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["src/**", "tests/**", "build.sh", ".github/workflows/mcp-test.yml"]
+  pull_request:
+    paths: ["src/**", "tests/**", "build.sh", ".github/workflows/mcp-test.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: ツールを入れる
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev xvfb
+      - name: 依存ライブラリ
+        run: ./scripts/fetch_deps.sh
+      - name: Linux 版をビルドしてテスト
+        run: |
+          ./build.sh linux
+          xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/mcp_test.py build/linux/hopla
+      - name: Windows 版をビルド
+        run: ./build.sh windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hopla-mcp-test-windows
+          path: |
+            build/windows/hopla.exe
+            tests/mcp_test.py
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hopla-mcp-test-windows
+      - name: 画面 (OpenGL) の代わりに Mesa のソフト描画を置く
+        shell: pwsh
+        run: |
+          $r = Invoke-RestMethod -Headers @{ Authorization = "Bearer ${{ github.token }}" } https://api.github.com/repos/pal1000/mesa-dist-win/releases/latest
+          $a = $r.assets | Where-Object { $_.name -like '*release-msvc.7z' } | Select-Object -First 1
+          Invoke-WebRequest $a.browser_download_url -OutFile mesa.7z
+          7z x mesa.7z -omesa | Out-Null
+          Copy-Item mesa/x64/*.dll build/windows/
+          Get-ChildItem build/windows
+      - name: MCP のテスト
+        shell: pwsh
+        env:
+          GALLIUM_DRIVER: llvmpipe
+          PYTHONIOENCODING: utf-8
+        run: python tests/mcp_test.py build/windows/hopla.exe

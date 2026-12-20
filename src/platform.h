@@ -13,4 +13,11 @@ float plat_dpi_scale(void);
 // 日本語入力 (IME): 変換中の文字 (無ければ "") と、変換の候補を出す場所 (窓の中の画素)
 const char *plat_ime_preedit(void);
 void plat_ime_caret(float x, float y, float h);                             // 画面の表示倍率 (Windows の 150% なら 1.5)
+// Claude などからの操作 (MCP) 用
+int plat_run_wait(const char *const *argv, int timeout_ms);   // 起動して終わるまで待つ。終了コード / -1 起動失敗 / -2 時間切れ (止める)
+int plat_shell_wait(const char *cmdline, int timeout_ms);     // Windows: cmd /c、ほか: sh -c で実行して待つ (窓は出さない)
+int plat_spawn(const char *const *argv);                      // 起動するだけ (待たない)
+const char *plat_temp_dir(void);                              // 一時ファイルの場所 (最後の / なし)
+void plat_message_box(const char *title, const char *text);   // Windows: メッセージ窓 / ほか: 端末に表示
+void plat_copy_text(const char *text);                        // クリップボードにコピー (Windows のみ)
 #endif

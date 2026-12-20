@@ -106,6 +106,12 @@ add_custom_command(OUTPUT ${LANG_INC}
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py lang ${LANG_INC} ${LANG_FILES}
     DEPENDS ${LANG_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py)
 
+# ---- mcp.lua (Claude などから操作する MCP サーバー) を C の文字列にする ----
+set(MCP_INC ${CMAKE_CURRENT_BINARY_DIR}/gen/mcp.inc)
+add_custom_command(OUTPUT ${MCP_INC}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py text MCP_LUA ${CMAKE_CURRENT_SOURCE_DIR}/src/mcp.lua ${MCP_INC}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/mcp.lua ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed.py)
+
 set(HOPLA_SRC src/main.c src/runtime.c src/editor.c src/font.c src/codeedit.c
     src/i18n.c src/settings.c src/errhelp.c src/apidoc.c src/help.c src/effects.c src/three.c src/physics.c src/net.c src/apk.c src/update.c src/third_party/uecc/uECC.c ${PRELUDE_INC} ${LANG_INC})
 set(FONT_FILE ${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/BIZUDPGothic-Regular.ttf)
@@ -134,7 +140,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     target_link_libraries(Hopla PRIVATE SDL2::SDL2main)
 else()
     # 確認用: Linux / Mac のデスクトップで iPad と同じ SDL + OpenGL ES の土台を動かす
-    add_executable(Hopla ${HOPLA_SRC} src/platform.c)
+    add_executable(Hopla ${HOPLA_SRC} src/platform.c src/mcp.c ${MCP_INC})
     add_custom_command(TARGET Hopla POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${FONT_FILE} $<TARGET_FILE_DIR:Hopla>/hopla-font.ttf)
 endif()

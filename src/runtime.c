@@ -53,6 +53,15 @@ static TexEntry *texs = NULL; static int texCount = 0, texCap = 0;
 static SndEntry *snds = NULL; static int sndCount = 0, sndCap = 0;
 static Music curMusic; static int musicLoaded = 0; static char musicPath[1024] = "";
 
+// Claude などからの自動テスト (--test)。下の「自動テスト」の節を参照
+static int testMode = 0;
+static double testClock = 0;
+static char tkOut[1024];                       // テストの結果を書くフォルダ
+static bool tk_key(int k, int which);          // which 0: 押している 1: 押した瞬間 2: 離した瞬間
+static bool tk_mouse(int button, int which, float *mx, float *my);
+static void tk_log(const char *s);
+static void tk_error(const char *msg);
+
 // print() のログ
 static char logLines[MAX_LOG][256]; static double logTime[MAX_LOG]; static int logCount = 0;
 
@@ -297,6 +306,11 @@ static const char *savePath(const char *name) {
     }
     safe[j] = 0;
     if (!safe[0]) snprintf(safe, sizeof safe, "game");
+    if (testMode) {   // 自動テストでは本物のセーブを読まない・こわさない (毎回まっさらから)
+        snprintf(buf, sizeof buf, "%s/saves", tkOut); MakeDirectory(buf);
+        snprintf(buf, sizeof buf, "%s/saves/%s.lua", tkOut, safe);
+        return buf;
+    }
     snprintf(buf, sizeof buf, "%s/Hopla", plat_documents_dir()); MakeDirectory(buf);
     snprintf(buf, sizeof buf, "%s/Hopla/saves", plat_documents_dir()); MakeDirectory(buf);
     snprintf(buf, sizeof buf, "%s/Hopla/saves/%s.lua", plat_documents_dir(), safe);
@@ -507,9 +521,9 @@ static int padMode = 0;          // 0: 自動 (触ったら出す) 1: いつも�
 static bool padVisible = false;
 
 static int vkIndex(int key) { for (int i = 0; i < VK_COUNT; i++) if (vkKeys[i] == key) return i; return -1; }
-static bool keyDownV(int k) { int i = vkIndex(k); return IsKeyDown(k) || (i >= 0 && vkNow[i]); }
-static bool keyPressedV(int k) { int i = vkIndex(k); return IsKeyPressed(k) || (i >= 0 && vkNow[i] && !vkPrev[i]); }
-static bool keyReleasedV(int k) { int i = vkIndex(k); return IsKeyReleased(k) || (i >= 0 && !vkNow[i] && vkPrev[i]); }
+static bool keyDownV(int k) { int i = vkIndex(k); return IsKeyDown(k) || (i >= 0 && vkNow[i]) || tk_key(k, 0); }
+static bool keyPressedV(int k) { int i = vkIndex(k); return IsKeyPressed(k) || (i >= 0 && vkNow[i] && !vkPrev[i]) || tk_key(k, 1); }
+static bool keyReleasedV(int k) { int i = vkIndex(k); return IsKeyReleased(k) || (i >= 0 && !vkNow[i] && vkPrev[i]) || tk_key(k, 2); }
 
 static int l_key(lua_State *l) { lua_pushboolean(l, keyDownV(keyFromName(l, luaL_checkstring(l, 1)))); return 1; }
 static int l_key_pressed(lua_State *l) { lua_pushboolean(l, keyPressedV(keyFromName(l, luaL_checkstring(l, 1)))); return 1; }
@@ -528,8 +542,8 @@ static int l_touch_y(lua_State *l) {
     lua_pushnumber(l, i >= 0 && i < GetTouchPointCount() ? (GetTouchPosition(i).y - touchDst.y) / touchScale : 0);
     return 1;
 }
-static int l_mouse_x(lua_State *l) { lua_pushnumber(l, GetMouseX()); return 1; }
-static int l_mouse_y(lua_State *l) { lua_pushnumber(l, GetMouseY()); return 1; }
+static int l_mouse_x(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, x); return 1; } lua_pushnumber(l, GetMouseX()); return 1; }
+static int l_mouse_y(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, y); return 1; } lua_pushnumber(l, GetMouseY()); return 1; }
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
 // スマホ (ブラウザと Android): 指1本のタッチを 左クリックとして扱う (仮想パッドを押している指は除く)
 static bool tapNow = false, tapPrev = false;
@@ -539,8 +553,8 @@ static bool mousePressedW(int b) { return IsMouseButtonPressed(b) || (b == MOUSE
 #define mouseDownW IsMouseButtonDown
 #define mousePressedW IsMouseButtonPressed
 #endif
-static int l_mouse(lua_State *l) { lua_pushboolean(l, mouseDownW(mouseFromName(l, 1))); return 1; }
-static int l_mouse_pressed(lua_State *l) { lua_pushboolean(l, mousePressedW(mouseFromName(l, 1))); return 1; }
+static int l_mouse(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, mouseDownW(b) || tk_mouse(b, 1, NULL, NULL)); return 1; }
+static int l_mouse_pressed(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, mousePressedW(b) || tk_mouse(b, 2, NULL, NULL)); return 1; }
 
 static int l_sound(lua_State *l) {
     // 音を出す装置が無いPC (スピーカー無しなど) では、止めずに何もしない
@@ -570,7 +584,7 @@ static int l_stop_music(lua_State *l) { (void)l; stopMusicInternal(); return 0; 
 
 static int l_width(lua_State *l) { lua_pushinteger(l, gw); return 1; }
 static int l_height(lua_State *l) { lua_pushinteger(l, gh); return 1; }
-static int l_time(lua_State *l) { lua_pushnumber(l, GetTime()); return 1; }
+static int l_time(lua_State *l) { lua_pushnumber(l, testMode ? testClock : GetTime()); return 1; }
 static int l_fps(lua_State *l) { lua_pushinteger(l, GetFPS()); return 1; }
 static int l_quit(lua_State *l) { (void)l; quitRequested = 1; return 0; }
 
@@ -620,6 +634,7 @@ static int l_print(lua_State *l) {
     const char *msg = lua_tostring(l, -1);
     printf("%s\n", msg); fflush(stdout);
     addLog(msg);
+    tk_log(msg);
     return 0;
 }
 
@@ -664,6 +679,7 @@ static void setError(const char *msg) {
         p += len;
     }
     err_analyze(msg ? msg : "", gameDir, &errInfo);
+    tk_error(msg ? msg : errMsg);
     fprintf(stderr, "%s\n", errMsg);
     // エディタが「どこで・なぜ」を案内できるように、ファイルにも書いておく
     if (!exportedGame) SaveFileText(errFile(), (char *)(msg ? msg : errMsg));
@@ -984,7 +1000,8 @@ int game_frame(void) {
     three_mouse_scale = 1 / sc;
 
     // 保存したら自動で再読み込み / F5 で手動再読み込み
-    if (IsKeyPressed(KEY_F5)) loadGame(0);
+    if (testMode) { }
+    else if (IsKeyPressed(KEY_F5)) loadGame(0);
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
     else if (GetTime() - lastScan > 0.5) {
         lastScan = GetTime();
@@ -997,8 +1014,9 @@ int game_frame(void) {
     if (musicLoaded) UpdateMusicStream(curMusic);
 
     if (!hasError) {
-        fx_update(GetFrameTime());
-        lua_pushnumber(L, GetFrameTime());
+        float dt = testMode ? 1.0f / 60 : GetFrameTime();
+        fx_update(dt);
+        lua_pushnumber(L, dt);
         callGlobal("__hopla_update", 1);
     }
 
@@ -1101,6 +1119,229 @@ int run_game(const char *dir) {
 
     font_free();
     CloseAudioDevice();
+    CloseWindow();
+    return 0;
+}
+
+// ------------------------------------------------------------
+// 自動テスト (hopla --test <ゲームのフォルダ> <spec.lua>)
+//   Claude などの AI が「動かしてみて、画面とエラーを確かめる」ための実行方法。
+//   窓は出さず、決まった秒数だけ 1/60 秒刻みで進めて、結果をファイルに書く。
+//   spec.lua の例:
+//     return { seconds = 3, out = "C:/tmp/hopla-test",
+//              input = { { at = 0.5, key = "left", hold = 0.2 }, { at = 1, x = 300, y = 200 } },
+//              shots = { 1, 2.5 }, probe = "return find('Player').x" }
+//   out のフォルダに log.txt (print) / error.txt / state.txt (オブジェクト) / probe.txt / shot1.png... / done.txt
+// ------------------------------------------------------------
+#define TK_MAX 128
+typedef struct { double t0, t1; int key; int button; float x, y; } TkEvent;
+static TkEvent tkEv[TK_MAX]; static int tkCount = 0;
+static bool tkNow[512], tkPrev[512];
+static bool tmNow[3], tmPrev[3]; static float tmX = 0, tmY = 0; static bool tmUsed = false;
+static FILE *tkLogFile = NULL;
+
+static bool tk_key(int k, int which) {
+    if (!testMode || k < 0 || k >= 512) return false;
+    if (which == 0) return tkNow[k];
+    if (which == 1) return tkNow[k] && !tkPrev[k];
+    return !tkNow[k] && tkPrev[k];
+}
+
+static bool tk_mouse(int button, int which, float *mx, float *my) {
+    if (!testMode || !tmUsed) return false;
+    if (button < 0) { *mx = tmX; *my = tmY; return true; }
+    if (button > 2) return false;
+    if (which == 1) return tmNow[button];
+    return tmNow[button] && !tmPrev[button];
+}
+
+static void tk_log(const char *s) { if (testMode && tkLogFile) { fprintf(tkLogFile, "[%.2f] %s\n", testClock, s); fflush(tkLogFile); } }
+
+static const char *tkPath(const char *name) {
+    static char buf[1200]; snprintf(buf, sizeof buf, "%s/%s", tkOut, name); return buf;
+}
+
+static void tk_error(const char *msg) {
+    if (!testMode) return;
+    FILE *f = fopen(tkPath("error.txt"), "wb");
+    if (f) { fprintf(f, "%s", msg); fclose(f); }
+}
+
+static void tkInputUpdate(void) {
+    memcpy(tkPrev, tkNow, sizeof tkNow); memset(tkNow, 0, sizeof tkNow);
+    memcpy(tmPrev, tmNow, sizeof tmNow); memset(tmNow, 0, sizeof tmNow);
+    for (int i = 0; i < tkCount; i++) {
+        TkEvent *e = &tkEv[i];
+        if (testClock + 1e-6 < e->t0) continue;
+        if (e->button >= 0) { tmX = e->x; tmY = e->y; tmUsed = true; }   // 位置は離した後も残す
+        if (testClock + 1e-6 >= e->t1) continue;
+        if (e->key >= 0 && e->key < 512) tkNow[e->key] = true;
+        if (e->button >= 0 && e->button < 3) tmNow[e->button] = true;
+    }
+}
+
+static double tkShots[16]; static int tkShotCount = 0;
+static double tkSeconds = 3;
+static char tkProbe[8192];
+
+static double tkNum(lua_State *l, int idx, const char *k, double def) {
+    lua_getfield(l, idx, k); double v = lua_isnumber(l, -1) ? lua_tonumber(l, -1) : def; lua_pop(l, 1); return v;
+}
+
+// spec のテーブルを読む (知らないキー名などは Lua のエラーにする)
+static int tkParse(lua_State *l) {
+    luaL_checktype(l, 1, LUA_TTABLE);
+    tkSeconds = tkNum(l, 1, "seconds", 3);
+    if (tkSeconds < 0.05) tkSeconds = 0.05; if (tkSeconds > 120) tkSeconds = 120;
+    lua_getfield(l, 1, "out"); snprintf(tkOut, sizeof tkOut, "%s", luaL_checkstring(l, -1)); lua_pop(l, 1);
+    lua_getfield(l, 1, "probe"); snprintf(tkProbe, sizeof tkProbe, "%s", lua_isstring(l, -1) ? lua_tostring(l, -1) : ""); lua_pop(l, 1);
+    lua_getfield(l, 1, "input");
+    if (lua_istable(l, -1)) {
+        int n = (int)luaL_len(l, -1);
+        for (int i = 1; i <= n && tkCount < TK_MAX; i++) {
+            lua_rawgeti(l, -1, i);
+            if (lua_istable(l, -1)) {
+                TkEvent e = { 0 };
+                e.t0 = tkNum(l, -1, "at", 0);
+                e.t1 = e.t0 + tkNum(l, -1, "hold", 0.1);
+                e.key = -1; e.button = -1;
+                lua_getfield(l, -1, "key");
+                if (lua_isstring(l, -1)) e.key = keyFromName(l, lua_tostring(l, -1));
+                lua_pop(l, 1);
+                lua_getfield(l, -1, "x");
+                if (lua_isnumber(l, -1)) {
+                    e.x = (float)lua_tonumber(l, -1); e.y = (float)tkNum(l, -2, "y", 0);
+                    lua_getfield(l, -2, "button"); e.button = mouseFromName(l, lua_gettop(l)); lua_pop(l, 1);
+                }
+                lua_pop(l, 1);
+                tkEv[tkCount++] = e;
+            }
+            lua_pop(l, 1);
+        }
+    }
+    lua_pop(l, 1);
+    lua_getfield(l, 1, "shots");
+    if (lua_istable(l, -1)) {
+        int n = (int)luaL_len(l, -1);
+        for (int i = 1; i <= n && tkShotCount < 15; i++) { lua_rawgeti(l, -1, i); tkShots[tkShotCount++] = lua_tonumber(l, -1); lua_pop(l, 1); }
+    }
+    lua_pop(l, 1);
+    return 0;
+}
+
+static void tkWrite(const char *name, const char *text) {
+    FILE *f = fopen(tkPath(name), "wb");
+    if (f) { fputs(text ? text : "", f); fclose(f); }
+}
+
+static void tkShot(int n) {
+    Image img = LoadImageFromTexture(gameRT.texture);
+    ImageFlipVertical(&img);
+    char name[32]; snprintf(name, sizeof name, "shot%d.png", n);
+    ExportImage(img, tkPath(name));
+    UnloadImage(img);
+}
+
+// 終わった時のオブジェクトの様子と probe の結果 (Lua で文字にする)
+static const char *TK_DUMP =
+    "local function ser(v, d)\n"
+    "  d = d or 0\n"
+    "  if type(v) == 'string' then return string.format('%q', v) end\n"
+    "  if type(v) == 'number' then return (math.type(v) == 'integer' or v ~= math.floor(v)) and tostring(v) or string.format('%d', v) end\n"
+    "  if type(v) ~= 'table' then return tostring(v) end\n"
+    "  if d >= 3 then return '{...}' end\n"
+    "  local parts, n = {}, 0\n"
+    "  for k, x in pairs(v) do\n"
+    "    if not (type(k) == 'string' and k:sub(1, 2) == '__') and type(x) ~= 'function' then\n"
+    "      n = n + 1; if n > 40 then parts[#parts + 1] = '...'; break end\n"
+    "      parts[#parts + 1] = (type(k) == 'string' and k or '[' .. tostring(k) .. ']') .. '=' .. ser(x, d + 1)\n"
+    "    end\n"
+    "  end\n"
+    "  return '{' .. table.concat(parts, ', ') .. '}'\n"
+    "end\n"
+    "__tk_ser = ser\n"
+    "local out = { 'scene: ' .. tostring(current_scene and current_scene()) }\n"
+    "local keys = { 'type', 'x', 'y', 'w', 'h', 'visible', 'text', 'color', 'image', 'rotation', 'scale', 'alpha', 'z' }\n"
+    "local list = objects or {}\n"
+    "out[#out + 1] = 'objects: ' .. #list\n"
+    "for i, o in ipairs(list) do\n"
+    "  if i > 300 then out[#out + 1] = '...'; break end\n"
+    "  if not o.__removed then\n"
+    "    local p = {}\n"
+    "    for _, k in ipairs(keys) do local v = rawget(o, k); if v ~= nil then\n"
+    "      if type(v) == 'number' then v = (v == math.floor(v)) and string.format('%d', v) or string.format('%.1f', v)\n"
+    "      elseif type(v) == 'string' then v = string.format('%q', v) else v = tostring(v) end\n"
+    "      p[#p + 1] = k .. '=' .. v end end\n"
+    "    out[#out + 1] = string.format('%d. %s  %s', i, tostring(o.name), table.concat(p, ' '))\n"
+    "  end\n"
+    "end\n"
+    "return table.concat(out, '\\n')\n";
+
+int run_game_test(const char *dir, const char *specPath) {
+    SetTraceLogLevel(LOG_ERROR);
+    settings_load();
+    i18n_init(g_set.lang);
+    lua_State *sl = luaL_newstate();
+    luaL_openlibs(sl);
+    int ok = luaL_dofile(sl, specPath) == LUA_OK;
+    if (ok) { lua_pushcfunction(sl, tkParse); lua_insert(sl, -2); ok = lua_pcall(sl, 1, 0, 0) == LUA_OK; }
+    if (!ok) {
+        fprintf(stderr, "hopla --test: %s\n", lua_tostring(sl, -1));
+        if (tkOut[0]) tkWrite("error.txt", lua_tostring(sl, -1));
+        lua_close(sl);
+        return 2;
+    }
+    lua_close(sl);
+    MakeDirectory(tkOut);
+    const char *old[] = { "log.txt", "error.txt", "state.txt", "probe.txt", "done.txt" };
+    for (int i = 0; i < 5; i++) remove(tkPath(old[i]));
+    for (int i = 1; i <= 16; i++) { char n[32]; snprintf(n, sizeof n, "shot%d.png", i); remove(tkPath(n)); }
+    if (DirectoryExists(tkPath("saves"))) {   // 前のテストのセーブを消す
+        FilePathList fl = LoadDirectoryFiles(tkPath("saves"));
+        for (unsigned i = 0; i < fl.count; i++) remove(fl.paths[i]);
+        UnloadDirectoryFiles(fl);
+    }
+    tkLogFile = fopen(tkPath("log.txt"), "wb");
+    testMode = 1; testClock = 0;
+
+    SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_MSAA_4X_HINT);
+    InitWindow(800, 600, "Hopla test");
+    SetExitKey(KEY_NULL);
+    font_init(dir, 48, i18n_current());
+    game_begin(dir, 0);
+    SetTargetFPS(0);
+
+    int frames = (int)(tkSeconds * 60 + 0.5), shotN = 0, quitEarly = 0;
+    bool shotDone[16] = { 0 };
+    for (int f = 0; f < frames; f++) {
+        testClock = f / 60.0;
+        tkInputUpdate();
+        if (!game_frame()) { quitEarly = 1; break; }
+        for (int s = 0; s < tkShotCount; s++)
+            if (!shotDone[s] && testClock + 1.0 / 60 >= tkShots[s] - 1e-6) { shotDone[s] = true; tkShot(++shotN); }
+    }
+    tkShot(++shotN);
+    testClock += 1.0 / 60;
+
+    // 終わった時の様子
+    if (L) {
+        lua_settop(L, 0);
+        if (luaL_dostring(L, TK_DUMP) == LUA_OK) tkWrite("state.txt", lua_tostring(L, -1));
+        else tkWrite("state.txt", lua_tostring(L, -1));
+        lua_settop(L, 0);
+        if (tkProbe[0]) {
+            lua_getglobal(L, "__tk_ser");
+            int st = luaL_loadbufferx(L, tkProbe, strlen(tkProbe), "=probe", "t");
+            if (st == LUA_OK) st = lua_pcall(L, 0, 1, 0);
+            if (st == LUA_OK && lua_isfunction(L, 1)) { lua_pcall(L, 1, 1, 0); tkWrite("probe.txt", lua_tostring(L, -1)); }
+            else tkWrite("probe.txt", TextFormat("probe error: %s", lua_tostring(L, -1)));
+            lua_settop(L, 0);
+        }
+    }
+    tkWrite("done.txt", TextFormat("frames=%d seconds=%.2f shots=%d quit=%d error=%d", (int)(testClock * 60 + 0.5), testClock, shotN, quitEarly, hasError));
+    if (tkLogFile) { fclose(tkLogFile); tkLogFile = NULL; }
+    game_end();
+    font_free();
     CloseWindow();
     return 0;
 }

@@ -51,8 +51,9 @@ B2DEF=""; [ "$TARGET" = web ] && B2DEF="-DBOX2D_DISABLE_SIMD"; [ "$TARGET" = and
 for c in $DEPS/box2d/src/*.c; do f=b2_$(basename $c .c); [ $OUT/obj/$f.o -nt $c ] || $CC -O2 -std=gnu17 $B2DEF -ffunction-sections -fdata-sections -I$DEPS/box2d/include -I$DEPS/box2d/src -w -c $c -o $OUT/obj/$f.o; done
 # prelude.lua と言語ファイルを C の文字列に埋め込む
 python3 $ROOT/tools/embed.py prelude $ROOT/src/prelude.lua $ROOT/src/prelude.inc
+python3 $ROOT/tools/embed.py text MCP_LUA $ROOT/src/mcp.lua $ROOT/src/mcp.inc
 python3 $ROOT/tools/embed.py lang $ROOT/src/lang.inc $ROOT/lang/ja.lua $ROOT/lang/en.lua $ROOT/lang/zh-Hans.lua $ROOT/lang/zh-Hant.lua $ROOT/lang/ko.lua $ROOT/lang/es.lua $ROOT/lang/fr.lua $ROOT/lang/de.lua $ROOT/lang/pt.lua
-SRCS="main runtime editor font codeedit i18n settings errhelp apidoc help effects three physics net apk update"
+SRCS="main runtime editor font codeedit i18n settings errhelp apidoc help effects three physics net apk update mcp"
 [ "$TARGET" = web ] && SRCS="main runtime font i18n settings errhelp apidoc effects three physics net"   # Web はゲームだけ (エディタなし)
 [ "$TARGET" = android ] && SRCS="main runtime font i18n settings errhelp apidoc effects three physics net android"   # Android もゲームだけ
 for f in $SRCS; do
