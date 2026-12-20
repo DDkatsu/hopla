@@ -525,6 +525,18 @@ static int l_forward_3d(lua_State *l) {
     lua_pushnumber(l, sinf(yaw) * cosf(pitch)); lua_pushnumber(l, sinf(pitch)); lua_pushnumber(l, -cosf(yaw) * cosf(pitch));
     return 3;
 }
+// angle_3d(x1, y1, z1, x2, y2, z2) → yaw, pitch (1 から 2 を向く角度。forward_3d と同じ向き)
+static int l_angle_3d(lua_State *l) {
+    float dx = num(l,4) - num(l,1), dy = num(l,5) - num(l,2), dz = num(l,6) - num(l,3);
+    lua_pushnumber(l, atan2f(dx, -dz) * RAD2DEG);
+    lua_pushnumber(l, atan2f(dy, sqrtf(dx * dx + dz * dz)) * RAD2DEG);
+    return 2;
+}
+// distance_3d(x1, y1, z1, x2, y2, z2) → 距離
+static int l_distance_3d(lua_State *l) {
+    lua_pushnumber(l, Vector3Distance((Vector3){ num(l,1), num(l,2), num(l,3) }, (Vector3){ num(l,4), num(l,5), num(l,6) }));
+    return 1;
+}
 // right_3d(yaw) → dx, dz (右の向き)
 static int l_right_3d(lua_State *l) {
     float yaw = (float)luaL_optnumber(l, 1, 0) * DEG2RAD;
@@ -599,7 +611,7 @@ void three_register(lua_State *l, Texture2D *(*tex)(lua_State *, const char *), 
         { "cube", l_cube }, { "cube_line", l_cube_line }, { "sphere", l_sphere }, { "cylinder", l_cylinder },
         { "plane", l_plane }, { "line_3d", l_line_3d }, { "triangle_3d", l_triangle_3d },
         { "billboard", l_billboard }, { "model", l_model },
-        { "forward_3d", l_forward_3d }, { "right_3d", l_right_3d },
+        { "forward_3d", l_forward_3d }, { "right_3d", l_right_3d }, { "angle_3d", l_angle_3d }, { "distance_3d", l_distance_3d },
         { "ray_hit_cube", l_ray_hit_cube }, { "ray_hit_sphere", l_ray_hit_sphere },
         { "hit_cube", l_hit_cube }, { "hit_sphere", l_hit_sphere }, { "to_screen_3d", l_to_screen_3d },
         { "mouse_lock", l_mouse_lock }, { "mouse_move", l_mouse_move },

@@ -724,6 +724,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["model"] = "Zeichnet eine 3D-Modelldatei (.obj / .glb / .gltf). Lege sie in den Ordner models. scale ist die Größe; yaw, pitch, roll drehen sie (Grad).",
     ["forward_3d"] = "Gibt die Vorwärtsrichtung zu yaw und pitch als dx, dy, dz zurück (Länge 1). Zum Bewegen und Schießen.",
     ["right_3d"] = "Gibt die Richtung nach rechts zu yaw als rx, rz zurück. Für Seitschritte.",
+    ["angle_3d"] = "Gibt yaw und pitch (Grad) zurück, um von Punkt 1 zu Punkt 2 zu schauen. Zum Drehen von Gegnern zum Spieler oder für Zielsuchraketen.",
+    ["distance_3d"] = "Gibt den Abstand zwischen zwei Punkten zurück.",
     ["ray_hit_cube"] = "Zieht eine gerade Linie von (ox, oy, oz) Richtung (dx, dy, dz) und gibt zurück, in welcher Entfernung sie die Kiste trifft, sonst nil. Für Schüsse und Sichtlinien.",
     ["ray_hit_sphere"] = "Gibt zurück, in welcher Entfernung eine gerade Linie eine Kugel trifft, sonst nil. Für FPS-Schüsse.",
     ["hit_cube"] = "Gibt true zurück, wenn sich zwei Kisten (Mitte plus Breite, Höhe, Tiefe) überlappen.",

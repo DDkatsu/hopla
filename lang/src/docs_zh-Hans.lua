@@ -409,6 +409,8 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["model"] = "绘制 3D 模型文件 (.obj / .glb / .gltf)。放在 models 文件夹里使用。scale 是大小，yaw・pitch・roll 是朝向 (度)。",
     ["forward_3d"] = "以 dx, dy, dz 返回 yaw 和 pitch 朝向的“前方” (长度 1)。用于前进和射击方向。",
     ["right_3d"] = "以 rx, rz 返回 yaw 朝向的“右方”。用于横向移动。",
+    ["angle_3d"] = "返回从位置1看向位置2的 yaw 和 pitch (度)。用于让敌人转向玩家或追踪导弹。",
+    ["distance_3d"] = "返回两个位置之间的距离。",
     ["ray_hit_cube"] = "从 (ox, oy, oz) 向 (dx, dy, dz) 拉一条直线，返回碰到方块的距离。没碰到则返回 nil。用于子弹和视线判定。",
     ["ray_hit_sphere"] = "返回直线碰到球的距离。没碰到则返回 nil。用于 FPS 的子弹判定。",
     ["hit_cube"] = "两个方块 (中心与宽、高、深) 重叠时返回 true。",

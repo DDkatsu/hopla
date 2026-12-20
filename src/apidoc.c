@@ -127,6 +127,8 @@ const ApiDoc API_DOCS[] = {
     { "model", "model(path, x, y, z, scale, yaw, pitch, roll, color)", "model(\"models/car.obj\", x, 0, z, 1, yaw)", AC_3D },
     { "forward_3d", "forward_3d(yaw, pitch)", "local dx, dy, dz = forward_3d(yaw, pitch)\nx = x + dx * speed * dt\nz = z + dz * speed * dt", AC_3D },
     { "right_3d", "right_3d(yaw)", "local rx, rz = right_3d(yaw)\nx = x + rx * 5 * dt   -- side step right", AC_3D },
+    { "angle_3d", "angle_3d(x1, y1, z1, x2, y2, z2)", "-- turn the enemy toward the player\nlocal yaw, pitch = angle_3d(e.x, e.y, e.z, p.x, p.y, p.z)\ne.yaw = yaw", AC_3D },
+    { "distance_3d", "distance_3d(x1, y1, z1, x2, y2, z2)", "if distance_3d(e.x, e.y, e.z, p.x, p.y, p.z) < 10 then\n  chase = true\nend", AC_3D },
     { "ray_hit_cube", "ray_hit_cube(ox, oy, oz, dx, dy, dz, x, y, z, w, h, d)", "local d = ray_hit_cube(px, 1.6, pz, dx, dy, dz, wx, 1.5, wz, 4, 3, 4)\nif d then print(\"wall at \" .. d) end", AC_3D },
     { "ray_hit_sphere", "ray_hit_sphere(ox, oy, oz, dx, dy, dz, x, y, z, r)", "local dx, dy, dz = forward_3d(yaw, pitch)\nif ray_hit_sphere(px, 1.6, pz, dx, dy, dz, ex, 1.2, ez, 1) then\n  score = score + 100\nend", AC_3D },
     { "hit_cube", "hit_cube(x1, y1, z1, w1, h1, d1, x2, y2, z2, w2, h2, d2)", "if hit_cube(px, 1, pz, 1, 2, 1, bx, 1, bz, 2, 2, 2) then hp = hp - 1 end", AC_3D },

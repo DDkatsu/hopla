@@ -1,4 +1,4 @@
-# Hopla v0.7.1
+# Hopla v0.8.0
 
 軽くて分かりやすい、Windows向けの2Dゲームエンジンです。
 シーンにオブジェクトを並べて、インスペクターで調整して、▶ で遊べるエディタ付き。
@@ -249,6 +249,8 @@ end
 -- 進む・見回す
 local dx, dy, dz = forward_3d(yaw, pitch)
 local rx, rz = right_3d(yaw)
+local eyaw, epitch = angle_3d(ex, ey, ez, px, 1.6, pz)   -- 敵をプレイヤーに向ける角度
+local dist = distance_3d(ex, ey, ez, px, 1.6, pz)
 if mouse_pressed("left") then mouse_lock(true) end
 local mx, my = mouse_move()
 

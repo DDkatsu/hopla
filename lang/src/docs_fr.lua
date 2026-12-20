@@ -409,6 +409,8 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["model"] = "Dessine un fichier de modèle 3D (.obj / .glb / .gltf). Mettez-le dans le dossier models. scale est la taille ; yaw, pitch, roll le tournent (degrés).",
     ["forward_3d"] = "Renvoie la direction avant de yaw et pitch en dx, dy, dz (longueur 1). Pour avancer et tirer.",
     ["right_3d"] = "Renvoie la direction droite de yaw en rx, rz. Pour les pas de côté.",
+    ["angle_3d"] = "Renvoie le yaw et le pitch (degrés) pour regarder du point 1 vers le point 2. Pour tourner les ennemis vers le joueur ou pour des missiles à tête chercheuse.",
+    ["distance_3d"] = "Renvoie la distance entre deux points.",
     ["ray_hit_cube"] = "Trace une ligne droite depuis (ox, oy, oz) vers (dx, dy, dz) et renvoie à quelle distance elle touche la boîte, ou nil. Pour les balles et la ligne de vue.",
     ["ray_hit_sphere"] = "Renvoie à quelle distance une ligne droite touche une boule, ou nil. Pour les balles d'un FPS.",
     ["hit_cube"] = "Renvoie true si deux boîtes (centre plus largeur, hauteur, profondeur) se touchent.",
