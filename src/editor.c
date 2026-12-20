@@ -2998,10 +2998,19 @@ int run_editor(const char *projectDir) {
     if (projectDir) openProject(projectDir);
     double lastAssetScan = 0;
 
+    double lastInput = 0; int curFps = 60;
     while (!WindowShouldClose()) {
+        if (!playing) {   // しばらく何も触っていない時と、ほかの窓を使っている時は 描く回数を減らしてパソコンを軽くする
+            bool input = IsFileDropped() || GetMouseWheelMove() != 0 || GetMouseDelta().x != 0 || GetMouseDelta().y != 0;
+            for (int b = 0; b < 3 && !input; b++) if (IsMouseButtonDown(b)) input = true;
+            for (int k = 32; k < 349 && !input; k++) if (IsKeyDown(k)) input = true;
+            if (input) lastInput = GetTime();
+            int want = !IsWindowFocused() ? 15 : (GetTime() - lastInput > 3 ? 30 : 60);
+            if (want != curFps) { SetTargetFPS(want); curFps = want; }
+        }
         if (playing) {
             plat_text_input(0);
-            if (!game_frame()) { game_end(); playing = false; swallowMouse = true; SetTargetFPS(60); scanAssets(); setStatus(T("ゲームを止めました")); }
+            if (!game_frame()) { game_end(); playing = false; swallowMouse = true; SetTargetFPS(60); curFps = 60; lastInput = GetTime(); scanAssets(); setStatus(T("ゲームを止めました")); }
             continue;
         }
         updateScale();
