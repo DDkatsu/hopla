@@ -56,3 +56,7 @@ const char *plat_ui_lang(void) {
     return buf;
 }
 float plat_dpi_scale(void) { return 1.0f; }
+
+// 日本語入力の変換中表示は iPad では OS が出すので、何もしない
+const char *plat_ime_preedit(void) { return ""; }
+void plat_ime_caret(float x, float y, float h) { (void)x; (void)y; (void)h; }

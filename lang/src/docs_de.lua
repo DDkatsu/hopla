@@ -403,6 +403,10 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 ]==],
     faq = [==[
 # Wenn etwas nicht klappt
+## „Der Computer wurde durch Windows geschützt“ erscheint und nichts startet
+- Hopla und exportierte Spiele haben keine kostenpflichtige Signatur, daher kann Windows sie beim ersten Mal blockieren
+- Im blauen Fenster auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“ klicken. Danach erscheint es nicht mehr
+- Wenn „Trotzdem ausführen“ fehlt: Rechtsklick auf das zip → „Eigenschaften“ → unten „Zulassen“ anhaken → OK, dann neu entpacken
 ## Der Spielbildschirm ist schwarz oder leer
 - Prüfe, ob deine Objekte im cyanfarbenen Rahmen (dem Spielbildschirm) liegen
 - Prüfe, ob im Inspektor "Sichtbar" angehakt ist und die Deckkraft nicht 0 ist

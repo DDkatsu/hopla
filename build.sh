@@ -10,7 +10,7 @@ LUASRC="lapi lcode lctype ldebug ldo ldump lfunc lgc llex lmem lobject lopcodes 
 RLSRC="rcore rshapes rtextures rtext rmodels utils raudio rglfw"
 if [ "$TARGET" = windows ]; then
   CC=x86_64-w64-mingw32-gcc; EXE=hopla.exe
-  LIBS="-static -lopengl32 -lgdi32 -lwinmm -lshell32 -lole32 -lwinhttp -mwindows"
+  LIBS="-static -lopengl32 -lgdi32 -lwinmm -lshell32 -lole32 -lwinhttp -limm32 -mwindows"
   RLDEF="-DPLATFORM_DESKTOP -DGRAPHICS_API_OPENGL_33"
 elif [ "$TARGET" = linux-sdl ]; then
   # iPad 版と同じ土台 (SDL + OpenGL ES2) を Linux で確かめる用

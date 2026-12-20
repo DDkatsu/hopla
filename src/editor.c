@@ -806,6 +806,7 @@ static void drawEditBox(Rectangle r, const char *show, bool focused, bool h) {
         if (editSelAll && show[0]) DrawRectangle((int)ox - 1, (int)r.y + 5, (int)w + 3, (int)r.height - 10, C_CYAN_MID);
         txt(show, ox, r.y + (r.height - 16 * uiMul) / 2 - 1, 16, C_TEXT);
         if (fmod(GetTime() - caretTime, 1.0) < 0.55) DrawRectangle((int)(ox + cw), (int)r.y + 6, 2, (int)r.height - 12, C_CYAN);
+        ime_draw(ox + cw, r.y + 4, r.height - 8, TS(16));
     } else {
         txt(show, ox, r.y + (r.height - 16 * uiMul) / 2 - 1, 16, C_TEXT);
     }
@@ -1212,6 +1213,19 @@ static void exportGame(void) {
     if (FileExists(lic)) { char d[2048]; snprintf(d, sizeof d, "%s/THIRD_PARTY_LICENSES.txt", out); copyFile(lic, d); }
     char mk[2048]; snprintf(mk, sizeof mk, "%s/hopla_play.txt", out);
     SaveFileText(mk, "If this file exists, the exe in this folder starts the game instead of the editor.\nこのファイルがあると、同じフォルダの exe はエディタではなくゲームとして起動します。\nMade with Hopla\n");
+    char rd[2100]; snprintf(rd, sizeof rd, "%s/README.txt", out);
+    SaveFileText(rd,
+        "Made with Hopla\n"
+        "\n"
+        "- 遊び方: exe をダブルクリックします。\n"
+        "- 青い画面で「Windows によって PC が保護されました」と出たら、「詳細情報」→「実行」を押してください。\n"
+        "  (有料の電子署名を付けていないため、初めての時だけ出ます。「実行」が出ない時は、zip を右クリック →\n"
+        "  「プロパティ」→「許可する」にチェック → OK のあと、展開し直してください)\n"
+        "\n"
+        "- How to play: double-click the exe.\n"
+        "- If a blue \"Windows protected your PC\" screen appears, press \"More info\" then \"Run anyway\".\n"
+        "  (It appears only the first time, because the game has no paid code signature. If \"Run anyway\" is missing,\n"
+        "  right-click the zip -> Properties -> check \"Unblock\" -> OK, then extract it again.)\n");
     snprintf(exportDir, sizeof exportDir, "%s", out);
     setStatus(T("書き出しました。開いたフォルダごと配布できます"));
     plat_open_path(out);

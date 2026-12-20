@@ -5,6 +5,7 @@
 // lang: 字形を優先する言語 ("ja", "zh-Hans", "ko" など)。NULL なら日本語
 void font_init(const char *gameDir, int baseSize, const char *lang);
 void font_draw(const char *s, float x, float y, float size, Color c);
+void ime_draw(float x, float y, float h, float size);   // 日本語入力の変換中の文字を描く
 void font_set_bold(int on);
 Vector2 font_measure(const char *s, float size);
 void font_free(void);

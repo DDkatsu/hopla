@@ -403,6 +403,10 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 ]==],
     faq = [==[
 # Dépannage
+## « Windows a protégé votre ordinateur » s'affiche et rien ne démarre
+- Hopla et les jeux exportés n'ont pas de signature numérique payante, Windows peut donc les bloquer la première fois
+- Sur l'écran bleu, cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ». Cela n'apparaît plus ensuite
+- Si « Exécuter quand même » n'apparaît pas, clic droit sur le zip → « Propriétés » → cochez « Débloquer » en bas → OK, puis décompressez-le à nouveau
 ## L'écran du jeu est noir ou vide
 - Vérifiez que vos objets sont dans le cadre cyan (l'écran du jeu)
 - Vérifiez que « Visible » est coché dans l'Inspecteur et que l'opacité n'est pas à 0

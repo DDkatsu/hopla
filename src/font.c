@@ -268,3 +268,18 @@ float font_draw_wrapped(const char *s, float x, float y, float maxW, float size,
     }
     return cy - y;
 }
+
+// 日本語入力の変換中の文字を カーソルの所に描く (x, y はカーソルの左上、h は行の高さ。エディタの座標)
+// 変換の候補の窓も ここに出るよう OS に伝える
+#include "settings.h"
+void ime_draw(float x, float y, float h, float size) {
+    plat_ime_caret(x * g_uiScale, (y + h) * g_uiScale, h * g_uiScale);
+    const char *p = plat_ime_preedit();
+    if (!p || !p[0]) return;
+    Vector2 m = font_measure(p, size);
+    Color bg = { 0xE0, 0xF4, 0xF8, 255 }, line = { 0x00, 0x92, 0xB8, 255 }, ink = { 0x1F, 0x2D, 0x33, 255 };
+    DrawRectangle((int)x, (int)y, (int)m.x + 4, (int)h, bg);
+    font_draw(p, x + 2, y + (h - size) / 2 - 1, size, ink);
+    DrawRectangle((int)x + 1, (int)(y + h - 3), (int)m.x + 2, 2, line);
+    DrawRectangle((int)(x + m.x + 3), (int)y + 2, 2, (int)h - 4, line);   // 変換中のカーソル
+}

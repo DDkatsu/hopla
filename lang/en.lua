@@ -748,6 +748,10 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 ]==],
     faq = [==[
 # Troubleshooting
+## "Windows protected your PC" appears and it won't start
+- Hopla and exported games have no paid code signature, so Windows may stop them the first time
+- On the blue screen, press "More info", then "Run anyway". It won't appear again after that
+- If "Run anyway" doesn't appear, right-click the zip → "Properties" → check "Unblock" at the bottom → OK, then extract it again
 ## The game screen is black or empty
 - Check that your objects are inside the cyan frame (the game screen)
 - Check that "Visible" is ticked in the Inspector and that opacity is not 0

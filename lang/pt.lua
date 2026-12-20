@@ -748,6 +748,10 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 ]==],
     faq = [==[
 # Resolução de problemas
+## Aparece "O Windows protegeu o computador" e não abre
+- O Hopla e os jogos exportados não têm assinatura digital paga, então o Windows pode bloqueá-los na primeira vez
+- Na tela azul, clique em "Mais informações" e depois em "Executar assim mesmo". Depois disso não aparece mais
+- Se "Executar assim mesmo" não aparecer, clique com o botão direito no zip → "Propriedades" → marque "Desbloquear" embaixo → OK e extraia de novo
 ## A tela do jogo está preta ou vazia
 - Confira se os seus objetos estão dentro da moldura ciano (a tela do jogo)
 - Confira se "Visível" está marcado no Inspetor e se a opacidade não está em 0

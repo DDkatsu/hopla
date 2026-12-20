@@ -9,5 +9,8 @@ void plat_after_init(void);                             // 窓を作った直後
 void plat_text_input(int on);                           // 画面キーボードを出す / しまう (iPad)
 const char *plat_resource_dir(void);                    // 同梱ファイル (フォントなど) の場所
 const char *plat_ui_lang(void);                         // OS の表示言語 (例: "ja", "en", "zh-Hans")
-float plat_dpi_scale(void);                             // 画面の表示倍率 (Windows の 150% なら 1.5)
+float plat_dpi_scale(void);
+// 日本語入力 (IME): 変換中の文字 (無ければ "") と、変換の候補を出す場所 (窓の中の画素)
+const char *plat_ime_preedit(void);
+void plat_ime_caret(float x, float y, float h);                             // 画面の表示倍率 (Windows の 150% なら 1.5)
 #endif

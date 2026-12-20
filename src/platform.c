@@ -65,6 +65,71 @@ float plat_dpi_scale(void) {
     return dpi > 0 ? dpi / 96.0f : 1.0f;
 }
 
+// ---- 日本語入力 (IME) ----
+// GLFW は変換中の文字を教えてくれないので、窓の処理を横取りして WM_IME_COMPOSITION を読む
+// 変換中の文字は エディタが自分でカーソルの所に描く (Windows の小さな窓は出さない)
+#include <imm.h>
+void *GetWindowHandle(void);   // raylib (windows.h と raylib.h は一緒に読めないので ここで宣言)
+static WNDPROC imeOld = NULL;
+static HWND imeWnd = NULL;
+static char imePre[1024] = "";
+static int imeX = 0, imeY = 0, imeH = 20, imeHave = 0;
+static void imePlace(HWND w) {
+    if (!imeHave) return;
+    HIMC c = ImmGetContext(w);
+    if (!c) return;
+    COMPOSITIONFORM cf = { 0 };
+    cf.dwStyle = CFS_POINT; cf.ptCurrentPos.x = imeX; cf.ptCurrentPos.y = imeY;
+    ImmSetCompositionWindow(c, &cf);
+    CANDIDATEFORM cd = { 0 };
+    cd.dwIndex = 0; cd.dwStyle = CFS_EXCLUDE;
+    cd.ptCurrentPos.x = imeX; cd.ptCurrentPos.y = imeY;
+    cd.rcArea.left = imeX; cd.rcArea.top = imeY; cd.rcArea.right = imeX + 2; cd.rcArea.bottom = imeY + imeH;
+    ImmSetCandidateWindow(c, &cd);
+    ImmReleaseContext(w, c);
+}
+static LRESULT CALLBACK imeProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
+    switch (m) {
+    case WM_IME_SETCONTEXT:
+        lp &= ~(LPARAM)ISC_SHOWUICOMPOSITIONWINDOW;   // 変換中の文字は自分で描く
+        break;
+    case WM_IME_STARTCOMPOSITION:
+        imePre[0] = 0; imePlace(w);
+        return 0;
+    case WM_IME_COMPOSITION:
+        if (lp & GCS_COMPSTR) {
+            HIMC c = ImmGetContext(w);
+            if (c) {
+                WCHAR ws[512];
+                LONG n = ImmGetCompositionStringW(c, GCS_COMPSTR, ws, sizeof ws - sizeof(WCHAR));
+                int k = n > 0 ? WideCharToMultiByte(CP_UTF8, 0, ws, n / (int)sizeof(WCHAR), imePre, sizeof imePre - 1, NULL, NULL) : 0;
+                imePre[k > 0 ? k : 0] = 0;
+                ImmReleaseContext(w, c);
+            }
+        }
+        if (lp & GCS_RESULTSTR) imePre[0] = 0;
+        imePlace(w);
+        break;   // 決まった文字は 元の処理が WM_CHAR にして GLFW に届ける
+    case WM_IME_ENDCOMPOSITION:
+        imePre[0] = 0;
+        break;
+    }
+    return CallWindowProcW(imeOld, w, m, wp, lp);
+}
+static void imeHook(void) {
+    HWND w = (HWND)GetWindowHandle();
+    if (!w || imeOld) return;
+    imeWnd = w;
+    imeOld = (WNDPROC)SetWindowLongPtrW(w, GWLP_WNDPROC, (LONG_PTR)imeProc);
+}
+const char *plat_ime_preedit(void) { return imePre; }
+void plat_ime_caret(float x, float y, float h) {
+    int nx = (int)x, ny = (int)y, nh = (int)h;
+    if (imeHave && nx == imeX && ny == imeY && nh == imeH) return;
+    imeX = nx; imeY = ny; imeH = nh; imeHave = 1;
+    if (imeWnd && imePre[0]) imePlace(imeWnd);
+}
+
 #elif defined(__ANDROID__)
 // Android 版 (apk)。セーブは アプリの内部フォルダ (アプリを消すと一緒に消える)
 #include "android.h"
@@ -149,7 +214,13 @@ float plat_dpi_scale(void) {
 #endif
 
 #if !(defined(__APPLE__) && defined(HOPLA_IOS))
+#if defined(_WIN32)
+void plat_after_init(void) { imeHook(); }
+#else
 void plat_after_init(void) { }
+const char *plat_ime_preedit(void) { const char *t = getenv("HOPLA_TEST_PREEDIT"); return t ? t : ""; }   // 見た目の確認用
+void plat_ime_caret(float x, float y, float h) { (void)x; (void)y; (void)h; }
+#endif
 void plat_text_input(int on) { (void)on; }
 #if defined(__EMSCRIPTEN__)
 const char *plat_resource_dir(void) { return "/"; }   // hopla-font.ttf を / に置く
