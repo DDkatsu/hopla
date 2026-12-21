@@ -6,6 +6,7 @@
 <title>Hopla — かんたん・かるい 2D ゲームエンジン</title>
 <meta name="description" content="Hopla は初心者向けの無料の 2D ゲームエンジンです。シーン画面とインスペクターのあるエディタで作って、パソコン・スマホのブラウザ・Android 向けに書き出せます。">
 <link rel="icon" href="favicon.ico">
+<script>document.documentElement.classList.add("js");</script>
 <style>
   :root { --cyan: #0092B8; --cyan-dark: #006E8C; --cyan-light: #E3F5FA; --text: #1F2D33; --sub: #52666E; --line: #D5E6EC; }
   * { box-sizing: border-box; }
@@ -41,6 +42,30 @@
   ol.steps li { margin-bottom: 8px; }
   .alt { background: #F6FBFD; }
   footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--sub); font-size: 14px; }
+  /* 動き: 押すと弾む・ダウンロードの矢印・♡・画像の読み込み・スクロールで出る */
+  .btn { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), background-color .2s, border-color .2s; }
+  .btn:active { transform: scale(.95); transition-duration: .08s; }
+  .btn .ico { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+  .dl .ico { width: 18px; height: 18px; overflow: visible; }
+  .dl .arrow { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .dl:hover .arrow { transform: translateY(2px); }
+  .dl.go .arrow { animation: dl-drop .45s cubic-bezier(.5, 0, .3, 1); }
+  .dl.go .tray { animation: dl-tray .45s ease-out; transform-origin: 9px 16px; }
+  @keyframes dl-drop { 0% { transform: translateY(0); } 45% { transform: translateY(5px); opacity: 0; } 46% { transform: translateY(-8px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+  @keyframes dl-tray { 0%, 35% { transform: scaleX(1); } 55% { transform: scaleX(1.25); } 100% { transform: scaleX(1); } }
+  .heart { display: inline-block; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .btn:hover .heart { transform: scale(1.18); }
+  .btn.pop .heart { animation: heart-pop .5s cubic-bezier(.34, 1.56, .64, 1); color: #E0457B; }
+  @keyframes heart-pop { 0% { transform: scale(1); } 30% { transform: scale(.7); } 65% { transform: scale(1.4); } 100% { transform: scale(1); } }
+  .js img.fade { opacity: 0; transform: scale(.985); transition: opacity .5s ease, transform .6s ease; }
+  .js img.fade.loaded { opacity: 1; transform: none; }
+  .js .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .3, 1); }
+  .js .reveal.shown { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .btn:active, .dl .arrow, .heart { transition: none; transform: none; }
+    .dl.go .arrow, .dl.go .tray, .btn.pop .heart { animation: none; }
+    .js img.fade, .js .reveal { opacity: 1; transform: none; transition: none; }
+  }
   @media (max-width: 760px) { .brand h1 { font-size: 42px; } .two { grid-template-columns: 1fr; } header { padding-top: 36px; } }
 </style>
 </head>
@@ -51,9 +76,9 @@
     <p class="tag">かんたん・かるい 2D ゲームエンジン</p>
     <p class="lead">置いて、動かして、遊ぶ。シーン画面とインスペクターのあるエディタで、はじめての人でもゲームを作れます。できたゲームはパソコン用、スマホのブラウザ用、Android 用に書き出せます。無料で、ソースも公開しています。</p>
     <div class="buttons">
-      <a class="btn primary" href="https://github.com/DDkatsu/hopla/releases">Windows 版をダウンロード</a>
+      <a class="btn primary dl" href="https://github.com/DDkatsu/hopla/releases"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g class="arrow"><path d="M9 2v9"/><path d="M5 7.5l4 4 4-4"/></g><path class="tray" d="M3 16h12"/></svg>Windows 版をダウンロード</a>
       <a class="btn ghost" href="https://github.com/DDkatsu/hopla">GitHub で見る</a>
-      <a class="btn ghost" href="https://github.com/sponsors/DDkatsu">♡ 応援する</a>
+      <a class="btn ghost sponsor" href="https://github.com/sponsors/DDkatsu"><span class="heart" aria-hidden="true">♡</span> 応援する</a>
     </div>
     <p class="note">いまはベータ版です。zip を展開して <code>hopla.exe</code> を開きます。「Windows によって PC が保護されました」と出たら「詳細情報」→「実行」を押してください。</p>
   </div>
@@ -61,7 +86,7 @@
 
 <section>
   <div class="wrap">
-    <img class="shot" src="img/editor.jpg" alt="Hopla のエディタ。左にシーンとオブジェクト、真ん中にゲーム画面、右にインスペクター" loading="lazy">
+    <img class="shot fade" src="img/editor.jpg" alt="Hopla のエディタ。左にシーンとオブジェクト、真ん中にゲーム画面、右にインスペクター" loading="lazy">
   </div>
 </section>
 
@@ -69,14 +94,14 @@
   <div class="wrap">
     <h2>できること</h2>
     <div class="features">
-      <div class="card"><h3>見て分かるエディタ</h3><p>四角や画像を置いて、ドラッグで動かして、右のインスペクターで調整。スクリプト(Lua)はエディタの中で書けます。</p></div>
-      <div class="card"><h3>エラーをやさしい言葉で</h3><p>書き間違いがあると、どこが・なぜ・どう直すかを出します。「もしかして」の候補も出ます。</p></div>
-      <div class="card"><h3>9 つの言語</h3><p>日本語・English・简体中文・繁體中文・한국어・Español・Français・Deutsch・Português。</p></div>
-      <div class="card"><h3>ゲームの骨組みが入っている</h3><p>タイルマップ、コマ送りアニメ、カメラ、セーブ、2D 物理、画面エフェクトとパーティクル。</p></div>
-      <div class="card"><h3>3D や一人称視点も</h3><p>運転席から見るレース、FPS、フライトシューティングも作れる 3D の命令があります。</p></div>
-      <div class="card"><h3>オンライン対戦</h3><p>部屋に入ってメッセージを送り合う仕組みと、中継サーバーの置き方の説明つき。</p></div>
-      <div class="card"><h3>書き出し</h3><p>Windows 用のフォルダ、スマホ・ブラウザで遊べる形(itch.io にも置ける)、Android の apk(試験中)。</p></div>
-      <div class="card"><h3>かるい</h3><p>C と raylib で作った小さなエンジン。古めのパソコンでもさくさく動くのをめざしています。</p></div>
+      <div class="card reveal"><h3>見て分かるエディタ</h3><p>四角や画像を置いて、ドラッグで動かして、右のインスペクターで調整。スクリプト(Lua)はエディタの中で書けます。</p></div>
+      <div class="card reveal"><h3>エラーをやさしい言葉で</h3><p>書き間違いがあると、どこが・なぜ・どう直すかを出します。「もしかして」の候補も出ます。</p></div>
+      <div class="card reveal"><h3>9 つの言語</h3><p>日本語・English・简体中文・繁體中文・한국어・Español・Français・Deutsch・Português。</p></div>
+      <div class="card reveal"><h3>ゲームの骨組みが入っている</h3><p>タイルマップ、コマ送りアニメ、カメラ、セーブ、2D 物理、画面エフェクトとパーティクル。</p></div>
+      <div class="card reveal"><h3>3D や一人称視点も</h3><p>運転席から見るレース、FPS、フライトシューティングも作れる 3D の命令があります。</p></div>
+      <div class="card reveal"><h3>オンライン対戦</h3><p>部屋に入ってメッセージを送り合う仕組みと、中継サーバーの置き方の説明つき。</p></div>
+      <div class="card reveal"><h3>書き出し</h3><p>Windows 用のフォルダ、スマホ・ブラウザで遊べる形(itch.io にも置ける)、Android の apk(試験中)。</p></div>
+      <div class="card reveal"><h3>かるい</h3><p>C と raylib で作った小さなエンジン。古めのパソコンでもさくさく動くのをめざしています。</p></div>
     </div>
   </div>
 </section>
@@ -86,14 +111,14 @@
     <h2>すぐ遊べる見本ゲーム 8 本</h2>
     <p>どれも Hopla で作ったゲームで、ダウンロードした zip に入っています。起動画面の「見本ゲームを遊ぶ」から開けて、中のスクリプトも読めます。</p>
     <div class="games">
-      <div class="game"><img src="img/petaldrop.jpg" alt="ペタルドロップ" loading="lazy"><b>ペタルドロップ</b><span>落ち物パズル</span></div>
-      <div class="game"><img src="img/irodorislide.jpg" alt="いろどりスライド" loading="lazy"><b>いろどりスライド</b><span>一筆ぬりパズル</span></div>
-      <div class="game"><img src="img/lanterngrove.jpg" alt="ランタンの森" loading="lazy"><b>ランタンの森</b><span>横スクロールアクション</span></div>
-      <div class="game"><img src="img/minamotale.jpg" alt="ミナモ村ものがたり" loading="lazy"><b>ミナモ村ものがたり</b><span>RPG</span></div>
-      <div class="game"><img src="img/tsumujigp.jpg" alt="つむじGP" loading="lazy"><b>つむじGP</b><span>見下ろしレース</span></div>
-      <div class="game"><img src="img/hayatedrive.jpg" alt="ハヤテドライブ" loading="lazy"><b>ハヤテドライブ</b><span>運転席から見るレース</span></div>
-      <div class="game"><img src="img/neonblaster.jpg" alt="ネオンブラスター" loading="lazy"><b>ネオンブラスター</b><span>一人称シューティング</span></div>
-      <div class="game"><img src="img/sorakazestrike.jpg" alt="そらかぜストライク" loading="lazy"><b>そらかぜストライク</b><span>3D フライトシューティング</span></div>
+      <div class="game reveal"><img src="img/petaldrop.jpg" alt="ペタルドロップ" loading="lazy" class="fade"><b>ペタルドロップ</b><span>落ち物パズル</span></div>
+      <div class="game reveal"><img src="img/irodorislide.jpg" alt="いろどりスライド" loading="lazy" class="fade"><b>いろどりスライド</b><span>一筆ぬりパズル</span></div>
+      <div class="game reveal"><img src="img/lanterngrove.jpg" alt="ランタンの森" loading="lazy" class="fade"><b>ランタンの森</b><span>横スクロールアクション</span></div>
+      <div class="game reveal"><img src="img/minamotale.jpg" alt="ミナモ村ものがたり" loading="lazy" class="fade"><b>ミナモ村ものがたり</b><span>RPG</span></div>
+      <div class="game reveal"><img src="img/tsumujigp.jpg" alt="つむじGP" loading="lazy" class="fade"><b>つむじGP</b><span>見下ろしレース</span></div>
+      <div class="game reveal"><img src="img/hayatedrive.jpg" alt="ハヤテドライブ" loading="lazy" class="fade"><b>ハヤテドライブ</b><span>運転席から見るレース</span></div>
+      <div class="game reveal"><img src="img/neonblaster.jpg" alt="ネオンブラスター" loading="lazy" class="fade"><b>ネオンブラスター</b><span>一人称シューティング</span></div>
+      <div class="game reveal"><img src="img/sorakazestrike.jpg" alt="そらかぜストライク" loading="lazy" class="fade"><b>そらかぜストライク</b><span>3D フライトシューティング</span></div>
     </div>
   </div>
 </section>
@@ -111,7 +136,7 @@
       <p>はじめてなら <a href="https://github.com/DDkatsu/hopla/blob/main/docs/TUTORIAL.md">はじめてのゲームを作ろう(コインキャッチ)</a> で、20分くらいで1本作れます。</p>
       <p class="note">困ったら右上の「ヘルプ」(F1)。はじめかた・スクリプトの基本・命令一覧・エラーの直し方がまとまっています。</p>
     </div>
-    <img class="shot" src="img/start.jpg" alt="Hopla の起動画面" loading="lazy">
+    <img class="shot fade" src="img/start.jpg" alt="Hopla の起動画面" loading="lazy">
   </div>
 </section>
 
@@ -126,5 +151,36 @@
 <footer>
   <div class="wrap">Hopla — MIT License ・ <a href="https://github.com/DDkatsu/hopla">github.com/DDkatsu/hopla</a> ・ <a href="https://github.com/DDkatsu/hopla/blob/main/CHANGELOG.md">変更の記録</a></div>
 </footer>
+<script>
+(function () {
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 押したときの一度きりの動き(ページの移動は止めない)
+  function once(el, cls) {
+    el.addEventListener("pointerdown", function () {
+      el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    });
+    el.addEventListener("animationend", function () { el.classList.remove(cls); });
+  }
+  document.querySelectorAll(".dl").forEach(function (el) { once(el, "go"); });
+  document.querySelectorAll(".sponsor").forEach(function (el) { once(el, "pop"); });
+  // 画像は読み込めたらふわっと出す(読み込みに失敗しても隠したままにしない)
+  document.querySelectorAll("img.fade").forEach(function (img) {
+    function show() { img.classList.add("loaded"); }
+    if (img.complete) show(); else { img.addEventListener("load", show); img.addEventListener("error", show); }
+  });
+  // スクロールして見えたところから順に出す
+  var items = document.querySelectorAll(".reveal");
+  if (reduce || !("IntersectionObserver" in window)) { items.forEach(function (el) { el.classList.add("shown"); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var el = e.target, sib = Array.prototype.indexOf.call(el.parentNode.children, el);
+      el.style.transitionDelay = Math.min(sib, 7) * 50 + "ms";
+      el.classList.add("shown"); io.unobserve(el);
+    });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
 </body>
 </html>
