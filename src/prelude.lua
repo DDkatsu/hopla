@@ -27,6 +27,14 @@ local function need_num(fname, i, v, opt)
   if type(v) == "number" or (type(v) == "string" and tonumber(v)) then return end
   error(string.format("bad argument #%d to '%s' (number expected, got %s)", i, fname, v == nil and "no value" or type(v)), 3)
 end
+-- あとで描く色 (浮かぶ文字・フラッシュ・パーティクルなど) を、渡したその場で確かめる
+local function need_color(v)
+  if v == nil then return end
+  local ok, e = pcall(__check_color, v)
+  if not ok then error(e, 3) end
+end
+-- 色の一覧 { "red", "#ffcc00" } か (1つの色 {255,128,0} とは区別する)
+local function color_list(c) return type(c) == "table" and #c > 0 and type(c[1]) ~= "number" end
 local function need_fn(fname, v)
   if type(v) == "function" then return end
   error(string.format(__T("%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"), fname, fname), 3)
@@ -264,19 +272,21 @@ local function overlay_to(color, a0, a1, seconds, done)
     if done then done() end
   end)
 end
-function flash(color, seconds) overlay_to(color or "white", 0.8, 0, seconds or 0.25) end
+function flash(color, seconds) need_color(color); need_num("flash", 2, seconds, true); overlay_to(color or "white", 0.8, 0, seconds or 0.25) end
 function fade_out(seconds, color, done)
   if type(color) == "function" then done, color = color, nil end
+  need_num("fade_out", 1, seconds, true); need_color(color)
   overlay_to(color or "black", overlay and overlay.a or 0, 1, seconds or 0.5, done)
 end
 function fade_in(seconds, color, done)
   if type(color) == "function" then done, color = color, nil end
+  need_num("fade_in", 1, seconds, true); need_color(color)
   overlay_to(color or "black", 1, 0, seconds or 0.5, done)
 end
 
 -- float_text("+10", x, y, 色, 大きさ) : ふわっと上がって消える文字
 function float_text(s, x, y, color, size)
-  need_num("float_text", 2, x); need_num("float_text", 3, y); need_num("float_text", 5, size, true)
+  need_num("float_text", 2, x); need_num("float_text", 3, y); need_color(color); need_num("float_text", 5, size, true)
   x, y, size = tonumber(x), tonumber(y), tonumber(size)
   local f = { s = tostring(s), x = x, y = y, color = color or "white", size = size or 28, alpha = 1 }
   table.insert(floaters, f)
@@ -327,9 +337,10 @@ local function spawn_parts(x, y, kind, color, count, level)
   local pr = PRESET[kind]
   if not pr then error(string.format(__T("「%s」というパーティクルはありません。使えるもの: %s"), tostring(kind), PRESET_NAMES), level or 3) end
   local cols = pr.colors
-  if type(color) == "string" or (type(color) == "table" and color.r) then cols = { color }
-  elseif type(color) == "table" and #color > 0 then cols = color end
-  for _ = 1, math.floor(count or pr.count) do
+  if color_list(color) then cols = color
+  elseif color ~= nil then cols = { color } end   -- "red" / "#ff8800" / {255,128,0} の1色
+  -- 一度に出すのは MAX_PARTS まで (大きすぎる数で長く止まらないように)
+  for _ = 1, math.min(MAX_PARTS, math.floor(tonumber(count) or pr.count)) do
     local ang = pr.up and rnd(-PI * 0.85, -PI * 0.15) or rnd(0, PI * 2)
     local sp = rnd(pr.speed[1], pr.speed[2])
     add_part({ x = x, y = y, vx = math.cos(ang) * sp, vy = math.sin(ang) * sp, age = 0,
@@ -341,6 +352,7 @@ end
 -- particles(x, y, 種類, 色, 数) : その場所にパーティクルを出す
 function particles(x, y, kind, color, count)
   need_num("particles", 1, x); need_num("particles", 2, y); need_num("particles", 5, count, true)
+  if color_list(color) then for _, c in ipairs(color) do need_color(c) end else need_color(color) end
   spawn_parts(tonumber(x) or 0, tonumber(y) or 0, kind or "explosion", color, count, 3)
 end
 
@@ -348,7 +360,9 @@ end
 function emitter(target, kind, per_second, color)
   if type(target) ~= "table" then error(__T("emitter の1番目には物 (オブジェクト) か { x = 100, y = 200 } を渡します"), 2) end
   if not PRESET[kind or "fire"] then spawn_parts(0, 0, kind, nil, 0, 3) end
-  local e = { target = target, kind = kind or "fire", rate = per_second or 20, color = color, acc = 0 }
+  need_num("emitter", 3, per_second, true)
+  if color_list(color) then for _, c in ipairs(color) do need_color(c) end else need_color(color) end
+  local e = { target = target, kind = kind or "fire", rate = tonumber(per_second) or 20, color = color, acc = 0 }
   function e:stop() self.stopped = true end
   emitters[#emitters + 1] = e
   return e
@@ -457,11 +471,13 @@ end
 -- ===== 当たった時の演出 =====
 local stop_left = 0
 -- hit_stop(秒) : ほんの少しだけゲームを止めて、当たった重さを出す
-function hit_stop(seconds) stop_left = math.max(stop_left, tonumber(seconds) or 0.08) end
+-- 止めるのは長くても 2 秒まで (大きすぎる値でゲームが止まったままにならないように)
+function hit_stop(seconds) stop_left = math.min(2, math.max(stop_left, tonumber(seconds) or 0.08)) end
 
 -- hit_flash(物, 色, 秒) : 物を一瞬白く (色) 光らせる
 function hit_flash(o, color, seconds)
   if type(o) ~= "table" then return end
+  need_color(color)
   o.flash = 1; o.flash_color = color or "white"
   tween(o, { flash = 0 }, seconds or 0.15, "linear")
 end
@@ -486,7 +502,8 @@ end
 
 -- impact(x, y, 強さ) : 揺れ + ヒットストップ + 火花 をまとめて (アクションの「当たった!」)
 function impact(x, y, power)
-  power = tonumber(power) or 1
+  need_num("impact", 1, x); need_num("impact", 2, y); need_num("impact", 3, power, true)
+  x, y, power = tonumber(x), tonumber(y), tonumber(power) or 1
   shake(6 * power, 0.2)
   hit_stop(0.05 * power)
   spawn_parts(x, y, "hit", nil, math.floor(12 * power))

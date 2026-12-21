@@ -125,6 +125,15 @@ static Color getColorRaw(lua_State *l, int idx, Color def) {
         const char *s = lua_tostring(l, idx);
         if (s[0] == '#') {
             size_t n = strlen(s + 1);
+            if (n == 3 || n == 4) {   // "#f80" のような短い書き方 (= "#ff8800")
+                unsigned char v[4] = {0,0,0,255};
+                for (size_t i = 0; i < n; i++) {
+                    int h = hexv(s[1 + i]);
+                    if (h < 0) luaL_error(l, T("色 \"%s\" の書き方が違います (例: \"#ff8800\")"), s);
+                    v[i] = (unsigned char)(h * 17);
+                }
+                return (Color){ v[0], v[1], v[2], v[3] };
+            }
             if (n == 6 || n == 8) {
                 unsigned char v[4] = {0,0,0,255};
                 for (size_t i = 0; i < n / 2; i++) {
@@ -238,6 +247,8 @@ static int mouseFromName(lua_State *l, int idx) {
 static float num(lua_State *l, int i) { return (float)luaL_checknumber(l, i); }
 
 static int l_parse_color(lua_State *l) { bgColor = getColor(l, 1, bgColor); return 0; }
+// __check_color(色) : 色として読めなければエラー (prelude が、あとで描く色をその場で確かめる用)
+static int l_check_color(lua_State *l) { getColorRaw(l, 1, WHITE); return 0; }
 static int l_clear(lua_State *l) { ClearBackground(getColor(l, 1, bgColor)); return 0; }
 
 static int l_rect(lua_State *l) {
@@ -646,7 +657,7 @@ static const luaL_Reg api[] = {
     {"triangle", l_triangle}, {"triangle_line", l_triangle_line}, {"polygon", l_polygon}, {"polygon_line", l_polygon_line}, {"__image_box", l_image_box},
     {"__camera_push", l_camera_push}, {"__camera_pop", l_camera_pop}, {"__read_text", l_read_text},
     {"__save_read", l_save_read}, {"__save_write", l_save_write}, {"__save_path", l_save_path},
-    {"__file_exists", l_file_exists}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},
+    {"__file_exists", l_file_exists}, {"__check_color", l_check_color}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},
     {NULL, NULL}
 };
 
