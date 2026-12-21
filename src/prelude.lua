@@ -1531,6 +1531,25 @@ function __hopla_start()
   if start then start() end
 end
 
+-- オブジェクトの数の項目に、数でない値 (self.x = "abc" や { } など) が入っていないか確かめる。
+-- 入っていると、あとで描く時にエンジンの中の行で止まって分かりにくいので、物の名前と項目で知らせる
+local NUM_KEYS = { "x", "y", "w", "h", "rotation", "scale", "alpha", "z" }
+local function check_obj_values(o)
+  for _, k in ipairs(NUM_KEYS) do
+    local v = rawget(o, k)
+    if v ~= nil and type(v) ~= "number" and not (type(v) == "string" and tonumber(v)) then
+      error(string.format(__T("「%s」の %s に数ではない値 (%s) が入っています。数を入れてください (例: self.%s = 100)"),
+        tostring(o.name), k, type(v) == "string" and ('"' .. v .. '"') or type(v), k), 0)
+    end
+  end
+  local c = rawget(o, "color")
+  if c ~= nil and c ~= rawget(o, "__color_ok") then   -- 色は変わった時だけ確かめる
+    local ok, e = pcall(__check_color, c)
+    if not ok then error(string.format(__T("「%s」の color: %s"), tostring(o.name), tostring(e)), 0) end
+    rawset(o, "__color_ok", c)
+  end
+end
+
 function __hopla_update(dt)
   if stop_left > 0 then stop_left = stop_left - dt; return end
   update_motion(dt)
@@ -1548,6 +1567,7 @@ function __hopla_update(dt)
   for i = #objects, 1, -1 do
     if objects[i].__removed then table.remove(objects, i) end
   end
+  for i = 1, #objects do check_obj_values(objects[i]) end
   -- 残像 (trail = true か 数) のための位置の記録
   for _, o in ipairs(objects) do
     if o.trail then

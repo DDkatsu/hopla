@@ -361,6 +361,8 @@ return {
     ["「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"] = "\"%s\" tem um item longo demais para o editor. O salvamento desta cena foi pausado para não cortá-lo",
     ["画面を作れませんでした (OpenGL 3.3 が使えません)。グラフィックのドライバーを新しくするか、別のパソコンで試してください。リモートデスクトップや一部の仮想マシンでは動かないことがあります"] = "Não foi possível criar a janela (OpenGL 3.3 indisponível). Atualize o driver de vídeo ou tente outro PC. Pode não funcionar pela Área de Trabalho Remota ou em algumas máquinas virtuais",
     ["%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"] = "O 2º valor de %s deve ser o que fazer depois, envolto em function() ... end (ex.: %s(1, function() change_scene(\"title\") end))",
+    ["「%s」の %s に数ではない値 (%s) が入っています。数を入れてください (例: self.%s = 100)"] = "\"%s\" tem em %s um valor que não é número (%s). Coloque um número (ex.: self.%s = 100)",
+    ["「%s」の color: %s"] = "color de \"%s\": %s",
   },
   help = {
     start = [==[
