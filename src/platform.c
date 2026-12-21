@@ -216,6 +216,8 @@ void plat_open_path(const char *path) { (void)path; }
 const char *plat_documents_dir(void) { return android_data_dir(); }
 const char *plat_ui_lang(void) { return android_lang(); }
 float plat_dpi_scale(void) { return 1.0f; }
+#include <android/log.h>
+void plat_message_box(const char *title, const char *text) { __android_log_print(ANDROID_LOG_ERROR, "hopla", "%s: %s", title, text); }
 
 #elif defined(__EMSCRIPTEN__)
 // Web 版 (スマホ・パソコンのブラウザ)。ゲームは /game、セーブは /save (ブラウザの IndexedDB に残る)
@@ -236,6 +238,7 @@ const char *plat_ui_lang(void) {
     return buf;
 }
 float plat_dpi_scale(void) { return 1.0f; }
+void plat_message_box(const char *title, const char *text) { printf("%s: %s\n", title, text); }   // ブラウザの開発者ツールに出る
 #else
 #include <unistd.h>
 #include <sys/wait.h>
