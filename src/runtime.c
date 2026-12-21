@@ -1084,6 +1084,22 @@ static void webFrame(void) {
 }
 #endif
 
+int hopla_init_window(int w, int h, const char *title, unsigned int flags, int quiet) {
+    SetConfigFlags(flags);
+    InitWindow(w, h, title);
+    if (IsWindowReady()) return 1;
+    // 古いグラフィックや仮想マシンでは、ぼかし (MSAA) が使えずに窓を作れないことがある
+    if (flags & FLAG_MSAA_4X_HINT) {
+        SetConfigFlags(flags & ~FLAG_MSAA_4X_HINT);
+        InitWindow(w, h, title);
+        if (IsWindowReady()) return 1;
+    }
+    const char *m = T("画面を作れませんでした (OpenGL 3.3 が使えません)。グラフィックのドライバーを新しくするか、別のパソコンで試してください。リモートデスクトップや一部の仮想マシンでは動かないことがあります");
+    if (quiet) fprintf(stderr, "%s\n", m);
+    else plat_message_box("Hopla", m);
+    return 0;
+}
+
 int run_game(const char *dir) {
     SetTraceLogLevel(LOG_WARNING);
     settings_load();
@@ -1117,8 +1133,7 @@ int run_game(const char *dir) {
     CloseWindow();
     return 0;
 #endif
-    SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
-    InitWindow(800, 600, "Hopla");
+    if (!hopla_init_window(800, 600, "Hopla", FLAG_WINDOW_HIDDEN | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT, 0)) return 1;
     SetExitKey(KEY_NULL);
     InitAudioDevice();
     font_init(dir, 48, i18n_current());
@@ -1315,8 +1330,7 @@ int run_game_test(const char *dir, const char *specPath) {
     tkLogFile = fopen(tkPath("log.txt"), "wb");
     testMode = 1; testClock = 0;
 
-    SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_MSAA_4X_HINT);
-    InitWindow(800, 600, "Hopla test");
+    if (!hopla_init_window(800, 600, "Hopla test", FLAG_WINDOW_HIDDEN | FLAG_MSAA_4X_HINT, 1)) { if (tkLogFile) fclose(tkLogFile); return 3; }
     SetExitKey(KEY_NULL);
     font_init(dir, 48, i18n_current());
     game_begin(dir, 0);

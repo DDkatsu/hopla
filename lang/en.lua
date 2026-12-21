@@ -359,6 +359,7 @@ return {
     ["project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します"] = "project.lua has a typo, so saving is paused. It reloads automatically once fixed",
     ["直ったので読み直しました"] = "Fixed, so it was reloaded",
     ["「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"] = "\"%s\" has an item too long for the editor. Saving this scene is paused so it is not cut off",
+    ["画面を作れませんでした (OpenGL 3.3 が使えません)。グラフィックのドライバーを新しくするか、別のパソコンで試してください。リモートデスクトップや一部の仮想マシンでは動かないことがあります"] = "Could not create the window (OpenGL 3.3 is not available). Update your graphics driver or try another PC. It may not work over Remote Desktop or in some virtual machines",
   },
   help = {
     start = [==[

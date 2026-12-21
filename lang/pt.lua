@@ -359,6 +359,7 @@ return {
     ["project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します"] = "project.lua tem um erro de escrita, então o salvamento foi pausado. Recarrega sozinho quando corrigido",
     ["直ったので読み直しました"] = "Corrigido, recarregado",
     ["「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"] = "\"%s\" tem um item longo demais para o editor. O salvamento desta cena foi pausado para não cortá-lo",
+    ["画面を作れませんでした (OpenGL 3.3 が使えません)。グラフィックのドライバーを新しくするか、別のパソコンで試してください。リモートデスクトップや一部の仮想マシンでは動かないことがあります"] = "Não foi possível criar a janela (OpenGL 3.3 indisponível). Atualize o driver de vídeo ou tente outro PC. Pode não funcionar pela Área de Trabalho Remota ou em algumas máquinas virtuais",
   },
   help = {
     start = [==[

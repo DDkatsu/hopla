@@ -12,3 +12,7 @@ file(READ src/utils.c U)
 string(REPLACE "FILE *android_fopen(const char *fileName, const char *mode)\n{\n    if (mode[0] == 'w')"
   "FILE *android_fopen(const char *fileName, const char *mode)\n{\n    if (fileName[0] == '/') {\n        #undef fopen\n        return fopen(fileName, mode);\n        #define fopen(name, mode) android_fopen(name, mode)\n    }\n    if (mode[0] == 'w')" U "${U}")
 file(WRITE src/utils.c "${U}")
+# 窓 (OpenGL) を作れなかった時に、そのまま先へ進んで落ちないようにする (呼んだ側が IsWindowReady() で確かめて知らせる)
+file(READ src/rcore.c R)
+string(REPLACE "    InitPlatform();\n    //------" "    if (InitPlatform() != 0) { TRACELOG(LOG_WARNING, \"SYSTEM: Failed to initialize platform\"); return; }\n    //------" R "${R}")
+file(WRITE src/rcore.c "${R}")

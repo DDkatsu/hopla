@@ -8,4 +8,7 @@ int run_game_test(const char *dir, const char *specPath);
 int game_begin(const char *dir, int embedded);
 int game_frame(void);
 void game_end(void);
+// InitWindow の代わり。窓 (OpenGL) を作れない時は、ぼかし (MSAA) を切ってもう一度試し、
+// それでもだめなら理由と対処を知らせて 0 を返す (落ちずに終われるように)
+int hopla_init_window(int w, int h, const char *title, unsigned int flags, int quiet);
 #endif

@@ -3101,11 +3101,11 @@ int run_editor(const char *projectDir) {
         update_check_start(&g_set.updateChecked);
         if (g_set.updateChecked != before) settings_save();
     }
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
 #if defined(HOPLA_IOS)
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(0, 0, "Hopla");      // iPad は画面いっぱい
 #else
-    InitWindow(1280, 780, "Hopla");
+    if (!hopla_init_window(1280, 780, "Hopla", FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT, 0)) return 1;
 #endif
     plat_after_init();
     logoInit();
