@@ -365,6 +365,9 @@ return {
     ["「%s」の color: %s"] = "color de « %s » : %s",
     ["ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"] = "Impossible d'écrire l'exe du jeu. Si un jeu exporté auparavant est encore lancé, fermez-le puis exportez à nouveau",
     ["%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Impossible d'écrire %d fichier(s). Vérifiez qu'aucune autre app ne les a ouverts, puis exportez à nouveau",
+    ["コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Copié (Ctrl+V pour coller, aussi dans une autre scène)",
+    ["切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Coupé (Ctrl+V pour coller, aussi dans une autre scène)",
+    ["貼り付けました"] = "Collé",
   },
   help = {
     start = [==[
@@ -756,6 +759,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Ctrl+S : enregistrer
 - Ctrl+Z / Ctrl+Y : annuler / rétablir
 - Ctrl+D : dupliquer l'objet sélectionné
+- Ctrl+C / Ctrl+X / Ctrl+V : copier / couper / coller l'objet sélectionné (aussi dans une autre scène)
 - Suppr : supprimer l'objet sélectionné
 - Flèches : déplacer l'objet sélectionné d'une case de grille (de 1 avec Maj)
 - Alt en glissant : ne pas aligner sur la grille

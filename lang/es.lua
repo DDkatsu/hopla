@@ -365,6 +365,9 @@ return {
     ["「%s」の color: %s"] = "color de \"%s\": %s",
     ["ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"] = "No se pudo escribir el exe del juego. Si un juego exportado antes sigue abierto, ciérralo y vuelve a exportar",
     ["%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "No se pudieron escribir %d archivo(s). Comprueba que ninguna otra app los tenga abiertos y vuelve a exportar",
+    ["コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Copiado (Ctrl+V para pegar. También en otra escena)",
+    ["切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Cortado (Ctrl+V para pegar. También en otra escena)",
+    ["貼り付けました"] = "Pegado",
   },
   help = {
     start = [==[
@@ -756,6 +759,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Ctrl+S: guardar
 - Ctrl+Z / Ctrl+Y: deshacer / rehacer
 - Ctrl+D: duplicar el objeto seleccionado
+- Ctrl+C / Ctrl+X / Ctrl+V: copiar / cortar / pegar el objeto seleccionado (también en otra escena)
 - Supr: borrar el objeto seleccionado
 - Flechas: mover el objeto seleccionado una casilla de la cuadrícula (de 1 en 1 con Mayús)
 - Mantén Alt al arrastrar: no ajustar a la cuadrícula

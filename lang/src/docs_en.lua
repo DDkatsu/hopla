@@ -388,6 +388,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Ctrl+S: save
 - Ctrl+Z / Ctrl+Y: undo / redo
 - Ctrl+D: duplicate the selected object
+- Ctrl+C / Ctrl+X / Ctrl+V: copy / cut / paste the selected object (you can paste into another scene too)
 - Delete: delete the selected object
 - Arrow keys: move the selected object by one grid square (by 1 while holding Shift)
 - Hold Alt while dragging: don't snap to the grid

@@ -365,6 +365,9 @@ return {
     ["「%s」の color: %s"] = "color de \"%s\": %s",
     ["ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"] = "Não foi possível gravar o exe do jogo. Se um jogo exportado antes ainda estiver aberto, feche-o e exporte de novo",
     ["%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Não foi possível gravar %d arquivo(s). Verifique se nenhum outro app está com eles abertos e exporte de novo",
+    ["コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Copiado (Ctrl+V para colar. Também em outra cena)",
+    ["切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Recortado (Ctrl+V para colar. Também em outra cena)",
+    ["貼り付けました"] = "Colado",
   },
   help = {
     start = [==[
@@ -756,6 +759,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Ctrl+S: salvar
 - Ctrl+Z / Ctrl+Y: desfazer / refazer
 - Ctrl+D: duplicar o objeto selecionado
+- Ctrl+C / Ctrl+X / Ctrl+V: copiar / recortar / colar o objeto selecionado (também em outra cena)
 - Delete: apagar o objeto selecionado
 - Setas: mover o objeto selecionado uma casa da grade (de 1 em 1 com Shift)
 - Segure Alt ao arrastar: não encaixar na grade

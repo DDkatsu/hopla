@@ -388,6 +388,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - Ctrl+S：保存
 - Ctrl+Z / Ctrl+Y：撤销 / 重做
 - Ctrl+D：复制所选对象
+- Ctrl+C / Ctrl+X / Ctrl+V：复制 / 剪切 / 粘贴所选对象（也可以粘贴到其他场景）
 - Delete：删除所选对象
 - 方向键：将所选对象移动一格（按住 Shift 则每次移动 1）
 - 按住 Alt 拖动：不吸附网格

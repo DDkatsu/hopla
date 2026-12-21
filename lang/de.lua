@@ -365,6 +365,9 @@ return {
     ["「%s」の color: %s"] = "color von „%s“: %s",
     ["ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"] = "Die exe des Spiels konnte nicht geschrieben werden. Läuft ein vorher exportiertes Spiel noch, schließe es und exportiere erneut",
     ["%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "%d Datei(en) konnten nicht geschrieben werden. Prüfe, ob eine andere App sie geöffnet hat, und exportiere erneut",
+    ["コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Kopiert (Strg+V zum Einfügen, auch in eine andere Szene)",
+    ["切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Ausgeschnitten (Strg+V zum Einfügen, auch in eine andere Szene)",
+    ["貼り付けました"] = "Eingefügt",
   },
   help = {
     start = [==[
@@ -756,6 +759,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Strg+S: speichern
 - Strg+Z / Strg+Y: rückgängig / wiederholen
 - Strg+D: ausgewähltes Objekt duplizieren
+- Strg+C / Strg+X / Strg+V: gewähltes Objekt kopieren / ausschneiden / einfügen (auch in eine andere Szene)
 - Entf: ausgewähltes Objekt löschen
 - Pfeiltasten: ausgewähltes Objekt um ein Rasterfeld verschieben (mit Umschalt um 1)
 - Alt beim Ziehen halten: nicht am Raster ausrichten

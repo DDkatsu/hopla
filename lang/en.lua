@@ -365,6 +365,9 @@ return {
     ["「%s」の color: %s"] = "color of \"%s\": %s",
     ["ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"] = "Could not write the game exe. If a game you exported before is still running, close it and export again",
     ["%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Could not write %d file(s). Check that no other app has the exported files open, then export again",
+    ["コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Copied (Ctrl+V to paste. You can paste into another scene too)",
+    ["切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Cut (Ctrl+V to paste. You can paste into another scene too)",
+    ["貼り付けました"] = "Pasted",
   },
   help = {
     start = [==[
@@ -756,6 +759,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Ctrl+S: save
 - Ctrl+Z / Ctrl+Y: undo / redo
 - Ctrl+D: duplicate the selected object
+- Ctrl+C / Ctrl+X / Ctrl+V: copy / cut / paste the selected object (you can paste into another scene too)
 - Delete: delete the selected object
 - Arrow keys: move the selected object by one grid square (by 1 while holding Shift)
 - Hold Alt while dragging: don't snap to the grid

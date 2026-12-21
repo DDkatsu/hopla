@@ -1140,18 +1140,45 @@ static void deleteSelected(void) {
     setStatus(T("オブジェクトを削除しました (Ctrl+Z で戻せます)"));
 }
 
+// 同じ名前にならないよう、末尾の数字を外してから番号を振る
+static void renameCopy(Obj *o) {
+    char base[128]; snprintf(base, sizeof base, "%s", o->name);
+    int L2 = (int)strlen(base); while (L2 > 0 && isdigit((unsigned char)base[L2 - 1])) base[--L2] = 0;
+    if (!base[0]) snprintf(base, sizeof base, "%s", T("オブジェクト"));
+    uniqueName(base, o->name, sizeof o->name);
+}
+
 static void duplicateSelected(void) {
     if (sel < 0) return;
     checkpoint();
     Obj o = objs[sel];
-    char base[64]; snprintf(base, sizeof base, "%s", o.name);
-    // 末尾の数字を外してから番号を振る
-    int L2 = (int)strlen(base); while (L2 > 0 && isdigit((unsigned char)base[L2 - 1])) base[--L2] = 0;
-    if (!base[0]) snprintf(base, sizeof base, "%s", T("オブジェクト"));
-    uniqueName(base, o.name, sizeof o.name);
+    renameCopy(&o);
     o.x += GRID; o.y += GRID;
     addObjRaw(o);
     sel = objCount - 1;
+}
+
+// コピー・貼り付け (Ctrl+C / Ctrl+X / Ctrl+V)。別のシーンにも貼れる
+static Obj clipObj; static bool hasClip = false; static char clipScene[64] = "";
+static void copySelected(bool cut) {
+    if (sel < 0 || sel >= objCount) return;
+    clipObj = objs[sel]; hasClip = true;
+    snprintf(clipScene, sizeof clipScene, "%s", sceneName);
+    if (cut) { deleteSelected(); setStatus(T("切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)")); }
+    else setStatus(T("コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"));
+}
+static void pasteClip(void) {
+    if (!hasClip) return;
+    checkpoint();
+    Obj o = clipObj;
+    bool sameScene = strcmp(clipScene, sceneName) == 0;
+    bool taken = false;
+    for (int i = 0; i < objCount; i++) if (strcmp(objs[i].name, o.name) == 0) taken = true;
+    if (taken) renameCopy(&o);
+    if (sameScene && taken) { o.x += GRID; o.y += GRID; clipObj.x = o.x; clipObj.y = o.y; }   // 続けて貼ると少しずつずれる
+    addObjRaw(o);
+    sel = objCount - 1;
+    setStatus(T("貼り付けました"));
 }
 
 static void moveSelected(int dir) {
@@ -3070,6 +3097,9 @@ static void shortcuts(void) {
     if (ctrl && IsKeyPressed(KEY_Y)) doRedo();
     if (ctrl && IsKeyPressed(KEY_S)) { if (saveScene()) setStatus(T("保存しました")); }
     if (ctrl && IsKeyPressed(KEY_D)) duplicateSelected();
+    if (ctrl && IsKeyPressed(KEY_C)) copySelected(false);
+    if (ctrl && IsKeyPressed(KEY_X)) copySelected(true);
+    if (ctrl && IsKeyPressed(KEY_V)) pasteClip();
     if (IsKeyPressed(KEY_F5)) runGame();
     if (IsKeyPressed(KEY_DELETE) || (IsKeyPressed(KEY_BACKSPACE) && sel >= 0)) deleteSelected();
     if (IsKeyPressed(KEY_ESCAPE)) sel = -1;
