@@ -363,6 +363,8 @@ return {
     ["%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"] = "Der 2. Wert von %s muss die spätere Aktion sein, eingepackt in function() ... end (z. B. %s(1, function() change_scene(\"title\") end))",
     ["「%s」の %s に数ではない値 (%s) が入っています。数を入れてください (例: self.%s = 100)"] = "„%s“ hat in %s einen Wert, der keine Zahl ist (%s). Setze dort eine Zahl ein (z. B. self.%s = 100)",
     ["「%s」の color: %s"] = "color von „%s“: %s",
+    ["ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"] = "Die exe des Spiels konnte nicht geschrieben werden. Läuft ein vorher exportiertes Spiel noch, schließe es und exportiere erneut",
+    ["%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "%d Datei(en) konnten nicht geschrieben werden. Prüfe, ob eine andere App sie geöffnet hat, und exportiere erneut",
   },
   help = {
     start = [==[

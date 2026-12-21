@@ -363,6 +363,8 @@ return {
     ["%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"] = "The 2nd value of %s must be the work to do later, wrapped in function() ... end (e.g. %s(1, function() change_scene(\"title\") end))",
     ["「%s」の %s に数ではない値 (%s) が入っています。数を入れてください (例: self.%s = 100)"] = "\"%s\" has a value that is not a number in %s (%s). Put a number there (e.g. self.%s = 100)",
     ["「%s」の color: %s"] = "color of \"%s\": %s",
+    ["ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"] = "Could not write the game exe. If a game you exported before is still running, close it and export again",
+    ["%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Could not write %d file(s). Check that no other app has the exported files open, then export again",
   },
   help = {
     start = [==[

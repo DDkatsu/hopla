@@ -9,6 +9,9 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdarg.h>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 
 #include "raylib.h"
 #include "lua.h"
@@ -1286,9 +1289,14 @@ static void runGameEx(bool force) {
 }
 static void runGame(void) { runGameEx(false); }
 
-static void copyFile(const char *src, const char *dst) {
+// 写せたら true。別名に書いてから入れかえるので、失敗しても前のファイルは壊れない
+// (Windows で、書き出したゲームを起動したままだと exe を入れかえられずに失敗する)
+static bool copyFile(const char *src, const char *dst) {
     int size = 0; unsigned char *d = LoadFileData(src, &size);
-    if (d) { SaveFileData(dst, d, size); UnloadFileData(d); }
+    if (!d) return FileExists(src) && GetFileLength(src) == 0 && plat_write_file(dst, "", 0);   // 空のファイルも写す
+    bool ok = plat_write_file(dst, d, (size_t)size);
+    UnloadFileData(d);
+    return ok;
 }
 
 // プロジェクトのファイルの一覧 (export フォルダと . で始まる物は除く)。rel は projDir からの場所
@@ -1326,11 +1334,11 @@ static void exportGame(void) {
     char safe[128]; exportSafeName(safe, sizeof safe);
     char out[2048]; snprintf(out, sizeof out, "%s/export/%s", projDir, safe);
     MakeDirectory(out);
-    int n = 0; PFile *fs = projectFiles(&n);   // maps・models など、どのフォルダも持っていく
+    int n = 0, failed = 0; PFile *fs = projectFiles(&n);   // maps・models など、どのフォルダも持っていく
     for (int i = 0; i < n; i++) {
         char d[3100]; snprintf(d, sizeof d, "%s/%s", out, fs[i].rel);
         MakeDirectory(GetDirectoryPath(d));
-        copyFile(fs[i].full, d);
+        if (!copyFile(fs[i].full, d)) failed++;
     }
     free(fs);
     const char *self = plat_self_exe();
@@ -1340,7 +1348,10 @@ static void exportGame(void) {
 #else
     snprintf(exeDst, sizeof exeDst, "%s/%s", out, safe);
 #endif
-    copyFile(self, exeDst);
+    bool exeOk = copyFile(self, exeDst);
+#ifndef _WIN32
+    if (exeOk) chmod(exeDst, 0755);   // 実行できるように
+#endif
     char lic[2048]; snprintf(lic, sizeof lic, "%sTHIRD_PARTY_LICENSES.txt", GetApplicationDirectory());
     if (FileExists(lic)) { char d[2048]; snprintf(d, sizeof d, "%s/THIRD_PARTY_LICENSES.txt", out); copyFile(lic, d); }
     char mk[2048]; snprintf(mk, sizeof mk, "%s/hopla_play.txt", out);
@@ -1359,7 +1370,9 @@ static void exportGame(void) {
         "  (It appears only the first time, because the game has no paid code signature. If \"Run anyway\" is missing,\n"
         "  right-click the zip -> Properties -> check \"Unblock\" -> OK, then extract it again.)\n");
     snprintf(exportDir, sizeof exportDir, "%s", out);
-    setStatus(T("書き出しました。開いたフォルダごと配布できます"));
+    if (!exeOk) setStatus(T("ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"));
+    else if (failed) { char m[512]; snprintf(m, sizeof m, T("%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"), failed); setStatus(m); }
+    else setStatus(T("書き出しました。開いたフォルダごと配布できます"));
     plat_open_path(out);
 }
 
