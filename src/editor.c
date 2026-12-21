@@ -114,6 +114,11 @@ typedef struct {
 
 static char projDir[1024] = "";
 static Project proj;
+static char *projExtra = NULL;   // project.lua の、エディタが扱わない項目 (online_server など) を "  key = 値,\n" の形で残す
+// 書きまちがいで読めなかったファイルは、空の内容で上書きしないよう保存を止める (直したら自動で読み直す)
+static bool projBroken = false, sceneBroken = false;
+static long projBrokenT = 0, sceneBrokenT = 0; static double brokenCheckT = 0;
+static void showError(const char *msg, bool fromRun, bool precheck);
 static char sceneName[64] = "main";
 static Obj *objs = NULL; static int objCount = 0, objCap = 0;
 static int sel = -1;
@@ -305,7 +310,9 @@ static char *serializeProject(void) {
     sbAdd(&b, "-- Hopla project\nreturn {\n  title = "); sbStr(&b, proj.title);
     sbAdd(&b, ",\n  width = %d,\n  height = %d,\n  background = \"%s\",\n  start = ", proj.width, proj.height, hex);
     sbStr(&b, proj.start);
-    sbAdd(&b, ",\n  touch_pad = \"%s\",\n}\n", proj.touchPad == 1 ? "on" : proj.touchPad == 2 ? "off" : "auto");
+    sbAdd(&b, ",\n  touch_pad = \"%s\",\n", proj.touchPad == 1 ? "on" : proj.touchPad == 2 ? "off" : "auto");
+    if (projExtra) sbAdd(&b, "%s", projExtra);   // 手で書いた項目 (online_server など) を消さない
+    sbAdd(&b, "}\n");
     return b.buf;
 }
 
@@ -476,15 +483,56 @@ static void parseSceneText(const char *text) {
     lua_close(l);
 }
 
+static const char *PROJECT_KEYS[] = { "title", "width", "height", "background", "start", "touch_pad" };
+// 表 (スタックの一番上) の中で、エディタが扱わない項目を名前順に書き出す
+static char *collectProjectExtra(lua_State *l) {
+    int t = lua_gettop(l);
+    const char *keys[128]; int n = 0;
+    lua_pushnil(l);
+    while (lua_next(l, t)) {
+        if (lua_type(l, -2) == LUA_TSTRING && n < 128) {
+            const char *k = lua_tostring(l, -2);   // 表の中にある文字なので lua_close まで使える
+            bool known = false;
+            for (size_t i = 0; i < sizeof PROJECT_KEYS / sizeof PROJECT_KEYS[0]; i++) if (strcmp(k, PROJECT_KEYS[i]) == 0) known = true;
+            if (!known && isIdent(k)) keys[n++] = k;
+        }
+        lua_pop(l, 1);
+    }
+    qsort(keys, n, sizeof keys[0], cmpStr);
+    SB b = { 0 };
+    for (int i = 0; i < n; i++) {
+        lua_getfield(l, t, keys[i]);
+        SB v = { 0 };
+        if (luaValText(l, -1, &v, 0)) sbAdd(&b, "  %s = %s,\n", keys[i], v.buf);
+        free(v.buf);
+        lua_pop(l, 1);
+    }
+    return b.buf;
+}
+
+// 読めなかった時のエラー (Lua の言葉) を、ふだんのエラーカードで見せる
+static void showLoadError(lua_State *l, const char *file) {
+    const char *e = lua_type(l, -1) == LUA_TSTRING ? lua_tostring(l, -1) : NULL;
+    char m[1200];
+    if (e) snprintf(m, sizeof m, "%s", e);
+    else snprintf(m, sizeof m, "%s: return { ... }", file);
+    showError(m, false, false);
+    char s[512]; snprintf(s, sizeof s, T("「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"), file);
+    setStatus(s);
+}
+
 static void loadProjectFile(void) {
     memset(&proj, 0, sizeof proj);
+    free(projExtra); projExtra = NULL; projBroken = false;
     snprintf(proj.title, sizeof proj.title, "%s", GetFileName(projDir));
     proj.width = 800; proj.height = 600; proj.bg = (Color){ 0xF0, 0xF8, 0xFB, 255 };
     snprintf(proj.start, sizeof proj.start, "main");
     char *text = LoadFileText(pj("project.lua"));
     if (!text) return;
     lua_State *l = luaL_newstate();
-    if (loadLuaTable(l, text, "=project")) {
+    if (!loadLuaTable(l, text, "=project.lua")) { projBroken = true; projBrokenT = GetFileModTime(pj("project.lua")); showLoadError(l, "project.lua"); }
+    else {
+        projExtra = collectProjectExtra(l);
         snprintf(proj.title, sizeof proj.title, "%s", getStrField(l, "title", proj.title));
         proj.width = (int)getNumField(l, "width", 800);
         proj.height = (int)getNumField(l, "height", 600);
@@ -511,6 +559,7 @@ static void saveFailed(const char *file, const char *text) {
 }
 
 static bool saveProjectFile(void) {
+    if (projBroken) { setStatus(T("project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します")); return false; }
     char *t = serializeProject();
     bool ok = plat_write_text(pj("project.lua"), t);
     if (!ok) saveFailed("project.lua", t);
@@ -522,6 +571,14 @@ static bool saveScene(void) {
     if (!projDir[0]) return true;
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
     char *t = serializeScene();
+    if (sceneBroken) {   // 読めなかったシーンを、空のまま上書きしない
+        char f[400]; snprintf(f, sizeof f, "%s_%s.lua", GetFileName(projDir), sceneName);
+        if (dirty) settings_rescue(f, t);   // 開いている間に足した分は予備に残す
+        free(t);
+        char s[512]; snprintf(s, sizeof s, T("「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"), rel);
+        setStatus(s);
+        return false;
+    }
     MakeDirectory(pj("scenes"));
     bool ok = plat_write_text(pj(rel), t);
     if (!ok) { char f[300]; snprintf(f, sizeof f, "%s.lua", sceneName); saveFailed(f, t); }
@@ -541,8 +598,16 @@ static void loadScene(const char *name) {
     snprintf(sceneName, sizeof sceneName, "%s", name);
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", name);
     char *t = LoadFileText(pj(rel));
-    objCount = 0;
-    if (t) { parseSceneText(t); UnloadFileText(t); }
+    objCount = 0; sceneBroken = false;
+    if (t) {
+        // 先に読めるか確かめる。読めない時は空のシーンで上書きしないよう印を付ける
+        lua_State *l = luaL_newstate();
+        char chunk[300]; snprintf(chunk, sizeof chunk, "=%s", rel);
+        if (!loadLuaTable(l, t, chunk)) { sceneBroken = true; sceneBrokenT = GetFileModTime(pj(rel)); showLoadError(l, rel); }
+        lua_close(l);
+        if (!sceneBroken) parseSceneText(t);
+        UnloadFileText(t);
+    }
     sel = -1; dirty = false;
     clearUndo();
 }
@@ -1118,6 +1183,25 @@ static void showError(const char *msg, bool fromRun, bool precheck) {
         if (best && bd <= lim) snprintf(errInfo.suggest, sizeof errInfo.suggest, "%s", best);
     }
     errShow = true; errFromRun = fromRun; errPrecheck = precheck;
+}
+
+// 書きまちがいで読めなかった project.lua / シーンを見張り、直されたら読み直す
+static void pollBrokenFiles(void) {
+    if (!(projBroken || sceneBroken) || !projDir[0] || GetTime() - brokenCheckT < 1.0) return;
+    brokenCheckT = GetTime();
+    bool fixed = false;
+    if (projBroken && GetFileModTime(pj("project.lua")) != projBrokenT) {
+        loadProjectFile();
+        if (!projBroken) { fixed = true; char t[300]; snprintf(t, sizeof t, "Hopla - %s", proj.title); SetWindowTitle(t); }
+    }
+    char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
+    if (sceneBroken && GetFileModTime(pj(rel)) != sceneBrokenT) {
+        if (dirty) saveScene();   // 読み直す前に、今の内容を予備に残す (rescue)
+        char nm[64]; snprintf(nm, sizeof nm, "%s", sceneName);
+        loadScene(nm);
+        if (!sceneBroken) fixed = true;
+    }
+    if (fixed && !projBroken && !sceneBroken) { errShow = false; setStatus(T("直ったので読み直しました")); }
 }
 
 // ゲームが書き出したエラーのファイルを見張る
@@ -2720,7 +2804,7 @@ static void openProject(const char *dir) {
     if (sceneCount == 0) { saveScene(); scanAssets(); }
     cam.zoom = 0; // 次のフレームで全体表示にする
     char t[300]; snprintf(t, sizeof t, "Hopla - %s", proj.title); SetWindowTitle(t);
-    setStatus(T("プロジェクトを開きました。困ったら右上の「ヘルプ」を見てください"));
+    if (!projBroken && !sceneBroken) setStatus(T("プロジェクトを開きました。困ったら右上の「ヘルプ」を見てください"));
 }
 
 static void drawPickerBody(float W, float H) {
@@ -3075,6 +3159,7 @@ int run_editor(const char *projectDir) {
 
         if (GetTime() - lastAssetScan > 1.5) { scanAssets(); lastAssetScan = GetTime(); }
         pollErrorFile();
+        pollBrokenFiles();
         updateTextSizes();
         if (!helpOpen) shortcuts();
         // こまめに自動保存 (操作が落ち着いてから)

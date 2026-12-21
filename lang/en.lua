@@ -355,6 +355,9 @@ return {
     ["見本ゲームをコピーできませんでした"] = "Could not copy the sample game",
     ["保存できませんでした。ほかのアプリでファイルを開いていないか、書き込めるフォルダかを確かめてください"] = "Could not save. Check that no other app has the file open and that the folder is writable",
     ["予備を ドキュメント/Hopla/rescue に残しました"] = "A backup copy was left in Documents/Hopla/rescue",
+    ["「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"] = "Could not read \"%s\" because of a typo. Saving is paused so it is not overwritten. It reloads automatically once fixed",
+    ["project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します"] = "project.lua has a typo, so saving is paused. It reloads automatically once fixed",
+    ["直ったので読み直しました"] = "Fixed, so it was reloaded",
   },
   help = {
     start = [==[

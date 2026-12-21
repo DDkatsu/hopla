@@ -355,6 +355,9 @@ return {
     ["見本ゲームをコピーできませんでした"] = "Das Beispielspiel konnte nicht kopiert werden",
     ["保存できませんでした。ほかのアプリでファイルを開いていないか、書き込めるフォルダかを確かめてください"] = "Speichern fehlgeschlagen. Prüfe, ob eine andere App die Datei geöffnet hat und ob der Ordner beschreibbar ist",
     ["予備を ドキュメント/Hopla/rescue に残しました"] = "Eine Sicherungskopie liegt in Dokumente/Hopla/rescue",
+    ["「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"] = "„%s“ konnte wegen eines Schreibfehlers nicht gelesen werden. Speichern ist pausiert, damit nichts überschrieben wird. Nach der Korrektur wird automatisch neu geladen",
+    ["project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します"] = "project.lua enthält einen Schreibfehler, daher ist Speichern pausiert. Nach der Korrektur wird automatisch neu geladen",
+    ["直ったので読み直しました"] = "Behoben, neu geladen",
   },
   help = {
     start = [==[
