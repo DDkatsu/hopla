@@ -88,12 +88,12 @@ static const char *BODY_KEYS[] = { "", "dynamic", "static", "kinematic" };
 static const char *TYPE_NAMES[] = { "四角", "丸", "文字", "画像" };
 
 typedef struct {
-    char name[64];
+    char name[128];
     ObjType type;
     float x, y, w, h, rot;
     Color color;
     char image[256];
-    char text[256];
+    char text[4096];                     // セリフなど長い文もそのまま持つ
     float size;
     char script[256];
     bool visible, flip;
@@ -101,7 +101,7 @@ typedef struct {
     bool ui; float light;                // 一番手前に表示 (UI) / 光の半径 (0 で光らない)
     int body; float bounce;              // 物理 0 なし 1 dynamic 2 static 3 kinematic / はね (0〜1)
     Color border; float borderW;
-    char extra[1024];                    // インスペクターに無い項目 (solid・z・frame_w など) をそのまま残す ", z = 3, solid = true"
+    char extra[4096];                    // インスペクターに無い項目 (solid・z・frame_w など) をそのまま残す ", z = 3, solid = true"
 } Obj;
 
 typedef struct {
@@ -118,6 +118,7 @@ static char *projExtra = NULL;   // project.lua の、エディタが扱わな�
 // 書きまちがいで読めなかったファイルは、空の内容で上書きしないよう保存を止める (直したら自動で読み直す)
 static bool projBroken = false, sceneBroken = false;
 static long projBrokenT = 0, sceneBrokenT = 0; static double brokenCheckT = 0;
+static char sceneBrokenMsg[512] = "";   // 保存を止めている理由 (書きまちがい / 長すぎる項目)
 static void showError(const char *msg, bool fromRun, bool precheck);
 static char sceneName[64] = "main";
 static Obj *objs = NULL; static int objCount = 0, objCap = 0;
@@ -321,10 +322,18 @@ static void addObjRaw(Obj o) {
     objs[objCount++] = o;
 }
 
+// 読み込んだ値が入れ物に入りきらなかった (このまま保存すると切れてしまう) 印
+static bool loadTooLong = false;
+static void fitField(char *dst, size_t cap, const char *v) {
+    if (strlen(v) >= cap) loadTooLong = true;
+    snprintf(dst, cap, "%s", v);
+}
 static const char *getStrField(lua_State *l, const char *k, const char *def) {
     lua_getfield(l, -1, k);
-    static char buf[4][512]; static int n = 0; n = (n + 1) & 3;
-    snprintf(buf[n], sizeof buf[n], "%s", lua_isstring(l, -1) ? lua_tostring(l, -1) : def);
+    static char buf[4][8192]; static int n = 0; n = (n + 1) & 3;
+    const char *v = lua_isstring(l, -1) ? lua_tostring(l, -1) : def;
+    if (strlen(v) >= sizeof buf[n]) loadTooLong = true;
+    snprintf(buf[n], sizeof buf[n], "%s", v);
     lua_pop(l, 1);
     return buf[n];
 }
@@ -407,6 +416,7 @@ static void collectExtra(lua_State *l, char *out, size_t cap) {
                 SB b = { 0 };
                 sbAdd(&b, ", %s = ", k);
                 if (luaValText(l, -1, &b, 0) && used + b.len < cap) { memcpy(out + used, b.buf, b.len + 1); used += b.len; }
+                else loadTooLong = true;   // 入りきらない・文字にできない値。保存すると消えるので印を付ける
                 free(b.buf);
             }
         }
@@ -445,7 +455,7 @@ static void parseSceneText(const char *text) {
                 lua_rawgeti(l, -1, i);
                 if (lua_istable(l, -1)) {
                     Obj o; memset(&o, 0, sizeof o);
-                    snprintf(o.name, sizeof o.name, "%s", getStrField(l, "name", T("オブジェクト")));
+                    fitField(o.name, sizeof o.name, getStrField(l, "name", T("オブジェクト")));
                     const char *t = getStrField(l, "type", "rect");
                     o.type = OT_RECT;
                     for (int k = 0; k < 4; k++) if (strcmp(t, TYPE_KEYS[k]) == 0) o.type = (ObjType)k;
@@ -453,10 +463,10 @@ static void parseSceneText(const char *text) {
                     o.w = getNumField(l, "w", 64); o.h = getNumField(l, "h", 64);
                     o.rot = getNumField(l, "rotation", 0);
                     if (!hexToColor(getStrField(l, "color", "#FFFFFF"), &o.color)) o.color = WHITE;
-                    snprintf(o.image, sizeof o.image, "%s", getStrField(l, "image", ""));
-                    snprintf(o.text, sizeof o.text, "%s", getStrField(l, "text", ""));
+                    fitField(o.image, sizeof o.image, getStrField(l, "image", ""));
+                    fitField(o.text, sizeof o.text, getStrField(l, "text", ""));
                     o.size = getNumField(l, "size", 24);
-                    snprintf(o.script, sizeof o.script, "%s", getStrField(l, "script", ""));
+                    fitField(o.script, sizeof o.script, getStrField(l, "script", ""));
                     o.visible = getBoolField(l, "visible", true);
                     o.flip = getBoolField(l, "flip", false);
                     o.draggable = getBoolField(l, "draggable", false);
@@ -575,8 +585,7 @@ static bool saveScene(void) {
         char f[400]; snprintf(f, sizeof f, "%s_%s.lua", GetFileName(projDir), sceneName);
         if (dirty) settings_rescue(f, t);   // 開いている間に足した分は予備に残す
         free(t);
-        char s[512]; snprintf(s, sizeof s, T("「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"), rel);
-        setStatus(s);
+        setStatus(sceneBrokenMsg);
         return false;
     }
     MakeDirectory(pj("scenes"));
@@ -603,9 +612,20 @@ static void loadScene(const char *name) {
         // 先に読めるか確かめる。読めない時は空のシーンで上書きしないよう印を付ける
         lua_State *l = luaL_newstate();
         char chunk[300]; snprintf(chunk, sizeof chunk, "=%s", rel);
-        if (!loadLuaTable(l, t, chunk)) { sceneBroken = true; sceneBrokenT = GetFileModTime(pj(rel)); showLoadError(l, rel); }
+        if (!loadLuaTable(l, t, chunk)) {
+            sceneBroken = true; sceneBrokenT = GetFileModTime(pj(rel)); showLoadError(l, rel);
+            snprintf(sceneBrokenMsg, sizeof sceneBrokenMsg, T("「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"), rel);
+        }
         lua_close(l);
-        if (!sceneBroken) parseSceneText(t);
+        if (!sceneBroken) {
+            loadTooLong = false;
+            parseSceneText(t);
+            if (loadTooLong) {   // 長すぎる文などをエディタが持ちきれない: 保存すると切れるので止める
+                sceneBroken = true; sceneBrokenT = GetFileModTime(pj(rel));
+                snprintf(sceneBrokenMsg, sizeof sceneBrokenMsg, T("「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"), rel);
+                setStatus(sceneBrokenMsg);
+            }
+        }
         UnloadFileText(t);
     }
     sel = -1; dirty = false;
@@ -744,7 +764,7 @@ static Vector2 mouse;
 static bool mPressed, mDown, mReleased;
 static int activeId = 0;          // 押している最中の部品
 static int focusId = 0;           // 文字入力中の部品
-static char editBuf[512];
+static char editBuf[4096];   // 長いセリフも切らずに編集できるように (Obj.text と同じ大きさ)
 static bool uiInput = true;       // false の間は部品が反応しない (モーダル・ポップアップの裏)
 static bool mouseUsed = false;    // このフレームで UI がクリックを使った
 static Vector2 dragStart; static float dragStartVal; static bool dragMoved;
@@ -872,14 +892,14 @@ static void drawEditBox(Rectangle r, const char *show, bool focused, bool h) {
         if (h && mPressed) {
             float best = 1e9f; int at = 0;
             for (int i = 0;; i = utf8Next(editBuf, i)) {
-                char t[512]; memcpy(t, editBuf, i); t[i] = 0;
+                char t[sizeof editBuf]; memcpy(t, editBuf, i); t[i] = 0;
                 float d = fabsf(r.x + 8 - editScroll + tw(t, 16) - mouse.x);
                 if (d < best) { best = d; at = i; }
                 if (!editBuf[i]) break;
             }
             editCaret = at; editSelAll = false; caretTime = GetTime(); mouseUsed = true;
         }
-        char pre[512]; memcpy(pre, editBuf, editCaret); pre[editCaret] = 0;
+        char pre[sizeof editBuf]; memcpy(pre, editBuf, editCaret); pre[editCaret] = 0;
         float cw = tw(pre, 16);
         // カーソルが枠からはみ出さないように横にずらす
         if (cw - editScroll > room) editScroll = cw - room;

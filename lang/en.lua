@@ -358,6 +358,7 @@ return {
     ["「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"] = "Could not read \"%s\" because of a typo. Saving is paused so it is not overwritten. It reloads automatically once fixed",
     ["project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します"] = "project.lua has a typo, so saving is paused. It reloads automatically once fixed",
     ["直ったので読み直しました"] = "Fixed, so it was reloaded",
+    ["「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"] = "\"%s\" has an item too long for the editor. Saving this scene is paused so it is not cut off",
   },
   help = {
     start = [==[

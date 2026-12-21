@@ -358,6 +358,7 @@ return {
     ["「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"] = "Impossible de lire « %s » à cause d'une faute de frappe. L'enregistrement est suspendu pour ne pas l'écraser. Rechargé automatiquement une fois corrigé",
     ["project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します"] = "project.lua contient une faute de frappe, l'enregistrement est donc suspendu. Rechargé automatiquement une fois corrigé",
     ["直ったので読み直しました"] = "Corrigé, rechargé",
+    ["「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"] = "« %s » contient un élément trop long pour l'éditeur. L'enregistrement de cette scène est suspendu pour qu'il ne soit pas coupé",
   },
   help = {
     start = [==[

@@ -358,6 +358,7 @@ return {
     ["「%s」に書きまちがいがあって読めませんでした。上書きしないよう保存を止めています。直すと自動で読み直します"] = "No se pudo leer \"%s\" por un error de escritura. Se pausó el guardado para no sobrescribirlo. Se recarga solo al corregirlo",
     ["project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します"] = "project.lua tiene un error de escritura, así que se pausó el guardado. Se recarga solo al corregirlo",
     ["直ったので読み直しました"] = "Corregido, se volvió a cargar",
+    ["「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"] = "\"%s\" tiene un elemento demasiado largo para el editor. Se pausó el guardado de esta escena para que no se corte",
   },
   help = {
     start = [==[
