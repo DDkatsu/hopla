@@ -27,6 +27,17 @@ local function need_num(fname, i, v, opt)
   if type(v) == "number" or (type(v) == "string" and tonumber(v)) then return end
   error(string.format("bad argument #%d to '%s' (number expected, got %s)", i, fname, v == nil and "no value" or type(v)), 3)
 end
+-- 物理の命令用: 数であることに加えて、0 で割った時などの nan / inf も止める (物理エンジンが落ちるため)
+local function need_fin(fname, i, v, opt)
+  if v == nil and opt then return end
+  local n = tonumber(v)
+  if type(v) ~= "number" and not (type(v) == "string" and n) then
+    error(string.format("bad argument #%d to '%s' (number expected, got %s)", i, fname, v == nil and "no value" or type(v)), 3)
+  end
+  if n ~= n or n == math.huge or n == -math.huge then
+    error(string.format(__T("%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"), fname, i, n ~= n and "nan" or tostring(n)), 3)
+  end
+end
 -- あとで描く色 (浮かぶ文字・フラッシュ・パーティクルなど) を、渡したその場で確かめる
 local function need_color(v)
   if v == nil then return end
@@ -1121,6 +1132,17 @@ local function ph_kind(o)
   return k
 end
 
+-- 体を持つ物に nan / inf が入ると物理エンジンが落ちるので、物の名前と項目で知らせる
+local PH_KEYS = { "x", "y", "w", "h", "rotation", "scale" }
+local function ph_check(o)
+  for _, k in ipairs(PH_KEYS) do
+    local v = tonumber(rawget(o, k))
+    if v and (v ~= v or v == math.huge or v == -math.huge) then
+      error(string.format(__T("「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"), tostring(o.name), k, v ~= v and "nan" or tostring(v)), 0)
+    end
+  end
+end
+
 local function ph_make(o)
   local kind = ph_kind(o)
   local w, h = (o.w or 0) * (o.scale or 1), (o.h or 0) * (o.scale or 1)
@@ -1201,6 +1223,7 @@ local function update_physics(dt)
     elseif not o.body then
       if id then ph_drop(o) end
     else
+      ph_check(o)
       local kind = ph_kind(o)
       if id and kind ~= rawget(o, "__body_kind") then ph_drop(o); id = nil end
       if not id then ph_make(o)
@@ -1250,24 +1273,36 @@ local function update_physics(dt)
 end
 
 -- physics_gravity(x, y) : 重力 (ふつうは 0, 980。0, 0 で無重力)
-function physics_gravity(x, y) __ph_gravity(tonumber(x) or 0, tonumber(y) or 980) end
+function physics_gravity(x, y)
+  need_fin("physics_gravity", 1, x, true); need_fin("physics_gravity", 2, y, true)
+  __ph_gravity(tonumber(x) or 0, tonumber(y) or 980) end
 -- push(obj, x, y) : その向きに ぽんと押す (速さが x, y だけ増える。ジャンプ・ショット)
-function push(o, x, y) __ph_push(body_of(o, "push"), tonumber(x) or 0, tonumber(y) or 0, 0) end
+function push(o, x, y)
+  need_fin("push", 2, x, true); need_fin("push", 3, y, true)
+  __ph_push(body_of(o, "push"), tonumber(x) or 0, tonumber(y) or 0, 0) end
 -- force(obj, x, y) : 毎フレーム呼ぶと その向きに押し続ける (ロケット・風)
-function force(o, x, y) __ph_push(body_of(o, "force"), tonumber(x) or 0, tonumber(y) or 0, 1) end
+function force(o, x, y)
+  need_fin("force", 2, x, true); need_fin("force", 3, y, true)
+  __ph_push(body_of(o, "force"), tonumber(x) or 0, tonumber(y) or 0, 1) end
 -- set_velocity(obj, vx, vy) / get_velocity(obj) : 速さ (1秒に進む点)。 nil の向きは変えない
-function set_velocity(o, vx, vy) __ph_setvel(body_of(o, "set_velocity"), vx, vy) end
+function set_velocity(o, vx, vy)
+  need_fin("set_velocity", 2, vx, true); need_fin("set_velocity", 3, vy, true)
+  __ph_setvel(body_of(o, "set_velocity"), vx, vy) end
 function get_velocity(o) return __ph_getvel(body_of(o, "get_velocity")) end
 -- set_spin(obj, 度/秒) : 回る速さ
-function set_spin(o, s) __ph_setvel(body_of(o, "set_spin"), nil, nil, tonumber(s) or 0) end
+function set_spin(o, s)
+  need_fin("set_spin", 2, s, true)
+  __ph_setvel(body_of(o, "set_spin"), nil, nil, tonumber(s) or 0) end
 -- hinge(a, b, x, y [, モーターの速さ, 強さ]) : (x, y) の点で 2つをくぎで止める。 b が nil なら 画面にくぎ付け
 function hinge(a, b, x, y, speed, power)
+  need_fin("hinge", 3, x, true); need_fin("hinge", 4, y, true); need_fin("hinge", 5, speed, true); need_fin("hinge", 6, power, true)
   local ib = b and body_of(b, "hinge") or 0
   return __ph_hinge(body_of(a, "hinge"), ib, tonumber(x) or 0, tonumber(y) or 0, speed, power)
 end
 -- rope(a, b [, 長さ, ばね]) : 2つをひもでつなぐ。 ばね (1〜10) を入れると ばねになる
 --   b に { x = , y = } を渡すと その点につなぐ
 function rope(a, b, len, spring)
+  need_fin("rope", 3, len, true); need_fin("rope", 4, spring, true)
   if type(b) == "table" and b.body == nil and b.x and b.y and b.w == nil then
     return __ph_rope(body_of(a, "rope"), 0, len, spring, b.x, b.y)
   end
@@ -1277,20 +1312,20 @@ end
 function unjoin(j) if j then __ph_unjoin(j) end end
 -- physics_ray(x1, y1, x2, y2) : 線の先で最初に当たる物 (無ければ nil)。 当たった物, x, y
 function physics_ray(x1, y1, x2, y2)
-  need_num("physics_ray", 1, x1); need_num("physics_ray", 2, y1); need_num("physics_ray", 3, x2); need_num("physics_ray", 4, y2)
+  need_fin("physics_ray", 1, x1); need_fin("physics_ray", 2, y1); need_fin("physics_ray", 3, x2); need_fin("physics_ray", 4, y2)
   local id, hx, hy, nx, ny = __ph_ray(x1, y1, x2, y2)
   if not id then return nil end
   return ph_objs[id], hx, hy, nx, ny
 end
 -- physics_at(x, y) : その点にある 物理の物
 function physics_at(x, y)
-  need_num("physics_at", 1, x); need_num("physics_at", 2, y)
+  need_fin("physics_at", 1, x); need_fin("physics_at", 2, y)
   local id = __ph_at(x, y)
   return id and ph_objs[id] or nil
 end
 -- explode(x, y [, 半径, 強さ]) : まわりの物を吹き飛ばす
 function explode(x, y, radius, power)
-  need_num("explode", 1, x); need_num("explode", 2, y); need_num("explode", 3, radius, true); need_num("explode", 4, power, true)
+  need_fin("explode", 1, x); need_fin("explode", 2, y); need_fin("explode", 3, radius, true); need_fin("explode", 4, power, true)
   __ph_explode(x, y, radius or 150, power or 10) end
 
 -- ===== オンライン対戦 =====

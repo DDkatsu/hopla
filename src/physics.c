@@ -35,6 +35,24 @@ static int nHits = 0, capHits = 0;
 
 static b2Vec2 toM(float x, float y) { return (b2Vec2){ x / PPM, y / PPM }; }
 
+// Lua から来た数を確かめる。nan / inf や とても大きな数を Box2D に渡すと
+// 中の確認 (assert) で落ちる (Illegal instruction) ので、ここで止めるか 範囲に収める
+#define LIM_POS 1.0e6f   // 位置・長さ (px) : 2万 m
+#define LIM_SIZE 2.0e5f  // 大きさ (px)
+#define LIM_ANY 1.0e7f   // 速さ・力・角度など
+static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+static float fnum(lua_State *l, int i, float lim) {
+    lua_Number v = luaL_checknumber(l, i);
+    if (!isfinite(v)) luaL_argerror(l, i, "number expected, got nan or inf");
+    return clampf((float)v, -lim, lim);
+}
+static float foptnum(lua_State *l, int i, lua_Number d, float lim) {
+    return lua_isnoneornil(l, i) ? (float)d : fnum(l, i, lim);
+}
+static b2Vec2 argM(lua_State *l, int i) { return toM(fnum(l, i, LIM_POS), fnum(l, i + 1, LIM_POS)); }
+// 角度 (度) は 1 周の中に収めてから
+static float argAng(lua_State *l, int i) { return fmodf(foptnum(l, i, 0, LIM_ANY), 360.0f) / DEG; }
+
 static void ensureWorld(void) {
     if (hasWorld) return;
     b2WorldDef wd = b2DefaultWorldDef();
@@ -78,7 +96,7 @@ static int newSlot(void) {
 
 // __ph_gravity(x, y)
 static int l_gravity(lua_State *l) {
-    gravX = (float)luaL_checknumber(l, 1); gravY = (float)luaL_checknumber(l, 2);
+    gravX = fnum(l, 1, LIM_ANY); gravY = fnum(l, 2, LIM_ANY);
     if (hasWorld) b2World_SetGravity(world, toM(gravX, gravY));
     return 0;
 }
@@ -87,18 +105,18 @@ static int l_gravity(lua_State *l) {
 static int l_add(lua_State *l) {
     const char *kind = luaL_checkstring(l, 1);
     const char *shape = luaL_checkstring(l, 2);
-    float cx = (float)luaL_checknumber(l, 3), cy = (float)luaL_checknumber(l, 4);
-    float w = (float)luaL_checknumber(l, 5), h = (float)luaL_checknumber(l, 6);
-    float ang = (float)luaL_optnumber(l, 7, 0) / DEG;
+    float cx = fnum(l, 3, LIM_POS), cy = fnum(l, 4, LIM_POS);
+    float w = fnum(l, 5, LIM_SIZE), h = fnum(l, 6, LIM_SIZE);
+    float ang = argAng(l, 7);
     ensureWorld();
     b2BodyDef bd = b2DefaultBodyDef();
     bd.type = strcmp(kind, "static") == 0 ? b2_staticBody : strcmp(kind, "kinematic") == 0 ? b2_kinematicBody : b2_dynamicBody;
     bd.position = toM(cx, cy);
     bd.rotation = b2MakeRot(ang);
     bd.fixedRotation = lua_toboolean(l, 11);
-    bd.gravityScale = (float)luaL_optnumber(l, 12, 1);
+    bd.gravityScale = foptnum(l, 12, 1, 1000);
     bd.isBullet = lua_toboolean(l, 13);
-    bd.linearDamping = (float)luaL_optnumber(l, 15, 0);
+    bd.linearDamping = clampf(foptnum(l, 15, 0, 1000), 0, 1000);
     bd.angularDamping = bd.linearDamping > 0 ? bd.linearDamping : 0.05f;
     int slot = newSlot();
     bd.userData = (void *)(intptr_t)slot;
@@ -106,9 +124,9 @@ static int l_add(lua_State *l) {
     bodies[slot - 1] = b;
 
     b2ShapeDef sd = b2DefaultShapeDef();
-    sd.density = (float)luaL_optnumber(l, 8, 1);
-    sd.material.friction = (float)luaL_optnumber(l, 9, 0.6);
-    sd.material.restitution = (float)luaL_optnumber(l, 10, 0);
+    sd.density = clampf(foptnum(l, 8, 1, 1.0e6f), 0, 1.0e6f);
+    sd.material.friction = clampf(foptnum(l, 9, 0.6, 1000), 0, 1000);
+    sd.material.restitution = clampf(foptnum(l, 10, 0, 1000), 0, 1000);
     sd.isSensor = lua_toboolean(l, 14);
     sd.enableSensorEvents = true;
     sd.enableContactEvents = true;
@@ -202,8 +220,7 @@ static int l_get(lua_State *l) {
 static int l_set(lua_State *l) {
     b2BodyId *b = getBody(l, 1);
     if (!b) return 0;
-    b2Body_SetTransform(*b, toM((float)luaL_checknumber(l, 2), (float)luaL_checknumber(l, 3)),
-                        b2MakeRot((float)luaL_optnumber(l, 4, 0) / DEG));
+    b2Body_SetTransform(*b, argM(l, 2), b2MakeRot(argAng(l, 4)));
     b2Body_SetAwake(*b, true);
     return 0;
 }
@@ -222,11 +239,11 @@ static int l_setvel(lua_State *l) {
     if (!b) return 0;
     if (!lua_isnil(l, 2) || !lua_isnil(l, 3)) {
         b2Vec2 v = b2Body_GetLinearVelocity(*b);
-        if (!lua_isnil(l, 2)) v.x = (float)luaL_checknumber(l, 2) / PPM;
-        if (!lua_isnil(l, 3)) v.y = (float)luaL_checknumber(l, 3) / PPM;
+        if (!lua_isnil(l, 2)) v.x = fnum(l, 2, LIM_ANY) / PPM;
+        if (!lua_isnil(l, 3)) v.y = fnum(l, 3, LIM_ANY) / PPM;
         b2Body_SetLinearVelocity(*b, v);
     }
-    if (!lua_isnoneornil(l, 4)) b2Body_SetAngularVelocity(*b, (float)luaL_checknumber(l, 4) / DEG);
+    if (!lua_isnoneornil(l, 4)) b2Body_SetAngularVelocity(*b, fnum(l, 4, LIM_ANY) / DEG);
     b2Body_SetAwake(*b, true);
     return 0;
 }
@@ -235,7 +252,7 @@ static int l_setvel(lua_State *l) {
 static int l_push(lua_State *l) {
     b2BodyId *b = getBody(l, 1);
     if (!b) return 0;
-    b2Vec2 v = toM((float)luaL_checknumber(l, 2), (float)luaL_checknumber(l, 3));
+    b2Vec2 v = toM(fnum(l, 2, LIM_ANY), fnum(l, 3, LIM_ANY));
     float m = b2Body_GetMass(*b);
     if (m <= 0) return 0;
     // 使う人には「重さ 1 の物を この速さだけ速くする」くらいの分かりやすい数にする
@@ -279,15 +296,15 @@ static int newJointSlot(b2JointId j) {
 static int l_hinge(lua_State *l) {
     b2BodyId *a = getBody(l, 1), *b = getBodyOrGround(l, 2);
     if (!a || !b) return 0;
-    b2Vec2 p = toM((float)luaL_checknumber(l, 3), (float)luaL_checknumber(l, 4));
+    b2Vec2 p = argM(l, 3);
     b2RevoluteJointDef jd = b2DefaultRevoluteJointDef();
     jd.bodyIdA = *a; jd.bodyIdB = *b;
     jd.localAnchorA = b2Body_GetLocalPoint(*a, p);
     jd.localAnchorB = b2Body_GetLocalPoint(*b, p);
     if (!lua_isnoneornil(l, 5)) {
         jd.enableMotor = true;
-        jd.motorSpeed = (float)luaL_checknumber(l, 5) / DEG;
-        jd.maxMotorTorque = (float)luaL_optnumber(l, 6, 1000);
+        jd.motorSpeed = fnum(l, 5, LIM_ANY) / DEG;
+        jd.maxMotorTorque = clampf(foptnum(l, 6, 1000, LIM_ANY), 0, LIM_ANY);
     }
     lua_pushinteger(l, newJointSlot(b2CreateRevoluteJoint(world, &jd)));
     return 1;
@@ -302,13 +319,13 @@ static int l_rope(lua_State *l) {
     jd.bodyIdA = *a; jd.bodyIdB = *b;
     b2Vec2 pa = b2Body_GetPosition(*a), pb = b2Body_GetPosition(*b);
     if (b == &ground) {
-        pb = toM((float)luaL_optnumber(l, 5, 0), (float)luaL_optnumber(l, 6, 0));
+        pb = toM(foptnum(l, 5, 0, LIM_POS), foptnum(l, 6, 0, LIM_POS));
         jd.localAnchorB = pb;
     }
-    float len = lua_isnoneornil(l, 3) ? b2Distance(pa, pb) : (float)luaL_checknumber(l, 3) / PPM;
+    float len = lua_isnoneornil(l, 3) ? b2Distance(pa, pb) : fnum(l, 3, LIM_POS) / PPM;
     if (len < 0.01f) len = 0.01f;
     jd.length = len;
-    float spring = (float)luaL_optnumber(l, 4, 0);
+    float spring = clampf(foptnum(l, 4, 0, 1000), 0, 1000);
     if (spring > 0) {
         // ばね: 長さは変わるが 元にもどろうとする
         jd.enableSpring = true; jd.hertz = spring; jd.dampingRatio = 0.3f;
@@ -333,8 +350,8 @@ static int l_unjoin(lua_State *l) {
 // __ph_ray(x1, y1, x2, y2) -> 番号, x, y, nx, ny (当たらなければ何も返さない)
 static int l_ray(lua_State *l) {
     if (!hasWorld) return 0;
-    b2Vec2 a = toM((float)luaL_checknumber(l, 1), (float)luaL_checknumber(l, 2));
-    b2Vec2 b = toM((float)luaL_checknumber(l, 3), (float)luaL_checknumber(l, 4));
+    b2Vec2 a = argM(l, 1);
+    b2Vec2 b = argM(l, 3);
     b2RayResult r = b2World_CastRayClosest(world, a, b2Sub(b, a), b2DefaultQueryFilter());
     if (!r.hit) return 0;
     lua_pushinteger(l, bodySlot(b2Shape_GetBody(r.shapeId)));
@@ -352,7 +369,7 @@ static bool atFn(b2ShapeId s, void *ctx) {
 }
 static int l_at(lua_State *l) {
     if (!hasWorld) return 0;
-    AtCtx c = { toM((float)luaL_checknumber(l, 1), (float)luaL_checknumber(l, 2)), 0 };
+    AtCtx c = { argM(l, 1), 0 };
     b2AABB box = { { c.p.x - 0.001f, c.p.y - 0.001f }, { c.p.x + 0.001f, c.p.y + 0.001f } };
     b2World_OverlapAABB(world, box, b2DefaultQueryFilter(), atFn, &c);
     if (!c.found) return 0;
@@ -364,10 +381,10 @@ static int l_at(lua_State *l) {
 static int l_explode(lua_State *l) {
     if (!hasWorld) return 0;
     b2ExplosionDef ed = b2DefaultExplosionDef();
-    ed.position = toM((float)luaL_checknumber(l, 1), (float)luaL_checknumber(l, 2));
-    ed.radius = (float)luaL_optnumber(l, 3, 150) / PPM;
+    ed.position = argM(l, 1);
+    ed.radius = clampf(foptnum(l, 3, 150, LIM_POS), 0, LIM_POS) / PPM;
     ed.falloff = ed.radius * 0.5f;
-    ed.impulsePerLength = (float)luaL_optnumber(l, 4, 10);
+    ed.impulsePerLength = foptnum(l, 4, 10, LIM_ANY);
     b2World_Explode(world, &ed);
     return 0;
 }

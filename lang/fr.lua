@@ -370,6 +370,8 @@ return {
     ["貼り付けました"] = "Collé",
     ["スクリプトが付いていません。右の「スクリプト」の「新しく作る」で付けられます"] = "Aucun script. Ajoutez-en un avec « Nouveau » sous « Script » à droite",
     ["スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"] = "Ouvre le script (ou double-cliquez sur l'objet)",
+    ["%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "%s : l'argument n° %d est un nombre invalide (%s). Vérifiez que vous ne divisez pas par 0",
+    ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "« %s » : %s est un nombre invalide (%s). Vérifiez que vous ne divisez pas par 0",
   },
   help = {
     start = [==[
