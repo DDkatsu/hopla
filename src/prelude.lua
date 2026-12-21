@@ -20,6 +20,18 @@ if __file_exists("project.lua") then
   }
 end
 
+-- 命令に渡された値の種類を確かめる。違う時は、呼んだ人の行を指して Lua と同じ形のエラーにする
+-- (エラー解説が「〜に渡す値の種類が違います」と説明できるように。中の行で分かりにくく止まらないように)
+local function need_num(fname, i, v, opt)
+  if v == nil and opt then return end
+  if type(v) == "number" or (type(v) == "string" and tonumber(v)) then return end
+  error(string.format("bad argument #%d to '%s' (number expected, got %s)", i, fname, v == nil and "no value" or type(v)), 3)
+end
+local function need_fn(fname, v)
+  if type(v) == "function" then return end
+  error(string.format(__T("%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"), fname, fname), 3)
+end
+
 local function attach_script(o)
   if o.script and o.script ~= "" then
     local env = setmetatable({ self = o }, { __index = _G })
@@ -147,7 +159,7 @@ function ease(name, t)
   return f(t)
 end
 
-function lerp(a, b, t) return a + (b - a) * t end
+function lerp(a, b, t) need_num("lerp", 1, a); need_num("lerp", 2, b); need_num("lerp", 3, t); return a + (b - a) * t end
 
 local tweens, timers = {}, {}
 -- エラーの「もしかして」用: 今のシーンのオブジェクトの名前
@@ -188,11 +200,13 @@ end
 
 -- after(秒, 関数) : 少し待ってから実行 / every(秒, 関数) : 決まった間隔でくり返す
 function after(seconds, fn)
+  need_num("after", 1, seconds, true); need_fn("after", fn)
   local t = { left = tonumber(seconds) or 0, fn = fn }
   function t:stop() self.stopped = true end
   table.insert(timers, t); return t
 end
 function every(seconds, fn)
+  need_num("every", 1, seconds, true); need_fn("every", fn)
   local s = math.max(tonumber(seconds) or 1, 0.01)
   local t = { left = s, every = s, fn = fn }
   function t:stop() self.stopped = true end
@@ -262,6 +276,8 @@ end
 
 -- float_text("+10", x, y, 色, 大きさ) : ふわっと上がって消える文字
 function float_text(s, x, y, color, size)
+  need_num("float_text", 2, x); need_num("float_text", 3, y); need_num("float_text", 5, size, true)
+  x, y, size = tonumber(x), tonumber(y), tonumber(size)
   local f = { s = tostring(s), x = x, y = y, color = color or "white", size = size or 28, alpha = 1 }
   table.insert(floaters, f)
   tween(f, { y = y - 50 }, 0.9, "out")
@@ -324,6 +340,7 @@ end
 
 -- particles(x, y, 種類, 色, 数) : その場所にパーティクルを出す
 function particles(x, y, kind, color, count)
+  need_num("particles", 1, x); need_num("particles", 2, y); need_num("particles", 5, count, true)
   spawn_parts(tonumber(x) or 0, tonumber(y) or 0, kind or "explosion", color, count, 3)
 end
 
@@ -502,6 +519,8 @@ end
 -- arrange_hand(カード, 真ん中のx, y, 間隔, かたむき) : 扇のように並べる。selected = true のカードは少し上がる
 function arrange_hand(cards, cx, y, gap, angle, seconds)
   check_list(cards, "arrange_hand")
+  need_num("arrange_hand", 2, cx); need_num("arrange_hand", 3, y); need_num("arrange_hand", 4, gap, true); need_num("arrange_hand", 5, angle, true)
+  cx, y, gap, angle = tonumber(cx), tonumber(y), tonumber(gap), tonumber(angle)
   local n = #cards
   if n == 0 then return end
   local w = cards[1].w or 100
@@ -523,6 +542,8 @@ end
 -- arrange_row(物, x, y, 間隔) : 左から横に並べる
 function arrange_row(list, x, y, gap, seconds)
   check_list(list, "arrange_row")
+  need_num("arrange_row", 2, x); need_num("arrange_row", 3, y); need_num("arrange_row", 4, gap, true)
+  x, y, gap = tonumber(x), tonumber(y), tonumber(gap)
   local cx = x
   for i, o in ipairs(list) do
     if not o.dragging then tween(o, { x = cx, y = y, rotation = 0 }, seconds or 0.25, "out") end
@@ -534,6 +555,9 @@ end
 -- arrange_grid(物, x, y, 列の数, 横の間隔, 縦の間隔)
 function arrange_grid(list, x, y, cols, gx, gy, seconds)
   check_list(list, "arrange_grid")
+  need_num("arrange_grid", 2, x); need_num("arrange_grid", 3, y); need_num("arrange_grid", 4, cols, true)
+  need_num("arrange_grid", 5, gx, true); need_num("arrange_grid", 6, gy, true)
+  x, y, cols, gx, gy = tonumber(x), tonumber(y), tonumber(cols), tonumber(gx), tonumber(gy)
   cols = math.max(1, cols or 4)
   for i, o in ipairs(list) do
     local c, r = (i - 1) % cols, (i - 1) // cols
@@ -572,6 +596,7 @@ end
 
 -- object_at(x, y [, 除く物]) : その場所で一番手前にあるオブジェクト
 function object_at(x, y, except)
+  need_num("object_at", 1, x); need_num("object_at", 2, y)
   local arr = order_of(objects)
   for i = #arr, 1, -1 do
     local o = arr[i]
@@ -686,7 +711,10 @@ function camera_limit(x, y, w, h)
   if type(x) == "table" then
     local m = x
     cam_limit = { m.x or 0, m.y or 0, m.width or m.w or 0, m.height or m.h or 0 }
-  else cam_limit = { x, y, w, h } end
+  else
+    need_num("camera_limit", 1, x); need_num("camera_limit", 2, y); need_num("camera_limit", 3, w); need_num("camera_limit", 4, h)
+    cam_limit = { tonumber(x), tonumber(y), tonumber(w), tonumber(h) }
+  end
 end
 
 function camera_reset()
@@ -720,6 +748,7 @@ end
 
 -- to_screen(x, y) : ゲームの世界の位置 → 画面の位置 / to_world(x, y) : その逆
 function to_screen(x, y)
+  need_num("to_screen", 1, x); need_num("to_screen", 2, y)
   local cx, cy = cam_center()
   local z, r = camera.zoom or 1, math.rad(camera.rotation or 0)
   local dx, dy = (x - cx) * z, (y - cy) * z
@@ -727,6 +756,7 @@ function to_screen(x, y)
   return width() / 2 + dx * c - dy * s, height() / 2 + dx * s + dy * c
 end
 function to_world(x, y)
+  need_num("to_world", 1, x); need_num("to_world", 2, y)
   local cx, cy = cam_center()
   local z, r = camera.zoom or 1, math.rad(-(camera.rotation or 0))
   local dx, dy = (x - width() / 2) / z, (y - height() / 2) / z
@@ -1230,17 +1260,21 @@ end
 function unjoin(j) if j then __ph_unjoin(j) end end
 -- physics_ray(x1, y1, x2, y2) : 線の先で最初に当たる物 (無ければ nil)。 当たった物, x, y
 function physics_ray(x1, y1, x2, y2)
+  need_num("physics_ray", 1, x1); need_num("physics_ray", 2, y1); need_num("physics_ray", 3, x2); need_num("physics_ray", 4, y2)
   local id, hx, hy, nx, ny = __ph_ray(x1, y1, x2, y2)
   if not id then return nil end
   return ph_objs[id], hx, hy, nx, ny
 end
 -- physics_at(x, y) : その点にある 物理の物
 function physics_at(x, y)
+  need_num("physics_at", 1, x); need_num("physics_at", 2, y)
   local id = __ph_at(x, y)
   return id and ph_objs[id] or nil
 end
 -- explode(x, y [, 半径, 強さ]) : まわりの物を吹き飛ばす
-function explode(x, y, radius, power) __ph_explode(x, y, radius or 150, power or 10) end
+function explode(x, y, radius, power)
+  need_num("explode", 1, x); need_num("explode", 2, y); need_num("explode", 3, radius, true); need_num("explode", 4, power, true)
+  __ph_explode(x, y, radius or 150, power or 10) end
 
 -- ===== オンライン対戦 =====
 -- net_join("部屋の名前") で中継サーバーにつないで、同じ部屋の人と net_send(データ) で送り合う

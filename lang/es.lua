@@ -360,6 +360,7 @@ return {
     ["直ったので読み直しました"] = "Corregido, se volvió a cargar",
     ["「%s」にエディタで扱いきれない長い項目があります。切れてしまわないよう、このシーンの保存を止めています"] = "\"%s\" tiene un elemento demasiado largo para el editor. Se pausó el guardado de esta escena para que no se corte",
     ["画面を作れませんでした (OpenGL 3.3 が使えません)。グラフィックのドライバーを新しくするか、別のパソコンで試してください。リモートデスクトップや一部の仮想マシンでは動かないことがあります"] = "No se pudo crear la ventana (OpenGL 3.3 no está disponible). Actualiza el controlador gráfico o prueba en otro PC. Puede no funcionar por Escritorio remoto ni en algunas máquinas virtuales",
+    ["%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"] = "El 2.º valor de %s debe ser lo que se hará después, envuelto en function() ... end (ej.: %s(1, function() change_scene(\"title\") end))",
   },
   help = {
     start = [==[
