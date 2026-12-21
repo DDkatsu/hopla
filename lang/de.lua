@@ -372,6 +372,7 @@ return {
     ["スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"] = "Öffnet das Skript (auch per Doppelklick auf das Objekt)",
     ["%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "%s: Argument Nr. %d ist eine ungültige Zahl (%s). Prüfe, ob du durch 0 teilst",
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "„%s“: %s ist eine ungültige Zahl (%s). Prüfe, ob du durch 0 teilst",
+    ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Der Spielstand „%s“ konnte nicht gelesen werden. Der ursprüngliche Inhalt liegt in %s",
   },
   help = {
     start = [==[

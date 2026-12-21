@@ -372,6 +372,7 @@ return {
     ["スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"] = "Abre el script (también con doble clic en el objeto)",
     ["%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "%s: el argumento n.º %d es un número no válido (%s). Comprueba que no divides entre 0",
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "«%s»: %s es un número no válido (%s). Comprueba que no divides entre 0",
+    ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "No se pudo leer la partida guardada «%s». Su contenido original se guardó en %s",
   },
   help = {
     start = [==[

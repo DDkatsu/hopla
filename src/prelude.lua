@@ -1080,7 +1080,23 @@ local function save_load_all()
   if s then
     local f = load("return " .. s, "=save", "t", {})
     local ok, t = pcall(f or function() end)
-    if ok and type(t) == "table" then save_cache = t end
+    if ok and type(t) == "table" then save_cache = t
+    elseif s:find("%S") then
+      -- 読めないセーブ (途中で切れた・手で書きかえた など)。このまま次の save で上書きすると
+      -- 中の進み具合が消えるので、先に別の名前で残しておく (同じ中身があれば それを使う)
+      local kept
+      for i = 1, 20 do
+        local name = save_name() .. (i == 1 and ".broken" or (".broken" .. i))
+        local old = __save_read(name)
+        if old == s then kept = name; break end
+        if old == nil then
+          if __save_write(name, s) then kept = name end
+          break
+        end
+      end
+      print(string.format(__T("セーブ「%s」が読めませんでした。元の中身は %s に残してあります"), save_name(),
+        kept and __save_path(kept) or "-"))
+    end
   end
   return save_cache
 end

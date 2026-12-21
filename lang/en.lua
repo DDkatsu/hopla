@@ -372,6 +372,7 @@ return {
     ["スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"] = "Opens the script (you can also double-click the object)",
     ["%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "%s: argument #%d became a number that can't be used (%s). Check that you aren't dividing by 0",
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "\"%s\" has %s set to a number that can't be used (%s). Check that you aren't dividing by 0",
+    ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Could not read the save \"%s\". Its original contents were kept in %s",
   },
   help = {
     start = [==[

@@ -372,6 +372,7 @@ return {
     ["スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"] = "Ouvre le script (ou double-cliquez sur l'objet)",
     ["%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "%s : l'argument n° %d est un nombre invalide (%s). Vérifiez que vous ne divisez pas par 0",
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "« %s » : %s est un nombre invalide (%s). Vérifiez que vous ne divisez pas par 0",
+    ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Impossible de lire la sauvegarde « %s ». Son contenu d'origine est conservé dans %s",
   },
   help = {
     start = [==[
