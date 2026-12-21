@@ -170,6 +170,20 @@ static void openCode(const char *rel) {
     code_open(pj(rel), GetFileName(rel));
 }
 
+// 同じオブジェクトをすばやく2回押したら true (ダブルクリック)
+static bool dblClickOn(int i) {
+    static double t = -10; static int last = -1;
+    bool d = (i == last && GetTime() - t < 0.4);
+    t = d ? -10 : GetTime(); last = i;
+    return d;
+}
+// オブジェクトのスクリプトを開く (無ければ付け方を知らせる)
+static void openObjScript(int i) {
+    if (i < 0) return;
+    if (objs[i].script[0]) openCode(objs[i].script);
+    else setStatus(T("スクリプトが付いていません。右の「スクリプト」の「新しく作る」で付けられます"));
+}
+
 static void freeList(char ***list, int *count) {
     for (int i = 0; i < *count; i++) free((*list)[i]);
     free(*list); *list = NULL; *count = 0;
@@ -2107,8 +2121,17 @@ static void drawLeftPanel(Rectangle P) {
                 else DrawRectangleLines((int)ix - 8, (int)iy - 8, 16, 16, C_SUB); } break;
         }
         txtFit(objs[i].name, it.x + 30, it.y + 6, 16, objs[i].visible ? (i == sel ? C_CYAN_DARK : C_TEXT) : C_SUB, it.width - 56);
-        if (objs[i].script[0]) txt("{ }", it.x + it.width - 26, it.y + 7, 13, C_CYAN);
-        if (h && mPressed) { sel = i; mouseUsed = true; }
+        Rectangle br = { it.x + it.width - 32, it.y, 32, it.height };   // { } を押すとスクリプトを開く
+        bool hb = objs[i].script[0] && h && CheckCollisionPointRec(mouse, br);
+        if (objs[i].script[0]) {
+            if (hb) DrawRectangleRounded((Rectangle){ br.x + 2, br.y + 3, br.width - 4, br.height - 6 }, 0.3f, 6, C_CYAN_MID);
+            txt("{ }", it.x + it.width - 26, it.y + 7, 13, C_CYAN);
+            if (hb) tip(br, T("スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"));
+        }
+        if (h && mPressed) {
+            sel = i; mouseUsed = true;
+            if (hb || dblClickOn(i)) openObjScript(i);
+        }
     }
     ui_clip_end();
 
@@ -2592,6 +2615,7 @@ static void sceneView(Rectangle V) {
             for (int i = objCount - 1; i >= 0; i--) if (CheckCollisionPointRec(wm, objRect(&objs[i]))) { hitI = i; break; }
             sel = hitI;
             if (hitI >= 0) dragMode = 1;
+            if (hitI >= 0 && dblClickOn(hitI)) { dragMode = 0; openObjScript(hitI); }   // ダブルクリックでスクリプトを開く
         }
         if (dragMode == 1 || dragMode == 2) { dragWorldStart = wm; dragObjStart = objs[sel]; dragChanged = false; }
         mouseUsed = true;

@@ -368,6 +368,8 @@ return {
     ["コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Kopiert (Strg+V zum Einfügen, auch in eine andere Szene)",
     ["切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Ausgeschnitten (Strg+V zum Einfügen, auch in eine andere Szene)",
     ["貼り付けました"] = "Eingefügt",
+    ["スクリプトが付いていません。右の「スクリプト」の「新しく作る」で付けられます"] = "Kein Skript angehängt. Rechts unter „Skript“ mit „Neu“ hinzufügen",
+    ["スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"] = "Öffnet das Skript (auch per Doppelklick auf das Objekt)",
   },
   help = {
     start = [==[

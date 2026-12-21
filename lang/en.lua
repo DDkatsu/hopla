@@ -368,6 +368,8 @@ return {
     ["コピーしました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Copied (Ctrl+V to paste. You can paste into another scene too)",
     ["切り取りました (Ctrl+V で貼り付け。別のシーンにも貼れます)"] = "Cut (Ctrl+V to paste. You can paste into another scene too)",
     ["貼り付けました"] = "Pasted",
+    ["スクリプトが付いていません。右の「スクリプト」の「新しく作る」で付けられます"] = "No script attached. Use \"New\" under \"Script\" on the right to add one",
+    ["スクリプトを開きます (オブジェクトをダブルクリックでも開けます)"] = "Opens the script (you can also double-click the object)",
   },
   help = {
     start = [==[
