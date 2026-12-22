@@ -1,4 +1,4 @@
-# Hopla v1.0.0-beta.1
+# Hopla v1.0.0-beta.2
 
 [English](README.en.md) | **日本語**
 
