@@ -399,6 +399,7 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 - F5: ゲームを実行 / F1: ヘルプ
 ## スクリプトエディタ
 - Ctrl+S: 保存 / Ctrl+Z: 元に戻す / Ctrl+C: 行をコピー / Ctrl+V: 貼り付け
+- Ctrl+F: 検索 (文字を打つと探す / Enter・F3: 次 / Shift+Enter: 前 / Esc: 閉じる)
 - Tab または Enter: 入力候補を決める / ↑↓: 候補を選ぶ / Esc: 候補を閉じる
 - F1: カーソルのところの命令の説明を開く
 - Ctrl + ホイール, Ctrl + / Ctrl -: 文字の大きさを変える

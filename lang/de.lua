@@ -384,6 +384,11 @@ return {
     ["スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Das Skript konnte nicht erstellt werden. Prüfe, ob der Projektordner beschreibbar ist",
     ["この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"] = "Dieser Name ist unter Windows nicht erlaubt (con, prn, aux, nul, com1–9, lpt1–9). Bitte einen anderen Namen wählen",
     ["数として読めなかったので、前の値に戻しました (例: 100、1280/2、64*3)"] = "Das ließ sich nicht als Zahl lesen, der vorherige Wert bleibt (z. B. 100, 1280/2, 64*3)",
+    ["見つかりませんでした"] = "Nicht gefunden",
+    ["検索:"] = "Suchen:",
+    ["Enter: 次 / Esc: 閉じる"] = "Enter: weiter / Esc: schließen",
+    ["見つかりません"] = "Keine Treffer",
+    ["%d 件"] = "%d Treffer",
   },
   help = {
     start = [==[
@@ -786,6 +791,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - F5: Spiel starten / F1: Hilfe
 ## Skript-Editor
 - Strg+S: speichern / Strg+Z: rückgängig / Strg+C: Zeile kopieren / Strg+V: einfügen
+- Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
 - F1: Erklärung zum Befehl unter dem Cursor öffnen
 - Strg + Mausrad, Strg + / Strg -: Textgröße ändern

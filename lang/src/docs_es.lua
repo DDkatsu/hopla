@@ -399,6 +399,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - F5: ejecutar el juego / F1: ayuda
 ## Editor de scripts
 - Ctrl+S: guardar / Ctrl+Z: deshacer / Ctrl+C: copiar línea / Ctrl+V: pegar
+- Ctrl+F: buscar (escribe para buscar / Enter o F3: siguiente / Shift+Enter: anterior / Esc: cerrar)
 - Tab o Intro: aceptar una sugerencia / Arriba y Abajo: elegir / Esc: cerrar sugerencias
 - F1: abrir la explicación de la orden bajo el cursor
 - Ctrl + rueda, Ctrl + / Ctrl -: cambiar el tamaño del texto

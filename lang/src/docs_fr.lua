@@ -399,6 +399,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - F5 : lancer le jeu / F1 : aide
 ## Éditeur de scripts
 - Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+C : copier la ligne / Ctrl+V : coller
+- Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
 - F1 : ouvrir l'explication de la commande sous le curseur
 - Ctrl + molette, Ctrl + / Ctrl - : changer la taille du texte

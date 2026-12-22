@@ -596,6 +596,60 @@ void code_goto(int line, const char *note) {
 const char *code_help_word(void) { return helpWord; }
 const char *code_help_page(void) { return helpPage; }
 
+// ---- 検索 (Ctrl+F) ----
+static bool findOpen = false;
+static char findBuf[128] = "";
+// 英字の大文字・小文字は区別しない
+static const char *findIn(const char *s, const char *w) {
+    size_t n = strlen(w);
+    if (!n) return NULL;
+    for (const char *p = s; *p; p++) {
+        size_t i = 0;
+        while (i < n && p[i]) {
+            unsigned char a = (unsigned char)p[i], b = (unsigned char)w[i];
+            if (a >= 'A' && a <= 'Z') a += 32;
+            if (b >= 'A' && b <= 'Z') b += 32;
+            if (a != b) break;
+            i++;
+        }
+        if (i == n) return p;
+    }
+    return NULL;
+}
+static int findCount(int *nth) {
+    int total = 0; *nth = 0;
+    for (int i = 0; i < lineCount; i++)
+        for (const char *p = findIn(lines[i], findBuf); p; p = findIn(p + 1, findBuf)) {
+            total++;
+            if (i == cl && (int)(p - lines[i]) == cc) *nth = total;
+        }
+    return total;
+}
+// dir = 1 で次、-1 で前。見つかったらカーソルをそこへ
+static bool findGo(int dir) {
+    if (!findBuf[0] || lineCount == 0) return false;
+    for (int step = 0; step <= lineCount; step++) {
+        int li = ((cl + dir * step) % lineCount + lineCount) % lineCount;
+        const char *s = lines[li];
+        int best = -1;
+        for (const char *p = findIn(s, findBuf); p; p = findIn(p + 1, findBuf)) {
+            int at = (int)(p - s);
+            if (dir > 0) {
+                if (step == 0 && at <= cc) continue;
+                best = at; break;
+            } else {
+                if (step == 0 && at >= cc) break;
+                best = at;
+            }
+        }
+        if (step == lineCount && best < 0) break;
+        if (best >= 0) { cl = li; cc = best; caretT = GetTime(); return true; }
+    }
+    // 1つだけで今いる所がそれ、の時
+    int nth; if (findCount(&nth) > 0) return true;
+    return false;
+}
+
 static void ensureCaretVisible(Rectangle TA) {
     float cy = cl * LH;
     if (cy < scrollY) scrollY = cy;
@@ -719,6 +773,48 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     float maxS = fmaxf(0, lineCount * LH + 40 - TA.height);
     if (scrollY > maxS) scrollY = maxS; if (scrollY < 0) scrollY = 0;
 
+    // 検索 (Ctrl+F で開く。文字を打つ / Enter・F3 で次 / Shift+Enter で前 / Esc で閉じる)
+    if (input && ctrl && IsKeyPressed(KEY_F)) {
+        if (!findOpen) {
+            // カーソルの所の単語を最初に入れておく
+            const char *s = lines[cl]; int a0 = cc, b0 = cc;
+            while (a0 > 0 && (isalnum((unsigned char)s[a0 - 1]) || s[a0 - 1] == '_')) a0--;
+            while (s[b0] && (isalnum((unsigned char)s[b0]) || s[b0] == '_')) b0++;
+            if (b0 > a0 && b0 - a0 < (int)sizeof findBuf) { memcpy(findBuf, s + a0, b0 - a0); findBuf[b0 - a0] = 0; }
+        }
+        findOpen = true; acOpen = false;
+        while (GetCharPressed() > 0) {}
+    }
+    if (input && IsKeyPressed(KEY_F3)) { if (findGo(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) ? -1 : 1)) ensureCaretVisible(TA); else if (findBuf[0]) setStatusK(T("見つかりませんでした")); }
+    if (input && findOpen) {
+        int c;
+        bool changed = false;
+        while ((c = GetCharPressed()) > 0) {
+            if (ctrl) continue;
+            int sz = 0; const char *u = CodepointToUTF8(c, &sz);
+            size_t n = strlen(findBuf);
+            if (n + sz < sizeof findBuf) { memcpy(findBuf + n, u, sz); findBuf[n + sz] = 0; changed = true; }
+        }
+        if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && findBuf[0]) {
+            size_t n = strlen(findBuf);
+            do { n--; } while (n > 0 && ((unsigned char)findBuf[n] & 0xC0) == 0x80);
+            findBuf[n] = 0; changed = true;
+        }
+        if (changed && findBuf[0]) {
+            // 打つたびに、今の場所から最初に見つかる所へ (今の場所も含む)
+            int sc = cc; cc = cc > 0 ? cc - 1 : 0;
+            if (cc == 0 && sc == 0) { if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } else { cl = lineCount - 1; cc = (int)strlen(lines[cl]); } }
+            if (findGo(1)) ensureCaretVisible(TA); else cc = sc;
+        }
+        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressedRepeat(KEY_ENTER)) {
+            if (findGo(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) ? -1 : 1)) ensureCaretVisible(TA);
+            else if (findBuf[0]) setStatusK(T("見つかりませんでした"));
+        }
+        if (IsKeyPressed(KEY_ESCAPE)) findOpen = false;
+        if (ctrl && IsKeyPressed(KEY_S)) { if (saveFile()) result = CODE_SAVED; }
+        input = false;   // 検索中は 本文に打ちこまない
+    }
+
     // キーボード
     if (input) {
         int c; bool typed = false;
@@ -789,6 +885,15 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
             if (warns[k].kind == 1) DrawRectangle((int)x0, (int)y - 1, (int)fmaxf(4, x1 - x0), (int)LH - 4, (Color){ 0xFF, 0xD6, 0xDB, 255 });
         }
+        if (findOpen && findBuf[0]) {
+            size_t fl = strlen(findBuf);
+            for (const char *p = findIn(lines[i], findBuf); p; p = findIn(p + 1, findBuf)) {
+                int at = (int)(p - lines[i]);
+                float x0 = textX + prefixW(lines[i], at), x1 = textX + prefixW(lines[i], at + (int)fl);
+                bool cur = (i == cl && at == cc);
+                DrawRectangle((int)x0, (int)y - 1, (int)fmaxf(2, x1 - x0), (int)LH - 4, cur ? (Color){ 0xFF, 0xC8, 0x4A, 255 } : (Color){ 0xFF, 0xEE, 0xA8, 255 });
+            }
+        }
         drawLineColored(lines[i], textX, ty);
         for (int k = 0; k < warnCount; k++) if (warns[k].line == i && warns[k].kind == 0) {
             float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
@@ -810,6 +915,29 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         float vis = TA.width - gut - 30;
         if (cx - scrollX > vis) scrollX = cx - vis;
         if (cx - scrollX < 0) scrollX = cx;
+    }
+
+    // 検索の欄 (右上)
+    if (findOpen) {
+        float bw = fminf(460, TA.width - 40), bh = 40;
+        Rectangle fb = { TA.x + TA.width - bw - 16, TA.y + 8, bw, bh };
+        DrawRectangleRounded((Rectangle){ fb.x + 2, fb.y + 3, fb.width, fb.height }, 0.2f, 6, (Color){ 0, 60, 80, 30 });
+        DrawRectangleRounded(fb, 0.2f, 6, WHITE);
+        DrawRectangleRoundedLinesEx(fb, 0.2f, 6, 1.5f, K_CYAN);
+        float fy = fb.y + (bh - 16) / 2 - 1;
+        font_draw(T("検索:"), fb.x + 12, fy, 16, K_SUB);
+        float lx = fb.x + 14 + font_measure(T("検索:"), 16).x + 6;
+        int nth = 0, total = findBuf[0] ? findCount(&nth) : 0;
+        char cnt[64];
+        if (!findBuf[0]) snprintf(cnt, sizeof cnt, "%s", T("Enter: 次 / Esc: 閉じる"));
+        else if (total == 0) snprintf(cnt, sizeof cnt, "%s", T("見つかりません"));
+        else if (nth > 0) snprintf(cnt, sizeof cnt, "%d / %d", nth, total);
+        else snprintf(cnt, sizeof cnt, T("%d 件"), total);
+        float cw = font_measure(cnt, 14).x;
+        textFit(findBuf, lx, fy, 16, K_TEXT, fb.x + fb.width - cw - 24 - lx);
+        float tx = lx + fminf(font_measure(findBuf, 16).x, fb.x + fb.width - cw - 24 - lx);
+        if (fmod(GetTime() - caretT, 1.0) < 0.6) DrawRectangle((int)tx + 1, (int)fy, 2, 18, K_CYAN);
+        font_draw(cnt, fb.x + fb.width - cw - 12, fy + 1, 14, total == 0 && findBuf[0] ? K_ERR : K_SUB);
     }
 
     // 入力候補の一覧

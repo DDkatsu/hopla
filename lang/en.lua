@@ -384,6 +384,11 @@ return {
     ["スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Couldn't create the script. Check that the project folder is writable",
     ["この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"] = "This name can't be used on Windows (con, prn, aux, nul, com1–9, lpt1–9). Please choose another name",
     ["数として読めなかったので、前の値に戻しました (例: 100、1280/2、64*3)"] = "Couldn't read that as a number, so the previous value was kept (e.g. 100, 1280/2, 64*3)",
+    ["見つかりませんでした"] = "Not found",
+    ["検索:"] = "Find:",
+    ["Enter: 次 / Esc: 閉じる"] = "Enter: next / Esc: close",
+    ["見つかりません"] = "No matches",
+    ["%d 件"] = "%d found",
   },
   help = {
     start = [==[
@@ -786,6 +791,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - F5: run the game / F1: help
 ## Script editor
 - Ctrl+S: save / Ctrl+Z: undo / Ctrl+C: copy line / Ctrl+V: paste
+- Ctrl+F: find (type to search / Enter or F3: next / Shift+Enter: previous / Esc: close)
 - Tab or Enter: accept a suggestion / Up and Down: choose / Esc: close suggestions
 - F1: open the explanation of the command under the cursor
 - Ctrl + wheel, Ctrl + / Ctrl -: change the text size

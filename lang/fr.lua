@@ -384,6 +384,11 @@ return {
     ["スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Impossible de créer le script. Vérifiez que le dossier du projet est accessible en écriture",
     ["この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"] = "Ce nom n'est pas utilisable sous Windows (con, prn, aux, nul, com1–9, lpt1–9). Choisissez un autre nom",
     ["数として読めなかったので、前の値に戻しました (例: 100、1280/2、64*3)"] = "Impossible de lire un nombre : la valeur précédente est conservée (ex. : 100, 1280/2, 64*3)",
+    ["見つかりませんでした"] = "Introuvable",
+    ["検索:"] = "Chercher :",
+    ["Enter: 次 / Esc: 閉じる"] = "Entrée : suivant / Échap : fermer",
+    ["見つかりません"] = "Aucun résultat",
+    ["%d 件"] = "%d trouvés",
   },
   help = {
     start = [==[
@@ -786,6 +791,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - F5 : lancer le jeu / F1 : aide
 ## Éditeur de scripts
 - Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+C : copier la ligne / Ctrl+V : coller
+- Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
 - F1 : ouvrir l'explication de la commande sous le curseur
 - Ctrl + molette, Ctrl + / Ctrl - : changer la taille du texte
