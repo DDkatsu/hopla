@@ -378,6 +378,8 @@ return {
     ["「%s」というシーンはありません。「%s」ならあります (大文字と小文字は別の名前です。Windows で動いても スマホ・ブラウザ用では止まります)"] = "No hay ninguna escena «%s». Existe «%s» (mayúsculas y minúsculas cuentan como nombres distintos; puede funcionar en Windows pero se detiene en la versión para móvil/navegador)",
     ["「%s」というシーンはありません。もしかして「%s」?"] = "No hay ninguna escena «%s». ¿Quizás «%s»?",
     ["「%s」というシーンはありません (あるシーン: %s)"] = "No hay ninguna escena «%s» (escenas: %s)",
+    ["音楽"] = "Música",
+    ["%s \"%s\" は 大文字・小文字が本当の名前 \"%s\" と違います。Windows では動いても スマホ・ブラウザ用では見つからなくなるので、名前をそろえてください"] = "%s \"%s\": las mayúsculas/minúsculas no coinciden con el nombre real \"%s\". Funciona en Windows pero no se encontrará en la versión para móvil/navegador; iguala los nombres",
   },
   help = {
     start = [==[

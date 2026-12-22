@@ -170,8 +170,67 @@ static Vector2 measureTextU(const char *s, float size) { return font_measure(s, 
 // ------------------------------------------------------------
 // アセットのキャッシュ
 // ------------------------------------------------------------
+// ファイル名の大文字・小文字を確かめる。Windows は違っていても開けるが、
+// スマホ・ブラウザ用 (Web・Android) では見つからなくなるので、本当の名前を real に入れて知らせる。
+// 戻り値: 1 = 名前どおりにある / 2 = 大文字・小文字だけ違う名前がある / 0 = 無い
+static bool sameCaseless(const char *a, const char *b) {
+    for (; *a && *b; a++, b++) {
+        unsigned char x = (unsigned char)*a, y = (unsigned char)*b;
+        if (x >= 'A' && x <= 'Z') x += 32;
+        if (y >= 'A' && y <= 'Z') y += 32;
+        if (x != y) return false;
+    }
+    return *a == *b;
+}
+static int caseName(const char *rel, char *real, size_t cap) {
+    char dir[2048]; snprintf(dir, sizeof dir, "%s", gameDir);
+    size_t rl = 0; real[0] = 0;
+    int exact = 1;
+    const char *p = rel;
+    while (*p) {
+        const char *e = p; while (*e && *e != '/' && *e != '\\') e++;
+        size_t n = (size_t)(e - p);
+        if (n == 0 || (n == 1 && p[0] == '.')) { p = *e ? e + 1 : e; continue; }
+        char part[512]; if (n >= sizeof part) return 0;
+        memcpy(part, p, n); part[n] = 0;
+        if (!DirectoryExists(dir)) return 0;
+        FilePathList fl = LoadDirectoryFiles(dir);
+        const char *hit = NULL, *ihit = NULL;
+        for (unsigned int i = 0; i < fl.count; i++) {
+            const char *nm = GetFileName(fl.paths[i]);
+            if (strcmp(nm, part) == 0) { hit = nm; break; }
+            if (!ihit && sameCaseless(nm, part)) ihit = nm;
+        }
+        const char *use = hit ? hit : ihit;
+        if (!use) { UnloadDirectoryFiles(fl); return 0; }
+        if (!hit) exact = 0;
+        rl += snprintf(real + rl, rl < cap ? cap - rl : 0, "%s%s", rl ? "/" : "", use);
+        size_t dl = strlen(dir);
+        snprintf(dir + dl, sizeof dir - dl, "/%s", use);
+        UnloadDirectoryFiles(fl);
+        p = *e ? e + 1 : e;
+    }
+    return exact ? 1 : 2;
+}
+// 見つからない時 / 大文字・小文字だけ違う時の知らせ。kind は「画像」「音」「音楽」
+static void assetCheck(lua_State *l, const char *kind, const char *path) {
+    char real[1024];
+    int r = caseName(path, real, sizeof real);
+    if (r == 2) {
+        char m[1400];
+        snprintf(m, sizeof m, T("%s \"%s\" は 大文字・小文字が本当の名前 \"%s\" と違います。Windows では動いても スマホ・ブラウザ用では見つからなくなるので、名前をそろえてください"), kind, path, real);
+        if (!FileExists(gamePath(path))) luaL_error(l, "%s", m);
+        static char warned[16][256]; static int nw = 0;   // 同じ物は 1 回だけ知らせる
+        for (int i = 0; i < nw; i++) if (strcmp(warned[i], path) == 0) return;
+        if (nw < 16) snprintf(warned[nw++], sizeof warned[0], "%s", path);
+        printf("%s\n", m); fflush(stdout);
+        addLog(m);
+    }
+}
+
 static Texture2D *getTexture(lua_State *l, const char *path) {
     for (int i = 0; i < texCount; i++) if (strcmp(texs[i].path, path) == 0) return &texs[i].tex;
+    assetCheck(l, T("画像"), path);
     const char *full = gamePath(path);
     if (!FileExists(full)) luaL_error(l, T("画像 \"%s\" が見つかりません (ゲームのフォルダからの場所を書いてください。例: images/player.png)"), path);
     Texture2D t = LoadTexture(full);
@@ -183,6 +242,7 @@ static Texture2D *getTexture(lua_State *l, const char *path) {
 
 static Sound *getSound(lua_State *l, const char *path) {
     for (int i = 0; i < sndCount; i++) if (strcmp(snds[i].path, path) == 0) return &snds[i].snd;
+    assetCheck(l, T("音"), path);
     const char *full = gamePath(path);
     if (!FileExists(full)) luaL_error(l, T("音 \"%s\" が見つかりません"), path);
     Sound s = LoadSound(full);
@@ -579,7 +639,7 @@ static int l_mouse_pressed(lua_State *l) { int b = mouseFromName(l, 1); lua_push
 
 static int l_sound(lua_State *l) {
     // 音を出す装置が無いPC (スピーカー無しなど) では、止めずに何もしない
-    if (!IsAudioDeviceReady()) { const char *p = luaL_checkstring(l, 1); if (!FileExists(gamePath(p))) luaL_error(l, T("音 \"%s\" が見つかりません"), p); return 0; }
+    if (!IsAudioDeviceReady()) { const char *p = luaL_checkstring(l, 1); assetCheck(l, T("音"), p); if (!FileExists(gamePath(p))) luaL_error(l, T("音 \"%s\" が見つかりません"), p); return 0; }
     Sound *s = getSound(l, luaL_checkstring(l, 1));
     SetSoundVolume(*s, (float)luaL_optnumber(l, 2, 1));
     PlaySound(*s);
@@ -590,6 +650,7 @@ static int l_music(lua_State *l) {
     float vol = (float)luaL_optnumber(l, 2, 1);
     if (musicLoaded && strcmp(musicPath, p) == 0) { SetMusicVolume(curMusic, vol); return 0; }
     stopMusicInternal();
+    assetCheck(l, T("音楽"), p);
     const char *full = gamePath(p);
     if (!FileExists(full)) luaL_error(l, T("音楽 \"%s\" が見つかりません"), p);
     if (!IsAudioDeviceReady()) return 0;

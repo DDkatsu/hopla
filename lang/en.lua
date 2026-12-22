@@ -378,6 +378,8 @@ return {
     ["「%s」というシーンはありません。「%s」ならあります (大文字と小文字は別の名前です。Windows で動いても スマホ・ブラウザ用では止まります)"] = "There is no scene \"%s\". There is \"%s\" (upper and lower case count as different names; it may work on Windows but stops in the phone/browser version)",
     ["「%s」というシーンはありません。もしかして「%s」?"] = "There is no scene \"%s\". Did you mean \"%s\"?",
     ["「%s」というシーンはありません (あるシーン: %s)"] = "There is no scene \"%s\" (scenes: %s)",
+    ["音楽"] = "Music",
+    ["%s \"%s\" は 大文字・小文字が本当の名前 \"%s\" と違います。Windows では動いても スマホ・ブラウザ用では見つからなくなるので、名前をそろえてください"] = "%s \"%s\": upper/lower case differs from the real name \"%s\". It works on Windows but won't be found in the phone/browser version, so make the names match",
   },
   help = {
     start = [==[
