@@ -792,13 +792,76 @@ static float *focusNum = NULL; static float focusMin, focusMax;  // 編集中の
 static Rectangle focusRect;
 static int lastCommittedId = 0;
 
+// 数値欄の式を計算する (例: 1280/2、100+32、(720-64)*0.5)。+ - * / とかっこ、小数が使える。
+// 全角の数字・記号も受けつける。読めない時は false
+static const char *exP; static bool exBad;
+static double exExpr(void);
+static void exSkip(void) { while (*exP == ' ' || *exP == '\t') exP++; }
+static double exAtom(void) {
+    exSkip();
+    if (*exP == '(') { exP++; double v = exExpr(); exSkip(); if (*exP == ')') exP++; else exBad = true; return v; }
+    if (*exP == '-') { exP++; return -exAtom(); }
+    if (*exP == '+') { exP++; return exAtom(); }
+    char *end; double v = strtod(exP, &end);
+    if (end == exP) { exBad = true; return 0; }
+    exP = end; return v;
+}
+static double exTerm(void) {
+    double v = exAtom();
+    for (;;) {
+        exSkip();
+        if (*exP == '*') { exP++; v *= exAtom(); }
+        else if (*exP == '/') { exP++; double d = exAtom(); if (d == 0) exBad = true; else v /= d; }
+        else return v;
+    }
+}
+static double exExpr(void) {
+    double v = exTerm();
+    for (;;) {
+        exSkip();
+        if (*exP == '+') { exP++; v += exTerm(); }
+        else if (*exP == '-') { exP++; v -= exTerm(); }
+        else return v;
+    }
+}
+static bool evalNumber(const char *src, float *out) {
+    // 全角の ０〜９ ＋ − ー － ＊ × ／ ÷ （ ） ． を半角に
+    char buf[256]; size_t n = 0;
+    for (const unsigned char *c = (const unsigned char *)src; *c && n < sizeof buf - 2; ) {
+        static const struct { const char *z; char h; } map[] = {
+            { "＋", '+' }, { "−", '-' }, { "－", '-' }, { "ー", '-' }, { "＊", '*' }, { "×", '*' }, { "／", '/' }, { "÷", '/' },
+            { "（", '(' }, { "）", ')' }, { "．", '.' }, { "　", ' ' } };
+        bool hit = false;
+        if (c[0] == 0xEF && c[1] == 0xBC && c[2] >= 0x90 && c[2] <= 0x99) { buf[n++] = (char)('0' + c[2] - 0x90); c += 3; continue; }
+        for (size_t i = 0; i < sizeof map / sizeof map[0]; i++) {
+            size_t l = strlen(map[i].z);
+            if (strncmp((const char *)c, map[i].z, l) == 0) { buf[n++] = map[i].h; c += l; hit = true; break; }
+        }
+        if (!hit) buf[n++] = (char)*c++;
+    }
+    buf[n] = 0;
+    // inf / nan などの文字は数として扱わない
+    for (char *c = buf; *c; c++) if ((*c >= 'a' && *c <= 'z' && *c != 'e') || (*c >= 'A' && *c <= 'Z' && *c != 'E')) return false;
+    exP = buf; exBad = false;
+    double v = exExpr();
+    exSkip();
+    if (exBad || *exP || !isfinite(v)) return false;
+    *out = (float)v;
+    return true;
+}
+
 // 入力中の内容を確定する
 static void commitFocus(void) {
     if (!focusId) return;
     if (focusStr) {
         if (strcmp(focusStr, editBuf) != 0) { checkpoint(); snprintf(focusStr, focusCap, "%s", editBuf); lastCommittedId = focusId; }
     } else if (focusNum) {
-        float nv = (float)atof(editBuf);
+        float nv;
+        if (!evalNumber(editBuf, &nv)) {
+            // 読めない時は前の値のまま (0 にしない)
+            if (editBuf[0]) setStatus(T("数として読めなかったので、前の値に戻しました (例: 100、1280/2、64*3)"));
+            nv = *focusNum;
+        }
         if (nv < focusMin) nv = focusMin; if (nv > focusMax) nv = focusMax;
         if (nv != *focusNum) { checkpoint(); *focusNum = nv; lastCommittedId = focusId; }
     }

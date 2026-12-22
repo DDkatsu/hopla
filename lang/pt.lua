@@ -383,6 +383,7 @@ return {
     ["-web.zip を作れませんでした。zip をほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Não foi possível criar o -web.zip. Verifique se o zip não está aberto em outro app e exporte de novo",
     ["スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Não foi possível criar o script. Verifique se a pasta do projeto permite gravação",
     ["この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"] = "Este nome não pode ser usado no Windows (con, prn, aux, nul, com1–9, lpt1–9). Escolha outro nome",
+    ["数として読めなかったので、前の値に戻しました (例: 100、1280/2、64*3)"] = "Não foi possível ler como número, então o valor anterior foi mantido (ex.: 100, 1280/2, 64*3)",
   },
   help = {
     start = [==[
