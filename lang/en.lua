@@ -30,7 +30,7 @@ return {
     ["「%s」にスクリプトを付けました"] = "Attached the script to \"%s\"",
     ["「%s」に付いているスクリプト %s が見つかりません"] = "The script attached to \"%s\" (%s) was not found",
     ["「%s」のスクリプト"] = "Script for \"%s\"",
-    ["「%s」を削除します。この操作は元に戻せません。"] = "\"%s\" will be deleted. This cannot be undone.",
+    ["「%s」を削除します。中身は ドキュメント/Hopla/rescue に残すので、あとで取り出せます。"] = "\"%s\" will be deleted. Its contents are kept in Documents/Hopla/rescue, so you can get them back later.",
     ["「▶ ゲームを実行」で遊んでみる"] = "Press \"▶ Run game\" and play it",
     ["いつも出す"] = "Always show",
     ["かんたん・かるい 2D ゲームエンジン"] = "An easy, lightweight 2D game engine",
@@ -89,7 +89,7 @@ return {
     ["シーンとプロジェクトを保存します (Ctrl+S)"] = "Save the scene and project (Ctrl+S)",
     ["シーンに四角や画像を置いて、スクリプトで動きを付ける"] = "Place boxes and images in a scene, then add movement with scripts",
     ["シーンの名前 (例: title, stage1)"] = "Scene name (e.g. title, stage1)",
-    ["シーンを削除しました"] = "Scene deleted",
+    ["シーンを削除しました (中身は ドキュメント/Hopla/rescue に残しています)"] = "Scene deleted (its contents are kept in Documents/Hopla/rescue)",
     ["シーンを削除しますか?"] = "Delete this scene?",
     ["スクリプト"] = "Script",
     ["スクリプトから find(\"名前\") でこのオブジェクトを探せます"] = "Scripts can find this object with find(\"name\")",
@@ -373,6 +373,7 @@ return {
     ["%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "%s: argument #%d became a number that can't be used (%s). Check that you aren't dividing by 0",
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "\"%s\" has %s set to a number that can't be used (%s). Check that you aren't dividing by 0",
     ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Could not read the save \"%s\". Its original contents were kept in %s",
+    ["シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"] = "Couldn't keep a backup of the scene, so it was not deleted (check that the Documents folder is writable)",
   },
   help = {
     start = [==[

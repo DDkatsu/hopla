@@ -30,7 +30,7 @@ return {
     ["「%s」にスクリプトを付けました"] = "Skript an \"%s\" angehängt",
     ["「%s」に付いているスクリプト %s が見つかりません"] = "Das Skript von \"%s\" (%s) wurde nicht gefunden",
     ["「%s」のスクリプト"] = "Skript für \"%s\"",
-    ["「%s」を削除します。この操作は元に戻せません。"] = "\"%s\" wird gelöscht. Das kann nicht rückgängig gemacht werden.",
+    ["「%s」を削除します。中身は ドキュメント/Hopla/rescue に残すので、あとで取り出せます。"] = "„%s“ wird gelöscht. Der Inhalt bleibt in Dokumente/Hopla/rescue, du kannst ihn später zurückholen.",
     ["「▶ ゲームを実行」で遊んでみる"] = "Klicke auf \"▶ Spiel starten\" und spiele",
     ["いつも出す"] = "Immer anzeigen",
     ["かんたん・かるい 2D ゲームエンジン"] = "Eine einfache, leichte 2D-Spiel-Engine",
@@ -89,7 +89,7 @@ return {
     ["シーンとプロジェクトを保存します (Ctrl+S)"] = "Szene und Projekt speichern (Strg+S)",
     ["シーンに四角や画像を置いて、スクリプトで動きを付ける"] = "Platziere Rechtecke und Bilder in einer Szene und bewege sie mit Skripten",
     ["シーンの名前 (例: title, stage1)"] = "Szenenname (z. B. title, stage1)",
-    ["シーンを削除しました"] = "Szene gelöscht",
+    ["シーンを削除しました (中身は ドキュメント/Hopla/rescue に残しています)"] = "Szene gelöscht (der Inhalt liegt in Dokumente/Hopla/rescue)",
     ["シーンを削除しますか?"] = "Diese Szene löschen?",
     ["スクリプト"] = "Skript",
     ["スクリプトから find(\"名前\") でこのオブジェクトを探せます"] = "Skripte finden dieses Objekt mit find(\"Name\")",
@@ -373,6 +373,7 @@ return {
     ["%s の %d 番目が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "%s: Argument Nr. %d ist eine ungültige Zahl (%s). Prüfe, ob du durch 0 teilst",
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "„%s“: %s ist eine ungültige Zahl (%s). Prüfe, ob du durch 0 teilst",
     ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Der Spielstand „%s“ konnte nicht gelesen werden. Der ursprüngliche Inhalt liegt in %s",
+    ["シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"] = "Es konnte keine Sicherung der Szene angelegt werden, daher wurde nicht gelöscht (prüfe, ob der Ordner Dokumente beschreibbar ist)",
   },
   help = {
     start = [==[

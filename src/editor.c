@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <math.h>
 #include <ctype.h>
 #include <stdbool.h>
@@ -1898,10 +1899,26 @@ static void drawModal(void) {
         if (button(ID(5), (Rectangle){ box.x + box.width - 24 - 110, box.y + box.height - 24 - 38, 110, 38 }, T("やめる"), BS_NORMAL) || IsKeyPressed(KEY_ESCAPE)) modal = MD_NONE;
     } else if (modal == MD_DELETE_SCENE) {
         txt(T("シーンを削除しますか?"), x, y, 22, C_TEXT);
-        char m[256]; snprintf(m, sizeof m, T("「%s」を削除します。この操作は元に戻せません。"), sceneName);
-        txt(m, x, y + 60, 16, C_TEXT);
+        char m[256]; snprintf(m, sizeof m, T("「%s」を削除します。中身は ドキュメント/Hopla/rescue に残すので、あとで取り出せます。"), sceneName);
+        font_draw_wrapped(m, x, y + 56, box.width - 48, 16 * uiMul, 22 * uiMul, C_TEXT, true);
         if (button(ID(3), ok, T("削除する"), BS_DANGER)) {
             char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
+            // 消す前に 中身を ドキュメント/Hopla/rescue に残す (手で書いた行もあるので、あとで取り出せるように)。
+            // 残せなかった時は 消さない
+            char *old = LoadFileText(pj(rel));
+            bool kept = true;
+            if (old) {
+                time_t now = time(NULL); struct tm *tm = localtime(&now);
+                char stamp[32]; strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", tm);
+                char name[400]; snprintf(name, sizeof name, "%s_%s_deleted_%s.lua", GetFileName(projDir), sceneName, stamp);
+                kept = settings_rescue(name, old);
+                UnloadFileText(old);
+            }
+            if (!kept) {
+                modal = MD_NONE;
+                setStatus(T("シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"));
+                return;
+            }
             remove(pj(rel));
             scanAssets();
             const char *next = sceneCount > 0 ? sceneList[0] : "main";
@@ -1911,7 +1928,7 @@ static void drawModal(void) {
             if (sceneCount == 0) saveScene();
             saveProjectFile(); scanAssets();
             modal = MD_NONE;
-            setStatus(T("シーンを削除しました"));
+            setStatus(T("シーンを削除しました (中身は ドキュメント/Hopla/rescue に残しています)"));
         }
         if (button(ID(4), cancel, T("やめる"), BS_NORMAL) || IsKeyPressed(KEY_ESCAPE)) modal = MD_NONE;
     }
