@@ -380,6 +380,7 @@ return {
     ["「%s」というシーンはありません (あるシーン: %s)"] = "There is no scene \"%s\" (scenes: %s)",
     ["音楽"] = "Music",
     ["%s \"%s\" は 大文字・小文字が本当の名前 \"%s\" と違います。Windows では動いても スマホ・ブラウザ用では見つからなくなるので、名前をそろえてください"] = "%s \"%s\": upper/lower case differs from the real name \"%s\". It works on Windows but won't be found in the phone/browser version, so make the names match",
+    ["-web.zip を作れませんでした。zip をほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Couldn't create the -web.zip. Check that the zip isn't open in another app, then export again",
   },
   help = {
     start = [==[

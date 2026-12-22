@@ -1485,7 +1485,7 @@ static bool writeZip(const char *zipPath, const char *dir, const char **names, i
     bufPut(&z, cd.d, cd.len);
     bufU32(&z, 0x06054b50); bufU16(&z, 0); bufU16(&z, 0); bufU16(&z, (unsigned)n); bufU16(&z, (unsigned)n);
     bufU32(&z, cdLen); bufU32(&z, cdOff); bufU16(&z, 0);
-    bool ok = SaveFileData(zipPath, z.d, (int)z.len);
+    bool ok = plat_write_file(zipPath, z.d, z.len);
     free(z.d); free(cd.d);
     return ok;
 }
@@ -1519,14 +1519,18 @@ static void exportWeb(void) {
         bufPut(&hb, at + strlen(mark), strlen(at + strlen(mark)));
     } else bufPut(&hb, html, strlen(html));
     UnloadFileText(html);
+    // 書けなかったファイルを数える (古い書き出しが残ったまま「できました」と出さないように)
+    int failed = 0;
     snprintf(d, sizeof d, "%s/index.html", out);
-    SaveFileData(d, hb.d, (int)hb.len); free(hb.d);
-    // 2) エンジンとフォント
+    if (!plat_write_file(d, hb.d, (int)hb.len)) failed++;
+    free(hb.d);
+    // 2) エンジンとフォント (hopla.js と font-data.js は無いと動かない)
     const char *rtFiles[] = { "hopla.js", "font-data.js", "OFL-BIZUDPGothic.txt" };
     for (int i = 0; i < 3; i++) {
         snprintf(p, sizeof p, "%s/%s", web, rtFiles[i]);
         snprintf(d, sizeof d, "%s/%s", out, rtFiles[i]);
-        if (FileExists(p)) copyFile(p, d);
+        if (FileExists(p)) { if (!copyFile(p, d)) failed++; }
+        else if (i < 2) failed++;
     }
     char lic[2048]; snprintf(lic, sizeof lic, "%sTHIRD_PARTY_LICENSES.txt", GetApplicationDirectory());
     snprintf(d, sizeof d, "%s/THIRD_PARTY_LICENSES.txt", out);
@@ -1539,7 +1543,8 @@ static void exportWeb(void) {
     bufPut(&gd, "window.HOPLA_GAME=\"", 19); bufPut(&gd, b64, strlen(b64)); bufPut(&gd, "\";\n", 3);
     free(b64);
     snprintf(d, sizeof d, "%s/game-data.js", out);
-    SaveFileData(d, gd.d, (int)gd.len); free(gd.d);
+    if (!plat_write_file(d, gd.d, (int)gd.len)) failed++;
+    free(gd.d);
     // 4) 説明
     snprintf(d, sizeof d, "%s/README-web.txt", out);
     SaveFileText(d,
@@ -1562,7 +1567,18 @@ static void exportWeb(void) {
     const char *have[8]; int hn = 0;
     for (int i = 0; i < 7; i++) { snprintf(p, sizeof p, "%s/%s", out, zipNames[i]); if (FileExists(p)) have[hn++] = zipNames[i]; }
     char zp[2300]; snprintf(zp, sizeof zp, "%s/export/%s-web.zip", projDir, safe);
-    writeZip(zp, out, have, hn);
+    if (failed) {
+        // 中途半端な zip は作らない
+        char m[512]; snprintf(m, sizeof m, T("%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"), failed);
+        setStatus(m);
+        return;
+    }
+    if (!writeZip(zp, out, have, hn)) {
+        setStatus(T("-web.zip を作れませんでした。zip をほかのアプリで開いていないか確かめて、もう一度書き出してください"));
+        snprintf(exportDir, sizeof exportDir, "%s", out);
+        plat_open_path(out);
+        return;
+    }
     snprintf(exportDir, sizeof exportDir, "%s", out);
     setStatus(T("スマホ・ブラウザ用に書き出しました。index.html で試せます。-web.zip を itch.io などに上げるとスマホで遊べます"));
     plat_open_path(out);
