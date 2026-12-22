@@ -382,6 +382,7 @@ return {
     ["%s \"%s\" は 大文字・小文字が本当の名前 \"%s\" と違います。Windows では動いても スマホ・ブラウザ用では見つからなくなるので、名前をそろえてください"] = "%s \"%s\": maiúsculas/minúsculas diferem do nome real \"%s\". Funciona no Windows, mas não será encontrado na versão para celular/navegador; deixe os nomes iguais",
     ["-web.zip を作れませんでした。zip をほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Não foi possível criar o -web.zip. Verifique se o zip não está aberto em outro app e exporte de novo",
     ["スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Não foi possível criar o script. Verifique se a pasta do projeto permite gravação",
+    ["この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"] = "Este nome não pode ser usado no Windows (con, prn, aux, nul, com1–9, lpt1–9). Escolha outro nome",
   },
   help = {
     start = [==[

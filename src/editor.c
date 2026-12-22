@@ -1671,9 +1671,22 @@ static void openModal(int m, const char *init) {
     focusId = 0;
 }
 
+// Windows でファイル名・フォルダ名に使えない名前 (con・nul・com1 など。大文字・小文字は問わない)
+static bool winReserved(const char *s) {
+    static const char *bad[] = { "con", "prn", "aux", "nul" };
+    char low[16]; size_t n = strlen(s);
+    if (n == 0 || n >= sizeof low) return false;
+    for (size_t i = 0; i <= n; i++) low[i] = (char)((s[i] >= 'A' && s[i] <= 'Z') ? s[i] + 32 : s[i]);
+    for (int i = 0; i < 4; i++) if (strcmp(low, bad[i]) == 0) return true;
+    if (n == 4 && (strncmp(low, "com", 3) == 0 || strncmp(low, "lpt", 3) == 0) && low[3] >= '1' && low[3] <= '9') return true;
+    return false;
+}
+
 static bool validName(const char *s) {
     if (!s[0]) return false;
     for (const char *c = s; *c; c++) if (strchr("\\/:*?\"<>|.", *c)) return false;
+    if (s[strlen(s) - 1] == ' ') return false;   // 終わりの空白は Windows が消してしまい、名前がずれる
+    if (winReserved(s)) return false;
     return true;
 }
 
@@ -1875,7 +1888,7 @@ static void drawModal(void) {
         txt(isScene ? T("シーンの名前 (例: title, stage1)") : T("スクリプトの名前 (例: enemy)"), x, y + 50, 16, C_SUB);
         Rectangle f = { x, y + 76, box.width - 48, 36 };
         const int FID = 900001;
-        if (focusId == 0 && !modalErr[0]) { focusId = FID; focusStr = modalBuf; focusCap = sizeof modalBuf; focusNum = NULL; snprintf(editBuf, sizeof editBuf, "%s", modalBuf); }
+        if (focusId == 0) { focusId = FID; focusStr = modalBuf; focusCap = sizeof modalBuf; focusNum = NULL; snprintf(editBuf, sizeof editBuf, "%s", modalBuf); }
         if (IsKeyPressed(KEY_ESCAPE)) { focusId = 0; modal = MD_NONE; return; }
         bool go = enter;
         textField(FID, f, modalBuf, sizeof modalBuf);
@@ -1885,7 +1898,8 @@ static void drawModal(void) {
         if (go) {
             if (focusId == FID) { snprintf(modalBuf, sizeof modalBuf, "%s", editBuf); focusId = 0; focusStr = NULL; }
             char rel[256]; snprintf(rel, sizeof rel, isScene ? "scenes/%s.lua" : "scripts/%s.lua", modalBuf);
-            if (!validName(modalBuf)) snprintf(modalErr, sizeof modalErr, "%s", T("名前に使えない文字が入っています"));
+            if (winReserved(modalBuf)) snprintf(modalErr, sizeof modalErr, "%s", T("この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"));
+            else if (!validName(modalBuf)) snprintf(modalErr, sizeof modalErr, "%s", T("名前に使えない文字が入っています"));
             else if (isScene && FileExists(pj(rel))) snprintf(modalErr, sizeof modalErr, "%s", T("同じ名前のシーンがもうあります"));
             else {
                 if (isScene) {
@@ -3021,7 +3035,8 @@ static void drawPickerBody(float W, float H) {
     if (button(ID(1), mk, T("作る"), BS_PRIMARY) || enter) {
         if (focusId == FID) commitFocus();
         char dir[2048];
-        if (!validName(newProjName)) snprintf(pickErr, sizeof pickErr, "%s", T("名前を入れてください (\\ / : * ? \" < > | . は使えません)"));
+        if (winReserved(newProjName)) snprintf(pickErr, sizeof pickErr, "%s", T("この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"));
+        else if (!validName(newProjName)) snprintf(pickErr, sizeof pickErr, "%s", T("名前を入れてください (\\ / : * ? \" < > | . は使えません)"));
         else if (!createProject(newProjName, newTarget, dir, sizeof dir)) snprintf(pickErr, sizeof pickErr, "%s", T("同じ名前のプロジェクトがもうあります"));
         else { pickErr[0] = 0; newProjName[0] = 0; openProject(dir); return; }
     }
