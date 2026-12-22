@@ -374,6 +374,7 @@ return {
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "\"%s\": %s virou um número inválido (%s). Verifique se não está dividindo por 0",
     ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Não foi possível ler o save \"%s\". O conteúdo original foi guardado em %s",
     ["シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"] = "Não foi possível guardar uma cópia da cena, então ela não foi excluída (verifique se a pasta Documentos permite gravação)",
+    ["シーンが多い時は、ここでホイールを回すと ほかのシーンも出てきます"] = "Com muitas cenas, gire a roda do mouse aqui para ver as outras",
   },
   help = {
     start = [==[

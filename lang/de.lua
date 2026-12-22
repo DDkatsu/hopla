@@ -374,6 +374,7 @@ return {
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "„%s“: %s ist eine ungültige Zahl (%s). Prüfe, ob du durch 0 teilst",
     ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Der Spielstand „%s“ konnte nicht gelesen werden. Der ursprüngliche Inhalt liegt in %s",
     ["シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"] = "Es konnte keine Sicherung der Szene angelegt werden, daher wurde nicht gelöscht (prüfe, ob der Ordner Dokumente beschreibbar ist)",
+    ["シーンが多い時は、ここでホイールを回すと ほかのシーンも出てきます"] = "Bei vielen Szenen hier das Mausrad drehen, um die anderen zu sehen",
   },
   help = {
     start = [==[

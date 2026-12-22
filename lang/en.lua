@@ -374,6 +374,7 @@ return {
     ["「%s」の %s が 計算できない数 (%s) になっています。0 で割っていないか確かめてください"] = "\"%s\" has %s set to a number that can't be used (%s). Check that you aren't dividing by 0",
     ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Could not read the save \"%s\". Its original contents were kept in %s",
     ["シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"] = "Couldn't keep a backup of the scene, so it was not deleted (check that the Documents folder is writable)",
+    ["シーンが多い時は、ここでホイールを回すと ほかのシーンも出てきます"] = "With many scenes, scroll the mouse wheel here to see the others",
   },
   help = {
     start = [==[

@@ -2069,9 +2069,30 @@ static void drawLeftPanel(Rectangle P) {
     if (button(ID(0), addS, "＋", BS_NORMAL)) openModal(MD_NEW_SCENE, "");
     tip(addS, T("新しいシーンを作ります"));
     y += 32;
-    float sceneH = fminf(sceneCount, 5) * 32;
-    for (int i = 0; i < sceneCount && i < 5; i++) {
-        Rectangle it = { x, y + i * 32, w, 30 };
+    // 見えるのは 5 行まで。それより多い時はホイールで送る (今のシーンはいつも見えるようにする)
+    static int sceneTop = 0;
+    static char lastScene[64] = "";
+    const int rows = 5;
+    float sceneH = fminf(sceneCount, rows) * 32;
+    int maxTop = sceneCount > rows ? sceneCount - rows : 0;
+    if (strcmp(lastScene, sceneName) != 0) {
+        snprintf(lastScene, sizeof lastScene, "%s", sceneName);
+        for (int i = 0; i < sceneCount; i++) if (strcmp(sceneList[i], sceneName) == 0) {
+            if (i < sceneTop) sceneTop = i;
+            if (i >= sceneTop + rows) sceneTop = i - rows + 1;
+        }
+    }
+    Rectangle sceneArea = { x, y, w, sceneH };
+    if (sceneCount > rows && hover(sceneArea)) {
+        float wh = GetMouseWheelMove();
+        if (wh < 0) sceneTop++; else if (wh > 0) sceneTop--;
+    }
+    if (sceneTop > maxTop) sceneTop = maxTop;
+    if (sceneTop < 0) sceneTop = 0;
+    float sbw = sceneCount > rows ? 10 : 0;   // スクロールバーの幅
+    for (int r = 0; r < rows && sceneTop + r < sceneCount; r++) {
+        int i = sceneTop + r;
+        Rectangle it = { x, y + r * 32, w - sbw, 30 };
         bool cur = strcmp(sceneList[i], sceneName) == 0;
         bool h = hover(it);
         if (cur) DrawRectangleRounded(it, 0.2f, 6, C_CYAN_LIGHT);
@@ -2080,9 +2101,23 @@ static void drawLeftPanel(Rectangle P) {
         txt(isStart ? "★" : T("・"), it.x + 8, it.y + 6, 16, isStart ? (Color){ 0xF0, 0xA0, 0x00, 255 } : C_SUB);
         txtFit(sceneList[i], it.x + 30, it.y + 6, 16, cur ? C_CYAN_DARK : C_TEXT, it.width - 36);
         if (h) hintText = isStart ? T("★ はゲームを始めたときに最初に開くシーンです") : T("クリックでこのシーンを編集します");
+        if (h && sceneCount > rows) hintText = T("シーンが多い時は、ここでホイールを回すと ほかのシーンも出てきます");
         if (h && mPressed) { mouseUsed = true; switchScene(sceneList[i]); }
     }
-    if (sceneCount > 5) { txt("…", x + 8, y + sceneH - 6, 16, C_SUB); }
+    if (sceneCount > rows) {
+        // スクロールバー (つまみを押すとその位置へ)
+        Rectangle bar = { x + w - 6, y + 2, 5, sceneH - 6 };
+        DrawRectangleRounded(bar, 1, 4, (Color){ 0xE4, 0xEE, 0xF2, 255 });
+        float th = fmaxf(16, bar.height * rows / sceneCount);
+        float ty = bar.y + (bar.height - th) * (maxTop ? (float)sceneTop / maxTop : 0);
+        DrawRectangleRounded((Rectangle){ bar.x, ty, bar.width, th }, 1, 4, C_CYAN_MID);
+        Rectangle grab = { bar.x - 6, bar.y, bar.width + 8, bar.height };
+        if (hover(grab) && IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+            mouseUsed = true;
+            float t = (mouse.y - bar.y - th / 2) / fmaxf(1, bar.height - th);
+            sceneTop = (int)roundf(fminf(1, fmaxf(0, t)) * maxTop);
+        }
+    }
     y += sceneH + 4;
     Rectangle bStart = { x, y, (w - 8) * 0.62f, 30 };
     Rectangle bDel = { x + bStart.width + 8, y, w - bStart.width - 8, 30 };
