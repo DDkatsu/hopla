@@ -375,6 +375,9 @@ return {
     ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Não foi possível ler o save \"%s\". O conteúdo original foi guardado em %s",
     ["シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"] = "Não foi possível guardar uma cópia da cena, então ela não foi excluída (verifique se a pasta Documentos permite gravação)",
     ["シーンが多い時は、ここでホイールを回すと ほかのシーンも出てきます"] = "Com muitas cenas, gire a roda do mouse aqui para ver as outras",
+    ["「%s」というシーンはありません。「%s」ならあります (大文字と小文字は別の名前です。Windows で動いても スマホ・ブラウザ用では止まります)"] = "Não existe a cena \"%s\". Existe \"%s\" (maiúsculas e minúsculas contam como nomes diferentes; pode funcionar no Windows, mas para na versão para celular/navegador)",
+    ["「%s」というシーンはありません。もしかして「%s」?"] = "Não existe a cena \"%s\". Você quis dizer \"%s\"?",
+    ["「%s」というシーンはありません (あるシーン: %s)"] = "Não existe a cena \"%s\" (cenas: %s)",
   },
   help = {
     start = [==[

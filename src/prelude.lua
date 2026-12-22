@@ -125,11 +125,46 @@ function remove(o)
   if o then o.__removed = true end
 end
 
-function change_scene(name)
-  if not __file_exists("scenes/" .. name .. ".lua") then
-    error(string.format(__T("「%s」というシーンはありません"), tostring(name)), 2)
+-- つづりの近さ (入れかえ・足し・消しの回数)
+local function name_dist(a, b)
+  local la, lb = #a, #b
+  local prev = {}
+  for j = 0, lb do prev[j] = j end
+  for i = 1, la do
+    local cur = { [0] = i }
+    for j = 1, lb do
+      local c = (a:sub(i, i) == b:sub(j, j)) and 0 or 1
+      cur[j] = math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + c)
+    end
+    prev = cur
   end
-  next_scene = name
+  return prev[lb]
+end
+
+function change_scene(name)
+  if type(name) == "number" then name = tostring(name) end   -- scenes/1.lua なども今までどおり
+  if type(name) ~= "string" then
+    error(string.format("bad argument #1 to 'change_scene' (string expected, got %s)", name == nil and "no value" or type(name)), 2)
+  end
+  local names = __scene_names()
+  for _, n in ipairs(names) do if n == name then next_scene = name; return end end
+  -- 無い時: 大文字・小文字だけ違う名前 (Windows では動いてもスマホ・ブラウザでは動かない) と 近い名前を探す
+  for _, n in ipairs(names) do
+    if n:lower() == name:lower() then
+      error(string.format(__T("「%s」というシーンはありません。「%s」ならあります (大文字と小文字は別の名前です。Windows で動いても スマホ・ブラウザ用では止まります)"), name, n), 2)
+    end
+  end
+  local best, bd = nil, math.huge
+  for _, n in ipairs(names) do
+    local d = name_dist(name:lower(), n:lower())
+    if d < bd then best, bd = n, d end
+  end
+  if best and bd <= math.max(2, #name // 3) then
+    error(string.format(__T("「%s」というシーンはありません。もしかして「%s」?"), name, best), 2)
+  end
+  if #names == 0 then error(string.format(__T("「%s」というシーンはありません"), name), 2) end
+  table.sort(names)
+  error(string.format(__T("「%s」というシーンはありません (あるシーン: %s)"), name, table.concat(names, ", ")), 2)
 end
 
 function current_scene() return scene_name end

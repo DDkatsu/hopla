@@ -375,6 +375,9 @@ return {
     ["セーブ「%s」が読めませんでした。元の中身は %s に残してあります"] = "Could not read the save \"%s\". Its original contents were kept in %s",
     ["シーンの予備を残せなかったので、削除をやめました (ドキュメント フォルダに書きこめるか確かめてください)"] = "Couldn't keep a backup of the scene, so it was not deleted (check that the Documents folder is writable)",
     ["シーンが多い時は、ここでホイールを回すと ほかのシーンも出てきます"] = "With many scenes, scroll the mouse wheel here to see the others",
+    ["「%s」というシーンはありません。「%s」ならあります (大文字と小文字は別の名前です。Windows で動いても スマホ・ブラウザ用では止まります)"] = "There is no scene \"%s\". There is \"%s\" (upper and lower case count as different names; it may work on Windows but stops in the phone/browser version)",
+    ["「%s」というシーンはありません。もしかして「%s」?"] = "There is no scene \"%s\". Did you mean \"%s\"?",
+    ["「%s」というシーンはありません (あるシーン: %s)"] = "There is no scene \"%s\" (scenes: %s)",
   },
   help = {
     start = [==[

@@ -346,6 +346,21 @@ static int l_save_write(lua_State *l) {
 }
 static int l_save_path(lua_State *l) { lua_pushstring(l, savePath(luaL_checkstring(l, 1))); return 1; }
 static const char *gamePath(const char *rel);
+// __scene_names() -> { "main", "stage1", ... } (scenes/ の .lua。change_scene のまちがいを知らせる時に使う)
+static int l_scene_names(lua_State *l) {
+    lua_newtable(l);
+    const char *dir = gamePath("scenes");
+    if (!DirectoryExists(dir)) return 1;
+    FilePathList fl = LoadDirectoryFiles(dir);
+    int n = 0;
+    for (unsigned int i = 0; i < fl.count; i++) {
+        if (!IsFileExtension(fl.paths[i], ".lua")) continue;
+        lua_pushstring(l, GetFileNameWithoutExt(fl.paths[i]));
+        lua_rawseti(l, -2, ++n);
+    }
+    UnloadDirectoryFiles(fl);
+    return 1;
+}
 static int l_file_exists(lua_State *l) { lua_pushboolean(l, FileExists(gamePath(luaL_checkstring(l, 1)))); return 1; }
 // __load_chunk(relpath [, env]) : ゲームフォルダのファイルを "@relpath" という名前で読み込む
 static int l_load_chunk(lua_State *l) {
@@ -657,7 +672,7 @@ static const luaL_Reg api[] = {
     {"triangle", l_triangle}, {"triangle_line", l_triangle_line}, {"polygon", l_polygon}, {"polygon_line", l_polygon_line}, {"__image_box", l_image_box},
     {"__camera_push", l_camera_push}, {"__camera_pop", l_camera_pop}, {"__read_text", l_read_text},
     {"__save_read", l_save_read}, {"__save_write", l_save_write}, {"__save_path", l_save_path},
-    {"__file_exists", l_file_exists}, {"__check_color", l_check_color}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},
+    {"__file_exists", l_file_exists}, {"__scene_names", l_scene_names}, {"__check_color", l_check_color}, {"__load_chunk", l_load_chunk}, {"hit_circle", l_hit_circle}, {"random", l_random}, {"print", l_print}, {"__T", l_T},
     {NULL, NULL}
 };
 
