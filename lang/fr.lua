@@ -776,6 +776,8 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Ctrl+Z / Ctrl+Y : annuler / rétablir
 - Ctrl+D : dupliquer l'objet sélectionné
 - Ctrl+C / Ctrl+X / Ctrl+V : copier / couper / coller l'objet sélectionné (aussi dans une autre scène)
+- Double-cliquer sur un objet (dans la scène ou la liste) / appuyer sur { } dans la liste : ouvrir son script
+- Les champs numériques acceptent des calculs (ex. : 1280/2, 100+32, (720-64)*0.5)
 - Suppr : supprimer l'objet sélectionné
 - Flèches : déplacer l'objet sélectionné d'une case de grille (de 1 avec Maj)
 - Alt en glissant : ne pas aligner sur la grille

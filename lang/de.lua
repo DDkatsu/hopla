@@ -776,6 +776,8 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Strg+Z / Strg+Y: rückgängig / wiederholen
 - Strg+D: ausgewähltes Objekt duplizieren
 - Strg+C / Strg+X / Strg+V: gewähltes Objekt kopieren / ausschneiden / einfügen (auch in eine andere Szene)
+- Objekt doppelklicken (in der Szene oder Liste) / { } in der Liste drücken: sein Skript öffnen
+- Zahlenfelder verstehen auch Rechnungen (z. B. 1280/2, 100+32, (720-64)*0.5)
 - Entf: ausgewähltes Objekt löschen
 - Pfeiltasten: ausgewähltes Objekt um ein Rasterfeld verschieben (mit Umschalt um 1)
 - Alt beim Ziehen halten: nicht am Raster ausrichten

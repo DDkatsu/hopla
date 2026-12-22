@@ -389,6 +389,8 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Ctrl+Z / Ctrl+Y: desfazer / refazer
 - Ctrl+D: duplicar o objeto selecionado
 - Ctrl+C / Ctrl+X / Ctrl+V: copiar / recortar / colar o objeto selecionado (também em outra cena)
+- Clique duplo num objeto (na cena ou na lista) / pressionar { } na lista: abrir o script dele
+- Campos numéricos aceitam contas (ex.: 1280/2, 100+32, (720-64)*0.5)
 - Delete: apagar o objeto selecionado
 - Setas: mover o objeto selecionado uma casa da grade (de 1 em 1 com Shift)
 - Segure Alt ao arrastar: não encaixar na grade
