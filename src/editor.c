@@ -1684,17 +1684,22 @@ static void switchScene(const char *name) {
     char m[160]; snprintf(m, sizeof m, T("シーン「%s」を開きました"), name); setStatus(m);
 }
 
-static void createScript(const char *name, bool assign) {
+static bool createScript(const char *name, bool assign) {
     char rel[256]; snprintf(rel, sizeof rel, "scripts/%s.lua", name);
     MakeDirectory(pj("scripts"));
     if (!FileExists(pj(rel))) {
         char buf[2048]; scriptTemplate(buf, sizeof buf, name);
-        SaveFileText(pj(rel), buf);
+        // 書けなかった時は、無いファイルをオブジェクトに付けない (実行するとエラーになるため)
+        if (!plat_write_text(pj(rel), buf)) {
+            setStatus(T("スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"));
+            return false;
+        }
     }
     scanAssets();
     if (assign && sel >= 0) { checkpoint(); snprintf(objs[sel].script, sizeof objs[sel].script, "%s", rel); }
     openCode(rel);
     setStatus(T("スクリプトを作って開きました"));
+    return true;
 }
 
 // 横に並んだ切りかえボタン。押されたら番号を返す (押されなければ -1)
@@ -1851,6 +1856,7 @@ static void drawModal(void) {
     if (modal == MD_OPTIONS) { w = 640; h = 632; }
     if (modal == MD_WELCOME) { w = 640; h = 430; }
     if (modal == MD_EXPORT) { w = 600; h = 470; }
+    if (modal == MD_NEW_SCENE || modal == MD_NEW_SCRIPT) h = 250;   // まちがいの知らせが 2 行になっても ボタンに重ならない
     if (h > scrH - 20) h = scrH - 20;
     Rectangle box = { (scrW - w) / 2, (scrH - h) / 2, w, h };
     DrawRectangleRounded((Rectangle){ box.x + 2, box.y + 4, box.width, box.height }, 0.04f, 8, (Color){ 0, 60, 80, 30 });
@@ -1873,7 +1879,7 @@ static void drawModal(void) {
         if (IsKeyPressed(KEY_ESCAPE)) { focusId = 0; modal = MD_NONE; return; }
         bool go = enter;
         textField(FID, f, modalBuf, sizeof modalBuf);
-        if (modalErr[0]) txt(modalErr, x, y + 118, 15, C_DANGER);
+        if (modalErr[0]) font_draw_wrapped(modalErr, x, y + 120, box.width - 48, 15 * uiMul, 20 * uiMul, C_DANGER, true);
         if (button(ID(1), ok, T("作る"), BS_PRIMARY)) go = true;
         if (button(ID(2), cancel, T("やめる"), BS_NORMAL)) { focusId = 0; modal = MD_NONE; return; }
         if (go) {
@@ -1887,7 +1893,10 @@ static void drawModal(void) {
                     objCount = 0; snprintf(sceneName, sizeof sceneName, "%s", modalBuf);
                     sel = -1; clearUndo(); saveScene(); scanAssets();
                     char m[200]; snprintf(m, sizeof m, T("シーン「%s」を作りました"), modalBuf); setStatus(m);
-                } else createScript(modalBuf, true);
+                } else if (!createScript(modalBuf, true)) {
+                    snprintf(modalErr, sizeof modalErr, "%s", T("スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"));
+                    return;
+                }
                 modal = MD_NONE;
             }
         }

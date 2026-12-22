@@ -381,6 +381,7 @@ return {
     ["音楽"] = "Musique",
     ["%s \"%s\" は 大文字・小文字が本当の名前 \"%s\" と違います。Windows では動いても スマホ・ブラウザ用では見つからなくなるので、名前をそろえてください"] = "%s \"%s\" : la casse diffère du vrai nom \"%s\". Cela marche sous Windows mais ne sera pas trouvé dans la version mobile/navigateur ; harmonisez les noms",
     ["-web.zip を作れませんでした。zip をほかのアプリで開いていないか確かめて、もう一度書き出してください"] = "Impossible de créer le -web.zip. Vérifiez que le zip n'est pas ouvert dans une autre app, puis exportez à nouveau",
+    ["スクリプトを作れませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Impossible de créer le script. Vérifiez que le dossier du projet est accessible en écriture",
   },
   help = {
     start = [==[
