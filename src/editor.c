@@ -549,6 +549,16 @@ static void showLoadError(lua_State *l, const char *file) {
     setStatus(s);
 }
 
+// ---- ほかのアプリでの書きかえに気づくための記録 (project.lua とシーン) ----
+static double otherAppMsgT = -100;   // ほかのアプリの知らせを出した時刻 (すぐ「保存しました」で消さない)
+static unsigned textHash(const char *t) { unsigned h = 2166136261u; for (; t && *t; t++) { if (*t == '\r') continue; h = (h ^ (unsigned char)*t) * 16777619u; } return h; }
+// project.lua: 最後に読んだ / 書いた時の時刻と中身の指紋、その時のエディタ側の内容の指紋
+static long projDiskM = 0; static unsigned projDiskH = 0, projSerH = 0; static double projDiskT = 0;
+static void noteProjDisk(const char *text) {
+    projDiskM = GetFileModTime(pj("project.lua")); projDiskH = textHash(text); projDiskT = GetTime();
+    char *ser = serializeProject(); projSerH = textHash(ser); free(ser);
+}
+
 static void loadProjectFile(void) {
     memset(&proj, 0, sizeof proj);
     free(projExtra); projExtra = NULL; projBroken = false;
@@ -570,7 +580,43 @@ static void loadProjectFile(void) {
         proj.touchPad = strcmp(tp, "on") == 0 ? 1 : strcmp(tp, "off") == 0 ? 2 : 0;
     }
     lua_close(l);
+    if (!projBroken) noteProjDisk(text);
     UnloadFileText(text);
+}
+
+// ほかのアプリ (MCP で Claude、テキストエディタなど) が project.lua を書きかえたか確かめる。
+// 気づかないと、保存のたびに古い中身で上書きして、題名や online_server などを消してしまう。
+// 戻り値: 0 変わりなし / 1 読み直した / 2 両方で変えていた (ほかのアプリの内容を予備に残した)
+static int pollProjectFile(bool force) {
+    if (!projDir[0] || projBroken) return 0;
+    if (!force && GetTime() - projDiskT < 1.0) return 0;
+    projDiskT = GetTime();
+    long m = GetFileModTime(pj("project.lua"));
+    if (m == 0 || m == projDiskM) return 0;
+    char *t = LoadFileText(pj("project.lua"));
+    if (!t) return 0;
+    if (textHash(t) == projDiskH) { projDiskM = m; UnloadFileText(t); return 0; }
+    lua_State *l = luaL_newstate();
+    bool readable = loadLuaTable(l, t, "=project.lua");
+    lua_close(l);
+    char *ser = serializeProject(); bool mine = textHash(ser) != projSerH; free(ser);   // エディタ側でも変えたか
+    int res = 0;
+    if (!mine && readable) {
+        loadProjectFile();
+        char ti[300]; snprintf(ti, sizeof ti, "Hopla - %s", proj.title); SetWindowTitle(ti);
+        setStatus(T("ほかのアプリで project.lua が書きかえられたので、読み直しました")); otherAppMsgT = GetTime();
+        res = 1;
+    } else if (mine || force) {
+        char f[400]; snprintf(f, sizeof f, "%s_project_other_app.lua", GetFileName(projDir));
+        bool r = settings_rescue(f, t);
+        char msg[600]; snprintf(msg, sizeof msg, "%s%s%s", T("ほかのアプリでも project.lua が書きかえられました。こちらの内容を残します"),
+                                 r ? "  " : "", r ? T("ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました") : "");
+        setStatus(msg); otherAppMsgT = GetTime();
+        projDiskM = m; projDiskH = textHash(t);   // エディタ側の指紋 (projSerH) はそのまま: 次の保存でこちらを書く
+        res = 2;
+    }
+    UnloadFileText(t);
+    return res;
 }
 
 // 保存できなかった時: 元のファイルは無事 (plat_write_text が別名に書いてから入れかえる)。
@@ -588,18 +634,18 @@ static void saveFailed(const char *file, const char *text) {
 
 static bool saveProjectFile(void) {
     if (projBroken) { setStatus(T("project.lua に書きまちがいがあるので、保存を止めています。直すと自動で読み直します")); return false; }
+    if (pollProjectFile(true) == 1) return true;   // ほかのアプリの内容に読み直した (こちらで変えた所は無い)
     char *t = serializeProject();
     bool ok = plat_write_text(pj("project.lua"), t);
     if (!ok) saveFailed("project.lua", t);
+    else noteProjDisk(t);
     free(t);
     return ok;
 }
 
 // ---- ほかのアプリ (MCP で Claude、テキストエディタなど) がシーンを書きかえたのに気づく ----
 // 気づかないと、古い中身のまま保存 (自動保存も) して、ほかのアプリで足した分を消してしまう
-static double otherAppMsgT = -100;   // ほかのアプリの知らせを出した時刻 (すぐ「保存しました」で消さない)
 static long sceneDiskM = 0; static unsigned sceneDiskH = 0; static double sceneDiskT = 0;
-static unsigned textHash(const char *t) { unsigned h = 2166136261u; for (; t && *t; t++) { if (*t == '\r') continue; h = (h ^ (unsigned char)*t) * 16777619u; } return h; }
 static void noteSceneDisk(const char *rel, const char *text) { sceneDiskM = GetFileModTime(pj(rel)); sceneDiskH = textHash(text); sceneDiskT = GetTime(); }
 static void loadScene(const char *name);
 // 戻り値: 0 変わりなし / 1 読み直した / 2 両方で変えていた (ほかのアプリの内容を予備に残した)
@@ -3453,7 +3499,7 @@ int run_editor(const char *projectDir) {
         if (GetTime() - lastAssetScan > 1.5) { scanAssets(); lastAssetScan = GetTime(); }
         pollErrorFile();
         pollBrokenFiles();
-        if (!playing) pollSceneFile(false);
+        if (!playing) { pollSceneFile(false); pollProjectFile(false); }
         updateTextSizes();
         if (!helpOpen) shortcuts();
         // こまめに自動保存 (操作が落ち着いてから)

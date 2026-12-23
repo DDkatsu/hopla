@@ -399,6 +399,8 @@ return {
     ["ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました"] = "The other app's version was kept in Documents/Hopla/rescue",
     ["ほかのアプリでシーンが書きかえられたので、読み直しました"] = "The scene was changed in another app, so it was reloaded",
     ["ほかのアプリでもシーンが書きかえられました。こちらの内容を残します"] = "The scene was also changed in another app. Keeping the version here",
+    ["ほかのアプリで project.lua が書きかえられたので、読み直しました"] = "project.lua was changed in another app, so it was reloaded",
+    ["ほかのアプリでも project.lua が書きかえられました。こちらの内容を残します"] = "project.lua was also changed in another app. Keeping the version here",
   },
   help = {
     start = [==[
