@@ -716,6 +716,15 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     int result = CODE_NONE;
     FS = (float)g_set.codeFont; LH = roundf(FS * 1.45f);
     if (checkDirty && GetTime() - lastEditT2 > 0.35) runCheck();
+    // 自動保存 (オプションの「変更を自動で保存する」)。打つ手が 4 秒止まって、書きまちがいが無い時だけ。
+    // パソコンが急に止まっても、書いたスクリプトが消えないように。書きかけで文が壊れている間は保存しない
+    {
+        static double autoFailT = -100;
+        if (g_set.autosave && modified && !checkDirty && !synBad && lastEditT2 > 0 && GetTime() - lastEditT2 > 4 && GetTime() - autoFailT > 10) {
+            if (saveFile()) { setStatusK(T("自動で保存しました")); result = CODE_SAVED; }
+            else autoFailT = GetTime();
+        }
+    }
     DrawRectangleRec(A, WHITE);
     DrawRectangle((int)A.x, (int)A.y, (int)A.width, 1, K_BORDER);
     float ts = g_set.textScale;

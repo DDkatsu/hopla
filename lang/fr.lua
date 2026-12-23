@@ -393,6 +393,7 @@ return {
     ["この行を元に戻しました (コメントを外しました)"] = "Ligne décommentée",
     ["この行をコメントにしました (動かなくなります)"] = "Ligne commentée (elle ne s'exécutera pas)",
     ["この行を切り取りました"] = "Ligne coupée",
+    ["自動で保存しました"] = "Enregistré automatiquement",
   },
   help = {
     start = [==[

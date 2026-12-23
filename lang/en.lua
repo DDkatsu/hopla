@@ -393,6 +393,7 @@ return {
     ["この行を元に戻しました (コメントを外しました)"] = "Uncommented this line",
     ["この行をコメントにしました (動かなくなります)"] = "Commented out this line (it won't run)",
     ["この行を切り取りました"] = "Cut this line",
+    ["自動で保存しました"] = "Saved automatically",
   },
   help = {
     start = [==[

@@ -393,6 +393,7 @@ return {
     ["この行を元に戻しました (コメントを外しました)"] = "Kommentar in dieser Zeile entfernt",
     ["この行をコメントにしました (動かなくなります)"] = "Zeile auskommentiert (wird nicht ausgeführt)",
     ["この行を切り取りました"] = "Zeile ausgeschnitten",
+    ["自動で保存しました"] = "Automatisch gespeichert",
   },
   help = {
     start = [==[
