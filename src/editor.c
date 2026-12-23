@@ -1820,10 +1820,79 @@ static void exportAndroid(void) {
 // ============================================================
 // モーダル (ダイアログ)
 // ============================================================
-enum { MD_NONE, MD_NEW_SCENE, MD_DELETE_SCENE, MD_NEW_SCRIPT, MD_OPTIONS, MD_WELCOME, MD_EXPORT };
+enum { MD_NONE, MD_NEW_SCENE, MD_DELETE_SCENE, MD_NEW_SCRIPT, MD_OPTIONS, MD_WELCOME, MD_EXPORT, MD_RENAME_REFS };
 static int modal = MD_NONE;
 static char modalBuf[128] = "";
 static char modalErr[256] = "";
+
+// ---- オブジェクトの名前を変えた時、スクリプトの find("古い名前") なども直す ----
+// 直さないと find が nil を返し、ゲームが止まったり何も起きなくなったりする
+static char renOld[128], renNew[128]; static int renCount = 0;
+static char renFiles[8][256]; static int renFileN = 0;
+// text の中の find("old") / find_all / spawn / send を数える。out があれば new に書きかえた文を返す (呼んだ側で free)
+static int renameRefs(const char *text, const char *old, const char *nw, char **out) {
+    static const char *FN[] = { "find", "find_all", "spawn", "send" };
+    size_t ol = strlen(old), nl = nw ? strlen(nw) : 0, tl = strlen(text);
+    char *o = out ? malloc(tl * 2 + 64 + (nl > ol ? (nl - ol) * 64 : 0)) : NULL; size_t w = 0, cap = out ? tl * 2 + 64 + (nl > ol ? (nl - ol) * 64 : 0) : 0;
+    int count = 0;
+    for (size_t i = 0; i < tl; ) {
+        bool hit = false; size_t nameAt = 0;
+        if (i == 0 || !(isalnum((unsigned char)text[i - 1]) || text[i - 1] == '_' || text[i - 1] == '.')) {
+            for (int f = 0; f < 4 && !hit; f++) {
+                size_t fl = strlen(FN[f]);
+                if (strncmp(text + i, FN[f], fl) != 0) continue;
+                size_t j = i + fl;
+                if (isalnum((unsigned char)text[j]) || text[j] == '_') continue;
+                while (text[j] == ' ') j++;
+                if (text[j] != '(') continue;
+                j++; while (text[j] == ' ') j++;
+                char q = text[j];
+                if (q != '"' && q != '\'') continue;
+                if (strncmp(text + j + 1, old, ol) == 0 && text[j + 1 + ol] == q) { hit = true; nameAt = j + 1; }
+            }
+        }
+        if (hit) {
+            count++;
+            if (o) {
+                if (w + (nameAt - i) + nl + 8 >= cap) { cap = (w + (nameAt - i) + nl + 8) * 2; o = realloc(o, cap); }
+                memcpy(o + w, text + i, nameAt - i); w += nameAt - i;
+                memcpy(o + w, nw, nl); w += nl;
+            }
+            i = nameAt + ol;
+        } else {
+            if (o) { if (w + 2 >= cap) { cap = cap * 2 + 16; o = realloc(o, cap); } o[w++] = text[i]; }
+            i++;
+        }
+    }
+    if (o) { o[w] = 0; *out = o; }
+    return count;
+}
+// プロジェクトのスクリプト (main.lua と scripts/) を数える / 書きかえる。戻り値は か所の数 (書きかえ失敗は -1)
+static int renameInScripts(const char *old, const char *nw, bool apply) {
+    const char *files[260]; int n = 0;
+    if (FileExists(pj("main.lua"))) files[n++] = "main.lua";
+    for (int i = 0; i < scriptCount && n < 260; i++) files[n++] = scriptList[i];
+    int total = 0; bool fail = false;
+    if (!apply) renFileN = 0;
+    for (int i = 0; i < n; i++) {
+        char *t = LoadFileText(pj(files[i]));
+        if (!t) continue;
+        char *nt = NULL;
+        int c = renameRefs(t, old, nw, apply ? &nt : NULL);
+        if (c > 0) {
+            total += c;
+            if (!apply && renFileN < 8) snprintf(renFiles[renFileN++], sizeof renFiles[0], "%s", files[i]);
+            if (apply) {
+                char bk[400]; snprintf(bk, sizeof bk, "%s_%s_before_rename.lua", GetFileName(projDir), GetFileNameWithoutExt(files[i]));
+                settings_rescue(bk, t);   // 前の中身を予備に
+                if (!plat_write_text(pj(files[i]), nt)) fail = true;
+            }
+        }
+        free(nt);
+        UnloadFileText(t);
+    }
+    return fail ? -1 : total;
+}
 
 static void openModal(int m, const char *init) {
     commitFocus();
@@ -2029,7 +2098,8 @@ static void drawModal(void) {
     if (modal == MD_OPTIONS) { w = 640; h = 632; }
     if (modal == MD_WELCOME) { w = 640; h = 430; }
     if (modal == MD_EXPORT) { w = 600; h = 470; }
-    if (modal == MD_NEW_SCENE || modal == MD_NEW_SCRIPT) h = 250;   // まちがいの知らせが 2 行になっても ボタンに重ならない
+    if (modal == MD_NEW_SCENE || modal == MD_NEW_SCRIPT) h = 250;
+    if (modal == MD_RENAME_REFS) { w = 560; h = 260; }   // まちがいの知らせが 2 行になっても ボタンに重ならない
     if (h > scrH - 20) h = scrH - 20;
     Rectangle box = { (scrW - w) / 2, (scrH - h) / 2, w, h };
     DrawRectangleRounded((Rectangle){ box.x + 2, box.y + 4, box.width, box.height }, 0.04f, 8, (Color){ 0, 60, 80, 30 });
@@ -2096,6 +2166,22 @@ static void drawModal(void) {
             }
         }
         if (button(ID(5), (Rectangle){ box.x + box.width - 24 - 110, box.y + box.height - 24 - 38, 110, 38 }, T("やめる"), BS_NORMAL) || IsKeyPressed(KEY_ESCAPE)) modal = MD_NONE;
+    } else if (modal == MD_RENAME_REFS) {
+        txt(T("スクリプトの名前も直しますか?"), x, y, 22, C_TEXT);
+        char files[600] = "";
+        for (int i = 0; i < renFileN; i++) { if (i) strncat(files, ", ", sizeof files - strlen(files) - 1); strncat(files, GetFileName(renFiles[i]), sizeof files - strlen(files) - 1); }
+        char m[1200]; snprintf(m, sizeof m, T("スクリプトに find(\"%s\") などが %d か所あります (%s)。「%s」に書きかえますか? 書きかえないと、find で見つからなくなります。"), renOld, renCount, files, renNew);
+        font_draw_wrapped(m, x, y + 56, box.width - 48, 16 * uiMul, 22 * uiMul, C_TEXT, true);
+        if (button(ID(3), ok, T("書きかえる"), BS_PRIMARY)) {   // Enter では決めない (名前の欄の Enter で すぐ書きかわらないように)
+            int c = renameInScripts(renOld, renNew, true);
+            modal = MD_NONE;
+            char st[300];
+            if (c < 0) snprintf(st, sizeof st, "%s", T("スクリプトを書きかえられませんでした。ほかのアプリでファイルを開いていないか確かめてください"));
+            else snprintf(st, sizeof st, T("スクリプトの %d か所を「%s」に書きかえました (前の中身は ドキュメント/Hopla/rescue に)"), c, renNew);
+            setStatus(st);
+            return;
+        }
+        if (button(ID(4), cancel, T("そのまま"), BS_NORMAL) || IsKeyPressed(KEY_ESCAPE)) modal = MD_NONE;
     } else if (modal == MD_DELETE_SCENE) {
         txt(T("シーンを削除しますか?"), x, y, 22, C_TEXT);
         char m[256]; snprintf(m, sizeof m, T("「%s」を削除します。中身は ドキュメント/Hopla/rescue に残すので、あとで取り出せます。"), sceneName);
@@ -2495,7 +2581,20 @@ static void drawInspectorBody(Rectangle P, float *yp) {
     sectionTitle(ttl, x, y); y += 38;
 
     fieldLabel(T("名前"), x, y);
-    textField(ID(20), (Rectangle){ fx, y, fw, 34 }, o->name, sizeof o->name);
+    char nameBefore[128]; snprintf(nameBefore, sizeof nameBefore, "%s", o->name);
+    if (textField(ID(20), (Rectangle){ fx, y, fw, 34 }, o->name, sizeof o->name) && nameBefore[0] && o->name[0] && strcmp(nameBefore, o->name) != 0) {
+        // 同じ名前の物がまだシーンにあれば、find はそちらを見つけるので何もしない
+        bool still = false;
+        for (int i = 0; i < objCount; i++) if (i != sel && strcmp(objs[i].name, nameBefore) == 0) still = true;
+        if (!still) {
+            code_save();   // 開いているスクリプトの書きかけを先にファイルへ
+            int c = renameInScripts(nameBefore, o->name, false);
+            if (c > 0) {
+                snprintf(renOld, sizeof renOld, "%s", nameBefore); snprintf(renNew, sizeof renNew, "%s", o->name); renCount = c;
+                openModal(MD_RENAME_REFS, NULL);
+            }
+        }
+    }
     tip((Rectangle){ fx, y, fw, 34 }, T("スクリプトから find(\"名前\") でこのオブジェクトを探せます"));
     y += 44;
 

@@ -404,6 +404,12 @@ return {
     ["%s の1番目が nil です。find(\"名前\") の名前が、オブジェクトの名前と合っているか確かめてください"] = "Le premier argument de %s est nil. Vérifiez que le nom dans find(\"nom\") correspond au nom de l'objet",
     ["%s: hit に nil を渡したので「当たっていない」にしました (消した物か、find の名前のまちがいかもしれません)"] = "%s : hit a reçu nil, il renvoie donc false (l'objet a peut-être été supprimé, ou le nom dans find est faux)",
     ["%s の2番目にはオブジェクトを渡します"] = "La deuxième valeur de %s doit être un objet",
+    ["スクリプトの名前も直しますか?"] = "Mettre aussi à jour le nom dans les scripts ?",
+    ["スクリプトに find(\"%s\") などが %d か所あります (%s)。「%s」に書きかえますか? 書きかえないと、find で見つからなくなります。"] = "Les scripts utilisent find(\"%s\") et similaires à %d endroits (%s). Les changer en « %s » ? Sinon, find ne trouvera plus l'objet.",
+    ["書きかえる"] = "Changer",
+    ["そのまま"] = "Laisser",
+    ["スクリプトを書きかえられませんでした。ほかのアプリでファイルを開いていないか確かめてください"] = "Impossible de mettre à jour les scripts. Vérifiez qu'aucune autre application n'a ouvert les fichiers",
+    ["スクリプトの %d か所を「%s」に書きかえました (前の中身は ドキュメント/Hopla/rescue に)"] = "%d endroits des scripts changés en « %s » (les anciennes versions sont dans Documents/Hopla/rescue)",
   },
   help = {
     start = [==[
