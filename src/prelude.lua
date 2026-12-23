@@ -134,6 +134,33 @@ function remove(o)
   if o then o.__removed = true end
 end
 
+-- hit(a, b): 物と物の当たり。消した物を find すると nil になるので、nil や消した物は「当たっていない」にする。
+-- (前は「bad argument #2 to 'hit'」で止まっていた。if hit(self, find("Coin")) は よく書くので)
+-- 名前のまちがいにも気づけるよう、nil の時は その行ごとに1回だけ知らせる
+local c_hit = hit
+local hit_warned = {}
+function hit(a, b, ...)
+  if select("#", ...) == 0 then
+    if a == nil or b == nil then
+      local info = debug.getinfo(2, "Sl")
+      local where = info and ((info.short_src or "?") .. ":" .. (info.currentline or 0)) or "?"
+      if not hit_warned[where] then
+        hit_warned[where] = true
+        print(string.format(__T("%s: hit に nil を渡したので「当たっていない」にしました (消した物か、find の名前のまちがいかもしれません)"), where))
+      end
+      return false
+    end
+    if type(a) ~= "table" then error(string.format(__T("%s の1番目にはオブジェクトを渡します"), "hit"), 2) end
+    if type(b) ~= "table" then error(string.format(__T("%s の2番目にはオブジェクトを渡します"), "hit"), 2) end
+    if rawget(a, "__removed") or rawget(b, "__removed") then return false end
+    return c_hit(a, b)
+  end
+  -- hit(x1, y1, w1, h1, x2, y2, w2, h2)
+  local v = { a, b, ... }
+  for i = 1, 8 do need_num("hit", i, v[i]) end
+  return c_hit(a, b, ...)
+end
+
 -- つづりの近さ (入れかえ・足し・消しの回数)
 local function name_dist(a, b)
   local la, lb = #a, #b

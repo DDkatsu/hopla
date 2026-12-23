@@ -402,6 +402,8 @@ return {
     ["ほかのアプリで project.lua が書きかえられたので、読み直しました"] = "project.lua se cambió en otra aplicación; se volvió a cargar",
     ["ほかのアプリでも project.lua が書きかえられました。こちらの内容を残します"] = "project.lua también se cambió en otra aplicación. Se conserva la versión de aquí",
     ["%s の1番目が nil です。find(\"名前\") の名前が、オブジェクトの名前と合っているか確かめてください"] = "El primer argumento de %s es nil. Comprueba que el nombre en find(\"nombre\") coincide con el del objeto",
+    ["%s: hit に nil を渡したので「当たっていない」にしました (消した物か、find の名前のまちがいかもしれません)"] = "%s: hit recibió nil, así que devolvió false (quizá el objeto se eliminó o el nombre en find es incorrecto)",
+    ["%s の2番目にはオブジェクトを渡します"] = "El segundo valor de %s debe ser un objeto",
   },
   help = {
     start = [==[
