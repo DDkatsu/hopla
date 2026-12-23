@@ -401,6 +401,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - Ctrl+S：保存 / Ctrl+Z：撤销 / Ctrl+Y：重做 / Ctrl+C：复制行 / Ctrl+X：剪切行 / Ctrl+/：注释或取消注释 / Ctrl+V：粘贴
 - Ctrl+F：查找（输入即搜索 / Enter 或 F3：下一个 / Shift+Enter：上一个 / Esc：关闭）
 - Tab 或 Enter：确定输入提示 / ↑↓：选择提示 / Esc：关闭提示
+- 在 find(" / image(" / sound(" / change_scene(" 中，会提示对象、图片、声音和场景的名称
 - F1：打开光标处命令的说明
 - Ctrl + 滚轮、Ctrl + / Ctrl -：改变文字大小
 ## 游戏运行时

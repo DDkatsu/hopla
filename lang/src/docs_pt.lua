@@ -401,6 +401,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Ctrl+S: salvar / Ctrl+Z: desfazer / Ctrl+Y: refazer / Ctrl+C: copiar linha / Ctrl+X: recortar linha / Ctrl+/: comentar ou descomentar linha / Ctrl+V: colar
 - Ctrl+F: buscar (digite para buscar / Enter ou F3: próximo / Shift+Enter: anterior / Esc: fechar)
 - Tab ou Enter: aceitar uma sugestão / Cima e Baixo: escolher / Esc: fechar sugestões
+- Dentro de find(" / image(" / sound(" / change_scene(", os nomes de objetos, imagens, sons e cenas são sugeridos
 - F1: abrir a explicação do comando sob o cursor
 - Ctrl + roda, Ctrl + / Ctrl -: mudar o tamanho do texto
 ## Com o jogo rodando

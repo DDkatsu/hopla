@@ -59,6 +59,11 @@ static Warn warns[MAX_WARN]; static int warnCount = 0;
 // 入力候補
 static bool acOpen = false; static int acSel = 0;
 static const char *acItems[8]; static int acCount = 0; static int acFrom = 0;
+// 文字列の中の候補 (find("…") ならオブジェクトの名前、image("…") なら画像…)。エディタから毎フレーム渡される
+enum { NM_OBJ, NM_IMAGE, NM_SOUND, NM_SCENE, NM_KINDS };
+static const char *const *nmList[NM_KINDS]; static int nmCount[NM_KINDS];
+static char acBuf[8][160]; static bool acInStr = false; static char acQuote = '"';
+void code_set_names(int kind, const char *const *names, int n) { if (kind >= 0 && kind < NM_KINDS) { nmList[kind] = names; nmCount[kind] = n; } }
 static char helpWord[64] = ""; static char helpPage[16] = "api";
 
 static void touched(void) {
@@ -576,9 +581,62 @@ static int wordStart(const char *s, int c) {   // カーソルの前の「名前
     return p;
 }
 
+// カーソルが find("…") などの文字列の中なら、その種類 (NM_*) と文字列の始まりを返す。違えば -1
+static int nameStringAt(const char *s, int c, int *start, char *quote) {
+    bool inStr = false; char q = 0; int qs = -1;
+    for (int i = 0; i < c; i++) {
+        if (!inStr && s[i] == '-' && s[i + 1] == '-') return -1;
+        if (!inStr && (s[i] == '"' || s[i] == '\'')) { inStr = true; q = s[i]; qs = i; }
+        else if (inStr && s[i] == '\\') i++;
+        else if (inStr && s[i] == q) inStr = false;
+    }
+    if (!inStr) return -1;
+    int p = qs - 1;
+    while (p >= 0 && s[p] == ' ') p--;
+    if (p < 0 || s[p] != '(') return -1;
+    p--; while (p >= 0 && s[p] == ' ') p--;
+    int e = p + 1;
+    while (p >= 0 && idc(s[p])) p--;
+    int b = p + 1, n = e - b;
+    if (n <= 0) return -1;
+    static const struct { const char *f; int kind; } F[] = {
+        { "find", NM_OBJ }, { "find_all", NM_OBJ }, { "spawn", NM_OBJ }, { "send", NM_OBJ },
+        { "image", NM_IMAGE }, { "image_frame", NM_IMAGE }, { "image_part", NM_IMAGE }, { "image_size", NM_IMAGE }, { "billboard", NM_IMAGE },
+        { "sound", NM_SOUND }, { "music", NM_SOUND }, { "change_scene", NM_SCENE },
+    };
+    for (size_t k = 0; k < sizeof F / sizeof F[0]; k++)
+        if ((int)strlen(F[k].f) == n && strncmp(F[k].f, s + b, n) == 0) { *start = qs + 1; *quote = q; return F[k].kind; }
+    return -1;
+}
+
 static void updateAutocomplete(void) {
-    acCount = 0;
+    acCount = 0; acInStr = false;
     const char *s = lines[cl];
+    {   // 文字列の中: 名前の候補
+        int st = 0; char q = '"';
+        int kind = nameStringAt(s, cc, &st, &q);
+        if (kind >= 0) {
+            int n = cc - st;
+            for (int i = 0; i < nmCount[kind] && acCount < 8; i++) {
+                const char *nm = nmList[kind][i];
+                if (!nm || !nm[0]) continue;
+                // "images/hero.png" は "images/h" でも "h" でも出す (ファイル名の頭でも合わせる)
+                const char *base = strrchr(nm, '/'); base = base ? base + 1 : nm;
+                bool ok = ((int)strlen(nm) >= n && strncasecmp(nm, s + st, n) == 0) ||
+                          (n > 0 && !memchr(s + st, '/', n) && (int)strlen(base) >= n && strncasecmp(base, s + st, n) == 0);
+                if (!ok) continue;
+                if ((int)strlen(nm) == n && strncmp(nm, s + st, n) == 0) continue;   // もう全部書いてある
+                bool dup = false; for (int k = 0; k < acCount; k++) if (strcmp(acBuf[k], nm) == 0) dup = true;
+                if (dup) continue;
+                snprintf(acBuf[acCount], sizeof acBuf[0], "%s", nm);
+                acItems[acCount] = acBuf[acCount]; acCount++;
+            }
+            acFrom = st; acInStr = true; acQuote = q;
+            if (acCount == 0) acOpen = false;
+            if (acSel >= acCount) acSel = 0;
+            return;
+        }
+    }
     int from = wordStart(s, cc);
     int n = cc - from;
     if (n < 2 || isdigit((unsigned char)s[from])) { acOpen = false; return; }
@@ -618,6 +676,12 @@ static void acceptAutocomplete(void) {
     memmove(lines[cl] + acFrom, lines[cl] + cc, strlen(lines[cl] + cc) + 1);
     cc = acFrom;
     insertText(nm);
+    if (acInStr) {   // 文字列の中: 閉じる " が無ければ足して、その後ろへ
+        if (lines[cl][cc] == acQuote) cc++;
+        else { char qq[2] = { acQuote, 0 }; insertText(qq); }
+        acOpen = false; acInStr = false;
+        return;
+    }
     const ApiDoc *d = api_find(nm, -1);
     if (d && d->cat != AC_FIELD && d->cat != AC_LUA && d->cat != AC_EVENT && lines[cl][cc] != '(') {
         bool args = strstr(d->sig, "()") == NULL;
@@ -939,6 +1003,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             snapshot(1);
             insertText(buf);
             typed = idc((char)c) || c == '.';
+            { int st; char q; if (nameStringAt(lines[cl], cc, &st, &q) >= 0) typed = true; }   // find(" の中では名前の候補
             if (!typed) acOpen = false;
         }
         if (typed && g_set.autocomplete) { acOpen = true; acSel = 0; }

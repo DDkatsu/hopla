@@ -808,6 +808,7 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 - Ctrl+S：儲存 / Ctrl+Z：撤銷 / Ctrl+Y：重做 / Ctrl+C：複製行 / Ctrl+X：剪下行 / Ctrl+/：註釋或取消註釋 / Ctrl+V：貼上
 - Ctrl+F：查詢（輸入即搜尋 / Enter 或 F3：下一個 / Shift+Enter：上一個 / Esc：關閉）
 - Tab 或 Enter：確定輸入提示 / ↑↓：選擇提示 / Esc：關閉提示
+- 在 find(" / image(" / sound(" / change_scene(" 中，會提示物件、圖片、聲音和場景的名稱
 - F1：開啟游標處命令的說明
 - Ctrl + 滾輪、Ctrl + / Ctrl -：改變文字大小
 ## 遊戲執行時

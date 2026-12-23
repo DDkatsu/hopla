@@ -401,6 +401,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 - Ctrl+S: 저장 / Ctrl+Z: 되돌리기 / Ctrl+Y: 다시 실행 / Ctrl+C: 줄 복사 / Ctrl+X: 줄 잘라내기 / Ctrl+/: 줄 주석 처리·해제 / Ctrl+V: 붙여넣기
 - Ctrl+F: 찾기 (입력하면 검색 / Enter·F3: 다음 / Shift+Enter: 이전 / Esc: 닫기)
 - Tab 또는 Enter: 후보 확정 / 위아래: 선택 / Esc: 후보 닫기
+- find(" / image(" / sound(" / change_scene(" 안에서는 오브젝트·이미지·소리·씬 이름이 후보로 나옵니다
 - F1: 커서 위치의 명령 설명 열기
 - Ctrl + 휠, Ctrl + / Ctrl -: 글자 크기 변경
 ## 게임 실행 중

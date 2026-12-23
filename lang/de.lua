@@ -808,6 +808,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Strg+S: speichern / Strg+Z: rückgängig / Strg+Y: wiederholen / Strg+C: Zeile kopieren / Strg+X: Zeile ausschneiden / Strg+/: Zeile aus- oder einkommentieren / Strg+V: einfügen
 - Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
+- In find(" / image(" / sound(" / change_scene(" werden Namen von Objekten, Bildern, Sounds und Szenen vorgeschlagen
 - F1: Erklärung zum Befehl unter dem Cursor öffnen
 - Strg + Mausrad, Strg + / Strg -: Textgröße ändern
 ## Während das Spiel läuft

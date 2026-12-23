@@ -808,6 +808,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+Y : rétablir / Ctrl+C : copier la ligne / Ctrl+X : couper la ligne / Ctrl+/ : commenter ou décommenter / Ctrl+V : coller
 - Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
+- Dans find(" / image(" / sound(" / change_scene(", les noms des objets, images, sons et scènes sont proposés
 - F1 : ouvrir l'explication de la commande sous le curseur
 - Ctrl + molette, Ctrl + / Ctrl - : changer la taille du texte
 ## Pendant le jeu

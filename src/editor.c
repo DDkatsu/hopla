@@ -3535,6 +3535,15 @@ int run_editor(const char *projectDir) {
 #else
                 true;
 #endif
+            {   // 文字列の中の入力候補: シーンのオブジェクトの名前・画像・音・シーン
+                static const char **onames = NULL; static int ocap = 0;
+                if (ocap < objCount) { ocap = objCount + 64; onames = realloc(onames, sizeof(char *) * ocap); }
+                for (int i = 0; i < objCount; i++) onames[i] = objs[objCount - 1 - i].name;   // 左の一覧と同じ順
+                code_set_names(0, onames, objCount);
+                code_set_names(1, (const char *const *)imageList, imageCount);
+                code_set_names(2, (const char *const *)soundList, soundCount);
+                code_set_names(3, (const char *const *)sceneList, sceneCount);
+            }
             int r = code_draw(CA, mouse, mPressed, mDown, mReleased, !blocked && focusId == 0, allowExt);
             if (r == CODE_EXTERNAL) plat_open_path(code_path());
             if (r == CODE_SAVED) setStatus(T("スクリプトを保存しました"));
