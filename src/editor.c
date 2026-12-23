@@ -595,8 +595,57 @@ static bool saveProjectFile(void) {
     return ok;
 }
 
+// ---- ほかのアプリ (MCP で Claude、テキストエディタなど) がシーンを書きかえたのに気づく ----
+// 気づかないと、古い中身のまま保存 (自動保存も) して、ほかのアプリで足した分を消してしまう
+static double otherAppMsgT = -100;   // ほかのアプリの知らせを出した時刻 (すぐ「保存しました」で消さない)
+static long sceneDiskM = 0; static unsigned sceneDiskH = 0; static double sceneDiskT = 0;
+static unsigned textHash(const char *t) { unsigned h = 2166136261u; for (; t && *t; t++) { if (*t == '\r') continue; h = (h ^ (unsigned char)*t) * 16777619u; } return h; }
+static void noteSceneDisk(const char *rel, const char *text) { sceneDiskM = GetFileModTime(pj(rel)); sceneDiskH = textHash(text); sceneDiskT = GetTime(); }
+static void loadScene(const char *name);
+// 戻り値: 0 変わりなし / 1 読み直した / 2 両方で変えていた (ほかのアプリの内容を予備に残した)
+static int pollSceneFile(bool force) {
+    if (!projDir[0] || sceneBroken) return 0;
+    if (!force && GetTime() - sceneDiskT < 1.0) return 0;
+    sceneDiskT = GetTime();
+    char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
+    long m = GetFileModTime(pj(rel));
+    if (m == 0 || m == sceneDiskM) return 0;
+    char *t = LoadFileText(pj(rel));
+    if (!t) return 0;
+    if (textHash(t) == sceneDiskH) { sceneDiskM = m; UnloadFileText(t); return 0; }
+    lua_State *l = luaL_newstate();
+    bool readable = loadLuaTable(l, t, "=scene");
+    lua_close(l);
+    int res = 0;
+    if (!dirty && readable) {
+        // こちらで変えていない → 読み直す (元に戻すで前の中身にも戻れる)
+        char *old = serializeScene();
+        int keep = sel;
+        char nm[64]; snprintf(nm, sizeof nm, "%s", sceneName);
+        loadScene(nm);
+        if (undoCount < UNDO_MAX) undoStack[undoCount++] = old; else free(old);
+        sel = keep < objCount ? keep : -1;
+        if (!sceneBroken) { setStatus(T("ほかのアプリでシーンが書きかえられたので、読み直しました")); otherAppMsgT = GetTime(); }
+        res = 1;
+    } else if (dirty || force) {
+        // 両方で変えていた (またはほかのアプリの内容が書きかけで読めない) → こちらを残し、ほかのアプリの内容を予備に
+        char f[400]; snprintf(f, sizeof f, "%s_%s_other_app.lua", GetFileName(projDir), sceneName);
+        bool r = settings_rescue(f, t);
+        char msg[600]; snprintf(msg, sizeof msg, "%s%s%s", T("ほかのアプリでもシーンが書きかえられました。こちらの内容を残します"),
+                                 r ? "  " : "", r ? T("ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました") : "");
+        setStatus(msg); otherAppMsgT = GetTime();
+        noteSceneDisk(rel, t);
+        res = 2;
+    }
+    // 読めない書きかけで、こちらも変えていない時は 何もせず次に確かめる
+    UnloadFileText(t);
+    return res;
+}
+
 static bool saveScene(void) {
     if (!projDir[0]) return true;
+    int other = pollSceneFile(true);   // 書く前に、ほかのアプリの書きかえを確かめる
+    if (other == 1) return true;       // 読み直した (こちらに保存する変更は無かった)
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
     char *t = serializeScene();
     if (sceneBroken) {   // 読めなかったシーンを、空のまま上書きしない
@@ -609,6 +658,7 @@ static bool saveScene(void) {
     MakeDirectory(pj("scenes"));
     bool ok = plat_write_text(pj(rel), t);
     if (!ok) { char f[300]; snprintf(f, sizeof f, "%s.lua", sceneName); saveFailed(f, t); }
+    else noteSceneDisk(rel, t);
     free(t);
     if (!saveProjectFile()) ok = false;
     if (ok) dirty = false;   // 失敗したら「まだ保存していない」印 (●) を残す
@@ -644,8 +694,9 @@ static void loadScene(const char *name) {
                 setStatus(sceneBrokenMsg);
             }
         }
+        noteSceneDisk(rel, t);
         UnloadFileText(t);
-    }
+    } else sceneDiskM = 0;
     sel = -1; dirty = false;
     clearUndo();
 }
@@ -2062,7 +2113,7 @@ static void drawToolbar(float W) {
     float x = 130;
     Rectangle r;
     const char *lSave = T("保存"), *lUndo = T("元に戻す"), *lRedo = T("やり直す");
-    r = (Rectangle){ x, 9, bw(lSave, 64), 34 }; if (button(ID(0), r, lSave, BS_NORMAL)) { if (saveScene()) setStatus(T("保存しました")); } tip(r, T("シーンとプロジェクトを保存します (Ctrl+S)")); x += r.width + 8;
+    r = (Rectangle){ x, 9, bw(lSave, 64), 34 }; if (button(ID(0), r, lSave, BS_NORMAL)) { if (saveScene() && GetTime() - otherAppMsgT > 8) setStatus(T("保存しました")); } tip(r, T("シーンとプロジェクトを保存します (Ctrl+S)")); x += r.width + 8;
     r = (Rectangle){ x, 9, bw(lUndo, 80), 34 }; if (button(ID(1), r, lUndo, BS_NORMAL)) doUndo(); tip(r, T("ひとつ前の状態に戻します (Ctrl+Z)")); x += r.width + 8;
     r = (Rectangle){ x, 9, bw(lRedo, 80), 34 }; if (button(ID(2), r, lRedo, BS_NORMAL)) doRedo(); tip(r, T("戻した操作をやり直します (Ctrl+Y)")); x += r.width + 16;
 
@@ -3274,7 +3325,7 @@ static void shortcuts(void) {
     bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
     if (ctrl && IsKeyPressed(KEY_Z)) { if (IsKeyDown(KEY_LEFT_SHIFT)) doRedo(); else doUndo(); }
     if (ctrl && IsKeyPressed(KEY_Y)) doRedo();
-    if (ctrl && IsKeyPressed(KEY_S)) { if (saveScene()) setStatus(T("保存しました")); }
+    if (ctrl && IsKeyPressed(KEY_S)) { if (saveScene() && GetTime() - otherAppMsgT > 8) setStatus(T("保存しました")); }
     if (ctrl && IsKeyPressed(KEY_D)) duplicateSelected();
     if (ctrl && IsKeyPressed(KEY_C)) copySelected(false);
     if (ctrl && IsKeyPressed(KEY_X)) copySelected(true);
@@ -3402,6 +3453,7 @@ int run_editor(const char *projectDir) {
         if (GetTime() - lastAssetScan > 1.5) { scanAssets(); lastAssetScan = GetTime(); }
         pollErrorFile();
         pollBrokenFiles();
+        if (!playing) pollSceneFile(false);
         updateTextSizes();
         if (!helpOpen) shortcuts();
         // こまめに自動保存 (操作が落ち着いてから)

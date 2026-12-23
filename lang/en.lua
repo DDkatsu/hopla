@@ -397,6 +397,8 @@ return {
     ["ほかのアプリで書きかえられたので、読み直しました"] = "The file was changed in another app, so it was reloaded",
     ["ほかのアプリでも書きかえられました。こちらの内容を残します"] = "The file was also changed in another app. Keeping the text here",
     ["ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました"] = "The other app's version was kept in Documents/Hopla/rescue",
+    ["ほかのアプリでシーンが書きかえられたので、読み直しました"] = "The scene was changed in another app, so it was reloaded",
+    ["ほかのアプリでもシーンが書きかえられました。こちらの内容を残します"] = "The scene was also changed in another app. Keeping the version here",
   },
   help = {
     start = [==[
