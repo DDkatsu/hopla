@@ -401,6 +401,7 @@ return {
     ["ほかのアプリでもシーンが書きかえられました。こちらの内容を残します"] = "La scène a aussi été modifiée dans une autre application. La version d'ici est conservée",
     ["ほかのアプリで project.lua が書きかえられたので、読み直しました"] = "project.lua a été modifié dans une autre application ; il a été rechargé",
     ["ほかのアプリでも project.lua が書きかえられました。こちらの内容を残します"] = "project.lua a aussi été modifié dans une autre application. La version d'ici est conservée",
+    ["%s の1番目が nil です。find(\"名前\") の名前が、オブジェクトの名前と合っているか確かめてください"] = "Le premier argument de %s est nil. Vérifiez que le nom dans find(\"nom\") correspond au nom de l'objet",
   },
   help = {
     start = [==[

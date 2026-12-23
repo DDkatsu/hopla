@@ -46,6 +46,12 @@ local function need_color(v)
 end
 -- 色の一覧 { "red", "#ffcc00" } か (1つの色 {255,128,0} とは区別する)
 local function color_list(c) return type(c) == "table" and #c > 0 and type(c[1]) ~= "number" end
+-- オブジェクトを受け取る命令用。nil の時は、find の名前のまちがいが多いので そのことも書く
+local function need_obj(fname, v)
+  if type(v) == "table" and v.x ~= nil then return end
+  if v == nil then error(string.format(__T("%s の1番目が nil です。find(\"名前\") の名前が、オブジェクトの名前と合っているか確かめてください"), fname), 3) end
+  error(string.format(__T("%s の1番目にはオブジェクトを渡します"), fname), 3)
+end
 local function need_fn(fname, v)
   if type(v) == "function" then return end
   error(string.format(__T("%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"), fname, fname), 3)
@@ -110,7 +116,10 @@ function spawn(src, x, y)
   if type(src) == "string" then
     base = find(src)
     if not base then error(string.format(__T("「%s」という名前のオブジェクトがシーンにありません"), src), 2) end
+  else
+    need_obj("spawn", src)
   end
+  need_num("spawn", 2, x, true); need_num("spawn", 3, y, true)
   local o = copy_obj(base)
   o.visible = true
   if x then o.x = x end
@@ -269,6 +278,7 @@ end
 
 -- 弾むように大きくして戻す (クリックした時などの演出)
 function bounce(o, amount, seconds)
+  need_obj("bounce", o); need_num("bounce", 2, amount, true); need_num("bounce", 3, seconds, true)
   amount = amount or 0.2; seconds = seconds or 0.25
   local base = o.__base_scale or o.scale or 1
   o.__base_scale = base

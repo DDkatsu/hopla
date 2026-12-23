@@ -401,6 +401,7 @@ return {
     ["ほかのアプリでもシーンが書きかえられました。こちらの内容を残します"] = "The scene was also changed in another app. Keeping the version here",
     ["ほかのアプリで project.lua が書きかえられたので、読み直しました"] = "project.lua was changed in another app, so it was reloaded",
     ["ほかのアプリでも project.lua が書きかえられました。こちらの内容を残します"] = "project.lua was also changed in another app. Keeping the version here",
+    ["%s の1番目が nil です。find(\"名前\") の名前が、オブジェクトの名前と合っているか確かめてください"] = "The first argument of %s is nil. Check that the name in find(\"name\") matches the object's name",
   },
   help = {
     start = [==[
