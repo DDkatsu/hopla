@@ -275,6 +275,16 @@ static const KeyName keyNames[] = {
     {"alt",KEY_LEFT_ALT},{"tab",KEY_TAB},{"backspace",KEY_BACKSPACE},{"delete",KEY_DELETE},
     {"f1",KEY_F1},{"f2",KEY_F2},{"f3",KEY_F3},{"f4",KEY_F4},{"f6",KEY_F6},{"f7",KEY_F7},{"f8",KEY_F8},
     {"f9",KEY_F9},{"f10",KEY_F10},{"f11",KEY_F11},{"f12",KEY_F12},
+    {"lshift",KEY_LEFT_SHIFT},{"lctrl",KEY_LEFT_CONTROL},{"lalt",KEY_LEFT_ALT},{"ralt",KEY_RIGHT_ALT},
+    {"home",KEY_HOME},{"end",KEY_END},{"pageup",KEY_PAGE_UP},{"pagedown",KEY_PAGE_DOWN},{"insert",KEY_INSERT},
+    // テンキー
+    {"kp0",KEY_KP_0},{"kp1",KEY_KP_1},{"kp2",KEY_KP_2},{"kp3",KEY_KP_3},{"kp4",KEY_KP_4},
+    {"kp5",KEY_KP_5},{"kp6",KEY_KP_6},{"kp7",KEY_KP_7},{"kp8",KEY_KP_8},{"kp9",KEY_KP_9},
+    {"kpenter",KEY_KP_ENTER},{"kp+",KEY_KP_ADD},{"kp-",KEY_KP_SUBTRACT},{"kp*",KEY_KP_MULTIPLY},{"kp/",KEY_KP_DIVIDE},{"kp.",KEY_KP_DECIMAL},
+    // 記号 (英語配列のキーの場所。日本語配列でも同じ場所のキー)
+    {"-",KEY_MINUS},{"minus",KEY_MINUS},{"=",KEY_EQUAL},{",",KEY_COMMA},{"comma",KEY_COMMA},{".",KEY_PERIOD},{"period",KEY_PERIOD},
+    {"/",KEY_SLASH},{"slash",KEY_SLASH},{";",KEY_SEMICOLON},{"'",KEY_APOSTROPHE},{"[",KEY_LEFT_BRACKET},{"]",KEY_RIGHT_BRACKET},
+    {"\\",KEY_BACKSLASH},{"`",KEY_GRAVE},
 };
 
 static int keyFromName(lua_State *l, const char *n) {

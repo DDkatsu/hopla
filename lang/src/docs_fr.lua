@@ -375,7 +375,7 @@ Les jeux ne se connectent pas directement entre eux. Ils passent par un « serve
 # Liste des commandes
 Voici les commandes utilisables dans les scripts. Cherchez avec le champ en haut. Cliquez sur « Copier » sur un exemple pour le coller tel quel. Dans l'éditeur de scripts, appuyez sur F1 sur une commande pour venir ici.
 ! Les couleurs s'écrivent "red", "#ff8800" ou {255, 128, 0}. Couleurs nommées : white black red green blue yellow orange purple pink gray skyblue brown
-! Noms des touches : "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12"
+! Noms des touches : "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown", pavé numérique "kp0"-"kp9", symboles comme "-" "," "." "/"
 ]==],
     errors = [==[
 # Corriger les erreurs

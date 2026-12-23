@@ -771,7 +771,7 @@ Os jogos não se ligam diretamente. Comunicam através de um "servidor de retran
 # Lista de comandos
 Estes são os comandos que você pode usar nos scripts. Pesquise com a caixa no topo. Clique em "Copiar" num exemplo para colá-lo do jeito que está. No editor de scripts, aperte F1 sobre um comando para vir até aqui.
 ! As cores são escritas como "red", "#ff8800" ou {255, 128, 0}. Cores com nome: white black red green blue yellow orange purple pink gray skyblue brown
-! Nomes das teclas: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12"
+! Nomes das teclas: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown", teclado numérico "kp0"-"kp9", símbolos como "-" "," "." "/"
 ]==],
     errors = [==[
 # Como corrigir erros

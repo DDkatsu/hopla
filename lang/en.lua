@@ -771,7 +771,7 @@ Games don't connect to each other directly. They talk through a "relay server". 
 # Command list
 These are the commands you can use in scripts. Search with the box at the top. Press "Copy" on an example to paste it as is. In the script editor, press F1 on a command to jump here.
 ! Colors can be written as "red", "#ff8800" or {255, 128, 0}. Named colors: white black red green blue yellow orange purple pink gray skyblue brown
-! Key names: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12"
+! Key names: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown", numpad "kp0"-"kp9", symbols like "-" "," "." "/"
 ]==],
     errors = [==[
 # Fixing errors

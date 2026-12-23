@@ -771,7 +771,7 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 # 命令列表
 這些是指令碼中可以使用的命令。可以用上方的搜尋框查詢。點選示例右上角的「複製」即可直接貼上。在指令碼編輯器中，把游標放在命令上按 F1 會開啟這裡。
 ! 顏色可以寫成 "red"、"#ff8800" 或 {255, 128, 0}。可用的顏色名：white black red green blue yellow orange purple pink gray skyblue brown
-! 按鍵名稱："left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"～"z" "0"～"9" "f1"～"f12"
+! 按鍵名稱："left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"～"z" "0"～"9" "f1"～"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown"、小鍵盤 "kp0"～"kp9"、符號 "-" "," "." "/" 等
 ]==],
     errors = [==[
 # 錯誤的修復方法

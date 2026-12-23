@@ -380,7 +380,7 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 # 命令の一覧
 スクリプトで使える命令です。上の欄で探せます。例の右上の「コピー」で、そのまま貼り付けられます。スクリプトエディタでは命令の上で F1 を押すと、ここが開きます。
 ! 色は "red" や "#ff8800" や {255, 128, 0} のように書けます。名前で使える色: white black red green blue yellow orange purple pink gray skyblue brown
-! キーの名前: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"〜"z" "0"〜"9" "f1"〜"f12"
+! キーの名前: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"〜"z" "0"〜"9" "f1"〜"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown" テンキーの "kp0"〜"kp9" 記号の "-" "," "." "/" など
 ]==],
     errors = [==[
 # エラーの直し方

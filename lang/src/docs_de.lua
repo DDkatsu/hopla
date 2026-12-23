@@ -375,7 +375,7 @@ Die Spiele verbinden sich nicht direkt miteinander, sondern über einen „Relay
 # Befehlsliste
 Diese Befehle kannst du in Skripten verwenden. Suche mit dem Feld oben. Klicke bei einem Beispiel auf "Kopieren", um es direkt einzufügen. Im Skript-Editor bringt dich F1 auf einem Befehl hierher.
 ! Farben schreibst du als "red", "#ff8800" oder {255, 128, 0}. Farbnamen: white black red green blue yellow orange purple pink gray skyblue brown
-! Tastennamen: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12"
+! Tastennamen: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown", Ziffernblock "kp0"-"kp9", Zeichen wie "-" "," "." "/"
 ]==],
     errors = [==[
 # Fehler beheben

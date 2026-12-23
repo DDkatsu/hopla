@@ -771,7 +771,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 # 命令列表
 这些是脚本中可以使用的命令。可以用上方的搜索框查找。点击示例右上角的「复制」即可直接粘贴。在脚本编辑器中，把光标放在命令上按 F1 会打开这里。
 ! 颜色可以写成 "red"、"#ff8800" 或 {255, 128, 0}。可用的颜色名：white black red green blue yellow orange purple pink gray skyblue brown
-! 按键名称："left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"～"z" "0"～"9" "f1"～"f12"
+! 按键名称："left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"～"z" "0"～"9" "f1"～"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown"、小键盘 "kp0"～"kp9"、符号 "-" "," "." "/" 等
 ]==],
     errors = [==[
 # 错误的修复方法

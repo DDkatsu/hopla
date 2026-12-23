@@ -375,7 +375,7 @@ Los juegos no se conectan directamente entre sí. Hablan a través de un "servid
 # Lista de órdenes
 Estas son las órdenes que puedes usar en los scripts. Busca con la casilla de arriba. Pulsa "Copiar" en un ejemplo para pegarlo tal cual. En el editor de scripts, pulsa F1 sobre una orden para venir aquí.
 ! Los colores se escriben como "red", "#ff8800" o {255, 128, 0}. Colores con nombre: white black red green blue yellow orange purple pink gray skyblue brown
-! Nombres de teclas: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12"
+! Nombres de teclas: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"-"z" "0"-"9" "f1"-"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown", teclado numérico "kp0"-"kp9", símbolos como "-" "," "." "/"
 ]==],
     errors = [==[
 # Cómo arreglar errores

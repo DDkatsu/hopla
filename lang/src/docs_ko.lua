@@ -375,7 +375,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 # 명령 목록
 스크립트에서 쓸 수 있는 명령입니다. 위쪽 칸에서 검색할 수 있습니다. 예제의 "복사"를 누르면 그대로 붙여 넣을 수 있습니다. 스크립트 에디터에서 명령 위에 커서를 두고 F1을 누르면 여기로 옵니다.
 ! 색은 "red", "#ff8800", {255, 128, 0} 처럼 씁니다. 이름으로 쓸 수 있는 색: white black red green blue yellow orange purple pink gray skyblue brown
-! 키 이름: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"~"z" "0"~"9" "f1"~"f12"
+! 키 이름: "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "a"~"z" "0"~"9" "f1"~"f12" "alt" "tab" "backspace" "delete" "home" "end" "pageup" "pagedown", 숫자 패드 "kp0"~"kp9", 기호 "-" "," "." "/" 등
 ]==],
     errors = [==[
 # 오류 고치는 법
