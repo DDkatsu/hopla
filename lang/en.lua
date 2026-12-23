@@ -394,6 +394,9 @@ return {
     ["この行をコメントにしました (動かなくなります)"] = "Commented out this line (it won't run)",
     ["この行を切り取りました"] = "Cut this line",
     ["自動で保存しました"] = "Saved automatically",
+    ["ほかのアプリで書きかえられたので、読み直しました"] = "The file was changed in another app, so it was reloaded",
+    ["ほかのアプリでも書きかえられました。こちらの内容を残します"] = "The file was also changed in another app. Keeping the text here",
+    ["ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました"] = "The other app's version was kept in Documents/Hopla/rescue",
   },
   help = {
     start = [==[

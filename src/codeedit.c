@@ -129,6 +129,49 @@ static void snapshot(int kind) {
 
 static void setStatusK(const char *m) { snprintf(status, sizeof status, "%s", m); statusT = GetTime(); }
 
+// ---------------- ほかのアプリでの書きかえ ----------------
+// 「外部エディタで開く」などでファイルが書きかえられたのに気づかないと、古い中身のまま保存して消してしまう。
+// 最後に読んだ / 保存した時の時刻と中身の指紋を覚えておき、変わっていたら読み直す。
+static long diskMtime = 0; static unsigned diskHash = 0; static double diskCheckT = 0;
+static unsigned fnv(const char *t) { unsigned h = 2166136261u; for (; *t; t++) { if (*t == '\r') continue; h = (h ^ (unsigned char)*t) * 16777619u; } return h; }
+static void noteDisk(const char *text) { diskMtime = GetFileModTime(path); diskHash = fnv(text); diskCheckT = GetTime(); }
+static void clampCaret(void);
+// 戻り値: 0 変わりなし / 1 読み直した / 2 両方で書きかえていた (予備に残した)
+static int checkDisk(bool force) {
+    if (!force && GetTime() - diskCheckT < 1.0) return 0;
+    diskCheckT = GetTime();
+    long m = GetFileModTime(path);
+    if (m == 0 || m == diskMtime) return 0;     // 消えた時は何もしない (保存すれば作り直す)
+    char *d = LoadFileText(path);
+    if (!d) return 0;
+    char *dn = malloc(strlen(d) * 2 + 1);   // setText と同じ形 (タブは空白2つ) にそろえて比べる
+    size_t k = 0; for (const char *c = d; *c; c++) { if (*c == '\t') { dn[k++] = ' '; dn[k++] = ' '; } else dn[k++] = *c; } dn[k] = 0;
+    UnloadFileText(d);
+    if (fnv(dn) == diskHash) { diskMtime = m; free(dn); return 0; }
+    int res;
+    if (!modified) {
+        // こちらで書きかえていない → ほかのアプリの内容に読み直す (元に戻すで前の中身にも戻れる)
+        snapshot(0);
+        int keepL = cl, keepC = cc;
+        setText(dn); cl = keepL; cc = keepC; clampCaret();
+        modified = false; checkDirty = true; lastEditT2 = GetTime(); markLine = -1; lastEditKind = 0;
+        setStatusK(T("ほかのアプリで書きかえられたので、読み直しました"));
+        res = 1;
+    } else {
+        // 両方で書きかえた → こちらの内容は残し、ほかのアプリの内容を予備に残す
+        char dir[1100]; snprintf(dir, sizeof dir, "%s", GetDirectoryPath(path));
+        char name[440]; snprintf(name, sizeof name, "%s_%s_other_app.lua", GetFileName(GetDirectoryPath(dir)), GetFileNameWithoutExt(path));
+        bool r = settings_rescue(name, dn);
+        snprintf(status, sizeof status, "%s%s%s", T("ほかのアプリでも書きかえられました。こちらの内容を残します"),
+                 r ? "  " : "", r ? T("ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました") : "");
+        statusT = GetTime();
+        res = 2;
+    }
+    noteDisk(dn);
+    free(dn);
+    return res;
+}
+
 // ---------------- 公開する関数 ----------------
 bool code_open(const char *file, const char *name) {
     if (isOpen && !code_close()) return false;   // 前のファイルを保存できなかった時は開きかえない
@@ -137,6 +180,7 @@ bool code_open(const char *file, const char *name) {
     snprintf(title, sizeof title, "%s", name ? name : GetFileName(file));
     setText(t ? t : "");
     if (t) UnloadFileText(t);
+    { char *now = getText(); noteDisk(now); free(now); }
     cl = cc = 0; scrollY = scrollX = 0; modified = false;
     checkDirty = true; lastEditT2 = 0; markLine = -1; acOpen = false; synBad = false; warnCount = 0;
     for (int i = 0; i < undoN; i++) free(undoBuf[i]);
@@ -153,11 +197,13 @@ const char *code_path(void) { return path; }
 
 // 保存できなかった時は元のファイルを残し (plat_write_text)、今の内容を ドキュメント/Hopla/rescue に予備として書く
 static bool saveFile(void) {
+    int other = checkDisk(true);   // 書く前に、ほかのアプリの書きかえを確かめる (消さないように)
     char *t = getText();
     bool ok = plat_write_text(path, t);
     if (ok) {
         modified = false;
-        setStatusK(T("保存しました"));
+        noteDisk(t);
+        if (other != 2) setStatusK(T("保存しました"));   // 予備に残した知らせは消さない
     } else {
         // 予備の名前: プロジェクトのフォルダ名_ファイル名 (…/<プロジェクト>/scripts/x.lua)
         char dir[1100]; snprintf(dir, sizeof dir, "%s", GetDirectoryPath(path));
@@ -715,6 +761,7 @@ static void ensureCaretVisible(Rectangle TA) {
 int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bool input, bool allowExternal) {
     int result = CODE_NONE;
     FS = (float)g_set.codeFont; LH = roundf(FS * 1.45f);
+    checkDisk(false);
     if (checkDirty && GetTime() - lastEditT2 > 0.35) runCheck();
     // 自動保存 (オプションの「変更を自動で保存する」)。打つ手が 4 秒止まって、書きまちがいが無い時だけ。
     // パソコンが急に止まっても、書いたスクリプトが消えないように。書きかけで文が壊れている間は保存しない

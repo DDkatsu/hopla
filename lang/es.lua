@@ -394,6 +394,9 @@ return {
     ["この行をコメントにしました (動かなくなります)"] = "Línea comentada (no se ejecutará)",
     ["この行を切り取りました"] = "Línea cortada",
     ["自動で保存しました"] = "Guardado automáticamente",
+    ["ほかのアプリで書きかえられたので、読み直しました"] = "El archivo se cambió en otra aplicación; se volvió a cargar",
+    ["ほかのアプリでも書きかえられました。こちらの内容を残します"] = "El archivo también se cambió en otra aplicación. Se conserva el texto de aquí",
+    ["ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました"] = "La versión de la otra aplicación se guardó en Documentos/Hopla/rescue",
   },
   help = {
     start = [==[

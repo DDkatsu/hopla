@@ -394,6 +394,9 @@ return {
     ["この行をコメントにしました (動かなくなります)"] = "Zeile auskommentiert (wird nicht ausgeführt)",
     ["この行を切り取りました"] = "Zeile ausgeschnitten",
     ["自動で保存しました"] = "Automatisch gespeichert",
+    ["ほかのアプリで書きかえられたので、読み直しました"] = "Die Datei wurde in einer anderen App geändert und neu geladen",
+    ["ほかのアプリでも書きかえられました。こちらの内容を残します"] = "Die Datei wurde auch in einer anderen App geändert. Der Text hier bleibt erhalten",
+    ["ほかのアプリの内容は ドキュメント/Hopla/rescue に残しました"] = "Die Version der anderen App liegt in Dokumente/Hopla/rescue",
   },
   help = {
     start = [==[
