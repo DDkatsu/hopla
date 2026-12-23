@@ -384,3 +384,4 @@ project.lua に書きまちがいがあるので、保存を止めています�
 Enter: 次 / Esc: 閉じる	Enter: next / Esc: close	Enter：下一个 / Esc：关闭	Enter: 다음 / Esc: 닫기	Enter: siguiente / Esc: cerrar	Entrée : suivant / Échap : fermer	Enter: weiter / Esc: schließen	Enter: próximo / Esc: fechar
 見つかりません	No matches	无结果	없음	Sin resultados	Aucun résultat	Keine Treffer	Nenhum resultado
 %d 件	%d found	%d 处	%d개	%d resultados	%d trouvés	%d Treffer	%d encontrados
+これ以上やり直せません	Nothing to redo	没有可重做的内容	더 이상 다시 실행할 수 없습니다	No hay nada que rehacer	Rien à rétablir	Nichts zum Wiederholen	Nada para refazer

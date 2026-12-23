@@ -389,6 +389,7 @@ return {
     ["Enter: 次 / Esc: 閉じる"] = "Enter: siguiente / Esc: cerrar",
     ["見つかりません"] = "Sin resultados",
     ["%d 件"] = "%d resultados",
+    ["これ以上やり直せません"] = "No hay nada que rehacer",
   },
   help = {
     start = [==[
@@ -790,7 +791,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Rueda: zoom / arrastrar con botón derecho, botón central o Espacio + arrastrar: mover la vista
 - F5: ejecutar el juego / F1: ayuda
 ## Editor de scripts
-- Ctrl+S: guardar / Ctrl+Z: deshacer / Ctrl+C: copiar línea / Ctrl+V: pegar
+- Ctrl+S: guardar / Ctrl+Z: deshacer / Ctrl+Y: rehacer / Ctrl+C: copiar línea / Ctrl+V: pegar
 - Ctrl+F: buscar (escribe para buscar / Enter o F3: siguiente / Shift+Enter: anterior / Esc: cerrar)
 - Tab o Intro: aceptar una sugerencia / Arriba y Abajo: elegir / Esc: cerrar sugerencias
 - F1: abrir la explicación de la orden bajo el cursor

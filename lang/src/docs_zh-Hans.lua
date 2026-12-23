@@ -398,7 +398,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - 滚轮：缩放 / 右键拖动、中键拖动、空格+拖动：移动视图
 - F5：运行游戏 / F1：帮助
 ## 脚本编辑器
-- Ctrl+S：保存 / Ctrl+Z：撤销 / Ctrl+C：复制行 / Ctrl+V：粘贴
+- Ctrl+S：保存 / Ctrl+Z：撤销 / Ctrl+Y：重做 / Ctrl+C：复制行 / Ctrl+V：粘贴
 - Ctrl+F：查找（输入即搜索 / Enter 或 F3：下一个 / Shift+Enter：上一个 / Esc：关闭）
 - Tab 或 Enter：确定输入提示 / ↑↓：选择提示 / Esc：关闭提示
 - F1：打开光标处命令的说明

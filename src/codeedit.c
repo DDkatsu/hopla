@@ -44,6 +44,7 @@ static bool modified = false;
 static double caretT = 0;
 static char status[512] = ""; static double statusT = -10;
 static char *undoBuf[60]; static int undoN = 0;
+static char *redoBuf[60]; static int redoN = 0;   // 元に戻した分 (Ctrl+Y でやり直す)
 static int lastEditKind = 0; static double lastEditT = 0;
 static int pressedBtn = -1;
 static bool dragScroll = false; static float dragStartY = 0, dragStartScroll = 0; static bool dragMovedK = false;
@@ -120,6 +121,9 @@ static void snapshot(int kind) {
     lastEditKind = kind; lastEditT = GetTime();
     if (undoN == 60) { free(undoBuf[0]); memmove(undoBuf, undoBuf + 1, sizeof(char *) * 59); undoN--; }
     undoBuf[undoN++] = getText();
+    // 新しく書きかえたら、やり直しの分は捨てる
+    for (int i = 0; i < redoN; i++) free(redoBuf[i]);
+    redoN = 0;
 }
 
 static void setStatusK(const char *m) { snprintf(status, sizeof status, "%s", m); statusT = GetTime(); }
@@ -136,6 +140,8 @@ bool code_open(const char *file, const char *name) {
     checkDirty = true; lastEditT2 = 0; markLine = -1; acOpen = false; synBad = false; warnCount = 0;
     for (int i = 0; i < undoN; i++) free(undoBuf[i]);
     undoN = 0; lastEditKind = 0;
+    for (int i = 0; i < redoN; i++) free(redoBuf[i]);
+    redoN = 0;
     isOpen = true;
     setStatusK(T("ここでスクリプトを書けます。保存するとゲームにすぐ反映されます"));
     return true;
@@ -284,11 +290,25 @@ static void deleteForward(void) {
 static void undo(void) {
     if (!undoN) { setStatusK(T("これ以上戻せません")); return; }
     char *t = undoBuf[--undoN];
+    if (redoN == 60) { free(redoBuf[0]); memmove(redoBuf, redoBuf + 1, sizeof(char *) * 59); redoN--; }
+    redoBuf[redoN++] = getText();
     int keepL = cl, keepC = cc;
     setText(t); free(t);
     cl = keepL; cc = keepC; clampCaret();
     touched(); lastEditKind = 0;
     setStatusK(T("元に戻しました"));
+}
+
+static void redo(void) {
+    if (!redoN) { setStatusK(T("これ以上やり直せません")); return; }
+    char *t = redoBuf[--redoN];
+    if (undoN == 60) { free(undoBuf[0]); memmove(undoBuf, undoBuf + 1, sizeof(char *) * 59); undoN--; }
+    undoBuf[undoN++] = getText();
+    int keepL = cl, keepC = cc;
+    setText(t); free(t);
+    cl = keepL; cc = keepC; clampCaret();
+    touched(); lastEditKind = 0;
+    setStatusK(T("やり直しました"));
 }
 
 // ---------------- 色分け ----------------
@@ -667,9 +687,10 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     // 上のバー
     float bx = A.x + 12, by = A.y + 8;
     float rx = A.x + A.width - 12;
-    const char *lClose = T("閉じる"), *lSave = T("保存"), *lUndo = T("元に戻す"), *lExt = T("外部エディタで開く"), *lHelp = T("ヘルプ");
+    const char *lClose = T("閉じる"), *lSave = T("保存"), *lUndo = T("元に戻す"), *lRedo = T("やり直す"), *lExt = T("外部エディタで開く"), *lHelp = T("ヘルプ");
     Rectangle bClose = { rx - kbw(lClose, 80), by, kbw(lClose, 80), 32 }; rx -= bClose.width + 8;
     Rectangle bSave = { rx - kbw(lSave, 70), by, kbw(lSave, 70), 32 }; rx -= bSave.width + 8;
+    Rectangle bRedo = { rx - kbw(lRedo, 80), by, kbw(lRedo, 80), 32 }; rx -= bRedo.width + 8;
     Rectangle bUndo = { rx - kbw(lUndo, 80), by, kbw(lUndo, 80), 32 }; rx -= bUndo.width + 8;
     Rectangle bHelp = { rx - kbw(lHelp, 60), by, kbw(lHelp, 60), 32 }; rx -= bHelp.width + 8;
     Rectangle bExt = { rx - kbw(lExt, 110), by, kbw(lExt, 110), 32 }; if (allowExternal) rx -= bExt.width + 8;
@@ -679,6 +700,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     if (kbtn(1, bClose, lClose, false, m, pressed, released, input)) { if (code_close()) return CODE_CLOSED; }
     if (kbtn(2, bSave, lSave, true, m, pressed, released, input)) { if (saveFile()) result = CODE_SAVED; }
     if (kbtn(3, bUndo, lUndo, false, m, pressed, released, input)) undo();
+    if (kbtn(9, bRedo, lRedo, false, m, pressed, released, input)) redo();
     if (kbtn(5, bHelp, lHelp, false, m, pressed, released, input)) {
         const ApiDoc *d = apiAtCaret();
         snprintf(helpPage, sizeof helpPage, "api"); snprintf(helpWord, sizeof helpWord, "%s", d ? d->name : "");
@@ -849,7 +871,9 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             if (IsKeyPressed(KEY_ESCAPE)) { if (code_close()) return CODE_CLOSED; }
         }
         if (ctrl && IsKeyPressed(KEY_S)) { if (saveFile()) result = CODE_SAVED; }
-        if (ctrl && IsKeyPressed(KEY_Z)) undo();
+        bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+        if (ctrl && IsKeyPressed(KEY_Z)) { if (shift) redo(); else undo(); }
+        if (ctrl && IsKeyPressed(KEY_Y)) redo();
         if (ctrl && IsKeyPressed(KEY_V)) { const char *cb = GetClipboardText(); if (cb && cb[0]) { snapshot(0); insertText(cb); } }
         if (ctrl && IsKeyPressed(KEY_C)) { SetClipboardText(lines[cl]); setStatusK(T("この行をコピーしました")); }
         if (ctrl && (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD))) { if (g_set.codeFont < 36) g_set.codeFont += 2; settings_save(); }

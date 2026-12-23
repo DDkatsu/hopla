@@ -389,6 +389,7 @@ return {
     ["Enter: 次 / Esc: 閉じる"] = "Enter: weiter / Esc: schließen",
     ["見つかりません"] = "Keine Treffer",
     ["%d 件"] = "%d Treffer",
+    ["これ以上やり直せません"] = "Nichts zum Wiederholen",
   },
   help = {
     start = [==[
@@ -790,7 +791,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Mausrad: zoomen / rechte oder mittlere Maustaste ziehen, Leertaste + ziehen: Ansicht verschieben
 - F5: Spiel starten / F1: Hilfe
 ## Skript-Editor
-- Strg+S: speichern / Strg+Z: rückgängig / Strg+C: Zeile kopieren / Strg+V: einfügen
+- Strg+S: speichern / Strg+Z: rückgängig / Strg+Y: wiederholen / Strg+C: Zeile kopieren / Strg+V: einfügen
 - Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
 - F1: Erklärung zum Befehl unter dem Cursor öffnen
