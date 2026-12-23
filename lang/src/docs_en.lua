@@ -398,7 +398,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Wheel: zoom / right-drag, middle-drag, Space + drag: move the view
 - F5: run the game / F1: help
 ## Script editor
-- Ctrl+S: save / Ctrl+Z: undo / Ctrl+Y: redo / Ctrl+C: copy line / Ctrl+V: paste
+- Ctrl+S: save / Ctrl+Z: undo / Ctrl+Y: redo / Ctrl+C: copy line / Ctrl+X: cut line / Ctrl+/: comment or uncomment line / Ctrl+V: paste
 - Ctrl+F: find (type to search / Enter or F3: next / Shift+Enter: previous / Esc: close)
 - Tab or Enter: accept a suggestion / Up and Down: choose / Esc: close suggestions
 - F1: open the explanation of the command under the cursor

@@ -390,6 +390,9 @@ return {
     ["見つかりません"] = "Aucun résultat",
     ["%d 件"] = "%d trouvés",
     ["これ以上やり直せません"] = "Rien à rétablir",
+    ["この行を元に戻しました (コメントを外しました)"] = "Ligne décommentée",
+    ["この行をコメントにしました (動かなくなります)"] = "Ligne commentée (elle ne s'exécutera pas)",
+    ["この行を切り取りました"] = "Ligne coupée",
   },
   help = {
     start = [==[
@@ -791,7 +794,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Molette : zoom / glisser avec le bouton droit, le bouton du milieu ou Espace + glisser : déplacer la vue
 - F5 : lancer le jeu / F1 : aide
 ## Éditeur de scripts
-- Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+Y : rétablir / Ctrl+C : copier la ligne / Ctrl+V : coller
+- Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+Y : rétablir / Ctrl+C : copier la ligne / Ctrl+X : couper la ligne / Ctrl+/ : commenter ou décommenter / Ctrl+V : coller
 - Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
 - F1 : ouvrir l'explication de la commande sous le curseur

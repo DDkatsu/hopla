@@ -312,6 +312,41 @@ static void redo(void) {
     setStatusK(T("やり直しました"));
 }
 
+// Ctrl+/ : 今の行を「--」で止める / 戻す
+static void toggleComment(void) {
+    snapshot(0);
+    char *L0 = lines[cl];
+    int ind = indentOf(L0);
+    if (strncmp(L0 + ind, "--", 2) == 0) {
+        int cut = 2 + (L0[ind + 2] == ' ' ? 1 : 0);
+        memmove(L0 + ind, L0 + ind + cut, strlen(L0 + ind + cut) + 1);
+        if (cc > ind) cc = cc - cut < ind ? ind : cc - cut;
+        setStatusK(T("この行を元に戻しました (コメントを外しました)"));
+    } else {
+        size_t len = strlen(L0);
+        char *nl = malloc(len + 4);
+        memcpy(nl, L0, ind); memcpy(nl + ind, "-- ", 3); memcpy(nl + ind + 3, L0 + ind, len - ind + 1);
+        free(L0); lines[cl] = nl;
+        if (cc >= ind) cc += 3;
+        setStatusK(T("この行をコメントにしました (動かなくなります)"));
+    }
+    clampCaret(); touched(); lastEditKind = 0; caretT = GetTime();
+}
+
+// Ctrl+X : 今の行を切り取る
+static void cutLine(void) {
+    snapshot(0);
+    {   // 改行も入れておくと、行の頭で Ctrl+V した時にそのまま1行として戻る
+        size_t n = strlen(lines[cl]); char *t = malloc(n + 2);
+        memcpy(t, lines[cl], n); t[n] = '\n'; t[n + 1] = 0;
+        SetClipboardText(t); free(t);
+    }
+    if (lineCount > 1) { removeLine(cl); if (cl >= lineCount) cl = lineCount - 1; }
+    else { lines[cl][0] = 0; }
+    cc = 0; clampCaret(); touched(); lastEditKind = 0; caretT = GetTime();
+    setStatusK(T("この行を切り取りました"));
+}
+
 // ---------------- 色分け ----------------
 static const char *KW[] = { "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if", "in",
     "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while", "self", NULL };
@@ -876,6 +911,8 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         if (ctrl && IsKeyPressed(KEY_Z)) { if (shift) redo(); else undo(); }
         if (ctrl && IsKeyPressed(KEY_Y)) redo();
         if (ctrl && IsKeyPressed(KEY_V)) { const char *cb = GetClipboardText(); if (cb && cb[0]) { snapshot(0); insertText(cb); } }
+        if (ctrl && (IsKeyPressed(KEY_SLASH) || IsKeyPressed(KEY_KP_DIVIDE))) { acOpen = false; toggleComment(); }
+        if (ctrl && IsKeyPressed(KEY_X)) { acOpen = false; cutLine(); ensureCaretVisible(TA); }
         if (ctrl && IsKeyPressed(KEY_C)) { SetClipboardText(lines[cl]); setStatusK(T("この行をコピーしました")); }
         if (ctrl && (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD))) { if (g_set.codeFont < 36) g_set.codeFont += 2; settings_save(); }
         if (ctrl && (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT))) { if (g_set.codeFont > 12) g_set.codeFont -= 2; settings_save(); }

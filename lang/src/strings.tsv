@@ -385,3 +385,6 @@ Enter: 次 / Esc: 閉じる	Enter: next / Esc: close	Enter：下一个 / Esc：�
 見つかりません	No matches	无结果	없음	Sin resultados	Aucun résultat	Keine Treffer	Nenhum resultado
 %d 件	%d found	%d 处	%d개	%d resultados	%d trouvés	%d Treffer	%d encontrados
 これ以上やり直せません	Nothing to redo	没有可重做的内容	더 이상 다시 실행할 수 없습니다	No hay nada que rehacer	Rien à rétablir	Nichts zum Wiederholen	Nada para refazer
+この行を元に戻しました (コメントを外しました)	Uncommented this line	已取消此行的注释	이 줄의 주석을 해제했습니다	Línea descomentada	Ligne décommentée	Kommentar in dieser Zeile entfernt	Linha descomentada
+この行をコメントにしました (動かなくなります)	Commented out this line (it won't run)	已将此行注释掉（不会运行）	이 줄을 주석으로 만들었습니다 (실행되지 않습니다)	Línea comentada (no se ejecutará)	Ligne commentée (elle ne s'exécutera pas)	Zeile auskommentiert (wird nicht ausgeführt)	Linha comentada (não será executada)
+この行を切り取りました	Cut this line	已剪切此行	이 줄을 잘라냈습니다	Línea cortada	Ligne coupée	Zeile ausgeschnitten	Linha recortada

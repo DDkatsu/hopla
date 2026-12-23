@@ -398,7 +398,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 - 휠: 확대/축소 / 오른쪽 드래그, 가운데 드래그, Space + 드래그: 화면 이동
 - F5: 게임 실행 / F1: 도움말
 ## 스크립트 에디터
-- Ctrl+S: 저장 / Ctrl+Z: 되돌리기 / Ctrl+Y: 다시 실행 / Ctrl+C: 줄 복사 / Ctrl+V: 붙여넣기
+- Ctrl+S: 저장 / Ctrl+Z: 되돌리기 / Ctrl+Y: 다시 실행 / Ctrl+C: 줄 복사 / Ctrl+X: 줄 잘라내기 / Ctrl+/: 줄 주석 처리·해제 / Ctrl+V: 붙여넣기
 - Ctrl+F: 찾기 (입력하면 검색 / Enter·F3: 다음 / Shift+Enter: 이전 / Esc: 닫기)
 - Tab 또는 Enter: 후보 확정 / 위아래: 선택 / Esc: 후보 닫기
 - F1: 커서 위치의 명령 설명 열기

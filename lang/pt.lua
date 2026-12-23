@@ -390,6 +390,9 @@ return {
     ["見つかりません"] = "Nenhum resultado",
     ["%d 件"] = "%d encontrados",
     ["これ以上やり直せません"] = "Nada para refazer",
+    ["この行を元に戻しました (コメントを外しました)"] = "Linha descomentada",
+    ["この行をコメントにしました (動かなくなります)"] = "Linha comentada (não será executada)",
+    ["この行を切り取りました"] = "Linha recortada",
   },
   help = {
     start = [==[
@@ -791,7 +794,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Roda: zoom / arrastar com o botão direito, o do meio ou Espaço + arrastar: mover a vista
 - F5: executar o jogo / F1: ajuda
 ## Editor de scripts
-- Ctrl+S: salvar / Ctrl+Z: desfazer / Ctrl+Y: refazer / Ctrl+C: copiar linha / Ctrl+V: colar
+- Ctrl+S: salvar / Ctrl+Z: desfazer / Ctrl+Y: refazer / Ctrl+C: copiar linha / Ctrl+X: recortar linha / Ctrl+/: comentar ou descomentar linha / Ctrl+V: colar
 - Ctrl+F: buscar (digite para buscar / Enter ou F3: próximo / Shift+Enter: anterior / Esc: fechar)
 - Tab ou Enter: aceitar uma sugestão / Cima e Baixo: escolher / Esc: fechar sugestões
 - F1: abrir a explicação do comando sob o cursor
