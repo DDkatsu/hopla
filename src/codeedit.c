@@ -89,14 +89,15 @@ static void setText(const char *t) {
     while (1) {
         const char *nl = strchr(p, '\n');
         size_t n = nl ? (size_t)(nl - p) : strlen(p);
-        // タブは空白2つ、CR は捨てる
-        char buf[4096]; size_t k = 0;
-        for (size_t i = 0; i < n && k < sizeof buf - 3; i++) {
+        // タブは空白2つ、CR は捨てる (長い行も切らない。前は 4096 バイトで切れて、保存すると消えていた)
+        char *buf = malloc(n * 2 + 1); size_t k = 0;
+        for (size_t i = 0; i < n; i++) {
             if (p[i] == '\r') continue;
             if (p[i] == '\t') { buf[k++] = ' '; buf[k++] = ' '; continue; }
             buf[k++] = p[i];
         }
         pushLine(buf, k);
+        free(buf);
         if (!nl) break;
         p = nl + 1;
     }
@@ -904,6 +905,8 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         // 行の印 (エラー / 注意)
         if (i == errLine || i == markLine) DrawCircle((int)(TA.x + 8), (int)(y + LH / 2 - 3), 4, K_ERR);
         else if (warnAt(i)) DrawCircle((int)(TA.x + 8), (int)(y + LH / 2 - 3), 4, K_WARN);
+        // ここから本文: 横にスクロールしても 行番号の上に はみ出さない
+        ui_clip_begin(TA.x + gut, TA.y + 1, TA.width - gut, TA.height - 1);
         // 全角文字は背景に色を付けて目立たせる / 知らない命令は波線
         for (int k = 0; k < warnCount; k++) if (warns[k].line == i) {
             float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
@@ -932,6 +935,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             if (fmod(GetTime() - caretT, 1.0) < 0.55) DrawRectangle((int)caretX, (int)y - 1, 2, (int)LH - 4, K_CYAN);
             if (input) ime_draw(caretX, y - 1, LH - 4, FS);
         }
+        ui_clip_end();
     }
     ui_clip_end();
     {   // 横スクロールの調整
