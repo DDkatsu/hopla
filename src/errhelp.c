@@ -275,6 +275,36 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         }
         free(names);
     }
+    // local c = find("名前") … c.x = 1 のように、前の行で find した変数が nil だった時も、その名前を出す
+    if (strcmp(e->id, "index_nil") == 0 && e->name[0] && srcText && e->line > 1) {
+        int vl = (int)strlen(e->name);
+        char ln[256];
+        for (int L = e->line - 1; L >= 1 && L >= e->line - 300; L--) {
+            lineOf(srcText, L, ln, sizeof ln);
+            const char *hit = NULL;
+            bool isLocal = strstr(e->message, "(local '") != NULL;
+            for (const char *p = strstr(ln, e->name); p; p = strstr(p + 1, e->name)) {
+                if (p > ln && (isalnum((unsigned char)p[-1]) || p[-1] == '_')) continue;
+                const char *q = p + vl; while (*q == ' ' || *q == '\t') q++;
+                if (*q != '=' || q[1] == '=') continue;
+                hit = q + 1; break;
+            }
+            if (!hit) { if (isLocal && strstr(ln, "function")) break; continue; }   // local は自分の関数の中だけ探す
+            while (*hit == ' ' || *hit == '\t') hit++;
+            if (strncmp(hit, "find(\"", 6) == 0) {   // いちばん近い代入が find("…") の時だけ
+                const char *b0 = hit + 6, *q = strchr(b0, '"');
+                if (q && q > b0 && (size_t)(q - b0) < sizeof e->name && (q[1] == ')')) {
+                    char nm2[64]; snprintf(nm2, sizeof nm2, "%.*s", (int)(q - b0), b0);
+                    snprintf(e->name, sizeof e->name, "%s", nm2);
+                    ID("find_nil");
+                    char *names = rootDir ? sceneObjNames(rootDir) : NULL;
+                    if (names && !hasName(names, nm2, (int)strlen(nm2))) { const char *sg = closestName(names, nm2); if (sg) snprintf(e->suggest, sizeof e->suggest, "%s", sg); }
+                    free(names);
+                }
+            }
+            break;
+        }
+    }
     #undef ID
     #undef HAS
 
