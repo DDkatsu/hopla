@@ -106,6 +106,57 @@ static void lineOf(const char *t, int line, char *out, size_t n) {
     memcpy(out, p, len); out[len] = 0;
 }
 
+// シーンにあるオブジェクトの名前を "\0" 区切りで集める (最後は "\0\0")。free で返す
+static char *sceneObjNames(const char *rootDir) {
+    char dir[2048]; snprintf(dir, sizeof dir, "%s/scenes", rootDir);
+    if (!DirectoryExists(dir)) return NULL;
+    FilePathList fl = LoadDirectoryFilesEx(dir, ".lua", false);
+    size_t cap = 256, len = 0; char *out = malloc(cap);
+    if (!out) { UnloadDirectoryFiles(fl); return NULL; }
+    for (unsigned i = 0; i < fl.count; i++) {
+        char *t = LoadFileText(fl.paths[i]); if (!t) continue;
+        for (const char *q = strstr(t, "name = \""); q; q = strstr(q + 1, "name = \"")) {
+            const char *b0 = q + 8, *e0 = strchr(b0, '"');
+            if (!e0 || e0 - b0 >= 63) continue;
+            size_t L = (size_t)(e0 - b0);
+            if (len + L + 2 > cap) { cap = (len + L + 2) * 2; char *nb = realloc(out, cap); if (!nb) break; out = nb; }
+            memcpy(out + len, b0, L); out[len + L] = 0; len += L + 1;
+        }
+        UnloadFileText(t);
+    }
+    UnloadDirectoryFiles(fl);
+    out[len] = 0;
+    if (len == 0) { free(out); return NULL; }
+    return out;
+}
+static bool hasName(const char *names, const char *s, int n) {
+    for (const char *p = names; *p; p += strlen(p) + 1) if ((int)strlen(p) == n && memcmp(p, s, n) == 0) return true;
+    return false;
+}
+static int editDist(const char *a, const char *b) {
+    int la = (int)strlen(a), lb = (int)strlen(b);
+    if (la > 62 || lb > 62) return 99;
+    int prev[64], cur[64];
+    for (int j = 0; j <= lb; j++) prev[j] = j;
+    for (int i = 1; i <= la; i++) {
+        cur[0] = i;
+        for (int j = 1; j <= lb; j++) {
+            int c = prev[j - 1] + (tolower((unsigned char)a[i - 1]) != tolower((unsigned char)b[j - 1]));
+            if (prev[j] + 1 < c) c = prev[j] + 1;
+            if (cur[j - 1] + 1 < c) c = cur[j - 1] + 1;
+            cur[j] = c;
+        }
+        memcpy(prev, cur, sizeof(int) * (lb + 1));
+    }
+    return prev[lb];
+}
+static const char *closestName(const char *names, const char *s) {
+    const char *best = NULL; int bd = 99;
+    for (const char *p = names; *p; p += strlen(p) + 1) { int d = editDist(p, s); if (d < bd) { bd = d; best = p; } }
+    int lim = (int)strlen(s) / 3; if (lim < 1) lim = 1;
+    return bd <= lim ? best : NULL;
+}
+
 static void analyze(const char *msg, const char *rootDir, const char *srcText, ErrInfo *e) {
     memset(e, 0, sizeof *e);
     if (!msg) msg = "";
@@ -204,12 +255,25 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else ID("engine");   // エンジンが出す、もともと分かりやすいメッセージ
     // find("名前") の結果が nil だった時は、見つからなかった名前を出す
     if ((strcmp(e->id, "index_nil") == 0 || strcmp(e->id, "index_nil_result") == 0 || strcmp(e->id, "call_nil_field") == 0) && strstr(e->code, "find(\"")) {
-        const char *p = strstr(e->code, "find(\"") + 6;
-        const char *q = strchr(p, '"');
-        if (q && q > p && (size_t)(q - p) < sizeof e->name) {
-            snprintf(e->name, sizeof e->name, "%.*s", (int)(q - p), p);
-            ID("find_nil");
+        // 1行に find がいくつかある時は、シーンに無い名前のほうを出す。近い名前があれば「もしかして」も
+        char *names = rootDir ? sceneObjNames(rootDir) : NULL;
+        const char *pick = NULL, *pickEnd = NULL;
+        for (const char *p = strstr(e->code, "find(\""); p; p = strstr(p + 1, "find(\"")) {
+            if (p > e->code && (isalnum((unsigned char)p[-1]) || p[-1] == '_' || p[-1] == '.' || p[-1] == ':')) continue;
+            const char *b0 = p + 6, *q = strchr(b0, '"');
+            if (!q || q == b0 || (size_t)(q - b0) >= sizeof e->name) continue;
+            if (!pick) { pick = b0; pickEnd = q; }
+            if (names && !hasName(names, b0, (int)(q - b0))) { pick = b0; pickEnd = q; break; }
         }
+        if (pick) {
+            snprintf(e->name, sizeof e->name, "%.*s", (int)(pickEnd - pick), pick);
+            ID("find_nil");
+            if (names && !hasName(names, pick, (int)(pickEnd - pick))) {
+                const char *s = closestName(names, e->name);
+                if (s) snprintf(e->suggest, sizeof e->suggest, "%s", s);
+            }
+        }
+        free(names);
     }
     #undef ID
     #undef HAS
