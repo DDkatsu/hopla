@@ -672,18 +672,27 @@ end
 -- オブジェクトの draggable = true でドラッグできる
 local drag = nil   -- { o, dx, dy }
 
+-- 描く順 (z の小さい順、ui は手前、ドラッグ中は一番手前。同じなら並んでいる順)。
+-- 順番を決める値は先に1回だけ出しておき、全部同じ (z も ui も使っていない) 時は並べかえない (物が多い時に軽く)
+local function by_order(a, b)
+  local ka, kb = a.__k, b.__k
+  if ka ~= kb then return ka < kb end
+  return a.__i < b.__i
+end
 local function order_of(list)
-  local arr = {}
-  for i, o in ipairs(list) do arr[i] = o; o.__i = i end
-  table.sort(arr, function(a, b)
-    local za, zb = a.z or 0, b.z or 0
-    if a.ui then za = za + 1e9 end
-    if b.ui then zb = zb + 1e9 end
-    if a.dragging then za = math.huge end
-    if b.dragging then zb = math.huge end
-    if za ~= zb then return za < zb end
-    return a.__i < b.__i
-  end)
+  local arr, plain = {}, true
+  for i = 1, #list do
+    local o = list[i]
+    arr[i] = o; o.__i = i
+    local k
+    if o.dragging then k = math.huge else
+      k = tonumber(o.z) or 0
+      if o.ui then k = k + 1e9 end
+    end
+    o.__k = k
+    if k ~= 0 then plain = false end
+  end
+  if not plain then table.sort(arr, by_order) end
   return arr
 end
 
@@ -718,7 +727,13 @@ local function update_mouse()
   -- 手前から順に、マウスを使うオブジェクトを探す
   local top = nil
   if not drag then
-    local arr = order_of(objects)
+    -- マウスを使う物だけを並べる (全部を並べると、物が多い時に重い)
+    local cand = {}
+    for i = 1, #objects do
+      local o = objects[i]
+      if not o.__removed and o.visible ~= false and wants_mouse(o) then cand[#cand + 1] = o end
+    end
+    local arr = order_of(cand)
     for i = #arr, 1, -1 do
       local o = arr[i]
       if not o.__removed and o.visible ~= false and wants_mouse(o) and mouse_over(o) then top = o; break end
@@ -1658,7 +1673,8 @@ end
 -- 入っていると、あとで描く時にエンジンの中の行で止まって分かりにくいので、物の名前と項目で知らせる
 local NUM_KEYS = { "x", "y", "w", "h", "rotation", "scale", "alpha", "z" }
 local function check_obj_values(o)
-  for _, k in ipairs(NUM_KEYS) do
+  for i = 1, #NUM_KEYS do
+    local k = NUM_KEYS[i]
     local v = rawget(o, k)
     if v ~= nil and type(v) ~= "number" and not (type(v) == "string" and tonumber(v)) then
       error(string.format(__T("「%s」の %s に数ではない値 (%s) が入っています。数を入れてください (例: self.%s = 100)"),
