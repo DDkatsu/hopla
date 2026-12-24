@@ -413,6 +413,10 @@ return {
     ["もしかして「%s」?"] = "Did you mean \"%s\"?",
     ["「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)"] = "No scene has an object named \"%s\" (find will return nil)",
     ["「%s」というファイルは、プロジェクトのフォルダにありません"] = "The file \"%s\" is not in the project folder",
+    ["選んだ所をコピーしました"] = "Copied the selection",
+    ["選んだ所を切り取りました"] = "Cut the selection",
+    ["選んだ行を元に戻しました (コメントを外しました)"] = "Uncommented the selected lines",
+    ["選んだ行をコメントにしました (動かなくなります)"] = "Commented out the selected lines (they won't run)",
   },
   help = {
     start = [==[
@@ -815,6 +819,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - F5: run the game / F1: help
 ## Script editor
 - Ctrl+S: save / Ctrl+Z: undo / Ctrl+Y: redo / Ctrl+C: copy line / Ctrl+X: cut line / Ctrl+/: comment or uncomment line / Ctrl+V: paste
+- Shift+arrows / Shift+Home, End / Shift+click: select text (Ctrl+A selects all). With a selection, Ctrl+C / Ctrl+X copy or cut it, typing or Delete replaces or removes it, Tab / Shift+Tab indent or unindent the lines, Ctrl+/ comments them. Esc clears the selection
 - Ctrl+F: find (type to search / Enter or F3: next / Shift+Enter: previous / Esc: close)
 - Tab or Enter: accept a suggestion / Up and Down: choose / Esc: close suggestions
 - Inside find(" / image(" / sound(" / change_scene(", the names of objects, images, sounds and scenes are suggested

@@ -399,6 +399,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - F5: run the game / F1: help
 ## Script editor
 - Ctrl+S: save / Ctrl+Z: undo / Ctrl+Y: redo / Ctrl+C: copy line / Ctrl+X: cut line / Ctrl+/: comment or uncomment line / Ctrl+V: paste
+- Shift+arrows / Shift+Home, End / Shift+click: select text (Ctrl+A selects all). With a selection, Ctrl+C / Ctrl+X copy or cut it, typing or Delete replaces or removes it, Tab / Shift+Tab indent or unindent the lines, Ctrl+/ comments them. Esc clears the selection
 - Ctrl+F: find (type to search / Enter or F3: next / Shift+Enter: previous / Esc: close)
 - Tab or Enter: accept a suggestion / Up and Down: choose / Esc: close suggestions
 - Inside find(" / image(" / sound(" / change_scene(", the names of objects, images, sounds and scenes are suggested

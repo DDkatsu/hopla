@@ -413,6 +413,10 @@ return {
     ["もしかして「%s」?"] = "Vouliez-vous dire « %s » ?",
     ["「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)"] = "Aucune scène n'a d'objet nommé « %s » (find renverra nil)",
     ["「%s」というファイルは、プロジェクトのフォルダにありません"] = "Le fichier « %s » n'est pas dans le dossier du projet",
+    ["選んだ所をコピーしました"] = "Sélection copiée",
+    ["選んだ所を切り取りました"] = "Sélection coupée",
+    ["選んだ行を元に戻しました (コメントを外しました)"] = "Lignes sélectionnées décommentées",
+    ["選んだ行をコメントにしました (動かなくなります)"] = "Lignes sélectionnées commentées (elles ne s'exécutent plus)",
   },
   help = {
     start = [==[
@@ -815,6 +819,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - F5 : lancer le jeu / F1 : aide
 ## Éditeur de scripts
 - Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+Y : rétablir / Ctrl+C : copier la ligne / Ctrl+X : couper la ligne / Ctrl+/ : commenter ou décommenter / Ctrl+V : coller
+- Maj+flèches / Maj+Début, Fin / Maj+clic : sélectionner du texte (Ctrl+A tout sélectionner). Avec une sélection, Ctrl+C / Ctrl+X la copient ou la coupent, taper ou Suppr la remplace ou l'efface, Tab / Maj+Tab indentent ou désindentent les lignes, Ctrl+/ les commente. Échap annule la sélection
 - Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
 - Dans find(" / image(" / sound(" / change_scene(", les noms des objets, images, sons et scènes sont proposés

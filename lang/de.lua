@@ -413,6 +413,10 @@ return {
     ["もしかして「%s」?"] = "Meintest du „%s\"?",
     ["「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)"] = "Keine Szene hat ein Objekt namens „%s\" (find gibt nil zurück)",
     ["「%s」というファイルは、プロジェクトのフォルダにありません"] = "Die Datei „%s\" ist nicht im Projektordner",
+    ["選んだ所をコピーしました"] = "Auswahl kopiert",
+    ["選んだ所を切り取りました"] = "Auswahl ausgeschnitten",
+    ["選んだ行を元に戻しました (コメントを外しました)"] = "Auskommentierung der gewählten Zeilen aufgehoben",
+    ["選んだ行をコメントにしました (動かなくなります)"] = "Gewählte Zeilen auskommentiert (werden nicht ausgeführt)",
   },
   help = {
     start = [==[
@@ -815,6 +819,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - F5: Spiel starten / F1: Hilfe
 ## Skript-Editor
 - Strg+S: speichern / Strg+Z: rückgängig / Strg+Y: wiederholen / Strg+C: Zeile kopieren / Strg+X: Zeile ausschneiden / Strg+/: Zeile aus- oder einkommentieren / Strg+V: einfügen
+- Umschalt+Pfeiltasten / Umschalt+Pos1, Ende / Umschalt+Klick: Text auswählen (Strg+A alles). Mit Auswahl: Strg+C / Strg+X kopieren oder ausschneiden, Tippen oder Entf ersetzt oder löscht sie, Tab / Umschalt+Tab rücken die Zeilen ein oder aus, Strg+/ kommentiert sie aus. Esc hebt die Auswahl auf
 - Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
 - In find(" / image(" / sound(" / change_scene(" werden Namen von Objekten, Bildern, Sounds und Szenen vorgeschlagen

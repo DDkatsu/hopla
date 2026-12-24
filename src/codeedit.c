@@ -66,8 +66,12 @@ static char acBuf[8][160]; static bool acInStr = false; static char acQuote = '"
 void code_set_names(int kind, const char *const *names, int n) { if (kind >= 0 && kind < NM_KINDS) { nmList[kind] = names; nmCount[kind] = n; } }
 static char helpWord[64] = ""; static char helpPage[16] = "api";
 
+// 選んだ範囲 (Shift+矢印・Shift+クリック・Ctrl+A)。端の片方 (selL, selC) とカーソル (cl, cc) の間
+static bool selOn = false; static int selL = 0, selC = 0;
+static bool noSnap = false;   // 選んだ所を消した直後の入力は、元に戻す1回分にまとめる
 static void touched(void) {
     modified = true; checkDirty = true; lastEditT2 = GetTime(); markLine = -1;
+    selOn = false;   // 中身が変わったら選びなおし (古い範囲で消さないように)
 }
 
 // ---------------- 行の管理 ----------------
@@ -89,6 +93,7 @@ static void removeLine(int at) {
 }
 
 static void setText(const char *t) {
+    selOn = false;
     freeLines();
     const char *p = t;
     while (1) {
@@ -122,6 +127,7 @@ static char *getText(void) {
 }
 
 static void snapshot(int kind) {
+    if (noSnap) { noSnap = false; lastEditKind = kind; lastEditT = GetTime(); return; }
     // 同じ種類の連続した入力は1つにまとめる
     if (kind != 0 && kind == lastEditKind && GetTime() - lastEditT < 1.0) { lastEditT = GetTime(); return; }
     lastEditKind = kind; lastEditT = GetTime();
@@ -240,6 +246,50 @@ static void clampCaret(void) {
     int n = (int)strlen(lines[cl]);
     if (cc > n) cc = n; if (cc < 0) cc = 0;
     while (cc > 0 && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc--;
+}
+
+// 選んだ範囲を前から後ろの順で返す。何も選んでいなければ false
+static bool selRange(int *l0, int *c0, int *l1, int *c1) {
+    if (!selOn) return false;
+    if (selL < 0 || selL >= lineCount) { selOn = false; return false; }
+    int n = (int)strlen(lines[selL]); if (selC > n) selC = n; if (selC < 0) selC = 0;
+    if (selL == cl && selC == cc) return false;
+    if (selL < cl || (selL == cl && selC < cc)) { *l0 = selL; *c0 = selC; *l1 = cl; *c1 = cc; }
+    else { *l0 = cl; *c0 = cc; *l1 = selL; *c1 = selC; }
+    return true;
+}
+static char *selText(void) {
+    int l0, c0, l1, c1; if (!selRange(&l0, &c0, &l1, &c1)) return NULL;
+    size_t total = 1;
+    for (int i = l0; i <= l1; i++) total += strlen(lines[i]) + 1;
+    char *t = malloc(total), *w = t;
+    for (int i = l0; i <= l1; i++) {
+        int a = i == l0 ? c0 : 0, b = i == l1 ? c1 : (int)strlen(lines[i]);
+        memcpy(w, lines[i] + a, b - a); w += b - a;
+        if (i < l1) *w++ = '\n';
+    }
+    *w = 0;
+    return t;
+}
+// 選んだ範囲を消す (元に戻す用の記録は呼ぶ側で)
+static bool deleteSel(void) {
+    int l0, c0, l1, c1; if (!selRange(&l0, &c0, &l1, &c1)) { selOn = false; return false; }
+    size_t a = (size_t)c0, b = strlen(lines[l1] + c1);
+    char *m = malloc(a + b + 1);
+    memcpy(m, lines[l0], a); memcpy(m + a, lines[l1] + c1, b + 1);
+    for (int i = l1; i > l0; i--) removeLine(i);
+    free(lines[l0]); lines[l0] = m;
+    cl = l0; cc = c0; selOn = false;
+    touched(); caretT = GetTime();
+    return true;
+}
+static bool hasSel(void) { int a, b, c, d; return selRange(&a, &b, &c, &d); }
+// 選んだ行 (選んでいなければ今の行) の範囲。最後の行の頭までしか選んでいない時は、その行は入れない
+static void selLines(int *a, int *b) {
+    int l0, c0, l1, c1;
+    if (!selRange(&l0, &c0, &l1, &c1)) { *a = *b = cl; return; }
+    if (l1 > l0 && c1 == 0) l1--;
+    *a = l0; *b = l1;
 }
 
 static void insertText(const char *s) {
@@ -382,6 +432,56 @@ static void toggleComment(void) {
         setStatusK(T("この行をコメントにしました (動かなくなります)"));
     }
     clampCaret(); touched(); lastEditKind = 0; caretT = GetTime();
+}
+
+// Tab / Shift+Tab : 選んだ行 (または今の行) をまとめて字下げ / 字上げ
+static void indentLines(bool out) {
+    int a, b; selLines(&a, &b);
+    bool keep = hasSel();
+    int sL = selL, sC = selC;
+    snapshot(0);
+    for (int i = a; i <= b; i++) {
+        char *L0 = lines[i];
+        int d;
+        if (out) {
+            d = -(indentOf(L0) >= 2 ? 2 : indentOf(L0));
+            if (d) memmove(L0, L0 - d, strlen(L0 - d) + 1);
+        } else {
+            if (!L0[0] && a != b) continue;   // 空の行はそのまま
+            size_t len = strlen(L0); char *nl = malloc(len + 3);
+            nl[0] = nl[1] = ' '; memcpy(nl + 2, L0, len + 1);
+            free(L0); lines[i] = nl; d = 2;
+        }
+        if (i == cl) { cc += d; if (cc < 0) cc = 0; }
+        if (i == sL) { sC += d; if (sC < 0) sC = 0; }
+    }
+    clampCaret(); touched(); lastEditKind = 0; caretT = GetTime();
+    if (keep) { selOn = true; selL = sL; selC = sC; }
+}
+// Ctrl+/ を選んだ行にまとめて: 全部コメントなら戻す、そうでなければ全部コメントに
+static void toggleCommentLines(void) {
+    int a, b; selLines(&a, &b);
+    int sL = selL, sC = selC;
+    bool all = true;
+    for (int i = a; i <= b; i++) { const char *L0 = lines[i]; int ind = indentOf(L0); if (L0[ind] && strncmp(L0 + ind, "--", 2) != 0) all = false; }
+    snapshot(0);
+    for (int i = a; i <= b; i++) {
+        char *L0 = lines[i]; int ind = indentOf(L0), d = 0;
+        if (!L0[ind]) continue;
+        if (all) {
+            d = -(2 + (L0[ind + 2] == ' ' ? 1 : 0));
+            memmove(L0 + ind, L0 + ind - d, strlen(L0 + ind - d) + 1);
+        } else if (strncmp(L0 + ind, "--", 2) != 0) {
+            size_t len = strlen(L0); char *nl = malloc(len + 4);
+            memcpy(nl, L0, ind); memcpy(nl + ind, "-- ", 3); memcpy(nl + ind + 3, L0 + ind, len - ind + 1);
+            free(L0); lines[i] = nl; d = 3;
+        }
+        if (i == cl && cc > ind) { cc += d; if (cc < ind) cc = ind; }
+        if (i == sL && sC > ind) { sC += d; if (sC < ind) sC = ind; }
+    }
+    clampCaret(); touched(); lastEditKind = 0; caretT = GetTime();
+    selOn = true; selL = sL; selC = sC;
+    setStatusK(all ? T("選んだ行を元に戻しました (コメントを外しました)") : T("選んだ行をコメントにしました (動かなくなります)"));
 }
 
 // Ctrl+X : 今の行を切り取る
@@ -1030,6 +1130,8 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         if (released) {
             // 動かさずに離したらカーソルを置く
             if (!dragMovedK && m.x > TA.x + gut) {
+                if (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) { if (!selOn) { selOn = true; selL = cl; selC = cc; } }
+                else selOn = false;
                 int li = (int)((m.y - TA.y - 8 + scrollY) / LH);
                 if (li < 0) li = 0; if (li >= lineCount) li = lineCount - 1;
                 cl = li;
@@ -1100,6 +1202,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             if (ctrl) continue;
             int sz = 0; const char *u = CodepointToUTF8(c, &sz);
             char buf[8]; memcpy(buf, u, sz); buf[sz] = 0;
+            if (hasSel()) { snapshot(0); deleteSel(); noSnap = true; }
             snapshot(1);
             insertText(buf);
             typed = idc((char)c) || c == '.';
@@ -1115,26 +1218,50 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         else if (acKeys && KP(KEY_UP)) acSel = (acSel + acCount - 1) % acCount;
         else if (acKeys && IsKeyPressed(KEY_ESCAPE)) acOpen = false;
         else {
+            bool shiftK = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+            bool sel = hasSel();
+            if ((KP(KEY_ENTER) || KP(KEY_KP_ENTER)) && sel) { snapshot(0); deleteSel(); noSnap = true; sel = false; }
             if (KP(KEY_ENTER) || KP(KEY_KP_ENTER)) newline();
-            if (KP(KEY_BACKSPACE)) { backspace(); if (acOpen) updateAutocomplete(); }
-            if (KP(KEY_DELETE)) deleteForward();
-            if (KP(KEY_TAB)) { snapshot(1); insertText("  "); }
+            if ((KP(KEY_BACKSPACE) || KP(KEY_DELETE)) && sel) { snapshot(0); deleteSel(); acOpen = false; }
+            else {
+                if (KP(KEY_BACKSPACE)) { backspace(); if (acOpen) updateAutocomplete(); }
+                if (KP(KEY_DELETE)) deleteForward();
+            }
+            if (KP(KEY_TAB)) {
+                if (shiftK) indentLines(true);
+                else if (sel) indentLines(false);
+                else { snapshot(1); insertText("  "); }
+            }
+            // Shift を押しながら動かすと選ぶ。押さずに動かすと選ぶのをやめる
+            bool mv = KP(KEY_LEFT) || KP(KEY_RIGHT) || KP(KEY_UP) || KP(KEY_DOWN) || KP(KEY_HOME) || KP(KEY_END);
+            if (mv) { if (shiftK) { if (!selOn) { selOn = true; selL = cl; selC = cc; } } else selOn = false; }
             if (KP(KEY_LEFT)) { acOpen = false; if (cc > 0) { do { cc--; } while (cc > 0 && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80); } else if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } caretT = GetTime(); }
             if (KP(KEY_RIGHT)) { acOpen = false; int n = (int)strlen(lines[cl]); if (cc < n) { cc++; while (cc < n && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc++; } else if (cl < lineCount - 1) { cl++; cc = 0; } caretT = GetTime(); }
             if (KP(KEY_UP) && cl > 0) { float px = prefixW(lines[cl], cc); cl--; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
             if (KP(KEY_DOWN) && cl < lineCount - 1) { float px = prefixW(lines[cl], cc); cl++; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
             if (KP(KEY_HOME)) cc = indentOf(lines[cl]) < cc ? indentOf(lines[cl]) : 0;
             if (KP(KEY_END)) cc = (int)strlen(lines[cl]);
-            if (IsKeyPressed(KEY_ESCAPE)) { if (code_close()) return CODE_CLOSED; }
+            if (IsKeyPressed(KEY_ESCAPE)) { if (hasSel()) selOn = false; else if (code_close()) return CODE_CLOSED; }
         }
         if (ctrl && IsKeyPressed(KEY_S)) { if (saveFile()) result = CODE_SAVED; }
         bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
         if (ctrl && IsKeyPressed(KEY_Z)) { if (shift) redo(); else undo(); }
         if (ctrl && IsKeyPressed(KEY_Y)) redo();
-        if (ctrl && IsKeyPressed(KEY_V)) { const char *cb = GetClipboardText(); if (cb && cb[0]) { snapshot(0); insertText(cb); } }
-        if (ctrl && (IsKeyPressed(KEY_SLASH) || IsKeyPressed(KEY_KP_DIVIDE))) { acOpen = false; toggleComment(); }
-        if (ctrl && IsKeyPressed(KEY_X)) { acOpen = false; cutLine(); ensureCaretVisible(TA); }
-        if (ctrl && IsKeyPressed(KEY_C)) { SetClipboardText(lines[cl]); setStatusK(T("この行をコピーしました")); }
+        if (ctrl && IsKeyPressed(KEY_V)) { const char *cb = GetClipboardText(); if (cb && cb[0]) { snapshot(0); if (deleteSel()) noSnap = true; insertText(cb); noSnap = false; } }
+        if (ctrl && (IsKeyPressed(KEY_SLASH) || IsKeyPressed(KEY_KP_DIVIDE))) { acOpen = false; if (hasSel()) toggleCommentLines(); else toggleComment(); }
+        if (ctrl && IsKeyPressed(KEY_A)) { acOpen = false; selOn = true; selL = 0; selC = 0; cl = lineCount - 1; cc = (int)strlen(lines[cl]); caretT = GetTime(); }
+        if (ctrl && IsKeyPressed(KEY_X)) {
+            acOpen = false;
+            char *t = selText();
+            if (t) { SetClipboardText(t); free(t); snapshot(0); deleteSel(); setStatusK(T("選んだ所を切り取りました")); }
+            else cutLine();
+            ensureCaretVisible(TA);
+        }
+        if (ctrl && IsKeyPressed(KEY_C)) {
+            char *t = selText();
+            if (t) { SetClipboardText(t); free(t); setStatusK(T("選んだ所をコピーしました")); }
+            else { SetClipboardText(lines[cl]); setStatusK(T("この行をコピーしました")); }
+        }
         if (ctrl && (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD))) { if (g_set.codeFont < 36) g_set.codeFont += 2; settings_save(); }
         if (ctrl && (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT))) { if (g_set.codeFont > 12) g_set.codeFont -= 2; settings_save(); }
         if (IsKeyPressed(KEY_F1)) {
@@ -1169,6 +1296,14 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         for (int k = 0; k < warnCount; k++) if (warns[k].line == i) {
             float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
             if (warns[k].kind == 1) DrawRectangle((int)x0, (int)y - 1, (int)fmaxf(4, x1 - x0), (int)LH - 4, (Color){ 0xFF, 0xD6, 0xDB, 255 });
+        }
+        {   // 選んだ範囲
+            int l0, c0, l1, c1;
+            if (selRange(&l0, &c0, &l1, &c1) && i >= l0 && i <= l1) {
+                float x0 = textX + (i == l0 ? prefixW(lines[i], c0) : 0);
+                float x1 = textX + prefixW(lines[i], i == l1 ? c1 : (int)strlen(lines[i])) + (i < l1 ? FS * 0.4f : 0);
+                DrawRectangle((int)x0, (int)y - 1, (int)fmaxf(2, x1 - x0), (int)LH - 4, (Color){ 0xB8, 0xE4, 0xF2, 255 });
+            }
         }
         if (findOpen && findBuf[0]) {
             size_t fl = strlen(findBuf);
