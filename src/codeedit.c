@@ -509,6 +509,28 @@ static void toggleCommentLines(void) {
     setStatusK(all ? T("選んだ行を元に戻しました (コメントを外しました)") : T("選んだ行をコメントにしました (動かなくなります)"));
 }
 
+// Alt+↑↓ : 選んだ行 (または今の行) を1行上・下へ動かす
+static void moveLines(int dir) {
+    int a, b; selLines(&a, &b);
+    if ((dir < 0 && a == 0) || (dir > 0 && b >= lineCount - 1)) return;
+    bool keep = hasSel(); int sL = selL, sC = selC;
+    snapshot(0);
+    if (dir < 0) { char *t = lines[a - 1]; memmove(&lines[a - 1], &lines[a], sizeof(char *) * (b - a + 1)); lines[b] = t; }
+    else { char *t = lines[b + 1]; memmove(&lines[a + 1], &lines[a], sizeof(char *) * (b - a + 1)); lines[a] = t; }
+    cl += dir; touched(); lastEditKind = 0; caretT = GetTime();
+    if (keep) { selOn = true; selL = sL + dir; selC = sC; }
+}
+// Ctrl+D : 選んだ行 (または今の行) を下に複製する
+static void dupLines(void) {
+    int a, b; selLines(&a, &b);
+    bool keep = hasSel(); int sL = selL, sC = selC, n = b - a + 1;
+    snapshot(0);
+    for (int i = 0; i < n; i++) insertLine(b + 1 + i, lines[a + i]);
+    cl += n; touched(); lastEditKind = 0; caretT = GetTime();
+    if (keep) { selOn = true; selL = sL + n; selC = sC; }
+    setStatusK(n > 1 ? T("選んだ行を複製しました") : T("この行を複製しました"));
+}
+
 // Ctrl+X : 今の行を切り取る
 static void cutLine(void) {
     snapshot(0);
@@ -1267,15 +1289,18 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
                 else if (sel) indentLines(false);
                 else { snapshot(1); insertText("  "); }
             }
+            bool altK = IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT);
+            if (altK && KP(KEY_UP)) { acOpen = false; moveLines(-1); }
+            if (altK && KP(KEY_DOWN)) { acOpen = false; moveLines(1); }
             // Shift を押しながら動かすと選ぶ。押さずに動かすと選ぶのをやめる
-            bool mv = KP(KEY_LEFT) || KP(KEY_RIGHT) || KP(KEY_UP) || KP(KEY_DOWN) || KP(KEY_HOME) || KP(KEY_END);
+            bool mv = !altK && (KP(KEY_LEFT) || KP(KEY_RIGHT) || KP(KEY_UP) || KP(KEY_DOWN) || KP(KEY_HOME) || KP(KEY_END));
             if (mv) { if (shiftK) { if (!selOn) { selOn = true; selL = cl; selC = cc; } } else selOn = false; }
             if (KP(KEY_LEFT) && ctrl) { acOpen = false; wordLeft(); caretT = GetTime(); }
             else if (KP(KEY_RIGHT) && ctrl) { acOpen = false; wordRight(); caretT = GetTime(); }
             else if (KP(KEY_LEFT)) { acOpen = false; if (cc > 0) { do { cc--; } while (cc > 0 && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80); } else if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } caretT = GetTime(); }
             else if (KP(KEY_RIGHT)) { acOpen = false; int n = (int)strlen(lines[cl]); if (cc < n) { cc++; while (cc < n && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc++; } else if (cl < lineCount - 1) { cl++; cc = 0; } caretT = GetTime(); }
-            if (KP(KEY_UP) && cl > 0) { float px = prefixW(lines[cl], cc); cl--; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
-            if (KP(KEY_DOWN) && cl < lineCount - 1) { float px = prefixW(lines[cl], cc); cl++; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
+            if (!altK && KP(KEY_UP) && cl > 0) { float px = prefixW(lines[cl], cc); cl--; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
+            if (!altK && KP(KEY_DOWN) && cl < lineCount - 1) { float px = prefixW(lines[cl], cc); cl++; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
             if (KP(KEY_HOME)) cc = indentOf(lines[cl]) < cc ? indentOf(lines[cl]) : 0;
             if (KP(KEY_END)) cc = (int)strlen(lines[cl]);
             if (IsKeyPressed(KEY_ESCAPE)) { if (hasSel()) selOn = false; else if (code_close()) return CODE_CLOSED; }
@@ -1286,6 +1311,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         if (ctrl && IsKeyPressed(KEY_Y)) redo();
         if (ctrl && IsKeyPressed(KEY_V)) { const char *cb = GetClipboardText(); if (cb && cb[0]) { snapshot(0); if (deleteSel()) noSnap = true; insertText(cb); noSnap = false; } }
         if (ctrl && (IsKeyPressed(KEY_SLASH) || IsKeyPressed(KEY_KP_DIVIDE))) { acOpen = false; if (hasSel()) toggleCommentLines(); else toggleComment(); }
+        if (ctrl && (IsKeyPressed(KEY_D) || IsKeyPressedRepeat(KEY_D))) { acOpen = false; dupLines(); ensureCaretVisible(TA); }
         if (ctrl && IsKeyPressed(KEY_A)) { acOpen = false; selOn = true; selL = 0; selC = 0; cl = lineCount - 1; cc = (int)strlen(lines[cl]); caretT = GetTime(); }
         if (ctrl && IsKeyPressed(KEY_X)) {
             acOpen = false;

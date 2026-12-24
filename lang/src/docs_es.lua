@@ -401,6 +401,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Ctrl+S: guardar / Ctrl+Z: deshacer / Ctrl+Y: rehacer / Ctrl+C: copiar línea / Ctrl+X: cortar línea / Ctrl+/: comentar o descomentar línea / Ctrl+V: pegar
 - Shift+flechas / Shift+Inicio, Fin / Shift+clic: seleccionar texto (Ctrl+A selecciona todo). Con una selección, Ctrl+C / Ctrl+X la copian o cortan, escribir o Supr la reemplaza o borra, Tab / Shift+Tab sangran o quitan sangría a las líneas, Ctrl+/ las comenta. Esc quita la selección
 - Ctrl+← / Ctrl+→: moverse por palabras (con Shift, seleccionar) / doble clic: seleccionar una palabra / Ctrl+Retroceso: borrar la palabra anterior
+- Alt+↑ / Alt+↓: mover la línea (o las seleccionadas) arriba o abajo / Ctrl+D: duplicar la línea (o las seleccionadas)
 - Ctrl+F: buscar (escribe para buscar / Enter o F3: siguiente / Shift+Enter: anterior / Esc: cerrar)
 - Tab o Intro: aceptar una sugerencia / Arriba y Abajo: elegir / Esc: cerrar sugerencias
 - Dentro de find(" / image(" / sound(" / change_scene(" se sugieren los nombres de objetos, imágenes, sonidos y escenas

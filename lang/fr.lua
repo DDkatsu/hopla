@@ -417,6 +417,8 @@ return {
     ["選んだ所を切り取りました"] = "Sélection coupée",
     ["選んだ行を元に戻しました (コメントを外しました)"] = "Lignes sélectionnées décommentées",
     ["選んだ行をコメントにしました (動かなくなります)"] = "Lignes sélectionnées commentées (elles ne s'exécutent plus)",
+    ["選んだ行を複製しました"] = "Lignes sélectionnées dupliquées",
+    ["この行を複製しました"] = "Ligne dupliquée",
   },
   help = {
     start = [==[
@@ -821,6 +823,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Ctrl+S : enregistrer / Ctrl+Z : annuler / Ctrl+Y : rétablir / Ctrl+C : copier la ligne / Ctrl+X : couper la ligne / Ctrl+/ : commenter ou décommenter / Ctrl+V : coller
 - Maj+flèches / Maj+Début, Fin / Maj+clic : sélectionner du texte (Ctrl+A tout sélectionner). Avec une sélection, Ctrl+C / Ctrl+X la copient ou la coupent, taper ou Suppr la remplace ou l'efface, Tab / Maj+Tab indentent ou désindentent les lignes, Ctrl+/ les commente. Échap annule la sélection
 - Ctrl+← / Ctrl+→ : avancer mot par mot (avec Maj pour sélectionner) / double-clic : sélectionner un mot / Ctrl+Retour arrière : effacer le mot précédent
+- Alt+↑ / Alt+↓ : déplacer la ligne (ou les lignes sélectionnées) vers le haut ou le bas / Ctrl+D : dupliquer la ligne (ou les lignes sélectionnées)
 - Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
 - Dans find(" / image(" / sound(" / change_scene(", les noms des objets, images, sons et scènes sont proposés

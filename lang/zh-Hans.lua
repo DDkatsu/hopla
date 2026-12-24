@@ -417,6 +417,8 @@ return {
     ["選んだ所を切り取りました"] = "已剪切所选内容",
     ["選んだ行を元に戻しました (コメントを外しました)"] = "已取消所选行的注释",
     ["選んだ行をコメントにしました (動かなくなります)"] = "已将所选行注释掉（不会运行）",
+    ["選んだ行を複製しました"] = "已复制所选行",
+    ["この行を複製しました"] = "已复制此行",
   },
   help = {
     start = [==[
@@ -821,6 +823,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - Ctrl+S：保存 / Ctrl+Z：撤销 / Ctrl+Y：重做 / Ctrl+C：复制行 / Ctrl+X：剪切行 / Ctrl+/：注释或取消注释 / Ctrl+V：粘贴
 - Shift+方向键 / Shift+Home、End / Shift+点击：选择文字（Ctrl+A 全选）。选中后 Ctrl+C / Ctrl+X 复制或剪切，输入文字或 Delete 替换或删除，Tab / Shift+Tab 整体缩进或取消缩进，Ctrl+/ 整体注释。Esc 取消选择
 - Ctrl+← / Ctrl+→：按单词移动（同时按 Shift 则选择）/ 双击：选择单词 / Ctrl+Backspace：删除前一个单词
+- Alt+↑ / Alt+↓：将当前行（或所选行）上移或下移 / Ctrl+D：复制当前行（或所选行）
 - Ctrl+F：查找（输入即搜索 / Enter 或 F3：下一个 / Shift+Enter：上一个 / Esc：关闭）
 - Tab 或 Enter：确定输入提示 / ↑↓：选择提示 / Esc：关闭提示
 - 在 find(" / image(" / sound(" / change_scene(" 中，会提示对象、图片、声音和场景的名称

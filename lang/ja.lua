@@ -406,6 +406,7 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 - Ctrl+S: 保存 / Ctrl+Z: 元に戻す / Ctrl+Y: やり直す / Ctrl+C: 行をコピー / Ctrl+X: 行を切り取り / Ctrl+/: 行をコメントにする・戻す / Ctrl+V: 貼り付け
 - Shift+矢印 / Shift+Home・End / Shift+クリック: 文字を選ぶ (Ctrl+A ですべて)。選んだまま Ctrl+C・Ctrl+X でコピー・切り取り、文字を打つ・Delete で置きかえ・消す、Tab / Shift+Tab でまとめて字下げ・字上げ、Ctrl+/ でまとめてコメント。Esc で選ぶのをやめる
 - Ctrl+← / Ctrl+→: 単語ごとに動く (Shift も押すと選ぶ) / ダブルクリック: 単語を選ぶ / Ctrl+Backspace: 前の単語を消す
+- Alt+↑ / Alt+↓: 行 (選んだ行) を上・下へ動かす / Ctrl+D: 行 (選んだ行) を下に複製
 - Ctrl+F: 検索 (文字を打つと探す / Enter・F3: 次 / Shift+Enter: 前 / Esc: 閉じる)
 - Tab または Enter: 入力候補を決める / ↑↓: 候補を選ぶ / Esc: 候補を閉じる
 - find(" / image(" / sound(" / change_scene(" の中では、オブジェクト・画像・音・シーンの名前が候補に出ます

@@ -417,6 +417,8 @@ return {
     ["選んだ所を切り取りました"] = "Auswahl ausgeschnitten",
     ["選んだ行を元に戻しました (コメントを外しました)"] = "Auskommentierung der gewählten Zeilen aufgehoben",
     ["選んだ行をコメントにしました (動かなくなります)"] = "Gewählte Zeilen auskommentiert (werden nicht ausgeführt)",
+    ["選んだ行を複製しました"] = "Gewählte Zeilen dupliziert",
+    ["この行を複製しました"] = "Zeile dupliziert",
   },
   help = {
     start = [==[
@@ -821,6 +823,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Strg+S: speichern / Strg+Z: rückgängig / Strg+Y: wiederholen / Strg+C: Zeile kopieren / Strg+X: Zeile ausschneiden / Strg+/: Zeile aus- oder einkommentieren / Strg+V: einfügen
 - Umschalt+Pfeiltasten / Umschalt+Pos1, Ende / Umschalt+Klick: Text auswählen (Strg+A alles). Mit Auswahl: Strg+C / Strg+X kopieren oder ausschneiden, Tippen oder Entf ersetzt oder löscht sie, Tab / Umschalt+Tab rücken die Zeilen ein oder aus, Strg+/ kommentiert sie aus. Esc hebt die Auswahl auf
 - Strg+← / Strg+→: wortweise bewegen (mit Umschalt auswählen) / Doppelklick: Wort auswählen / Strg+Rücktaste: vorheriges Wort löschen
+- Alt+↑ / Alt+↓: Zeile (oder gewählte Zeilen) nach oben oder unten schieben / Strg+D: Zeile (oder gewählte Zeilen) duplizieren
 - Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
 - In find(" / image(" / sound(" / change_scene(" werden Namen von Objekten, Bildern, Sounds und Szenen vorgeschlagen
