@@ -283,6 +283,31 @@ static bool deleteSel(void) {
     touched(); caretT = GetTime();
     return true;
 }
+// 単語ごとに動く (Ctrl+←→)。英数字と _ と日本語などの文字を1つのかたまり、記号は記号でかたまりにする
+static int chClass(unsigned char c) { return c == ' ' ? 0 : (isalnum(c) || c == '_' || c >= 0x80) ? 1 : 2; }
+static void wordLeft(void) {
+    if (cc == 0) { if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } return; }
+    const char *s = lines[cl];
+    while (cc > 0 && s[cc - 1] == ' ') cc--;
+    if (cc > 0) { int k = chClass((unsigned char)s[cc - 1]); while (cc > 0 && chClass((unsigned char)s[cc - 1]) == k) cc--; }
+}
+static void wordRight(void) {
+    const char *s = lines[cl]; int n = (int)strlen(s);
+    if (cc >= n) { if (cl < lineCount - 1) { cl++; cc = 0; } return; }
+    int k = chClass((unsigned char)s[cc]);
+    if (k != 0) while (cc < n && chClass((unsigned char)s[cc]) == k) cc++;
+    while (cc < n && s[cc] == ' ') cc++;
+}
+// カーソルの所の単語を選ぶ (ダブルクリック)
+static void selectWordAt(void) {
+    const char *s = lines[cl]; int n = (int)strlen(s);
+    int at = cc < n ? cc : cc - 1; if (at < 0) return;
+    int k = chClass((unsigned char)s[at]);
+    int a = at, b = at;
+    while (a > 0 && chClass((unsigned char)s[a - 1]) == k) a--;
+    while (b < n && chClass((unsigned char)s[b]) == k) b++;
+    selOn = true; selL = cl; selC = a; cc = b;
+}
 static bool hasSel(void) { int a, b, c, d; return selRange(&a, &b, &c, &d); }
 // 選んだ行 (選んでいなければ今の行) の範囲。最後の行の頭までしか選んでいない時は、その行は入れない
 static void selLines(int *a, int *b) {
@@ -1145,6 +1170,11 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
                     i += sz;
                 }
                 caretT = GetTime();
+                // ダブルクリックで単語を選ぶ
+                static double lastClickT = -1; static int lastClickL = -1, lastClickC = -1;
+                bool shiftNow = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+                if (!shiftNow && GetTime() - lastClickT < 0.4 && lastClickL == cl && abs(lastClickC - cc) <= 3) { selectWordAt(); lastClickT = -1; }
+                else { lastClickT = GetTime(); lastClickL = cl; lastClickC = cc; }
             }
             dragScroll = false;
         }
@@ -1224,7 +1254,12 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             if (KP(KEY_ENTER) || KP(KEY_KP_ENTER)) newline();
             if ((KP(KEY_BACKSPACE) || KP(KEY_DELETE)) && sel) { snapshot(0); deleteSel(); acOpen = false; }
             else {
-                if (KP(KEY_BACKSPACE)) { backspace(); if (acOpen) updateAutocomplete(); }
+                if (KP(KEY_BACKSPACE) && ctrl) {   // Ctrl+Backspace: 前の単語を消す
+                    selOn = true; selL = cl; selC = cc; wordLeft();
+                    if (hasSel()) { snapshot(0); deleteSel(); } else selOn = false;
+                    acOpen = false;
+                }
+                else if (KP(KEY_BACKSPACE)) { backspace(); if (acOpen) updateAutocomplete(); }
                 if (KP(KEY_DELETE)) deleteForward();
             }
             if (KP(KEY_TAB)) {
@@ -1235,8 +1270,10 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             // Shift を押しながら動かすと選ぶ。押さずに動かすと選ぶのをやめる
             bool mv = KP(KEY_LEFT) || KP(KEY_RIGHT) || KP(KEY_UP) || KP(KEY_DOWN) || KP(KEY_HOME) || KP(KEY_END);
             if (mv) { if (shiftK) { if (!selOn) { selOn = true; selL = cl; selC = cc; } } else selOn = false; }
-            if (KP(KEY_LEFT)) { acOpen = false; if (cc > 0) { do { cc--; } while (cc > 0 && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80); } else if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } caretT = GetTime(); }
-            if (KP(KEY_RIGHT)) { acOpen = false; int n = (int)strlen(lines[cl]); if (cc < n) { cc++; while (cc < n && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc++; } else if (cl < lineCount - 1) { cl++; cc = 0; } caretT = GetTime(); }
+            if (KP(KEY_LEFT) && ctrl) { acOpen = false; wordLeft(); caretT = GetTime(); }
+            else if (KP(KEY_RIGHT) && ctrl) { acOpen = false; wordRight(); caretT = GetTime(); }
+            else if (KP(KEY_LEFT)) { acOpen = false; if (cc > 0) { do { cc--; } while (cc > 0 && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80); } else if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } caretT = GetTime(); }
+            else if (KP(KEY_RIGHT)) { acOpen = false; int n = (int)strlen(lines[cl]); if (cc < n) { cc++; while (cc < n && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc++; } else if (cl < lineCount - 1) { cl++; cc = 0; } caretT = GetTime(); }
             if (KP(KEY_UP) && cl > 0) { float px = prefixW(lines[cl], cc); cl--; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
             if (KP(KEY_DOWN) && cl < lineCount - 1) { float px = prefixW(lines[cl], cc); cl++; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
             if (KP(KEY_HOME)) cc = indentOf(lines[cl]) < cc ? indentOf(lines[cl]) : 0;

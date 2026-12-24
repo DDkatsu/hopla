@@ -820,6 +820,7 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 ## 指令碼編輯器
 - Ctrl+S：儲存 / Ctrl+Z：撤銷 / Ctrl+Y：重做 / Ctrl+C：複製行 / Ctrl+X：剪下行 / Ctrl+/：註釋或取消註釋 / Ctrl+V：貼上
 - Shift+方向鍵 / Shift+Home、End / Shift+點選：選擇文字（Ctrl+A 全選）。選中後 Ctrl+C / Ctrl+X 複製或剪下，輸入文字或 Delete 替換或刪除，Tab / Shift+Tab 整體縮排或取消縮排，Ctrl+/ 整體註釋。Esc 取消選擇
+- Ctrl+← / Ctrl+→：按單詞移動（同時按 Shift 則選擇）/ 雙擊：選擇單詞 / Ctrl+Backspace：刪除前一個單詞
 - Ctrl+F：查詢（輸入即搜尋 / Enter 或 F3：下一個 / Shift+Enter：上一個 / Esc：關閉）
 - Tab 或 Enter：確定輸入提示 / ↑↓：選擇提示 / Esc：關閉提示
 - 在 find(" / image(" / sound(" / change_scene(" 中，會提示物件、圖片、聲音和場景的名稱

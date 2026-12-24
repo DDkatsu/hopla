@@ -400,6 +400,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 ## 스크립트 에디터
 - Ctrl+S: 저장 / Ctrl+Z: 되돌리기 / Ctrl+Y: 다시 실행 / Ctrl+C: 줄 복사 / Ctrl+X: 줄 잘라내기 / Ctrl+/: 줄 주석 처리·해제 / Ctrl+V: 붙여넣기
 - Shift+방향키 / Shift+Home・End / Shift+클릭: 글자 선택 (Ctrl+A 로 전체). 선택한 채로 Ctrl+C・Ctrl+X 로 복사・잘라내기, 글자를 치거나 Delete 로 바꾸기・지우기, Tab / Shift+Tab 으로 한꺼번에 들여쓰기・내어쓰기, Ctrl+/ 로 한꺼번에 주석. Esc 로 선택 해제
+- Ctrl+← / Ctrl+→: 단어 단위로 이동 (Shift 도 누르면 선택) / 더블클릭: 단어 선택 / Ctrl+Backspace: 앞 단어 지우기
 - Ctrl+F: 찾기 (입력하면 검색 / Enter·F3: 다음 / Shift+Enter: 이전 / Esc: 닫기)
 - Tab 또는 Enter: 후보 확정 / 위아래: 선택 / Esc: 후보 닫기
 - find(" / image(" / sound(" / change_scene(" 안에서는 오브젝트·이미지·소리·씬 이름이 후보로 나옵니다
