@@ -419,6 +419,12 @@ return {
     ["選んだ行をコメントにしました (動かなくなります)"] = "Lignes sélectionnées commentées (elles ne s'exécutent plus)",
     ["選んだ行を複製しました"] = "Lignes sélectionnées dupliquées",
     ["この行を複製しました"] = "Ligne dupliquée",
+    ["置きかえました (ほかにはありません)"] = "Remplacé (plus d'autres occurrences)",
+    ["%d か所を置きかえました (Ctrl+Z で戻せます)"] = "%d remplacements (Ctrl+Z pour annuler)",
+    ["置きかえ:"] = "Remplacer :",
+    ["置きかえ"] = "Remplacer",
+    ["すべて"] = "Tout",
+    ["Tab: 欄を切りかえ"] = "Tab : changer de champ",
   },
   help = {
     start = [==[
@@ -825,6 +831,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Ctrl+← / Ctrl+→ : avancer mot par mot (avec Maj pour sélectionner) / double-clic : sélectionner un mot / Ctrl+Retour arrière : effacer le mot précédent
 - Alt+↑ / Alt+↓ : déplacer la ligne (ou les lignes sélectionnées) vers le haut ou le bas / Ctrl+D : dupliquer la ligne (ou les lignes sélectionnées)
 - Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
+- Ctrl+H : remplacer (en haut le texte cherché, en bas le remplacement. Tab change de champ / Entrée : remplace une occurrence et passe à la suivante / Ctrl+Entrée ou « Tout » : tout remplacer. Ctrl+Z annule)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
 - Dans find(" / image(" / sound(" / change_scene(", les noms des objets, images, sons et scènes sont proposés
 - F1 : ouvrir l'explication de la commande sous le curseur

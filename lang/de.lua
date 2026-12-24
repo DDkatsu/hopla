@@ -419,6 +419,12 @@ return {
     ["選んだ行をコメントにしました (動かなくなります)"] = "Gewählte Zeilen auskommentiert (werden nicht ausgeführt)",
     ["選んだ行を複製しました"] = "Gewählte Zeilen dupliziert",
     ["この行を複製しました"] = "Zeile dupliziert",
+    ["置きかえました (ほかにはありません)"] = "Ersetzt (keine weiteren Treffer)",
+    ["%d か所を置きかえました (Ctrl+Z で戻せます)"] = "%d Stellen ersetzt (Strg+Z macht es rückgängig)",
+    ["置きかえ:"] = "Ersetzen:",
+    ["置きかえ"] = "Ersetzen",
+    ["すべて"] = "Alle",
+    ["Tab: 欄を切りかえ"] = "Tab: Feld wechseln",
   },
   help = {
     start = [==[
@@ -825,6 +831,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Strg+← / Strg+→: wortweise bewegen (mit Umschalt auswählen) / Doppelklick: Wort auswählen / Strg+Rücktaste: vorheriges Wort löschen
 - Alt+↑ / Alt+↓: Zeile (oder gewählte Zeilen) nach oben oder unten schieben / Strg+D: Zeile (oder gewählte Zeilen) duplizieren
 - Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
+- Strg+H: ersetzen (oben der Suchtext, unten der Ersatz. Tab wechselt das Feld / Enter: einen Treffer ersetzen und weiter / Strg+Enter oder „Alle“: alle ersetzen. Strg+Z macht es rückgängig)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
 - In find(" / image(" / sound(" / change_scene(" werden Namen von Objekten, Bildern, Sounds und Szenen vorgeschlagen
 - F1: Erklärung zum Befehl unter dem Cursor öffnen

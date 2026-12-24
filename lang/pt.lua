@@ -419,6 +419,12 @@ return {
     ["選んだ行をコメントにしました (動かなくなります)"] = "Linhas selecionadas comentadas (não serão executadas)",
     ["選んだ行を複製しました"] = "Linhas selecionadas duplicadas",
     ["この行を複製しました"] = "Linha duplicada",
+    ["置きかえました (ほかにはありません)"] = "Substituído (não há mais)",
+    ["%d か所を置きかえました (Ctrl+Z で戻せます)"] = "%d trechos substituídos (Ctrl+Z para desfazer)",
+    ["置きかえ:"] = "Substituir:",
+    ["置きかえ"] = "Substituir",
+    ["すべて"] = "Tudo",
+    ["Tab: 欄を切りかえ"] = "Tab: trocar de campo",
   },
   help = {
     start = [==[
@@ -825,6 +831,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Ctrl+← / Ctrl+→: mover por palavra (com Shift, selecionar) / clique duplo: selecionar uma palavra / Ctrl+Backspace: apagar a palavra anterior
 - Alt+↑ / Alt+↓: mover a linha (ou as selecionadas) para cima ou para baixo / Ctrl+D: duplicar a linha (ou as selecionadas)
 - Ctrl+F: buscar (digite para buscar / Enter ou F3: próximo / Shift+Enter: anterior / Esc: fechar)
+- Ctrl+H: substituir (em cima o texto a buscar, embaixo o substituto. Tab troca de campo / Enter: substitui um e vai ao próximo / Ctrl+Enter ou "Tudo": substitui todos. Ctrl+Z desfaz)
 - Tab ou Enter: aceitar uma sugestão / Cima e Baixo: escolher / Esc: fechar sugestões
 - Dentro de find(" / image(" / sound(" / change_scene(", os nomes de objetos, imagens, sons e cenas são sugeridos
 - F1: abrir a explicação do comando sob o cursor

@@ -414,3 +414,9 @@ Enter: 次 / Esc: 閉じる	Enter: next / Esc: close	Enter：下一个 / Esc：�
 選んだ行をコメントにしました (動かなくなります)	Commented out the selected lines (they won't run)	已将所选行注释掉（不会运行）	선택한 줄을 주석으로 만들었습니다 (실행되지 않습니다)	Líneas seleccionadas comentadas (no se ejecutarán)	Lignes sélectionnées commentées (elles ne s'exécutent plus)	Gewählte Zeilen auskommentiert (werden nicht ausgeführt)	Linhas selecionadas comentadas (não serão executadas)
 選んだ行を複製しました	Duplicated the selected lines	已复制所选行	선택한 줄을 복제했습니다	Líneas seleccionadas duplicadas	Lignes sélectionnées dupliquées	Gewählte Zeilen dupliziert	Linhas selecionadas duplicadas
 この行を複製しました	Duplicated this line	已复制此行	이 줄을 복제했습니다	Línea duplicada	Ligne dupliquée	Zeile dupliziert	Linha duplicada
+置きかえました (ほかにはありません)	Replaced (no more matches)	已替换（没有更多匹配）	바꿨습니다 (더 이상 없습니다)	Reemplazado (no hay más)	Remplacé (plus d'autres occurrences)	Ersetzt (keine weiteren Treffer)	Substituído (não há mais)
+%d か所を置きかえました (Ctrl+Z で戻せます)	Replaced %d places (Ctrl+Z to undo)	已替换 %d 处（按 Ctrl+Z 撤销）	%d 곳을 바꿨습니다 (Ctrl+Z 로 되돌릴 수 있습니다)	Se reemplazaron %d sitios (Ctrl+Z para deshacer)	%d remplacements (Ctrl+Z pour annuler)	%d Stellen ersetzt (Strg+Z macht es rückgängig)	%d trechos substituídos (Ctrl+Z para desfazer)
+置きかえ:	Replace:	替换：	바꾸기:	Reemplazar:	Remplacer :	Ersetzen:	Substituir:
+置きかえ	Replace	替换	바꾸기	Reemplazar	Remplacer	Ersetzen	Substituir
+すべて	All	全部	모두	Todo	Tout	Alle	Tudo
+Tab: 欄を切りかえ	Tab: switch field	Tab：切换输入框	Tab: 입력칸 전환	Tab: cambiar de campo	Tab : changer de champ	Tab: Feld wechseln	Tab: trocar de campo

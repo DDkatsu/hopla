@@ -403,6 +403,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Ctrl+← / Ctrl+→: move by word (add Shift to select) / double-click: select a word / Ctrl+Backspace: delete the previous word
 - Alt+↑ / Alt+↓: move the line (or selected lines) up or down / Ctrl+D: duplicate the line (or selected lines)
 - Ctrl+F: find (type to search / Enter or F3: next / Shift+Enter: previous / Esc: close)
+- Ctrl+H: replace (find text on top, replacement below. Tab switches fields / Enter: replace one and go to the next / Ctrl+Enter or "All": replace all. Ctrl+Z undoes it)
 - Tab or Enter: accept a suggestion / Up and Down: choose / Esc: close suggestions
 - Inside find(" / image(" / sound(" / change_scene(", the names of objects, images, sounds and scenes are suggested
 - F1: open the explanation of the command under the cursor

@@ -403,6 +403,7 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 - Ctrl+← / Ctrl+→: 単語ごとに動く (Shift も押すと選ぶ) / ダブルクリック: 単語を選ぶ / Ctrl+Backspace: 前の単語を消す
 - Alt+↑ / Alt+↓: 行 (選んだ行) を上・下へ動かす / Ctrl+D: 行 (選んだ行) を下に複製
 - Ctrl+F: 検索 (文字を打つと探す / Enter・F3: 次 / Shift+Enter: 前 / Esc: 閉じる)
+- Ctrl+H: 置きかえ (上に探す文字、下に置きかえる文字。Tab で欄を切りかえ / Enter: 1つ置きかえて次へ / Ctrl+Enter か「すべて」: まとめて置きかえ。Ctrl+Z で戻せます)
 - Tab または Enter: 入力候補を決める / ↑↓: 候補を選ぶ / Esc: 候補を閉じる
 - find(" / image(" / sound(" / change_scene(" の中では、オブジェクト・画像・音・シーンの名前が候補に出ます
 - F1: カーソルのところの命令の説明を開く

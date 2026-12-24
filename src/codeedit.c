@@ -1012,6 +1012,8 @@ const char *code_help_page(void) { return helpPage; }
 // ---- 検索 (Ctrl+F) ----
 static bool findOpen = false;
 static char findBuf[128] = "";
+static bool replOpen = false; static char replBuf[128] = ""; static int findFocus = 0;   // Ctrl+H の置きかえ。0 検索の欄 / 1 置きかえの欄
+static Rectangle findRect;   // 検索の欄の場所 (前のフレーム)。ここを押しても本文のカーソルは動かさない
 // 英字の大文字・小文字は区別しない
 static const char *findIn(const char *s, const char *w) {
     size_t n = strlen(w);
@@ -1038,6 +1040,46 @@ static int findCount(int *nth) {
         }
     return total;
 }
+// li 行の at から len バイトを replBuf に置きかえる
+static void replaceAt(int li, int at, int len) {
+    size_t n = strlen(lines[li]), r = strlen(replBuf);
+    char *m = malloc(n - len + r + 1);
+    memcpy(m, lines[li], at); memcpy(m + at, replBuf, r); memcpy(m + at + r, lines[li] + at + len, n - at - len + 1);
+    free(lines[li]); lines[li] = m;
+}
+static bool findGo(int dir);
+// カーソルが見つけた所にあれば置きかえて次へ。なければ次を探すだけ
+static void replaceOne(void) {
+    if (!findBuf[0]) return;
+    const char *p = findIn(lines[cl] + cc, findBuf);
+    if (p && p == lines[cl] + cc) {
+        snapshot(0);
+        replaceAt(cl, cc, (int)strlen(findBuf));
+        cc += (int)strlen(replBuf);
+        touched(); lastEditKind = 0;
+        if (!findGo(1)) setStatusK(T("置きかえました (ほかにはありません)"));
+    } else if (!findGo(1)) setStatusK(T("見つかりませんでした"));
+}
+static void replaceAll(void) {
+    if (!findBuf[0]) return;
+    int fl = (int)strlen(findBuf), rl = (int)strlen(replBuf), count = 0;
+    for (int i = 0; i < lineCount; i++) if (findIn(lines[i], findBuf)) { count = 1; break; }
+    if (!count) { setStatusK(T("見つかりませんでした")); return; }
+    count = 0;
+    snapshot(0);
+    for (int i = 0; i < lineCount; i++) {
+        int from = 0;
+        for (const char *p; (p = findIn(lines[i] + from, findBuf)) != NULL; ) {
+            int at = (int)(p - lines[i]);
+            replaceAt(i, at, fl);
+            if (i == cl && cc > at) cc = cc >= at + fl ? cc + rl - fl : at;
+            from = at + rl; count++;
+        }
+    }
+    clampCaret(); touched(); lastEditKind = 0;
+    char m[128]; snprintf(m, sizeof m, T("%d か所を置きかえました (Ctrl+Z で戻せます)"), count); setStatusK(m);
+}
+
 // dir = 1 で次、-1 で前。見つかったらカーソルをそこへ
 static bool findGo(int dir) {
     if (!findBuf[0] || lineCount == 0) return false;
@@ -1170,7 +1212,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         pressed = false; released = false;
     }
     // 指(マウス)でドラッグしてスクロール
-    if (inT && pressed) { dragScroll = true; dragStartY = m.y; dragStartScroll = scrollY; dragMovedK = false; acOpen = false; }
+    if (inT && pressed && !(findOpen && CheckCollisionPointRec(m, findRect))) { dragScroll = true; dragStartY = m.y; dragStartScroll = scrollY; dragMovedK = false; acOpen = false; }
     if (dragScroll) {
         if (fabsf(m.y - dragStartY) > 8) dragMovedK = true;
         if (dragMovedK) scrollY = dragStartScroll - (m.y - dragStartY);
@@ -1206,7 +1248,9 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     if (scrollY > maxS) scrollY = maxS; if (scrollY < 0) scrollY = 0;
 
     // 検索 (Ctrl+F で開く。文字を打つ / Enter・F3 で次 / Shift+Enter で前 / Esc で閉じる)
-    if (input && ctrl && IsKeyPressed(KEY_F)) {
+    bool inputBar = input;   // 検索中は下で input を止めるので、検索の欄のボタン用に覚えておく
+    if (input && ctrl && (IsKeyPressed(KEY_F) || IsKeyPressed(KEY_H))) {
+        bool wantRepl = IsKeyPressed(KEY_H);
         if (!findOpen) {
             // カーソルの所の単語を最初に入れておく
             const char *s = lines[cl]; int a0 = cc, b0 = cc;
@@ -1214,36 +1258,51 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             while (s[b0] && (isalnum((unsigned char)s[b0]) || s[b0] == '_')) b0++;
             if (b0 > a0 && b0 - a0 < (int)sizeof findBuf) { memcpy(findBuf, s + a0, b0 - a0); findBuf[b0 - a0] = 0; }
         }
+        {   // 1行の中を選んでいたら、それを探す
+            int l0, c0, l1, c1;
+            if (selRange(&l0, &c0, &l1, &c1) && l0 == l1 && c1 - c0 < (int)sizeof findBuf) { memcpy(findBuf, lines[l0] + c0, c1 - c0); findBuf[c1 - c0] = 0; cl = l0; cc = c0; selOn = false; }
+        }
         findOpen = true; acOpen = false;
+        replOpen = wantRepl; findFocus = wantRepl && findBuf[0] ? 1 : 0;
         while (GetCharPressed() > 0) {}
     }
     if (input && IsKeyPressed(KEY_F3)) { if (findGo(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) ? -1 : 1)) ensureCaretVisible(TA); else if (findBuf[0]) setStatusK(T("見つかりませんでした")); }
     if (input && findOpen) {
         int c;
         bool changed = false;
+        if (replOpen && IsKeyPressed(KEY_TAB)) findFocus = !findFocus;
+        char *fbuf = replOpen && findFocus ? replBuf : findBuf;
         while ((c = GetCharPressed()) > 0) {
             if (ctrl) continue;
             int sz = 0; const char *u = CodepointToUTF8(c, &sz);
-            size_t n = strlen(findBuf);
-            if (n + sz < sizeof findBuf) { memcpy(findBuf + n, u, sz); findBuf[n + sz] = 0; changed = true; }
+            size_t n = strlen(fbuf);
+            if (n + sz < sizeof findBuf) { memcpy(fbuf + n, u, sz); fbuf[n + sz] = 0; changed = true; }
         }
-        if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && findBuf[0]) {
-            size_t n = strlen(findBuf);
-            do { n--; } while (n > 0 && ((unsigned char)findBuf[n] & 0xC0) == 0x80);
-            findBuf[n] = 0; changed = true;
+        if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && fbuf[0]) {
+            size_t n = strlen(fbuf);
+            do { n--; } while (n > 0 && ((unsigned char)fbuf[n] & 0xC0) == 0x80);
+            fbuf[n] = 0; changed = true;
         }
+        if (fbuf == replBuf) changed = false;   // 置きかえの欄を打っている時は探しなおさない
         if (changed && findBuf[0]) {
             // 打つたびに、今の場所から最初に見つかる所へ (今の場所も含む)
             int sc = cc; cc = cc > 0 ? cc - 1 : 0;
             if (cc == 0 && sc == 0) { if (cl > 0) { cl--; cc = (int)strlen(lines[cl]); } else { cl = lineCount - 1; cc = (int)strlen(lines[cl]); } }
             if (findGo(1)) ensureCaretVisible(TA); else cc = sc;
         }
-        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressedRepeat(KEY_ENTER)) {
+        bool enterK = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressedRepeat(KEY_ENTER);
+        if (enterK && replOpen && findFocus) {   // Enter: 1つ置きかえて次へ / Ctrl+Enter: すべて
+            if (ctrl) replaceAll(); else replaceOne();
+            ensureCaretVisible(TA);
+        }
+        else if (enterK) {
             if (findGo(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) ? -1 : 1)) ensureCaretVisible(TA);
             else if (findBuf[0]) setStatusK(T("見つかりませんでした"));
         }
         if (IsKeyPressed(KEY_ESCAPE)) findOpen = false;
         if (ctrl && IsKeyPressed(KEY_S)) { if (saveFile()) result = CODE_SAVED; }
+        if (ctrl && IsKeyPressed(KEY_Z)) { if (IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT)) redo(); else undo(); }   // 置きかえた後すぐ戻せるように
+        if (ctrl && IsKeyPressed(KEY_Y)) redo();
         input = false;   // 検索中は 本文に打ちこまない
     }
 
@@ -1401,28 +1460,55 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         if (cx - scrollX < 0) scrollX = cx;
     }
 
-    // 検索の欄 (右上)
+    // 検索の欄 (右上)。Ctrl+H の時は下に置きかえの欄
     if (findOpen) {
-        float bw = fminf(460, TA.width - 40), bh = 40;
+        float bw = fminf(replOpen ? 560 : 460, TA.width - 40), rowH = 40, bh = replOpen ? rowH * 2 + 4 : rowH;
         Rectangle fb = { TA.x + TA.width - bw - 16, TA.y + 8, bw, bh };
-        DrawRectangleRounded((Rectangle){ fb.x + 2, fb.y + 3, fb.width, fb.height }, 0.2f, 6, (Color){ 0, 60, 80, 30 });
-        DrawRectangleRounded(fb, 0.2f, 6, WHITE);
-        DrawRectangleRoundedLinesEx(fb, 0.2f, 6, 1.5f, K_CYAN);
-        float fy = fb.y + (bh - 16) / 2 - 1;
-        font_draw(T("検索:"), fb.x + 12, fy, 16, K_SUB);
-        float lx = fb.x + 14 + font_measure(T("検索:"), 16).x + 6;
+        findRect = fb;
+        DrawRectangleRounded((Rectangle){ fb.x + 2, fb.y + 3, fb.width, fb.height }, 0.12f, 6, (Color){ 0, 60, 80, 30 });
+        DrawRectangleRounded(fb, 0.12f, 6, WHITE);
+        DrawRectangleRoundedLinesEx(fb, 0.12f, 6, 1.5f, K_CYAN);
+        const char *lF = T("検索:"), *lR = T("置きかえ:");
+        float labW = font_measure(lF, 16).x; if (replOpen) labW = fmaxf(labW, font_measure(lR, 16).x);
+        float lx = fb.x + 14 + labW + 6;
         int nth = 0, total = findBuf[0] ? findCount(&nth) : 0;
         char cnt[64];
-        if (!findBuf[0]) snprintf(cnt, sizeof cnt, "%s", T("Enter: 次 / Esc: 閉じる"));
+        if (!findBuf[0]) snprintf(cnt, sizeof cnt, "%s", replOpen ? T("Tab: 欄を切りかえ") : T("Enter: 次 / Esc: 閉じる"));
         else if (total == 0) snprintf(cnt, sizeof cnt, "%s", T("見つかりません"));
         else if (nth > 0) snprintf(cnt, sizeof cnt, "%d / %d", nth, total);
         else snprintf(cnt, sizeof cnt, T("%d 件"), total);
         float cw = font_measure(cnt, 14).x;
+        // 1段目: 検索
+        float fy = fb.y + (rowH - 16) / 2 - 1;
+        font_draw(lF, fb.x + 12, fy, 16, K_SUB);
         textFit(findBuf, lx, fy, 16, K_TEXT, fb.x + fb.width - cw - 24 - lx);
-        float tx = lx + fminf(font_measure(findBuf, 16).x, fb.x + fb.width - cw - 24 - lx);
-        if (fmod(GetTime() - caretT, 1.0) < 0.6) DrawRectangle((int)tx + 1, (int)fy, 2, 18, K_CYAN);
+        if (!replOpen || findFocus == 0) {
+            float tx = lx + fminf(font_measure(findBuf, 16).x, fb.x + fb.width - cw - 24 - lx);
+            if (fmod(GetTime() - caretT, 1.0) < 0.6) DrawRectangle((int)tx + 1, (int)fy, 2, 18, K_CYAN);
+        }
         font_draw(cnt, fb.x + fb.width - cw - 12, fy + 1, 14, total == 0 && findBuf[0] ? K_ERR : K_SUB);
-    }
+        if (replOpen) {
+            // 2段目: 置きかえ + ボタン
+            float ry = fb.y + rowH + 4, ty2 = ry + (rowH - 16) / 2 - 3;
+            DrawRectangle((int)fb.x + 8, (int)ry - 2, (int)fb.width - 16, 1, K_BORDER);
+            font_draw(lR, fb.x + 12, ty2, 16, K_SUB);
+            const char *lOne = T("置きかえ"), *lAll = T("すべて");
+            Rectangle bAll = { fb.x + fb.width - 10 - kbw(lAll, 60), ry + 3, kbw(lAll, 60), rowH - 10 };
+            Rectangle bOne = { bAll.x - 6 - kbw(lOne, 70), ry + 3, kbw(lOne, 70), rowH - 10 };
+            float maxW = bOne.x - 10 - lx;
+            textFit(replBuf, lx, ty2, 16, K_TEXT, maxW);
+            if (findFocus == 1) {
+                float tx = lx + fminf(font_measure(replBuf, 16).x, maxW);
+                if (fmod(GetTime() - caretT, 1.0) < 0.6) DrawRectangle((int)tx + 1, (int)ty2, 2, 18, K_CYAN);
+            }
+            if (kbtn(10, bOne, lOne, false, m, pressed, released, inputBar)) { replaceOne(); ensureCaretVisible(TA); }
+            if (kbtn(11, bAll, lAll, false, m, pressed, released, inputBar)) replaceAll();
+            if (inputBar && pressed) {   // 欄を押すと、そちらに打てる
+                if (CheckCollisionPointRec(m, (Rectangle){ fb.x, fb.y, fb.width, rowH })) findFocus = 0;
+                else if (CheckCollisionPointRec(m, (Rectangle){ fb.x, ry, bOne.x - fb.x, rowH })) findFocus = 1;
+            }
+        }
+    } else findRect = (Rectangle){ 0 };
 
     // 入力候補の一覧
     if (acOpen && acCount > 0 && caretY > 0) {

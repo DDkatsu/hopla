@@ -403,6 +403,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Ctrl+← / Ctrl+→: moverse por palabras (con Shift, seleccionar) / doble clic: seleccionar una palabra / Ctrl+Retroceso: borrar la palabra anterior
 - Alt+↑ / Alt+↓: mover la línea (o las seleccionadas) arriba o abajo / Ctrl+D: duplicar la línea (o las seleccionadas)
 - Ctrl+F: buscar (escribe para buscar / Enter o F3: siguiente / Shift+Enter: anterior / Esc: cerrar)
+- Ctrl+H: reemplazar (arriba el texto a buscar, abajo el reemplazo. Tab cambia de campo / Enter: reemplaza uno y va al siguiente / Ctrl+Enter o «Todo»: reemplaza todos. Ctrl+Z lo deshace)
 - Tab o Intro: aceptar una sugerencia / Arriba y Abajo: elegir / Esc: cerrar sugerencias
 - Dentro de find(" / image(" / sound(" / change_scene(" se sugieren los nombres de objetos, imágenes, sonidos y escenas
 - F1: abrir la explicación de la orden bajo el cursor
