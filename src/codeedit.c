@@ -1013,7 +1013,8 @@ const char *code_help_page(void) { return helpPage; }
 static bool findOpen = false;
 static char findBuf[128] = "";
 static bool replOpen = false; static char replBuf[128] = ""; static int findFocus = 0;   // Ctrl+H の置きかえ。0 検索の欄 / 1 置きかえの欄
-static Rectangle findRect;   // 検索の欄の場所 (前のフレーム)。ここを押しても本文のカーソルは動かさない
+static Rectangle findRect;
+static bool gotoOpen = false; static char gotoBuf[8] = "";   // Ctrl+G: 行へ移動   // 検索の欄の場所 (前のフレーム)。ここを押しても本文のカーソルは動かさない
 // 英字の大文字・小文字は区別しない
 static const char *findIn(const char *s, const char *w) {
     size_t n = strlen(w);
@@ -1248,6 +1249,25 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     if (scrollY > maxS) scrollY = maxS; if (scrollY < 0) scrollY = 0;
 
     // 検索 (Ctrl+F で開く。文字を打つ / Enter・F3 で次 / Shift+Enter で前 / Esc で閉じる)
+    // Ctrl+G: 番号を打って Enter でその行へ (エラーの行番号を見て飛ぶ時など)
+    if (input && ctrl && IsKeyPressed(KEY_G)) { gotoOpen = true; findOpen = false; gotoBuf[0] = 0; acOpen = false; while (GetCharPressed() > 0) {} }
+    if (input && gotoOpen) {
+        int c;
+        while ((c = GetCharPressed()) > 0) {
+            size_t n = strlen(gotoBuf);
+            if (c >= '0' && c <= '9' && n < sizeof gotoBuf - 1) { gotoBuf[n] = (char)c; gotoBuf[n + 1] = 0; }
+        }
+        if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && gotoBuf[0]) gotoBuf[strlen(gotoBuf) - 1] = 0;
+        if ((IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) && gotoBuf[0]) {
+            int ln = atoi(gotoBuf);
+            if (ln < 1) ln = 1; if (ln > lineCount) ln = lineCount;
+            cl = ln - 1; cc = indentOf(lines[cl]); selOn = false; caretT = GetTime();
+            scrollY = fmaxf(0, cl * LH - TA.height / 3);
+            gotoOpen = false;
+        }
+        if (IsKeyPressed(KEY_ESCAPE)) gotoOpen = false;
+        input = false;
+    }
     bool inputBar = input;   // 検索中は下で input を止めるので、検索の欄のボタン用に覚えておく
     if (input && ctrl && (IsKeyPressed(KEY_F) || IsKeyPressed(KEY_H))) {
         bool wantRepl = IsKeyPressed(KEY_H);
@@ -1509,6 +1529,19 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             }
         }
     } else findRect = (Rectangle){ 0 };
+    if (gotoOpen) {
+        char lab[64]; snprintf(lab, sizeof lab, T("行へ移動 (1〜%d):"), lineCount);
+        float lw = font_measure(lab, 16).x, bw = lw + 120;
+        Rectangle gb = { TA.x + TA.width - bw - 16, TA.y + 8, bw, 40 };
+        DrawRectangleRounded((Rectangle){ gb.x + 2, gb.y + 3, gb.width, gb.height }, 0.2f, 6, (Color){ 0, 60, 80, 30 });
+        DrawRectangleRounded(gb, 0.2f, 6, WHITE);
+        DrawRectangleRoundedLinesEx(gb, 0.2f, 6, 1.5f, K_CYAN);
+        float gy = gb.y + 11;
+        font_draw(lab, gb.x + 12, gy, 16, K_SUB);
+        font_draw(gotoBuf, gb.x + 20 + lw, gy, 16, K_TEXT);
+        float tx = gb.x + 20 + lw + font_measure(gotoBuf, 16).x;
+        if (fmod(GetTime() - caretT, 1.0) < 0.6) DrawRectangle((int)tx + 1, (int)gy, 2, 18, K_CYAN);
+    }
 
     // 入力候補の一覧
     if (acOpen && acCount > 0 && caretY > 0) {

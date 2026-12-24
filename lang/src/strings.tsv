@@ -420,3 +420,4 @@ Enter: 次 / Esc: 閉じる	Enter: next / Esc: close	Enter：下一个 / Esc：�
 置きかえ	Replace	替换	바꾸기	Reemplazar	Remplacer	Ersetzen	Substituir
 すべて	All	全部	모두	Todo	Tout	Alle	Tudo
 Tab: 欄を切りかえ	Tab: switch field	Tab：切换输入框	Tab: 입력칸 전환	Tab: cambiar de campo	Tab : changer de champ	Tab: Feld wechseln	Tab: trocar de campo
+行へ移動 (1〜%d):	Go to line (1-%d):	跳转到行 (1〜%d)：	줄로 이동 (1〜%d):	Ir a la línea (1-%d):	Aller à la ligne (1-%d) :	Gehe zu Zeile (1-%d):	Ir para a linha (1-%d):

@@ -404,6 +404,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Alt+↑ / Alt+↓: Zeile (oder gewählte Zeilen) nach oben oder unten schieben / Strg+D: Zeile (oder gewählte Zeilen) duplizieren
 - Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
 - Strg+H: ersetzen (oben der Suchtext, unten der Ersatz. Tab wechselt das Feld / Enter: einen Treffer ersetzen und weiter / Strg+Enter oder „Alle“: alle ersetzen. Strg+Z macht es rückgängig)
+- Strg+G: zu Zeile springen (Nummer eingeben, dann Enter)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
 - In find(" / image(" / sound(" / change_scene(" werden Namen von Objekten, Bildern, Sounds und Szenen vorgeschlagen
 - F1: Erklärung zum Befehl unter dem Cursor öffnen

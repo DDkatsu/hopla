@@ -425,6 +425,7 @@ return {
     ["置きかえ"] = "Substituir",
     ["すべて"] = "Tudo",
     ["Tab: 欄を切りかえ"] = "Tab: trocar de campo",
+    ["行へ移動 (1〜%d):"] = "Ir para a linha (1-%d):",
   },
   help = {
     start = [==[
@@ -832,6 +833,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Alt+↑ / Alt+↓: mover a linha (ou as selecionadas) para cima ou para baixo / Ctrl+D: duplicar a linha (ou as selecionadas)
 - Ctrl+F: buscar (digite para buscar / Enter ou F3: próximo / Shift+Enter: anterior / Esc: fechar)
 - Ctrl+H: substituir (em cima o texto a buscar, embaixo o substituto. Tab troca de campo / Enter: substitui um e vai ao próximo / Ctrl+Enter ou "Tudo": substitui todos. Ctrl+Z desfaz)
+- Ctrl+G: ir para a linha (digite o número e Enter)
 - Tab ou Enter: aceitar uma sugestão / Cima e Baixo: escolher / Esc: fechar sugestões
 - Dentro de find(" / image(" / sound(" / change_scene(", os nomes de objetos, imagens, sons e cenas são sugeridos
 - F1: abrir a explicação do comando sob o cursor

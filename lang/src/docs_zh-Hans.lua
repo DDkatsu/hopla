@@ -404,6 +404,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - Alt+↑ / Alt+↓：将当前行（或所选行）上移或下移 / Ctrl+D：复制当前行（或所选行）
 - Ctrl+F：查找（输入即搜索 / Enter 或 F3：下一个 / Shift+Enter：上一个 / Esc：关闭）
 - Ctrl+H：替换（上面是查找内容，下面是替换内容。Tab 切换输入框 / Enter：替换一处并前往下一处 / Ctrl+Enter 或“全部”：全部替换。可按 Ctrl+Z 撤销）
+- Ctrl+G：跳转到行（输入行号后按 Enter）
 - Tab 或 Enter：确定输入提示 / ↑↓：选择提示 / Esc：关闭提示
 - 在 find(" / image(" / sound(" / change_scene(" 中，会提示对象、图片、声音和场景的名称
 - F1：打开光标处命令的说明
