@@ -426,6 +426,7 @@ return {
     ["すべて"] = "Alle",
     ["Tab: 欄を切りかえ"] = "Tab: Feld wechseln",
     ["行へ移動 (1〜%d):"] = "Gehe zu Zeile (1-%d):",
+    ["find_group にはグループの名前を文字で渡します (例: find_group(\"enemy\"))"] = "find_group braucht einen Gruppennamen als Text (zum Beispiel find_group(\"enemy\"))",
   },
   help = {
     start = [==[
@@ -989,6 +990,9 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["touch_y"] = "Gibt die y-Position von Finger i zurück.",
     ["find"] = "Sucht ein Objekt nach Namen. Gibt nil zurück, wenn es keins gibt.",
     ["find_all"] = "Gibt eine Tabelle mit allen Objekten dieses Namens zurück.",
+    ["find_group"] = "Gibt eine Tabelle aller Objekte dieser Gruppe zurück. So behandelst du Objekte mit verschiedenen Namen (Fledermaus und Pilz) gemeinsam.",
+    ["in_group"] = "Gibt true zurück, wenn das Objekt in dieser Gruppe ist.",
+    ["self.group"] = "Die Gruppe des Objekts, als Text wie \"enemy\". Mit Leerzeichen getrennt kann es in mehreren Gruppen sein (\"enemy boss\").",
     ["spawn"] = "Erstellt eine Kopie eines Objekts (für Kugeln, Gegner usw.). Übergib einen Namen oder ein Objekt.",
     ["remove"] = "Entfernt ein Objekt.",
     ["hit"] = "true, wenn sich zwei Objekte überlappen (Rechteck-Kollision).",

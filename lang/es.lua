@@ -426,6 +426,7 @@ return {
     ["すべて"] = "Todo",
     ["Tab: 欄を切りかえ"] = "Tab: cambiar de campo",
     ["行へ移動 (1〜%d):"] = "Ir a la línea (1-%d):",
+    ["find_group にはグループの名前を文字で渡します (例: find_group(\"enemy\"))"] = "find_group necesita el nombre del grupo como texto (por ejemplo find_group(\"enemy\"))",
   },
   help = {
     start = [==[
@@ -989,6 +990,9 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["touch_y"] = "Devuelve la posición y del dedo i.",
     ["find"] = "Busca un objeto por su nombre. Devuelve nil si no existe.",
     ["find_all"] = "Devuelve una tabla con todos los objetos de ese nombre.",
+    ["find_group"] = "Devuelve una tabla con todos los objetos de ese grupo. Sirve para tratar juntos objetos con nombres distintos (un murciélago y una seta).",
+    ["in_group"] = "Devuelve true si el objeto está en ese grupo.",
+    ["self.group"] = "El grupo del objeto, como texto, por ejemplo \"enemy\". Separa con espacios para ponerlo en varios grupos (\"enemy boss\").",
     ["spawn"] = "Crea una copia de un objeto (balas, enemigos, etc.). Pasa un nombre o un objeto.",
     ["remove"] = "Elimina un objeto.",
     ["hit"] = "true si dos objetos se solapan (colisión de rectángulos).",

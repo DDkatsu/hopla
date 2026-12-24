@@ -111,6 +111,28 @@ function find_all(name)
   return list
 end
 
+-- グループ: 名前がちがう物をまとめて扱う (敵が何種類もいる、拾える物がいろいろある など)
+-- self.group = "enemy" か "enemy boss" (空白かカンマで区切ると いくつでも) か { "enemy", "boss" }
+function in_group(o, g)
+  if type(o) ~= "table" then return false end
+  local s = rawget(o, "group")
+  if s == nil then return false end
+  if type(s) == "table" then
+    for _, v in ipairs(s) do if v == g then return true end end
+    return false
+  end
+  for w in tostring(s):gmatch("[^%s,]+") do if w == g then return true end end
+  return false
+end
+function find_group(g)
+  if type(g) ~= "string" or g == "" then error(__T("find_group にはグループの名前を文字で渡します (例: find_group(\"enemy\"))"), 2) end
+  local list = {}
+  for _, o in ipairs(objects) do
+    if not o.__removed and in_group(o, g) then list[#list + 1] = o end
+  end
+  return list
+end
+
 function spawn(src, x, y)
   local base = src
   if type(src) == "string" then

@@ -67,6 +67,9 @@ const ApiDoc API_DOCS[] = {
     // オブジェクトとシーン
     { "find", "find(name)", "local coin = find(\"Coin\")\nif coin then coin.visible = false end", AC_OBJECT },
     { "find_all", "find_all(name)", "for _, e in ipairs(find_all(\"Enemy\")) do\n  e.x = e.x - 1\nend", AC_OBJECT },
+    { "find_group", "find_group(group)", "-- Bat.lua: self.group = \"enemy\"\nfor _, e in ipairs(find_group(\"enemy\")) do\n  if hit(self, e) then remove(e) end\nend", AC_OBJECT },
+    { "in_group", "in_group(obj, group)", "function on_hit(other)\n  if in_group(other, \"enemy\") then hp = hp - 1 end\nend", AC_OBJECT },
+    { "self.group", "self.group", "self.group = \"enemy\"\n-- self.group = \"enemy boss\"", AC_FIELD },
     { "spawn", "spawn(name, x, y)", "spawn(\"Bullet\", self.x, self.y)", AC_OBJECT },
     { "remove", "remove(obj)", "remove(self)", AC_OBJECT },
     { "hit", "hit(a, b)", "local coin = find(\"Coin\")\nif coin and hit(self, coin) then\n  remove(coin)\nend", AC_OBJECT },

@@ -426,6 +426,7 @@ return {
     ["すべて"] = "All",
     ["Tab: 欄を切りかえ"] = "Tab: switch field",
     ["行へ移動 (1〜%d):"] = "Go to line (1-%d):",
+    ["find_group にはグループの名前を文字で渡します (例: find_group(\"enemy\"))"] = "find_group needs a group name as text (for example find_group(\"enemy\"))",
   },
   help = {
     start = [==[
@@ -989,6 +990,9 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["touch_y"] = "Returns the y position of finger i.",
     ["find"] = "Finds an object by name. Returns nil if there is none.",
     ["find_all"] = "Returns a table of all objects with that name.",
+    ["find_group"] = "Returns a table of all objects in that group. Lets you handle objects with different names (a bat and a mushroom) together.",
+    ["in_group"] = "Returns true if the object is in that group.",
+    ["self.group"] = "The object's group, as text like \"enemy\". Separate with spaces to put it in several groups (\"enemy boss\").",
     ["spawn"] = "Makes a copy of an object (for bullets, enemies and so on). Pass a name or an object.",
     ["remove"] = "Removes an object.",
     ["hit"] = "true if two objects overlap (box collision).",
