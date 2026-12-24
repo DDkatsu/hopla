@@ -3642,6 +3642,36 @@ int run_editor(const char *projectDir) {
                 code_set_names(1, (const char *const *)imageList, imageCount);
                 code_set_names(2, (const char *const *)soundList, soundCount);
                 code_set_names(3, (const char *const *)sceneList, sceneCount);
+                // まちがいの印用: すべてのシーンのオブジェクトの名前 (ファイルから。開いているシーンは今の中身)
+                static char **fileNames = NULL; static int fileN = 0; static long sig = -1; static double sigT = 0;
+                if (GetTime() - sigT > 2.0) {
+                    sigT = GetTime();
+                    long sg = sceneCount;
+                    for (int i = 0; i < sceneCount; i++) { char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneList[i]); sg = sg * 31 + GetFileModTime(pj(rel)); }
+                    if (sg != sig) {
+                        sig = sg;
+                        for (int i = 0; i < fileN; i++) free(fileNames[i]);
+                        fileN = 0;
+                        for (int i = 0; i < sceneCount; i++) {
+                            if (strcmp(sceneList[i], sceneName) == 0) continue;
+                            char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneList[i]);
+                            char *t = LoadFileText(pj(rel)); if (!t) continue;
+                            for (const char *q = strstr(t, "name = \""); q; q = strstr(q + 1, "name = \"")) {
+                                const char *b0 = q + 8, *e0 = strchr(b0, '"');
+                                if (!e0 || e0 - b0 >= 128) continue;
+                                fileNames = realloc(fileNames, sizeof(char *) * (fileN + 1));
+                                fileNames[fileN] = malloc(e0 - b0 + 1); memcpy(fileNames[fileN], b0, e0 - b0); fileNames[fileN][e0 - b0] = 0; fileN++;
+                            }
+                            UnloadFileText(t);
+                        }
+                    }
+                }
+                static const char **allNames = NULL; static int allCap = 0;
+                if (allCap < fileN + objCount + 1) { allCap = fileN + objCount + 64; allNames = realloc(allNames, sizeof(char *) * allCap); }
+                int an = 0;
+                for (int i = 0; i < objCount; i++) allNames[an++] = objs[i].name;
+                for (int i = 0; i < fileN; i++) allNames[an++] = fileNames[i];
+                code_set_names(4, allNames, an);
             }
             int r = code_draw(CA, mouse, mPressed, mDown, mReleased, !blocked && focusId == 0, allowExt);
             if (r == CODE_EXTERNAL) plat_open_path(code_path());

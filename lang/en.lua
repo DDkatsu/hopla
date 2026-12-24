@@ -410,6 +410,9 @@ return {
     ["そのまま"] = "Keep as is",
     ["スクリプトを書きかえられませんでした。ほかのアプリでファイルを開いていないか確かめてください"] = "Could not update the scripts. Check that no other app has the files open",
     ["スクリプトの %d か所を「%s」に書きかえました (前の中身は ドキュメント/Hopla/rescue に)"] = "Changed %d places in scripts to \"%s\" (the old versions are in Documents/Hopla/rescue)",
+    ["もしかして「%s」?"] = "Did you mean \"%s\"?",
+    ["「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)"] = "No scene has an object named \"%s\" (find will return nil)",
+    ["「%s」というファイルは、プロジェクトのフォルダにありません"] = "The file \"%s\" is not in the project folder",
   },
   help = {
     start = [==[

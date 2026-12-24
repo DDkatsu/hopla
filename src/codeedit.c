@@ -53,14 +53,14 @@ static bool dragScroll = false; static float dragStartY = 0, dragStartScroll = 0
 static bool checkDirty = true; static double lastEditT2 = 0;
 static bool synBad = false; static ErrInfo synErr;
 static int markLine = -1; static char markNote[256];     // ゲームの実行で起きたエラーの行 (0 始まり)
-typedef struct { int line, from, to; int kind; char name[48]; char suggest[48]; } Warn;   // kind 0 知らない命令 1 全角文字
+typedef struct { int line, from, to; int kind; char name[128]; char suggest[128]; } Warn;   // kind 0 知らない命令 1 全角文字 2 無い物の名前 3 無いファイル 4 無いシーン
 #define MAX_WARN 64
 static Warn warns[MAX_WARN]; static int warnCount = 0;
 // 入力候補
 static bool acOpen = false; static int acSel = 0;
 static const char *acItems[8]; static int acCount = 0; static int acFrom = 0;
 // 文字列の中の候補 (find("…") ならオブジェクトの名前、image("…") なら画像…)。エディタから毎フレーム渡される
-enum { NM_OBJ, NM_IMAGE, NM_SOUND, NM_SCENE, NM_KINDS };
+enum { NM_OBJ, NM_IMAGE, NM_SOUND, NM_SCENE, NM_ALLOBJ, NM_KINDS };   // NM_ALLOBJ: すべてのシーンのオブジェクトの名前 (まちがいの印用)
 static const char *const *nmList[NM_KINDS]; static int nmCount[NM_KINDS];
 static char acBuf[8][160]; static bool acInStr = false; static char acQuote = '"';
 void code_set_names(int kind, const char *const *names, int n) { if (kind >= 0 && kind < NM_KINDS) { nmList[kind] = names; nmCount[kind] = n; } }
@@ -545,6 +545,95 @@ static void collectWarn(int li, const char *s, int from, int to, int kind) {
     warnCount++;
 }
 
+// ---- find("名前") / image("ファイル") / change_scene("シーン") の名前が、本当にあるか ----
+static int editDist(const char *a, const char *b) {   // バイト単位の近さ (短い名前用)
+    int la = (int)strlen(a), lb = (int)strlen(b);
+    if (la > 60 || lb > 60) return 99;
+    int prev[64], cur[64];
+    for (int j = 0; j <= lb; j++) prev[j] = j;
+    for (int i = 1; i <= la; i++) {
+        cur[0] = i;
+        for (int j = 1; j <= lb; j++) {
+            int c = prev[j - 1] + (tolower((unsigned char)a[i - 1]) != tolower((unsigned char)b[j - 1]));
+            if (prev[j] + 1 < c) c = prev[j] + 1;
+            if (cur[j - 1] + 1 < c) c = cur[j - 1] + 1;
+            cur[j] = c;
+        }
+        memcpy(prev, cur, sizeof(int) * (lb + 1));
+    }
+    return prev[lb];
+}
+static void projDirOf(char *out, size_t n) {   // .../<プロジェクト>/scripts/x.lua か .../<プロジェクト>/main.lua
+    char d[1024]; snprintf(d, sizeof d, "%s", GetDirectoryPath(path));
+    if (strcmp(GetFileName(d), "scripts") == 0) snprintf(out, n, "%s", GetPrevDirectoryPath(d));
+    else snprintf(out, n, "%s", d);
+}
+static int nameStringAt(const char *s, int c, int *start, char *quote);
+static void checkNameRefs(int li) {
+    const char *s = lines[li]; int n = (int)strlen(s);
+    char pd[1024]; projDirOf(pd, sizeof pd);
+    bool inStr = false; char q = 0;
+    for (int i = 0; i < n && warnCount < MAX_WARN; i++) {
+        if (!inStr && s[i] == '-' && s[i + 1] == '-') return;
+        if (inStr) { if (s[i] == '\\') i++; else if (s[i] == q) inStr = false; continue; }
+        if (s[i] != '"' && s[i] != '\'') continue;
+        inStr = true; q = s[i];
+        int st = 0; char qq;
+        int kind = nameStringAt(s, i + 1, &st, &qq);
+        if (kind < 0) continue;
+        int e = st; while (e < n && s[e] != q && s[e] != '\\') e++;
+        if (e >= n || s[e] != q) continue;            // 閉じていない / \ を使っている
+        int a = e + 1; while (a < n && s[a] == ' ') a++;
+        if (a < n && s[a] != ')' && s[a] != ',') continue;   // "Enemy" .. i のような組み立てた名前は見ない
+        int len = e - st;
+        if (len <= 0 || len >= 127) continue;
+        char nm[128]; memcpy(nm, s + st, len); nm[len] = 0;
+        int wk = -1; const char *sug = NULL;
+        if (kind == NM_OBJ) {
+            if (nmCount[NM_ALLOBJ] == 0) continue;   // まだ名前の一覧をもらっていない
+            bool found = false; int best = 99;
+            for (int k = 0; k < nmCount[NM_ALLOBJ]; k++) {
+                const char *o = nmList[NM_ALLOBJ][k];
+                if (!o) continue;
+                if (strcmp(o, nm) == 0) { found = true; break; }
+                int d = editDist(o, nm);
+                if (d < best) { best = d; sug = o; }
+            }
+            if (found) continue;
+            int lim = len / 3; if (lim < 1) lim = 1;
+            if (best > lim) sug = NULL;
+            wk = 2;
+        } else if (kind == NM_IMAGE || kind == NM_SOUND) {
+            char fp[1300]; snprintf(fp, sizeof fp, "%s/%s", pd, nm);
+            if (FileExists(fp)) continue;
+            wk = 3;
+            // images/ を書き忘れた時など
+            const char *const *L = nmList[kind]; int LN = nmCount[kind]; int best = 99;
+            for (int k = 0; k < LN; k++) {
+                if (!L[k]) continue;
+                const char *b = strrchr(L[k], '/'); b = b ? b + 1 : L[k];
+                if (strcasecmp(b, nm) == 0 || strcasecmp(L[k], nm) == 0) { sug = L[k]; best = 0; break; }
+                int d = editDist(L[k], nm); if (d < best) { best = d; sug = L[k]; }
+            }
+            int lim = len / 3; if (lim < 1) lim = 1;
+            if (best > lim) sug = NULL;
+        } else if (kind == NM_SCENE) {
+            char fp[1300]; snprintf(fp, sizeof fp, "%s/scenes/%s.lua", pd, nm);
+            if (FileExists(fp) || nmCount[NM_SCENE] == 0) continue;
+            wk = 4; int best = 99;
+            for (int k = 0; k < nmCount[NM_SCENE]; k++) { int d = editDist(nmList[NM_SCENE][k], nm); if (d < best) { best = d; sug = nmList[NM_SCENE][k]; } }
+            int lim = len / 3; if (lim < 1) lim = 1;
+            if (best > lim) sug = NULL;
+        }
+        if (wk < 0) continue;
+        Warn *w = &warns[warnCount++];
+        memset(w, 0, sizeof *w);
+        w->line = li; w->from = st; w->to = e; w->kind = wk;
+        snprintf(w->name, sizeof w->name, "%s", nm);
+        if (sug) snprintf(w->suggest, sizeof w->suggest, "%s", sug);
+    }
+}
+
 static void runCheck(void) {
     checkDirty = false;
     char *t = getText();
@@ -559,6 +648,7 @@ static void runCheck(void) {
     for (int i = 0; i < lineCount; i++) scanLine(i, collectDefs);
     warnCount = 0;
     for (int i = 0; i < lineCount; i++) scanLine(i, collectWarn);
+    for (int i = 0; i < lineCount; i++) checkNameRefs(i);
 }
 
 static const Warn *warnAt(int line) {
@@ -567,6 +657,15 @@ static const Warn *warnAt(int line) {
 }
 
 static void warnText(const Warn *w, char *out, size_t n) {
+    if (w->kind >= 2) {
+        const char *base = w->kind == 2 ? T("「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)")
+                         : w->kind == 3 ? T("「%s」というファイルは、プロジェクトのフォルダにありません")
+                         : T("「%s」というシーンはありません");
+        char a[400]; snprintf(a, sizeof a, base, w->name);
+        if (w->suggest[0]) { char b[300]; snprintf(b, sizeof b, T("もしかして「%s」?"), w->suggest); snprintf(out, n, "%s  %s", a, b); }
+        else snprintf(out, n, "%s", a);
+        return;
+    }
     if (w->kind == 1) {
         if (strcmp(w->name, "\xE3\x80\x80") == 0) snprintf(out, n, "%s", T("全角スペースが入っています。半角スペースにしてください (文字列やコメントの中なら大丈夫)"));
         else snprintf(out, n, T("全角の「%s」が入っています。命令や記号は半角で書きます (文字列やコメントの中なら大丈夫)"), w->name);
@@ -599,6 +698,7 @@ static int nameStringAt(const char *s, int c, int *start, char *quote) {
     while (p >= 0 && idc(s[p])) p--;
     int b = p + 1, n = e - b;
     if (n <= 0) return -1;
+    if (b > 0 && (s[b - 1] == '.' || s[b - 1] == ':')) return -1;   // map:find("^") などは別の命令
     static const struct { const char *f; int kind; } F[] = {
         { "find", NM_OBJ }, { "find_all", NM_OBJ }, { "spawn", NM_OBJ }, { "send", NM_OBJ },
         { "image", NM_IMAGE }, { "image_frame", NM_IMAGE }, { "image_part", NM_IMAGE }, { "image_size", NM_IMAGE }, { "billboard", NM_IMAGE },
@@ -1080,7 +1180,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             }
         }
         drawLineColored(lines[i], textX, ty);
-        for (int k = 0; k < warnCount; k++) if (warns[k].line == i && warns[k].kind == 0) {
+        for (int k = 0; k < warnCount; k++) if (warns[k].line == i && warns[k].kind != 1) {
             float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
             wavy(x0, x1, ty + FS + 1, K_WARN);
         }

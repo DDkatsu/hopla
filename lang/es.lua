@@ -410,6 +410,9 @@ return {
     ["そのまま"] = "Dejar así",
     ["スクリプトを書きかえられませんでした。ほかのアプリでファイルを開いていないか確かめてください"] = "No se pudieron actualizar los scripts. Comprueba que ninguna otra aplicación tenga abiertos los archivos",
     ["スクリプトの %d か所を「%s」に書きかえました (前の中身は ドキュメント/Hopla/rescue に)"] = "Se cambiaron %d sitios de los scripts a \"%s\" (las versiones anteriores están en Documentos/Hopla/rescue)",
+    ["もしかして「%s」?"] = "¿Quizá \"%s\"?",
+    ["「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)"] = "Ninguna escena tiene un objeto llamado \"%s\" (find devolverá nil)",
+    ["「%s」というファイルは、プロジェクトのフォルダにありません"] = "El archivo \"%s\" no está en la carpeta del proyecto",
   },
   help = {
     start = [==[
