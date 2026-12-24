@@ -157,6 +157,47 @@ static const char *closestName(const char *names, const char *s) {
     return bd <= lim ? best : NULL;
 }
 
+// if a < b then のような行から、< > <= >= で比べている名前 (数そのものや文字列は除く) を「a・b」の形で集める
+static bool compareOperands(const char *code, char *out, size_t n) {
+    char t[256]; snprintf(t, sizeof t, "%s", code);
+    // 文字列とコメントは空白にしておく
+    char q = 0;
+    for (int i = 0; t[i]; i++) {
+        if (q) { if (t[i] == '\\' && t[i + 1]) { t[i] = ' '; t[++i] = ' '; } else if (t[i] == q) { q = 0; t[i] = ' '; } else t[i] = ' '; continue; }
+        if (t[i] == '-' && t[i + 1] == '-') { t[i] = 0; break; }
+        if (t[i] == '"' || t[i] == '\'') { q = t[i]; t[i] = ' '; }
+    }
+    char names[3][64]; int cnt = 0;
+    #define IDC(c) (isalnum((unsigned char)(c)) || (c) == '_' || (c) == '.' || (unsigned char)(c) >= 0x80)
+    for (int i = 0; t[i] && cnt < 3; i++) {
+        if (t[i] != '<' && t[i] != '>') continue;
+        if (t[i + 1] == t[i]) { i++; continue; }   // << >> は比べるのではない
+        int opEnd = i + (t[i + 1] == '=' ? 2 : 1);
+        for (int side = 0; side < 2 && cnt < 3; side++) {
+            int a, b;
+            if (side == 0) { b = i; while (b > 0 && t[b - 1] == ' ') b--; a = b; while (a > 0 && IDC(t[a - 1])) a--; }
+            else { a = opEnd; while (t[a] == ' ') a++; b = a; while (t[b] && IDC(t[b])) b++; }
+            if (b <= a || b - a >= 63) continue;
+            if (isdigit((unsigned char)t[a]) || t[a] == '.') continue;   // 数そのもの
+            int c2 = b; while (t[c2] == ' ') c2++;
+            if (side == 1 && t[c2] == '(') continue;   // 呼び出しの結果は名前が分からない
+            char w[64]; memcpy(w, t + a, b - a); w[b - a] = 0;
+            if (!strcmp(w, "nil") || !strcmp(w, "true") || !strcmp(w, "false") || !strcmp(w, "and") || !strcmp(w, "or") || !strcmp(w, "not") || !strcmp(w, "if") || !strcmp(w, "then")) continue;
+            bool dup = false; for (int k = 0; k < cnt; k++) if (!strcmp(names[k], w)) dup = true;
+            if (!dup) snprintf(names[cnt++], 64, "%s", w);
+        }
+        i = opEnd - 1;
+    }
+    #undef IDC
+    if (!cnt) return false;
+    out[0] = 0;
+    for (int k = 0; k < cnt; k++) {
+        size_t L = strlen(out);
+        snprintf(out + L, n - L, "%s%s", k ? "\xE3\x83\xBB" : "", names[k]);   // ・ でつなぐ
+    }
+    return true;
+}
+
 static void analyze(const char *msg, const char *rootDir, const char *srcText, ErrInfo *e) {
     memset(e, 0, sizeof *e);
     if (!msg) msg = "";
@@ -224,6 +265,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("attempt to perform arithmetic on a string value")) ID("arith_string");
     else if (HAS("attempt to perform arithmetic")) ID("arith_other");
     else if (HAS("attempt to concatenate")) { if (quoted(m, "(", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm); ID("concat"); }
+    else if (HAS("attempt to compare") && HAS("nil") && e->code[0] && compareOperands(e->code, e->name, sizeof e->name)) ID("compare_nil");
     else if (HAS("attempt to compare")) ID("compare");
     else if (HAS("attempt to get length")) ID("length");
     else if (HAS("'end' expected") && srcText && strstr(srcText, "else if ")) ID("else_if");   // else if と2語に分けると end が1つ足りなくなる

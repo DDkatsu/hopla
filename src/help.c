@@ -36,7 +36,7 @@ static const Page PAGES[] = {
 
 // エラーの種類 (errhelp.c と同じ id)。ヘルプに並べる順
 static const char *ERR_IDS[] = {
-    "call_nil_global", "index_nil", "index_nil_result", "arith_nil", "concat", "compare", "end_missing", "end_extra",
+    "call_nil_global", "index_nil", "index_nil_result", "arith_nil", "concat", "compare", "compare_nil", "end_missing", "end_extra",
     "then_missing", "then_eq", "do_missing", "unfinished_string", "paren_missing", "fullwidth", "eq_expected",
     "unexpected_symbol", "bad_arg_nil", "call_nil_field", "call_value", "index_value", "arith_string", "length",
     "malformed_number", "name_expected", "func_args", "stack_overflow", "for_number",

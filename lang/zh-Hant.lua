@@ -1084,6 +1084,7 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     arith_other = { "用無法計算的值進行了計算", "在用表或 true / false 做加法等運算。", "檢查計算中用到的變數的內容。" },
     concat = { "用 .. 連線了不能連線的值", "用 .. 連線的值是 nil 或表。", "只能連線數字和文字。不確定內容時，用 tostring(值) 比較安全。" },
     compare = { "比較了不能比較的東西", "用 < 或 > 比較了數字和 nil，或數字和文字。", "確認兩個值都是數字。如果是 nil，先賦上數字。" },
+    compare_nil = { "比較了空的 (nil) 值", "這一行用 < 或 > 比較的值（{name}）中，有 nil（什麼都沒有）。常見於還沒賦值的變數，或名字拼錯。", "比較之前先賦一個數（例如在 start() 裡寫 self.hp = 3）。也請檢查拼寫。用 print 顯示內容，就能知道哪個是 nil。" },
     length = { "對沒有長度的東西使用了 #", "用 # 測量長度的東西是 nil 或數字。", "# 用於表和文字。確認它有內容。" },
     end_missing_at = { "缺少 end", "找不到關閉第 {name} 行開始的 function / if / for 等的 end。", "在第 {name} 行開始的程式碼塊結尾寫上 end。每個 function、if、for、while 都需要一個 end。" },
     end_missing = { "缺少 end", "找不到關閉 function / if / for 等的 end。", "在程式碼塊結尾寫上 end。每個 function、if、for、while 都需要一個 end。對齊縮排會更容易發現。" },
