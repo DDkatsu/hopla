@@ -308,6 +308,45 @@ static void selectWordAt(void) {
     while (b < n && chClass((unsigned char)s[b]) == k) b++;
     selOn = true; selL = cl; selC = a; cc = b;
 }
+// ---- 対になるカッコ ----
+// 行の中で、文字列とコメントの外にある所に 1 を付ける (複数行の [[ ]] は見ない)
+static void codeMask(const char *s, char *mask, int n) {
+    char q = 0;
+    for (int i = 0; i < n; i++) {
+        mask[i] = 0;
+        if (q) { if (s[i] == '\\' && i + 1 < n) { mask[++i] = 0; } else if (s[i] == q) q = 0; continue; }
+        if (s[i] == '-' && s[i + 1] == '-') { for (; i < n; i++) mask[i] = 0; break; }
+        if (s[i] == '"' || s[i] == '\'') { q = s[i]; continue; }
+        mask[i] = 1;
+    }
+}
+// カーソルの右か左にあるカッコと対になるカッコを探す。見つかれば true (a: カーソル側, b: 相手)
+static bool matchBracket(int *al, int *ac, int *bl, int *bc) {
+    const char *open = "([{", *close = ")]}";
+    const char *s = lines[cl]; int n = (int)strlen(s);
+    if (n > 4096) return false;
+    char mask[4100]; codeMask(s, mask, n);
+    int at = -1;
+    if (cc < n && mask[cc] && (strchr(open, s[cc]) || strchr(close, s[cc]))) at = cc;
+    else if (cc > 0 && mask[cc - 1] && (strchr(open, s[cc - 1]) || strchr(close, s[cc - 1]))) at = cc - 1;
+    if (at < 0 || !s[at]) return false;
+    char ch = s[at]; const char *po = strchr(open, ch);
+    char want = po ? close[po - open] : open[strchr(close, ch) - close];
+    int dir = po ? 1 : -1, depth = 0;
+    for (int li = cl, steps = 0; li >= 0 && li < lineCount && steps < 3000; li += dir, steps++) {
+        const char *t = lines[li]; int m = (int)strlen(t);
+        if (m > 4096) return false;
+        char mk[4100]; codeMask(t, mk, m);
+        int i = li == cl ? at : (dir > 0 ? 0 : m - 1);
+        for (; i >= 0 && i < m; i += dir) {
+            if (!mk[i]) continue;
+            if (t[i] == ch) depth++;
+            else if (t[i] == want && --depth == 0) { *al = cl; *ac = at; *bl = li; *bc = i; return true; }
+        }
+    }
+    return false;
+}
+
 static bool hasSel(void) { int a, b, c, d; return selRange(&a, &b, &c, &d); }
 // 選んだ行 (選んでいなければ今の行) の範囲。最後の行の頭までしか選んでいない時は、その行は入れない
 static void selLines(int *a, int *b) {
@@ -1420,6 +1459,8 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
     int first = (int)(scrollY / LH); if (first < 0) first = 0;
     float textX = TA.x + gut + 10 - scrollX;
     float caretX = 0, caretY = 0;
+    int bmL0 = -1, bmC0 = 0, bmL1 = -1, bmC1 = 0;
+    bool bm = !findOpen && matchBracket(&bmL0, &bmC0, &bmL1, &bmC1);
     for (int i = first; i < lineCount; i++) {
         float y = TA.y + 8 + i * LH - scrollY;
         if (y > TA.y + TA.height) break;
@@ -1438,6 +1479,15 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
         for (int k = 0; k < warnCount; k++) if (warns[k].line == i) {
             float x0 = textX + prefixW(lines[i], warns[k].from), x1 = textX + prefixW(lines[i], warns[k].to);
             if (warns[k].kind == 1) DrawRectangle((int)x0, (int)y - 1, (int)fmaxf(4, x1 - x0), (int)LH - 4, (Color){ 0xFF, 0xD6, 0xDB, 255 });
+        }
+        if (bm && (i == bmL0 || i == bmL1)) {   // カーソルの所のカッコと、対になるカッコ
+            for (int k = 0; k < 2; k++) {
+                int L = k ? bmL1 : bmL0, C = k ? bmC1 : bmC0;
+                if (L != i) continue;
+                float x0 = textX + prefixW(lines[i], C), x1 = textX + prefixW(lines[i], C + 1);
+                DrawRectangle((int)x0 - 1, (int)y - 1, (int)(x1 - x0) + 2, (int)LH - 4, (Color){ 0xC9, 0xF0, 0xD4, 255 });
+                DrawRectangleLines((int)x0 - 1, (int)y - 1, (int)(x1 - x0) + 2, (int)LH - 4, (Color){ 0x3C, 0xB3, 0x71, 255 });
+            }
         }
         {   // 選んだ範囲
             int l0, c0, l1, c1;
