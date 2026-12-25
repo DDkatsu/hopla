@@ -435,6 +435,7 @@ return {
     ["書き方: %s"] = "Uso: %s",
     ["\"%s\" という色は知りません。もしかして \"%s\"?"] = "Não conheço a cor \"%s\". Você quis dizer \"%s\"?",
     ["「%s」は見つかりません。もしかして \"%s\"? (ゲームのフォルダからの場所で書きます)"] = "\"%s\" não foi encontrado. Você quis dizer \"%s\"? (escreva o caminho a partir da pasta do jogo)",
+    ["メッセージを読んで、書いた名前や値を確かめてください。"] = "Leia a mensagem e confira os nomes e valores que você escreveu.",
   },
   help = {
     start = [==[

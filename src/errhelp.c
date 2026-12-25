@@ -412,6 +412,13 @@ void err_text(const ErrInfo *e, int part, char *out, size_t n) {
             return;
         }
     }
+    // 画像や音と関係ないエンジンのエラー (色・シーン・値など) には、画像の場所の案内を出さない
+    if (part == 3 && strcmp(e->id, "engine") == 0) {
+        static const char *const fileHints[] = { ".png", ".jpg", ".jpeg", ".wav", ".ogg", ".mp3", ".obj", ".glb", ".gltf", ".txt", "images/", "sounds/", "maps/", "models/", NULL };
+        bool fileErr = false;
+        for (int i = 0; fileHints[i]; i++) if (strstr(e->message, fileHints[i])) fileErr = true;
+        if (!fileErr) { snprintf(out, n, "%s", T("メッセージを読んで、書いた名前や値を確かめてください。")); return; }
+    }
     fill(t, e, out, n);
 }
 
