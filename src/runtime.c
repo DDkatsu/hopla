@@ -796,6 +796,12 @@ static void setError(const char *msg) {
 static int traceback(lua_State *l) {
     const char *m = lua_tostring(l, 1);
     if (!m) m = luaL_tolstring(l, 1, NULL);
+    // エンジンの中 (hopla:…) で止まった時は、物の x や w に数でない値が入っていないか確かめて、そちらを知らせる
+    if (m && strncmp(m, "hopla:", 6) == 0) {
+        lua_getglobal(l, "__explain_bad_values");
+        if (lua_isfunction(l, -1) && lua_pcall(l, 0, 1, 0) == LUA_OK && lua_isstring(l, -1)) m = lua_tostring(l, -1);
+        else lua_pop(l, 1);
+    }
     luaL_traceback(l, l, m, 1);
     return 1;
 }

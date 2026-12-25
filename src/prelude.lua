@@ -1711,6 +1711,16 @@ local function check_obj_values(o)
   end
 end
 
+-- エンジンの中の行 (hopla:…) で止まった時に、エンジンが呼ぶ。数の項目に変な値が入った物があれば、その説明を返す
+-- (ふだんは update の最後に確かめるが、draw の中で入れた値や hit_stop の間に入れた値はそこを通らないため)
+function __explain_bad_values()
+  for i = 1, #objects do
+    local ok, e = pcall(check_obj_values, objects[i])
+    if not ok then return tostring(e) end
+  end
+  return nil
+end
+
 function __hopla_update(dt)
   if stop_left > 0 then stop_left = stop_left - dt; return end
   update_motion(dt)
