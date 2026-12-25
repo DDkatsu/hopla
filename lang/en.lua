@@ -1125,6 +1125,8 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     for_number = { "The numbers in for are wrong", "In for i = a, b do, a or b is not a number (for example nil).", "Check that the values used in for are numbers." },
     for_table = { "A table was put directly after in", "In for _, o in find_all(\"Coin\") do, the table (the result of find_all or find_group, etc.) is written right after in, so Lua cannot take its items one by one.", "Wrap it in ipairs( ): for _, o in ipairs(find_all(\"Coin\")) do. Always add ipairs when going through the items of a table." },
     for_count = { "A table was used as a for number", "In for i = 1, b do, b is a table (such as the result of find_all) instead of a number.", "Use # to get the number of items: for i = 1, #list do. To go through the items, for _, o in ipairs(list) do is easier." },
+    plus_string = { "+ was used with text", "In Lua, + only adds numbers. You cannot join text and a number with +, as in \"Score: \" + score.", "Use .. to join text: \"Score: \" .. score. If you meant to add numbers, check that no text got in (tonumber converts text to a number)." },
+    random_empty = { "The random range is reversed", "In random(a, b), a is larger than b (e.g. random(10, 1)), so there is no number to pick.", "Put the smaller number first: random(1, 10). If you use variables, check that a does not go over b." },
     engine = { "A game command reported a problem", "", "Read the message and check the file name or value. Write image and sound paths from the project folder (e.g. images/player.png)." },
   },
 }

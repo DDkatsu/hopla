@@ -1125,6 +1125,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     for_number = { "Die Zahlen im for stimmen nicht", "In for i = a, b do ist a oder b keine Zahl (zum Beispiel nil).", "Prüfe, ob die Werte im for Zahlen sind." },
     for_table = { "Eine Tabelle steht direkt nach in", "In for _, o in find_all(\"Coin\") do steht die Tabelle (das Ergebnis von find_all oder find_group usw.) direkt nach in, daher kann Lua ihre Einträge nicht einzeln holen.", "Mit ipairs( ) umschließen: for _, o in ipairs(find_all(\"Coin\")) do. Zum Durchgehen einer Tabelle immer ipairs verwenden." },
     for_count = { "Eine Tabelle wurde als for-Zahl verwendet", "In for i = 1, b do ist b eine Tabelle (z. B. das Ergebnis von find_all) statt einer Zahl.", "Mit # bekommst du die Anzahl: for i = 1, #list do. Zum Durchgehen der Einträge ist for _, o in ipairs(list) do einfacher." },
+    plus_string = { "+ wurde mit Text verwendet", "In Lua addiert + nur Zahlen. Text und Zahl lassen sich nicht mit + verbinden, wie in \"Punkte: \" + score.", "Text verbindest du mit ..: \"Punkte: \" .. score. Wolltest du Zahlen addieren, prüfe, ob sich Text eingeschlichen hat (tonumber wandelt Text in eine Zahl um)." },
+    random_empty = { "Der Bereich von random ist vertauscht", "In random(a, b) ist a größer als b (z. B. random(10, 1)), also gibt es keine Zahl zur Auswahl.", "Schreibe die kleinere Zahl zuerst: random(1, 10). Bei Variablen prüfe, dass a nicht größer als b wird." },
     engine = { "Ein Spielbefehl hat ein Problem gemeldet", "", "Lies die Meldung und prüfe den Dateinamen oder den Wert. Pfade zu Bildern und Sounds schreibst du vom Projektordner aus (z. B. images/player.png)." },
   },
 }

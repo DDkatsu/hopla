@@ -1125,6 +1125,8 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     for_number = { "for 的数字不正确", "for i = a, b do 中的 a 或 b 不是数字（比如 nil）。", "确认 for 中使用的值是数字。" },
     for_table = { "in 后面直接写了表", "像 for _, o in find_all(\"Coin\") do 这样，把表（find_all 或 find_group 的结果等）直接写在 in 后面，Lua 无法逐个取出内容。", "用 ipairs( ) 包起来：for _, o in ipairs(find_all(\"Coin\")) do。按顺序使用表的内容时，总是加上 ipairs。" },
     for_count = { "for 的数字处写了表", "for i = 1, b do 的 b 不是数字，而是表（find_all 的结果等）。", "要用表的个数时加 #：for i = 1, #list do。按顺序使用内容的话，for _, o in ipairs(list) do 更简单。" },
+    plus_string = { "对文字使用了 +", "在 Lua 中 + 只用于数字相加。不能像 \"分数: \" + score 这样用 + 连接文字和数字。", "连接文字用 ..：\"分数: \" .. score。如果是想把数字相加，请确认没有混入文字（可以用 tonumber 转成数字）。" },
+    random_empty = { "random 的范围反了", "random(a, b) 的 a 比 b 大（例：random(10, 1)），没有可选的数字。", "把小的数字写在前面：random(1, 10)。使用变量时，请确认 a 没有超过 b。" },
     engine = { "游戏命令报告了问题", "", "阅读消息，检查文件名或数值。图片和声音的路径要从项目文件夹开始写（例如 images/player.png）。" },
   },
 }

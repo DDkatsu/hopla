@@ -264,6 +264,10 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         ID("arith_nil");
     }
     else if (HAS("attempt to perform arithmetic on a string value")) ID("arith_string");
+    // "score: " + 3 のように、数にならない文字で計算した時 (Lua 5.4 の文字の計算の言い方)
+    else if (HAS("attempt to add a 'string'") || HAS("attempt to add a 'number' with a 'string'")) ID("plus_string");
+    else if ((HAS("attempt to sub") || HAS("attempt to mul") || HAS("attempt to div") || HAS("attempt to mod") || HAS("attempt to pow") || HAS("attempt to unm") || HAS("attempt to idiv"))
+             && HAS("'string'")) ID("arith_string");
     else if (HAS("attempt to perform arithmetic")) ID("arith_other");
     else if (HAS("attempt to concatenate")) { if (quoted(m, "(", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm); ID("concat"); }
     else if (HAS("attempt to compare") && HAS("nil") && e->code[0] && compareOperands(e->code, e->name, sizeof e->name)) ID("compare_nil");
@@ -289,6 +293,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("malformed number")) ID("malformed_number");
     else if (HAS("unexpected symbol")) ID("unexpected_symbol");
     else if (HAS("stack overflow")) ID("stack_overflow");
+    else if (HAS("bad argument") && HAS("'random'") && HAS("interval is empty")) ID("random_empty");   // random(10, 1)
     else if (HAS("bad argument")) {
         if (quoted(m, " to ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm);
         ID(HAS("got nil") || HAS("got no value") ? "bad_arg_nil" : "bad_arg");
