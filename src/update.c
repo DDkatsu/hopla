@@ -1,4 +1,7 @@
-// 新しい版のお知らせ。エディタの起動時に 1 日 1 回だけ、GitHub の「いちばん新しい Release」を見に行く。
+// 新しい版のお知らせ。エディタの起動時に 1 日 1 回だけ、GitHub の Release の一覧を見に行く。
+//   releases/latest は pre-release (β版) を返さず、β版しか無い間は 404 になって何も知らせられなかったので、
+//   一覧 (新しい順) から「下書きでない・使っている版に合う」いちばん新しい版を選ぶ。
+//   正式版を使っている人には β版を知らせない。β版を使っている人には β版も正式版も知らせる。
 //   Windows: WinHTTP (別スレッド)。Linux など: curl コマンド (確かめる用)
 //   Release がまだ無い・つながらない・読めない ときは何も出さない (黙って終わる)
 //   HOPLA_UPDATE_URL で見に行く先を変えられる (確かめる用)
@@ -9,7 +12,7 @@
 #include "update.h"
 #include "runtime.h"
 
-#define DEFAULT_URL "https://api.github.com/repos/DDkatsu/hopla/releases/latest"
+#define DEFAULT_URL "https://api.github.com/repos/DDkatsu/hopla/releases?per_page=10"
 
 static volatile int state = 0;        // 0 まだ 1 調べている 2 終わった
 static char newVer[64];               // 新しい版 ("0.14.0")。無ければ空
@@ -62,14 +65,51 @@ int update_compare(const char *a, const char *b) {
     return 0;
 }
 
-static void finish(void) {
-    char tag[64] = "", url[512] = "";
-    if (body && jsonStr(body, "tag_name", tag, sizeof tag) && update_compare(tag, HOPLA_VERSION) > 0) {
-        const char *t = tag; if (*t == 'v' || *t == 'V') t++;
-        snprintf(newVer, sizeof newVer, "%s", t);
-        if (jsonStr(body, "html_url", url, sizeof url) && strncmp(url, "https://", 8) == 0) snprintf(pageUrl, sizeof pageUrl, "%s", url);
-        else snprintf(pageUrl, sizeof pageUrl, "%s", "https://github.com/DDkatsu/hopla/releases/latest");
+// "key": true / false。見つからなければ def
+static int jsonBool(const char *js, const char *end, const char *key, int def) {
+    char pat[64]; snprintf(pat, sizeof pat, "\"%s\"", key);
+    for (const char *p = strstr(js, pat); p && (!end || p < end); p = strstr(p + 1, pat)) {
+        const char *q = p + strlen(pat);
+        while (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n') q++;
+        if (*q != ':') continue;
+        q++;
+        while (*q == ' ' || *q == '\t' || *q == '\r' || *q == '\n') q++;
+        if (strncmp(q, "true", 4) == 0) return 1;
+        if (strncmp(q, "false", 5) == 0) return 0;
     }
+    return def;
+}
+static int safeTag(const char *t) {
+    if (!*t) return 0;
+    for (; *t; t++) if (!((*t >= '0' && *t <= '9') || (*t >= 'a' && *t <= 'z') || (*t >= 'A' && *t <= 'Z') || *t == '.' || *t == '-' || *t == '_')) return 0;
+    return 1;
+}
+
+int update_pick(const char *js, const char *current, char *ver, size_t vcap, char *url, size_t ucap) {
+    ver[0] = 0; url[0] = 0;
+    if (!js) return 0;
+    int curBeta = strchr(current, '-') != NULL;
+    char best[64] = "";
+    // "tag_name" ごとに1つの Release。その Release の draft / prerelease は 次の "tag_name" までにある
+    for (const char *p = strstr(js, "\"tag_name\""); p; ) {
+        const char *next = strstr(p + 1, "\"tag_name\"");
+        char tag[64];
+        if (jsonStr(p, "tag_name", tag, sizeof tag) && safeTag(tag)) {
+            int draft = jsonBool(p, next, "draft", 0), pre = jsonBool(p, next, "prerelease", 0);
+            if (!draft && (!pre || curBeta) && update_compare(tag, current) > 0 && (!best[0] || update_compare(tag, best) > 0))
+                snprintf(best, sizeof best, "%s", tag);
+        }
+        p = next;
+    }
+    if (!best[0]) return 0;
+    const char *t = best; if (*t == 'v' || *t == 'V') t++;
+    snprintf(ver, vcap, "%s", t);
+    snprintf(url, ucap, "https://github.com/DDkatsu/hopla/releases/tag/%s", best);
+    return 1;
+}
+
+static void finish(void) {
+    update_pick(body, HOPLA_VERSION, newVer, sizeof newVer, pageUrl, sizeof pageUrl);
     free(body); body = NULL; bodyLen = 0;
     state = 2;
 }
