@@ -431,6 +431,8 @@ return {
     ["例: enemy"] = "ex. : enemy",
     ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "Les objets du même groupe se trouvent ensemble avec find_group(\"enemy\"). Séparez par des espaces pour plusieurs (enemy boss)",
     ["「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)"] = "Aucune scène ni aucun script n'a le groupe « %s » (find_group renverra une liste vide)",
+    ["「命令の一覧」で %s の書き方を確かめてください。"] = "Vérifiez comment écrire %s dans la liste des commandes.",
+    ["書き方: %s"] = "Syntaxe : %s",
   },
   help = {
     start = [==[
@@ -1127,6 +1129,7 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     for_count = { "Une table a été utilisée comme nombre du for", "Dans for i = 1, b do, b est une table (comme le résultat de find_all) au lieu d'un nombre.", "Utilisez # pour avoir le nombre d'éléments : for i = 1, #list do. Pour parcourir les éléments, for _, o in ipairs(list) do est plus simple." },
     plus_string = { "+ a été utilisé avec du texte", "En Lua, + additionne seulement des nombres. On ne peut pas joindre du texte et un nombre avec +, comme dans \"Score : \" + score.", "Utilisez .. pour joindre du texte : \"Score : \" .. score. Si vous vouliez additionner des nombres, vérifiez qu'aucun texte ne s'est glissé (tonumber convertit le texte en nombre)." },
     random_empty = { "L'intervalle de random est inversé", "Dans random(a, b), a est plus grand que b (ex. random(10, 1)) : il n'y a aucun nombre à choisir.", "Mettez le plus petit nombre en premier : random(1, 10). Avec des variables, vérifiez que a ne dépasse pas b." },
+    method_global = { "{name} ne s'appelle pas avec :", "Vous avez écrit obj:{name}(...), mais {name} est une commande normale, pas une fonction de l'objet.", "Passez l'objet en premier : {name}(obj) au lieu de obj:{name}()." },
     engine = { "Une commande du jeu a signalé un problème", "", "Lisez le message et vérifiez le nom du fichier ou la valeur. Écrivez les chemins des images et des sons depuis le dossier du projet (ex. images/player.png)." },
   },
 }

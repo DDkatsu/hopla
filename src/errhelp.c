@@ -302,6 +302,11 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("'for' initial value") || HAS("'for' limit") || HAS("'for' step")) ID("for_number");
     else if (strstr(msg, "hopla:") == msg || (file[0] && !userFile(file))) ID("engine");
     else ID("engine");   // エンジンが出す、もともと分かりやすいメッセージ
+    // obj:remove() のように、ふつうの命令をオブジェクトの : で呼んだ時 (remove(obj) と書く)
+    if (strcmp(e->id, "call_nil_field") == 0 && strstr(e->message, "(method '") && e->name[0]) {
+        const ApiDoc *d = api_find(e->name, (int)strlen(e->name));
+        if (d && d->cat != AC_FIELD && d->cat != AC_EVENT && d->cat != AC_LUA && strchr(d->sig, '(')) ID("method_global");
+    }
     // find("名前") の結果が nil だった時は、見つからなかった名前を出す
     if ((strcmp(e->id, "index_nil") == 0 || strcmp(e->id, "index_nil_result") == 0 || strcmp(e->id, "call_nil_field") == 0) && strstr(e->code, "find(\"")) {
         // 1行に find がいくつかある時は、シーンに無い名前のほうを出す。近い名前があれば「もしかして」も
@@ -314,6 +319,8 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
             if (!pick) { pick = b0; pickEnd = q; }
             if (names && !hasName(names, b0, (int)(q - b0))) { pick = b0; pickEnd = q; break; }
         }
+        // obj:jump() のように find は見つかっていて関数が無いだけの時は、find のせいにしない
+        if (pick && strcmp(e->id, "call_nil_field") == 0 && names && hasName(names, pick, (int)(pickEnd - pick))) pick = NULL;
         if (pick) {
             snprintf(e->name, sizeof e->name, "%.*s", (int)(pickEnd - pick), pick);
             ID("find_nil");
@@ -378,9 +385,33 @@ static void fill(const char *tmpl, const ErrInfo *e, char *out, size_t n) {
     out[w] = 0;
 }
 
+// 命令の名前から書き方 (例: text(s, x, y, size, color, outline)) を探す。命令でなければ NULL
+static const char *apiSig(const char *name, int len) {
+    if (len <= 0) return NULL;
+    const ApiDoc *d = api_find(name, len);
+    if (!d || d->cat == AC_FIELD || d->cat == AC_EVENT || !strchr(d->sig, '(')) return NULL;
+    return d->sig;
+}
+
 void err_text(const ErrInfo *e, int part, char *out, size_t n) {
     const char *t = TE(e->id, part);
     if (part == 2 && strcmp(e->id, "engine") == 0) { snprintf(out, n, "%s", e->message); return; }
+    if (part == 3) {
+        // 命令に渡す値がおかしい時は、その命令の書き方も出す
+        const char *sig = NULL; char nm[64] = "";
+        if (strcmp(e->id, "bad_arg") == 0 || strcmp(e->id, "bad_arg_nil") == 0 || strcmp(e->id, "method_global") == 0) { sig = apiSig(e->name, (int)strlen(e->name)); snprintf(nm, sizeof nm, "%s", e->name); }
+        else if (strcmp(e->id, "engine") == 0) {   // 「tween の2番目には…」のように命令の名前で始まるメッセージ
+            int L = 0; while (L < 63 && (isalnum((unsigned char)e->message[L]) || e->message[L] == '_')) L++;
+            if (L > 0 && (e->message[L] == ' ' || e->message[L] == '(')) { sig = apiSig(e->message, L); snprintf(nm, sizeof nm, "%.*s", L, e->message); }
+        }
+        if (sig) {
+            char a[600] = "";
+            if (strcmp(e->id, "engine") == 0) snprintf(a, sizeof a, T("「命令の一覧」で %s の書き方を確かめてください。"), nm);
+            else fill(t, e, a, sizeof a);
+            snprintf(out, n, "%s %s", a, TextFormat(T("書き方: %s"), sig));
+            return;
+        }
+    }
     fill(t, e, out, n);
 }
 

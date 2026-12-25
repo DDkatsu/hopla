@@ -693,5 +693,6 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     for_count = { "Uma tabela foi usada como número do for", "Em for i = 1, b do, b é uma tabela (como o resultado de find_all) em vez de um número.", "Use # para obter a quantidade: for i = 1, #list do. Para percorrer os itens, for _, o in ipairs(list) do é mais fácil." },
     plus_string = { "+ foi usado com texto", "Em Lua, + só soma números. Não dá para juntar texto e número com +, como em \"Pontos: \" + score.", "Use .. para juntar texto: \"Pontos: \" .. score. Se a ideia era somar números, veja se não entrou texto (tonumber converte texto em número)." },
     random_empty = { "O intervalo de random está invertido", "Em random(a, b), a é maior que b (ex.: random(10, 1)), então não há número para escolher.", "Coloque o número menor primeiro: random(1, 10). Se usa variáveis, confira se a não passa de b." },
+    method_global = { "{name} não é chamado com :", "Você escreveu obj:{name}(...), mas {name} é um comando normal, não uma função dentro do objeto.", "Passe o objeto como primeiro valor: {name}(obj) em vez de obj:{name}()." },
     engine = { "Um comando do jogo informou um problema", "", "Leia a mensagem e confira o nome do arquivo ou o valor. Escreva os caminhos de imagens e sons a partir da pasta do projeto (ex.: images/player.png)." },
   },

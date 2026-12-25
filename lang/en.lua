@@ -431,6 +431,8 @@ return {
     ["例: enemy"] = "e.g. enemy",
     ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "Objects in the same group can be found together with find_group(\"enemy\"). Separate with spaces for several (enemy boss)",
     ["「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)"] = "No scene or script has the group \"%s\" (find_group will return an empty list)",
+    ["「命令の一覧」で %s の書き方を確かめてください。"] = "Check how to write %s in the command list.",
+    ["書き方: %s"] = "Usage: %s",
   },
   help = {
     start = [==[
@@ -1127,6 +1129,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     for_count = { "A table was used as a for number", "In for i = 1, b do, b is a table (such as the result of find_all) instead of a number.", "Use # to get the number of items: for i = 1, #list do. To go through the items, for _, o in ipairs(list) do is easier." },
     plus_string = { "+ was used with text", "In Lua, + only adds numbers. You cannot join text and a number with +, as in \"Score: \" + score.", "Use .. to join text: \"Score: \" .. score. If you meant to add numbers, check that no text got in (tonumber converts text to a number)." },
     random_empty = { "The random range is reversed", "In random(a, b), a is larger than b (e.g. random(10, 1)), so there is no number to pick.", "Put the smaller number first: random(1, 10). If you use variables, check that a does not go over b." },
+    method_global = { "{name} is not called with :", "You wrote obj:{name}(...), but {name} is a regular command, not a function inside the object.", "Pass the object as the first value: {name}(obj) instead of obj:{name}()." },
     engine = { "A game command reported a problem", "", "Read the message and check the file name or value. Write image and sound paths from the project folder (e.g. images/player.png)." },
   },
 }

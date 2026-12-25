@@ -431,6 +431,8 @@ return {
     ["例: enemy"] = "z. B. enemy",
     ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "Objekte derselben Gruppe findest du gemeinsam mit find_group(\"enemy\"). Mit Leerzeichen getrennt mehrere (enemy boss)",
     ["「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)"] = "Keine Szene und kein Skript hat die Gruppe „%s“ (find_group liefert eine leere Liste)",
+    ["「命令の一覧」で %s の書き方を確かめてください。"] = "Sieh in der Befehlsliste nach, wie %s geschrieben wird.",
+    ["書き方: %s"] = "Schreibweise: %s",
   },
   help = {
     start = [==[
@@ -1127,6 +1129,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     for_count = { "Eine Tabelle wurde als for-Zahl verwendet", "In for i = 1, b do ist b eine Tabelle (z. B. das Ergebnis von find_all) statt einer Zahl.", "Mit # bekommst du die Anzahl: for i = 1, #list do. Zum Durchgehen der Einträge ist for _, o in ipairs(list) do einfacher." },
     plus_string = { "+ wurde mit Text verwendet", "In Lua addiert + nur Zahlen. Text und Zahl lassen sich nicht mit + verbinden, wie in \"Punkte: \" + score.", "Text verbindest du mit ..: \"Punkte: \" .. score. Wolltest du Zahlen addieren, prüfe, ob sich Text eingeschlichen hat (tonumber wandelt Text in eine Zahl um)." },
     random_empty = { "Der Bereich von random ist vertauscht", "In random(a, b) ist a größer als b (z. B. random(10, 1)), also gibt es keine Zahl zur Auswahl.", "Schreibe die kleinere Zahl zuerst: random(1, 10). Bei Variablen prüfe, dass a nicht größer als b wird." },
+    method_global = { "{name} wird nicht mit : aufgerufen", "Du hast obj:{name}(...) geschrieben, aber {name} ist ein normaler Befehl, keine Funktion im Objekt.", "Übergib das Objekt als ersten Wert: {name}(obj) statt obj:{name}()." },
     engine = { "Ein Spielbefehl hat ein Problem gemeldet", "", "Lies die Meldung und prüfe den Dateinamen oder den Wert. Pfade zu Bildern und Sounds schreibst du vom Projektordner aus (z. B. images/player.png)." },
   },
 }
