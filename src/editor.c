@@ -3658,6 +3658,7 @@ int run_editor(const char *projectDir) {
                 code_set_names(3, (const char *const *)sceneList, sceneCount);
                 // まちがいの印用: すべてのシーンのオブジェクトの名前 (ファイルから。開いているシーンは今の中身)
                 static char **fileNames = NULL; static int fileN = 0; static long sig = -1; static double sigT = 0;
+                static char fileGroups[2048] = "";   // ほかのシーンの group = "…" (空白区切り)
                 if (GetTime() - sigT > 2.0) {
                     sigT = GetTime();
                     long sg = sceneCount;
@@ -3665,7 +3666,7 @@ int run_editor(const char *projectDir) {
                     if (sg != sig) {
                         sig = sg;
                         for (int i = 0; i < fileN; i++) free(fileNames[i]);
-                        fileN = 0;
+                        fileN = 0; fileGroups[0] = 0;
                         for (int i = 0; i < sceneCount; i++) {
                             if (strcmp(sceneList[i], sceneName) == 0) continue;
                             char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneList[i]);
@@ -3675,6 +3676,11 @@ int run_editor(const char *projectDir) {
                                 if (!e0 || e0 - b0 >= 128) continue;
                                 fileNames = realloc(fileNames, sizeof(char *) * (fileN + 1));
                                 fileNames[fileN] = malloc(e0 - b0 + 1); memcpy(fileNames[fileN], b0, e0 - b0); fileNames[fileN][e0 - b0] = 0; fileN++;
+                            }
+                            for (const char *q = strstr(t, "group = \""); q; q = strstr(q + 1, "group = \"")) {
+                                const char *b0 = q + 9, *e0 = strchr(b0, '"');
+                                size_t L = strlen(fileGroups);
+                                if (e0 && L + (e0 - b0) + 2 < sizeof fileGroups) { memcpy(fileGroups + L, b0, e0 - b0); fileGroups[L + (e0 - b0)] = ' '; fileGroups[L + (e0 - b0) + 1] = 0; }
                             }
                             UnloadFileText(t);
                         }
@@ -3686,6 +3692,25 @@ int run_editor(const char *projectDir) {
                 for (int i = 0; i < objCount; i++) allNames[an++] = objs[i].name;
                 for (int i = 0; i < fileN; i++) allNames[an++] = fileNames[i];
                 code_set_names(4, allNames, an);
+                {   // find_group("…") の候補: グループの名前 (今のシーンとほかのシーンから、重ならないように)
+                    static char gbuf[4096]; static const char *glist[128]; int gn = 0; size_t gw = 0;
+                    for (int i = -1; i < objCount && gn < 128; i++) {
+                        const char *src = i < 0 ? fileGroups : objs[i].group;
+                        const char *p = src;
+                        while (*p && gn < 128) {
+                            while (*p == ' ' || *p == ',') p++;
+                            const char *e = p; while (*e && *e != ' ' && *e != ',') e++;
+                            size_t L = (size_t)(e - p);
+                            if (L > 0 && gw + L + 1 < sizeof gbuf) {
+                                bool dup = false;
+                                for (int k = 0; k < gn; k++) if (strlen(glist[k]) == L && strncmp(glist[k], p, L) == 0) dup = true;
+                                if (!dup) { memcpy(gbuf + gw, p, L); gbuf[gw + L] = 0; glist[gn++] = gbuf + gw; gw += L + 1; }
+                            }
+                            p = e;
+                        }
+                    }
+                    code_set_names(5, glist, gn);
+                }
             }
             int r = code_draw(CA, mouse, mPressed, mDown, mReleased, !blocked && focusId == 0, allowExt);
             if (r == CODE_EXTERNAL) plat_open_path(code_path());

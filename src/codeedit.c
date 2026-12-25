@@ -60,7 +60,7 @@ static Warn warns[MAX_WARN]; static int warnCount = 0;
 static bool acOpen = false; static int acSel = 0;
 static const char *acItems[8]; static int acCount = 0; static int acFrom = 0;
 // 文字列の中の候補 (find("…") ならオブジェクトの名前、image("…") なら画像…)。エディタから毎フレーム渡される
-enum { NM_OBJ, NM_IMAGE, NM_SOUND, NM_SCENE, NM_ALLOBJ, NM_KINDS };   // NM_ALLOBJ: すべてのシーンのオブジェクトの名前 (まちがいの印用)
+enum { NM_OBJ, NM_IMAGE, NM_SOUND, NM_SCENE, NM_ALLOBJ, NM_GROUP, NM_KINDS };   // NM_ALLOBJ: すべてのシーンのオブジェクトの名前 (まちがいの印用)
 static const char *const *nmList[NM_KINDS]; static int nmCount[NM_KINDS];
 static char acBuf[8][160]; static bool acInStr = false; static char acQuote = '"';
 void code_set_names(int kind, const char *const *names, int n) { if (kind >= 0 && kind < NM_KINDS) { nmList[kind] = names; nmCount[kind] = n; } }
@@ -888,7 +888,7 @@ static int nameStringAt(const char *s, int c, int *start, char *quote) {
     static const struct { const char *f; int kind; } F[] = {
         { "find", NM_OBJ }, { "find_all", NM_OBJ }, { "spawn", NM_OBJ }, { "send", NM_OBJ },
         { "image", NM_IMAGE }, { "image_frame", NM_IMAGE }, { "image_part", NM_IMAGE }, { "image_size", NM_IMAGE }, { "billboard", NM_IMAGE },
-        { "sound", NM_SOUND }, { "music", NM_SOUND }, { "change_scene", NM_SCENE },
+        { "sound", NM_SOUND }, { "music", NM_SOUND }, { "change_scene", NM_SCENE }, { "find_group", NM_GROUP },
     };
     for (size_t k = 0; k < sizeof F / sizeof F[0]; k++)
         if ((int)strlen(F[k].f) == n && strncmp(F[k].f, s + b, n) == 0) { *start = qs + 1; *quote = q; return F[k].kind; }

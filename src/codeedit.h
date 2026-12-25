@@ -16,7 +16,7 @@ void code_goto(int line, const char *note);
 const char *code_help_page(void);
 const char *code_help_word(void);
 // エディタの領域 A に描いて入力を処理する。戻り値は CODE_*
-// find("…") / image("…") / sound("…") / change_scene("…") の中で出す候補 (kind: 0 オブジェクト 1 画像 2 音 3 シーン 4 すべてのシーンの物の名前)。
+// find("…") / image("…") / sound("…") / change_scene("…") の中で出す候補 (kind: 0 オブジェクト 1 画像 2 音 3 シーン 4 すべてのシーンの物の名前 5 グループ)。
 // code_draw の前に毎回渡す (名前は code_draw の中で写して使う)
 void code_set_names(int kind, const char *const *names, int n);
 int code_draw(Rectangle A, Vector2 mouse, bool pressed, bool down, bool released, bool input, bool allowExternal);
