@@ -145,9 +145,37 @@ static Color getColorRaw(lua_State *l, int idx, Color def) {
             }
             luaL_error(l, T("色 \"%s\" の書き方が違います (例: \"#ff8800\")"), s);
         }
-        for (size_t i = 0; i < sizeof namedColors / sizeof namedColors[0]; i++) {
+        size_t NC = sizeof namedColors / sizeof namedColors[0];
+        for (size_t i = 0; i < NC; i++) {
             if (strcmp(namedColors[i].name, s) == 0) return namedColors[i].c;
         }
+        // "Red" "WHITE" のような大文字も同じ色にする
+        char low[32]; size_t ln = 0;
+        for (; s[ln] && ln < sizeof low - 1; ln++) low[ln] = (char)tolower((unsigned char)s[ln]);
+        low[ln] = 0;
+        if (!s[ln]) for (size_t i = 0; i < NC; i++) if (strcmp(namedColors[i].name, low) == 0) return namedColors[i].c;
+        // 打ちまちがい ("redd" "yelow" など) には近い名前を出す
+        const char *best = NULL; int bd = 99;
+        if (!s[ln] && ln > 0) for (size_t i = 0; i < NC; i++) {
+            const char *a2 = namedColors[i].name; int la = (int)strlen(a2), lb = (int)ln;
+            if (la > 30 || (unsigned char)a2[0] >= 0x80) continue;
+            int prev[32], cur[32];
+            for (int j = 0; j <= lb; j++) prev[j] = j;
+            for (int i2 = 1; i2 <= la; i2++) {
+                cur[0] = i2;
+                for (int j = 1; j <= lb; j++) {
+                    int c2 = prev[j - 1] + (a2[i2 - 1] != low[j - 1]);
+                    if (prev[j] + 1 < c2) c2 = prev[j] + 1;
+                    if (cur[j - 1] + 1 < c2) c2 = cur[j - 1] + 1;
+                    cur[j] = c2;
+                }
+                memcpy(prev, cur, sizeof(int) * (lb + 1));
+            }
+            if (prev[lb] < bd) { bd = prev[lb]; best = a2; }
+        }
+        int lim = (int)ln / 3; if (lim < 1) lim = 1;
+        if (best && bd <= lim)
+            luaL_error(l, T("\"%s\" という色は知りません。もしかして \"%s\"?"), s, best);
         luaL_error(l, T("\"%s\" という色は知りません (例: \"red\", \"#ff8800\", {255,128,0})"), s);
     }
     if (lua_istable(l, idx)) {

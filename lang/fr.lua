@@ -433,6 +433,7 @@ return {
     ["「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)"] = "Aucune scène ni aucun script n'a le groupe « %s » (find_group renverra une liste vide)",
     ["「命令の一覧」で %s の書き方を確かめてください。"] = "Vérifiez comment écrire %s dans la liste des commandes.",
     ["書き方: %s"] = "Syntaxe : %s",
+    ["\"%s\" という色は知りません。もしかして \"%s\"?"] = "Couleur « %s » inconnue. Vouliez-vous dire « %s » ?",
   },
   help = {
     start = [==[
