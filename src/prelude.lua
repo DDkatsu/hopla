@@ -1777,9 +1777,31 @@ local function draw_trail(o)
   o.x, o.y, o.rotation = ox, oy, orot
 end
 
+-- 画面の外の物は描かない (横に長いステージなどで、見えない物の分だけ軽くなる)。
+-- 四角・丸・画像で w と h がある物だけ。回っていても、影やふちがあってもはみ出さないよう広めに見る
+local view_l, view_t, view_r, view_b = 0, 0, 0, 0
+local function set_view()
+  local z = camera.zoom or 1; if z <= 0 then z = 1 end
+  local hw, hh = width() / 2 / z, height() / 2 / z
+  if (camera.rotation or 0) ~= 0 then local d = math.sqrt(hw * hw + hh * hh); hw, hh = d, d end
+  local cx, cy
+  if cam_active() then cx, cy = cam_center() else cx, cy = width() / 2, height() / 2 end
+  view_l, view_t, view_r, view_b = cx - hw, cy - hh, cx + hw, cy + hh
+end
+local CULL_TYPES = { rect = true, circle = true, image = true }
+local function off_view(o)
+  if not CULL_TYPES[o.type] then return false end
+  local w, h = tonumber(o.w) or 0, tonumber(o.h) or 0
+  if w <= 0 or h <= 0 then return false end
+  local x, y, bw, bh = box_of(o)
+  local m = (bw > bh and bw or bh) * 0.5 + 16 + (tonumber(o.border_width) or 3) * (tonumber(o.scale) or 1)
+  return x + bw + m < view_l or x - m > view_r or y + bh + m < view_t or y - m > view_b
+end
+
 function __hopla_draw()
   local arr = order_of(objects)
   local ui = {}
+  set_view()
   world_begin()
   local maps_sorted = {}
   for i, m in ipairs(maps) do maps_sorted[i] = m end
@@ -1793,7 +1815,7 @@ function __hopla_draw()
     elseif not o.__removed then
       if o.trail then draw_trail(o) end
       set_alpha(o.alpha or 1)   -- alpha (0〜1) はスクリプトの draw にも効く
-      draw_obj(o)
+      if not off_view(o) then draw_obj(o) end
       if not o.__blink then call(o, "draw") end
       __obj_fx()
       set_alpha(1)
