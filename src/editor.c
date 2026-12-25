@@ -100,6 +100,7 @@ typedef struct {
     char text[4096];                     // セリフなど長い文もそのまま持つ
     float size;
     char script[256];
+    char group[128];                     // グループ (find_group 用)。表で書かれていた時は extra のまま
     bool visible, flip;
     bool draggable, shadow, hasBorder;   // マウスでドラッグできる / 影 / ふち
     bool ui; float light;                // 一番手前に表示 (UI) / 光の半径 (0 で光らない)
@@ -309,6 +310,7 @@ static char *serializeScene(void) {
         if (o->type == OT_TEXT) { sbAdd(&b, ", text = "); sbStr(&b, o->text); sbAdd(&b, ", size = %g", o->size); }
         if (o->type == OT_IMAGE) { sbAdd(&b, ", image = "); sbStr(&b, o->image); sbAdd(&b, ", flip = %s", o->flip ? "true" : "false"); }
         if (o->script[0]) { sbAdd(&b, ", script = "); sbStr(&b, o->script); }
+        if (o->group[0] && !strstr(o->extra, ", group = ")) { sbAdd(&b, ", group = "); sbStr(&b, o->group); }
         if (o->draggable) sbAdd(&b, ", draggable = true");
         if (o->ui) sbAdd(&b, ", ui = true");
         if (o->light > 0) sbAdd(&b, ", light = %g", o->light);
@@ -430,6 +432,7 @@ static void collectExtra(lua_State *l, char *out, size_t cap) {
             const char *k = lua_tostring(l, -2);
             bool known = false;
             for (size_t i = 0; i < sizeof KNOWN_KEYS / sizeof KNOWN_KEYS[0]; i++) if (strcmp(k, KNOWN_KEYS[i]) == 0) known = true;
+            if (strcmp(k, "group") == 0 && lua_type(l, -1) == LUA_TSTRING) known = true;   // 文字のグループはインスペクターで。表 { "a", "b" } はそのまま残す
             if (!known && isIdent(k)) {
                 SB b = { 0 };
                 sbAdd(&b, ", %s = ", k);
@@ -485,6 +488,9 @@ static void parseSceneText(const char *text) {
                     fitField(o.text, sizeof o.text, getStrField(l, "text", ""));
                     o.size = getNumField(l, "size", 24);
                     fitField(o.script, sizeof o.script, getStrField(l, "script", ""));
+                    lua_getfield(l, -1, "group");
+                    if (lua_type(l, -1) == LUA_TSTRING) fitField(o.group, sizeof o.group, lua_tostring(l, -1));
+                    lua_pop(l, 1);
                     o.visible = getBoolField(l, "visible", true);
                     o.flip = getBoolField(l, "flip", false);
                     o.draggable = getBoolField(l, "draggable", false);
@@ -2597,6 +2603,14 @@ static void drawInspectorBody(Rectangle P, float *yp) {
     }
     tip((Rectangle){ fx, y, fw, 34 }, T("スクリプトから find(\"名前\") でこのオブジェクトを探せます"));
     y += 44;
+    if (!strstr(o->extra, ", group = ")) {   // シーンに表 { "a", "b" } で書いてある時は、ここには出さない (そのまま残す)
+        fieldLabel(T("グループ"), x, y);
+        Rectangle gr = { fx, y, fw, 34 };
+        textField(ID(52), gr, o->group, sizeof o->group);
+        if (!o->group[0] && focusId != ID(52)) txt(T("例: enemy"), gr.x + 10, gr.y + 8, 15, (Color){ 0x9F, 0xC4, 0xD0, 255 });
+        tip(gr, T("同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"));
+        y += 44;
+    }
 
     float hw = (fw - 8) / 2;
     fieldLabel(T("位置"), x, y);

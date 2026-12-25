@@ -427,6 +427,9 @@ return {
     ["Tab: 欄を切りかえ"] = "Tab: switch field",
     ["行へ移動 (1〜%d):"] = "Go to line (1-%d):",
     ["find_group にはグループの名前を文字で渡します (例: find_group(\"enemy\"))"] = "find_group needs a group name as text (for example find_group(\"enemy\"))",
+    ["グループ"] = "Group",
+    ["例: enemy"] = "e.g. enemy",
+    ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "Objects in the same group can be found together with find_group(\"enemy\"). Separate with spaces for several (enemy boss)",
   },
   help = {
     start = [==[

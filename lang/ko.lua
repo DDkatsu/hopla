@@ -427,6 +427,9 @@ return {
     ["Tab: 欄を切りかえ"] = "Tab: 입력칸 전환",
     ["行へ移動 (1〜%d):"] = "줄로 이동 (1〜%d):",
     ["find_group にはグループの名前を文字で渡します (例: find_group(\"enemy\"))"] = "find_group 에는 그룹 이름을 글자로 넘깁니다 (예: find_group(\"enemy\"))",
+    ["グループ"] = "그룹",
+    ["例: enemy"] = "예: enemy",
+    ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "같은 그룹의 오브젝트는 find_group(\"enemy\") 로 한꺼번에 찾을 수 있습니다. 공백으로 구분하면 여러 개 (enemy boss)",
   },
   help = {
     start = [==[

@@ -427,6 +427,9 @@ return {
     ["Tab: 欄を切りかえ"] = "Tab：切换输入框",
     ["行へ移動 (1〜%d):"] = "跳转到行 (1〜%d)：",
     ["find_group にはグループの名前を文字で渡します (例: find_group(\"enemy\"))"] = "find_group 需要传入组名文字（例：find_group(\"enemy\")）",
+    ["グループ"] = "组",
+    ["例: enemy"] = "例：enemy",
+    ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "同一组的对象可以用 find_group(\"enemy\") 一起找到。用空格分隔可以写多个（enemy boss）",
   },
   help = {
     start = [==[
