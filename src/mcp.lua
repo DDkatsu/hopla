@@ -302,6 +302,10 @@ The user's language is "%s". Talk to the user in that language and use it for in
   Share state with `_G.score = 1` (read it as score elsewhere), call another object's function with send("Name", "func", ...),
   or find("Name") and change its fields. A common pattern: an invisible "Game" object whose script runs the rules and draws the board.
 - Spawn copies at runtime with spawn("Template", x, y) (put an invisible template object in the scene), delete with remove(obj).
+- Many objects with one name: find_all("Coin") returns a list. Different kinds that share a role (bats and slimes as enemies):
+  give them group = "enemy" (in the scene, or self.group = "enemy" in start(); several groups: "enemy boss"),
+  then `for _, e in ipairs(find_group("enemy")) do ... end` and in_group(obj, "enemy"). spawn() copies keep the group.
+  Hidden templates are included in find_all/find_group, so skip `o.visible == false` if needed.
 - Screen size: width(), height(). Random: random(a, b). Collisions: hit(a, b), hit_circle(a, b).
 - Keys for key()/key_pressed(): "left" "right" "up" "down" "space" "enter" "escape" "shift" "ctrl" "alt" "tab" "a".."z" "0".."9" "f1".."f12".
 - The game auto-reloads when a .lua file is saved, so the user sees your edits right away if the game is open.
