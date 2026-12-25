@@ -406,7 +406,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Ctrl+H : remplacer (en haut le texte cherché, en bas le remplacement. Tab change de champ / Entrée : remplace une occurrence et passe à la suivante / Ctrl+Entrée ou « Tout » : tout remplacer. Ctrl+Z annule)
 - Ctrl+G : aller à une ligne (tapez le numéro puis Entrée)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
-- Dans find(" / image(" / sound(" / change_scene(", les noms des objets, images, sons et scènes sont proposés
+- Dans find(" / image(" / sound(" / change_scene(" / find_group(", les noms des objets, images, sons, scènes et groupes sont proposés
 - F1 : ouvrir l'explication de la commande sous le curseur
 - Ctrl + molette, Ctrl + / Ctrl - : changer la taille du texte
 ## Pendant le jeu

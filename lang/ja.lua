@@ -411,7 +411,7 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 - Ctrl+H: 置きかえ (上に探す文字、下に置きかえる文字。Tab で欄を切りかえ / Enter: 1つ置きかえて次へ / Ctrl+Enter か「すべて」: まとめて置きかえ。Ctrl+Z で戻せます)
 - Ctrl+G: 行へ移動 (番号を打って Enter)
 - Tab または Enter: 入力候補を決める / ↑↓: 候補を選ぶ / Esc: 候補を閉じる
-- find(" / image(" / sound(" / change_scene(" の中では、オブジェクト・画像・音・シーンの名前が候補に出ます
+- find(" / image(" / sound(" / change_scene(" / find_group(" の中では、オブジェクト・画像・音・シーン・グループの名前が候補に出ます
 - F1: カーソルのところの命令の説明を開く
 - Ctrl + ホイール, Ctrl + / Ctrl -: 文字の大きさを変える
 ## ゲームを動かしている時

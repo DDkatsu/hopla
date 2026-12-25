@@ -3663,6 +3663,7 @@ int run_editor(const char *projectDir) {
                     sigT = GetTime();
                     long sg = sceneCount;
                     for (int i = 0; i < sceneCount; i++) { char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneList[i]); sg = sg * 31 + GetFileModTime(pj(rel)); }
+                    sg = sg * 31 + GetFileModTime(code_path());   // 今のスクリプトを保存したら group = "…" を読み直す
                     if (sg != sig) {
                         sig = sg;
                         for (int i = 0; i < fileN; i++) free(fileNames[i]);
@@ -3684,6 +3685,22 @@ int run_editor(const char *projectDir) {
                             }
                             UnloadFileText(t);
                         }
+                        // スクリプトの中で self.group = "…" と付けたグループも (印を付けまちがえないように)
+                        FilePathList sf = LoadDirectoryFilesEx(pj("scripts"), ".lua", true);
+                        for (unsigned fi = 0; fi < sf.count; fi++) {
+                            char *t = LoadFileText(sf.paths[fi]); if (!t) continue;
+                            for (const char *q = strstr(t, "group"); q; q = strstr(q + 1, "group")) {
+                                const char *b0 = q + 5; while (*b0 == ' ') b0++;
+                                if (*b0 != '=' || b0[1] == '=') continue;
+                                b0++; while (*b0 == ' ') b0++;
+                                if (*b0 != '"' && *b0 != '\'') continue;
+                                char qc = *b0++; const char *e0 = strchr(b0, qc);
+                                size_t L = strlen(fileGroups);
+                                if (e0 && e0 - b0 < 128 && !memchr(b0, '\n', e0 - b0) && L + (e0 - b0) + 2 < sizeof fileGroups) { memcpy(fileGroups + L, b0, e0 - b0); fileGroups[L + (e0 - b0)] = ' '; fileGroups[L + (e0 - b0) + 1] = 0; }
+                            }
+                            UnloadFileText(t);
+                        }
+                        UnloadDirectoryFiles(sf);
                     }
                 }
                 static const char **allNames = NULL; static int allCap = 0;

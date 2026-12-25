@@ -406,7 +406,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Strg+H: ersetzen (oben der Suchtext, unten der Ersatz. Tab wechselt das Feld / Enter: einen Treffer ersetzen und weiter / Strg+Enter oder „Alle“: alle ersetzen. Strg+Z macht es rückgängig)
 - Strg+G: zu Zeile springen (Nummer eingeben, dann Enter)
 - Tab oder Enter: Vorschlag übernehmen / Hoch und Runter: auswählen / Esc: Vorschläge schließen
-- In find(" / image(" / sound(" / change_scene(" werden Namen von Objekten, Bildern, Sounds und Szenen vorgeschlagen
+- In find(" / image(" / sound(" / change_scene(" / find_group(" werden Namen von Objekten, Bildern, Sounds, Szenen und Gruppen vorgeschlagen
 - F1: Erklärung zum Befehl unter dem Cursor öffnen
 - Strg + Mausrad, Strg + / Strg -: Textgröße ändern
 ## Während das Spiel läuft

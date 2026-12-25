@@ -406,7 +406,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 - Ctrl+H: 바꾸기 (위에 찾을 글자, 아래에 바꿀 글자. Tab 으로 입력칸 전환 / Enter: 하나 바꾸고 다음으로 / Ctrl+Enter 또는 「모두」: 한꺼번에 바꾸기. Ctrl+Z 로 되돌릴 수 있습니다)
 - Ctrl+G: 줄로 이동 (번호를 치고 Enter)
 - Tab 또는 Enter: 후보 확정 / 위아래: 선택 / Esc: 후보 닫기
-- find(" / image(" / sound(" / change_scene(" 안에서는 오브젝트·이미지·소리·씬 이름이 후보로 나옵니다
+- find(" / image(" / sound(" / change_scene(" / find_group(" 안에서는 오브젝트·이미지·소리·씬·그룹 이름이 후보로 나옵니다
 - F1: 커서 위치의 명령 설명 열기
 - Ctrl + 휠, Ctrl + / Ctrl -: 글자 크기 변경
 ## 게임 실행 중

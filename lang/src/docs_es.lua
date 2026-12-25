@@ -406,7 +406,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Ctrl+H: reemplazar (arriba el texto a buscar, abajo el reemplazo. Tab cambia de campo / Enter: reemplaza uno y va al siguiente / Ctrl+Enter o «Todo»: reemplaza todos. Ctrl+Z lo deshace)
 - Ctrl+G: ir a una línea (escribe el número y Enter)
 - Tab o Intro: aceptar una sugerencia / Arriba y Abajo: elegir / Esc: cerrar sugerencias
-- Dentro de find(" / image(" / sound(" / change_scene(" se sugieren los nombres de objetos, imágenes, sonidos y escenas
+- Dentro de find(" / image(" / sound(" / change_scene(" / find_group(" se sugieren los nombres de objetos, imágenes, sonidos, escenas y grupos
 - F1: abrir la explicación de la orden bajo el cursor
 - Ctrl + rueda, Ctrl + / Ctrl -: cambiar el tamaño del texto
 ## Con el juego en marcha

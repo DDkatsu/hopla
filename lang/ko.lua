@@ -430,6 +430,7 @@ return {
     ["グループ"] = "그룹",
     ["例: enemy"] = "예: enemy",
     ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "같은 그룹의 오브젝트는 find_group(\"enemy\") 로 한꺼번에 찾을 수 있습니다. 공백으로 구분하면 여러 개 (enemy boss)",
+    ["「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)"] = "\"%s\" 그룹은 씬에도 스크립트에도 없습니다 (find_group 은 빈 목록이 됩니다)",
   },
   help = {
     start = [==[
@@ -839,7 +840,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 - Ctrl+H: 바꾸기 (위에 찾을 글자, 아래에 바꿀 글자. Tab 으로 입력칸 전환 / Enter: 하나 바꾸고 다음으로 / Ctrl+Enter 또는 「모두」: 한꺼번에 바꾸기. Ctrl+Z 로 되돌릴 수 있습니다)
 - Ctrl+G: 줄로 이동 (번호를 치고 Enter)
 - Tab 또는 Enter: 후보 확정 / 위아래: 선택 / Esc: 후보 닫기
-- find(" / image(" / sound(" / change_scene(" 안에서는 오브젝트·이미지·소리·씬 이름이 후보로 나옵니다
+- find(" / image(" / sound(" / change_scene(" / find_group(" 안에서는 오브젝트·이미지·소리·씬·그룹 이름이 후보로 나옵니다
 - F1: 커서 위치의 명령 설명 열기
 - Ctrl + 휠, Ctrl + / Ctrl -: 글자 크기 변경
 ## 게임 실행 중

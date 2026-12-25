@@ -406,7 +406,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Ctrl+H: replace (find text on top, replacement below. Tab switches fields / Enter: replace one and go to the next / Ctrl+Enter or "All": replace all. Ctrl+Z undoes it)
 - Ctrl+G: go to line (type the number, then Enter)
 - Tab or Enter: accept a suggestion / Up and Down: choose / Esc: close suggestions
-- Inside find(" / image(" / sound(" / change_scene(", the names of objects, images, sounds and scenes are suggested
+- Inside find(" / image(" / sound(" / change_scene(" / find_group(", the names of objects, images, sounds, scenes and groups are suggested
 - F1: open the explanation of the command under the cursor
 - Ctrl + wheel, Ctrl + / Ctrl -: change the text size
 ## While the game runs

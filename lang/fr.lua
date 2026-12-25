@@ -430,6 +430,7 @@ return {
     ["グループ"] = "Groupe",
     ["例: enemy"] = "ex. : enemy",
     ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "Les objets du même groupe se trouvent ensemble avec find_group(\"enemy\"). Séparez par des espaces pour plusieurs (enemy boss)",
+    ["「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)"] = "Aucune scène ni aucun script n'a le groupe « %s » (find_group renverra une liste vide)",
   },
   help = {
     start = [==[
@@ -839,7 +840,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Ctrl+H : remplacer (en haut le texte cherché, en bas le remplacement. Tab change de champ / Entrée : remplace une occurrence et passe à la suivante / Ctrl+Entrée ou « Tout » : tout remplacer. Ctrl+Z annule)
 - Ctrl+G : aller à une ligne (tapez le numéro puis Entrée)
 - Tab ou Entrée : accepter une suggestion / Haut et Bas : choisir / Échap : fermer les suggestions
-- Dans find(" / image(" / sound(" / change_scene(", les noms des objets, images, sons et scènes sont proposés
+- Dans find(" / image(" / sound(" / change_scene(" / find_group(", les noms des objets, images, sons, scènes et groupes sont proposés
 - F1 : ouvrir l'explication de la commande sous le curseur
 - Ctrl + molette, Ctrl + / Ctrl - : changer la taille du texte
 ## Pendant le jeu

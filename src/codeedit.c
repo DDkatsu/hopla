@@ -810,6 +810,25 @@ static void checkNameRefs(int li) {
             for (int k = 0; k < nmCount[NM_SCENE]; k++) { int d = editDist(nmList[NM_SCENE][k], nm); if (d < best) { best = d; sug = nmList[NM_SCENE][k]; } }
             int lim = len / 3; if (lim < 1) lim = 1;
             if (best > lim) sug = NULL;
+        } else if (kind == NM_GROUP) {
+            // グループはスクリプトで self.group = "…" と付けることもあるので、近い名前がある (打ちまちがいらしい) 時だけ印を付ける
+            if (nmCount[NM_GROUP] == 0) continue;
+            bool found = false; int best = 99;
+            for (int k = 0; k < nmCount[NM_GROUP]; k++) {
+                const char *g = nmList[NM_GROUP][k];
+                if (!g) continue;
+                if (strcmp(g, nm) == 0) { found = true; break; }
+                int d = editDist(g, nm); if (d < best) { best = d; sug = g; }
+            }
+            if (found) continue;
+            int lim = len / 3; if (lim < 1) lim = 1;
+            if (best > lim || !sug) continue;
+            // このスクリプトのほかの所にも "名前" があれば (group = "名前" で付けている時など) 印は付けない
+            char qn[132]; snprintf(qn, sizeof qn, "\"%s\"", nm);
+            int seen = 0;
+            for (int k = 0; k < lineCount && seen < 2; k++) for (const char *f = strstr(lines[k], qn); f && seen < 2; f = strstr(f + 1, qn)) seen++;
+            if (seen >= 2) continue;
+            wk = 5;
         }
         if (wk < 0) continue;
         Warn *w = &warns[warnCount++];
@@ -846,6 +865,7 @@ static void warnText(const Warn *w, char *out, size_t n) {
     if (w->kind >= 2) {
         const char *base = w->kind == 2 ? T("「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)")
                          : w->kind == 3 ? T("「%s」というファイルは、プロジェクトのフォルダにありません")
+                         : w->kind == 5 ? T("「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)")
                          : T("「%s」というシーンはありません");
         char a[400]; snprintf(a, sizeof a, base, w->name);
         if (w->suggest[0]) { char b[300]; snprintf(b, sizeof b, T("もしかして「%s」?"), w->suggest); snprintf(out, n, "%s  %s", a, b); }

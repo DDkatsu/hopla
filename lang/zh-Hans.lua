@@ -430,6 +430,7 @@ return {
     ["グループ"] = "组",
     ["例: enemy"] = "例：enemy",
     ["同じグループの物は find_group(\"enemy\") でまとめて探せます。空白で区切るといくつでも (enemy boss)"] = "同一组的对象可以用 find_group(\"enemy\") 一起找到。用空格分隔可以写多个（enemy boss）",
+    ["「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)"] = "场景和脚本中都没有“%s”这个组（find_group 会返回空列表）",
   },
   help = {
     start = [==[
@@ -839,7 +840,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - Ctrl+H：替换（上面是查找内容，下面是替换内容。Tab 切换输入框 / Enter：替换一处并前往下一处 / Ctrl+Enter 或“全部”：全部替换。可按 Ctrl+Z 撤销）
 - Ctrl+G：跳转到行（输入行号后按 Enter）
 - Tab 或 Enter：确定输入提示 / ↑↓：选择提示 / Esc：关闭提示
-- 在 find(" / image(" / sound(" / change_scene(" 中，会提示对象、图片、声音和场景的名称
+- 在 find(" / image(" / sound(" / change_scene(" / find_group(" 中，会提示对象、图片、声音、场景和组的名称
 - F1：打开光标处命令的说明
 - Ctrl + 滚轮、Ctrl + / Ctrl -：改变文字大小
 ## 游戏运行时
