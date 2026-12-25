@@ -434,6 +434,7 @@ return {
     ["「命令の一覧」で %s の書き方を確かめてください。"] = "Veja como escrever %s na lista de comandos.",
     ["書き方: %s"] = "Uso: %s",
     ["\"%s\" という色は知りません。もしかして \"%s\"?"] = "Não conheço a cor \"%s\". Você quis dizer \"%s\"?",
+    ["「%s」は見つかりません。もしかして \"%s\"? (ゲームのフォルダからの場所で書きます)"] = "\"%s\" não foi encontrado. Você quis dizer \"%s\"? (escreva o caminho a partir da pasta do jogo)",
   },
   help = {
     start = [==[

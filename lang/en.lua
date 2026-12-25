@@ -434,6 +434,7 @@ return {
     ["「命令の一覧」で %s の書き方を確かめてください。"] = "Check how to write %s in the command list.",
     ["書き方: %s"] = "Usage: %s",
     ["\"%s\" という色は知りません。もしかして \"%s\"?"] = "Unknown color \"%s\". Did you mean \"%s\"?",
+    ["「%s」は見つかりません。もしかして \"%s\"? (ゲームのフォルダからの場所で書きます)"] = "\"%s\" was not found. Did you mean \"%s\"? (write the path from the game folder)",
   },
   help = {
     start = [==[

@@ -256,11 +256,37 @@ static void assetCheck(lua_State *l, const char *kind, const char *path) {
     }
 }
 
+// 画像・音が見つからない時、よくあるまちがい (images/ を書き忘れた・拡張子がちがう) なら正しい場所を探して返す
+static const char *nearAsset(const char *path, const char *dir, const char *const *exts) {
+    static char cand[600];
+    const char *base = strrchr(path, '/'); base = base ? base + 1 : path;
+    const char *dot = strrchr(base, '.');
+    int stem = dot ? (int)(dot - base) : (int)strlen(base);
+    const char *dirs[2] = { dir, "" };
+    for (int d = 0; d < 2; d++) {
+        // そのままの名前 → 拡張子をかえた名前
+        snprintf(cand, sizeof cand, "%s%s%s", dirs[d], dirs[d][0] ? "/" : "", base);
+        if (strcmp(cand, path) != 0 && FileExists(gamePath(cand))) return cand;
+        for (int e = 0; exts[e]; e++) {
+            snprintf(cand, sizeof cand, "%s%s%.*s%s", dirs[d], dirs[d][0] ? "/" : "", stem, base, exts[e]);
+            if (strcmp(cand, path) != 0 && FileExists(gamePath(cand))) return cand;
+        }
+    }
+    return NULL;
+}
+static const char *const IMG_EXTS[] = { ".png", ".jpg", ".jpeg", ".PNG", ".JPG", NULL };
+static const char *const SND_EXTS[] = { ".wav", ".ogg", ".mp3", ".WAV", ".OGG", ".MP3", NULL };
+static void missingAsset(lua_State *l, const char *kindFmt, const char *path, const char *dir, const char *const *exts) {
+    const char *n = nearAsset(path, dir, exts);
+    if (n) luaL_error(l, T("「%s」は見つかりません。もしかして \"%s\"? (ゲームのフォルダからの場所で書きます)"), path, n);
+    luaL_error(l, kindFmt, path);
+}
+
 static Texture2D *getTexture(lua_State *l, const char *path) {
     for (int i = 0; i < texCount; i++) if (strcmp(texs[i].path, path) == 0) return &texs[i].tex;
     assetCheck(l, T("画像"), path);
     const char *full = gamePath(path);
-    if (!FileExists(full)) luaL_error(l, T("画像 \"%s\" が見つかりません (ゲームのフォルダからの場所を書いてください。例: images/player.png)"), path);
+    if (!FileExists(full)) missingAsset(l, T("画像 \"%s\" が見つかりません (ゲームのフォルダからの場所を書いてください。例: images/player.png)"), path, "images", IMG_EXTS);
     Texture2D t = LoadTexture(full);
     if (t.id == 0) luaL_error(l, T("画像 \"%s\" を読み込めません (png か jpg を使ってください)"), path);
     if (texCount == texCap) { texCap = texCap ? texCap * 2 : 32; texs = realloc(texs, sizeof(TexEntry) * texCap); }
@@ -272,7 +298,7 @@ static Sound *getSound(lua_State *l, const char *path) {
     for (int i = 0; i < sndCount; i++) if (strcmp(snds[i].path, path) == 0) return &snds[i].snd;
     assetCheck(l, T("音"), path);
     const char *full = gamePath(path);
-    if (!FileExists(full)) luaL_error(l, T("音 \"%s\" が見つかりません"), path);
+    if (!FileExists(full)) missingAsset(l, T("音 \"%s\" が見つかりません"), path, "sounds", SND_EXTS);
     Sound s = LoadSound(full);
     if (s.frameCount == 0) luaL_error(l, T("音 \"%s\" を読み込めません (wav / ogg / mp3 を使ってください)"), path);
     if (sndCount == sndCap) { sndCap = sndCap ? sndCap * 2 : 32; snds = realloc(snds, sizeof(SndEntry) * sndCap); }
@@ -677,7 +703,7 @@ static int l_mouse_pressed(lua_State *l) { int b = mouseFromName(l, 1); lua_push
 
 static int l_sound(lua_State *l) {
     // 音を出す装置が無いPC (スピーカー無しなど) では、止めずに何もしない
-    if (!IsAudioDeviceReady()) { const char *p = luaL_checkstring(l, 1); assetCheck(l, T("音"), p); if (!FileExists(gamePath(p))) luaL_error(l, T("音 \"%s\" が見つかりません"), p); return 0; }
+    if (!IsAudioDeviceReady()) { const char *p = luaL_checkstring(l, 1); assetCheck(l, T("音"), p); if (!FileExists(gamePath(p))) missingAsset(l, T("音 \"%s\" が見つかりません"), p, "sounds", SND_EXTS); return 0; }
     Sound *s = getSound(l, luaL_checkstring(l, 1));
     SetSoundVolume(*s, (float)luaL_optnumber(l, 2, 1));
     PlaySound(*s);
@@ -690,7 +716,7 @@ static int l_music(lua_State *l) {
     stopMusicInternal();
     assetCheck(l, T("音楽"), p);
     const char *full = gamePath(p);
-    if (!FileExists(full)) luaL_error(l, T("音楽 \"%s\" が見つかりません"), p);
+    if (!FileExists(full)) missingAsset(l, T("音楽 \"%s\" が見つかりません"), p, "sounds", SND_EXTS);
     if (!IsAudioDeviceReady()) return 0;
     curMusic = LoadMusicStream(full);
     if (curMusic.frameCount == 0) luaL_error(l, T("音楽 \"%s\" を読み込めません (ogg / mp3 / wav を使ってください)"), p);
