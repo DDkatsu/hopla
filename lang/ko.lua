@@ -1123,6 +1123,8 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     bad_arg_nil = { "\"{name}\" 에 값이 부족합니다", "{name}(...)에 넘긴 값 중에 nil이 있거나 값이 부족합니다.", "명령 목록에서 {name} 쓰는 법을 확인하고 필요한 값을 모두 넘기세요." },
     bad_arg = { "\"{name}\" 에 넘긴 값의 종류가 다릅니다", "{name}(...)에 숫자가 와야 할 곳에 문자가 오는 등 종류가 다른 값이 왔습니다.", "명령 목록에서 {name} 쓰는 법을 확인하세요." },
     for_number = { "for의 숫자가 이상합니다", "for i = a, b do 에서 a나 b가 숫자가 아닙니다(nil 등).", "for에 쓰는 값이 숫자인지 확인하세요." },
+    for_table = { "in 뒤에 표를 그대로 썼습니다", "for _, o in find_all(\"Coin\") do 처럼 표 (find_all 이나 find_group 의 결과 등) 를 in 뒤에 그대로 쓰면, Lua 는 내용을 하나씩 꺼낼 수 없습니다.", "ipairs( ) 로 감쌉니다: for _, o in ipairs(find_all(\"Coin\")) do 。표의 내용을 차례로 쓸 때는 항상 ipairs 를 붙입니다." },
+    for_count = { "for 의 숫자 자리에 표를 썼습니다", "for i = 1, b do 의 b 에 숫자가 아니라 표 (find_all 의 결과 등) 가 들어 있습니다.", "표의 개수를 쓸 때는 # 을 붙입니다: for i = 1, #list do 。내용을 차례로 쓴다면 for _, o in ipairs(list) do 가 더 쉽습니다." },
     engine = { "게임 명령에서 문제가 생겼습니다", "", "메시지를 읽고 파일 이름이나 값을 확인하세요. 이미지나 소리 경로는 프로젝트 폴더 기준으로 씁니다(예: images/player.png)." },
   },
 }

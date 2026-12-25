@@ -1123,6 +1123,8 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     bad_arg_nil = { "傳給「{name}」的值不夠", "傳給 {name}(...) 的某個值是 nil 或缺少了。", "在「命令列表」中檢視 {name} 的寫法，傳入所有需要的值。" },
     bad_arg = { "傳給「{name}」的值型別不對", "給 {name}(...) 傳了錯誤型別的值，比如在需要數字的地方傳了文字。", "在「命令列表」中檢視 {name} 的寫法。" },
     for_number = { "for 的數字不正確", "for i = a, b do 中的 a 或 b 不是數字（比如 nil）。", "確認 for 中使用的值是數字。" },
+    for_table = { "in 後面直接寫了表", "像 for _, o in find_all(\"Coin\") do 這樣，把表（find_all 或 find_group 的結果等）直接寫在 in 後面，Lua 無法逐個取出內容。", "用 ipairs( ) 包起來：for _, o in ipairs(find_all(\"Coin\")) do。按順序使用表的內容時，總是加上 ipairs。" },
+    for_count = { "for 的數字處寫了表", "for i = 1, b do 的 b 不是數字，而是表（find_all 的結果等）。", "要用表的個數時加 #：for i = 1, #list do。按順序使用內容的話，for _, o in ipairs(list) do 更簡單。" },
     engine = { "遊戲命令報告了問題", "", "閱讀訊息，檢查檔名或數值。圖片和聲音的路徑要從專案資料夾開始寫（例如 images/player.png）。" },
   },
 }

@@ -1123,6 +1123,8 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     bad_arg_nil = { "Il manque une valeur à « {name} »", "Une des valeurs passées à {name}(...) vaut nil ou manque.", "Regardez comment écrire {name} dans la Liste des commandes et passez toutes les valeurs nécessaires." },
     bad_arg = { "« {name} » a reçu une valeur du mauvais type", "{name}(...) a reçu une valeur du mauvais type, par exemple un texte à la place d'un nombre.", "Regardez comment écrire {name} dans la Liste des commandes." },
     for_number = { "Les nombres du for sont incorrects", "Dans for i = a, b do, a ou b n'est pas un nombre (par exemple nil).", "Vérifiez que les valeurs utilisées dans for sont des nombres." },
+    for_table = { "Une table a été mise directement après in", "Dans for _, o in find_all(\"Coin\") do, la table (le résultat de find_all ou find_group, etc.) est juste après in, et Lua ne peut pas prendre ses éléments un par un.", "Entourez-la de ipairs( ) : for _, o in ipairs(find_all(\"Coin\")) do. Ajoutez toujours ipairs pour parcourir les éléments d'une table." },
+    for_count = { "Une table a été utilisée comme nombre du for", "Dans for i = 1, b do, b est une table (comme le résultat de find_all) au lieu d'un nombre.", "Utilisez # pour avoir le nombre d'éléments : for i = 1, #list do. Pour parcourir les éléments, for _, o in ipairs(list) do est plus simple." },
     engine = { "Une commande du jeu a signalé un problème", "", "Lisez le message et vérifiez le nom du fichier ou la valeur. Écrivez les chemins des images et des sons depuis le dossier du projet (ex. images/player.png)." },
   },
 }

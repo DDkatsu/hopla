@@ -39,7 +39,7 @@ static const char *ERR_IDS[] = {
     "call_nil_global", "index_nil", "index_nil_result", "arith_nil", "concat", "compare", "compare_nil", "end_missing", "end_extra",
     "then_missing", "then_eq", "do_missing", "unfinished_string", "paren_missing", "fullwidth", "eq_expected",
     "unexpected_symbol", "bad_arg_nil", "call_nil_field", "call_value", "index_value", "arith_string", "length",
-    "malformed_number", "name_expected", "func_args", "stack_overflow", "for_number",
+    "malformed_number", "name_expected", "func_args", "stack_overflow", "for_number", "for_table", "for_count",
     "op_assign", "op_incr", "op_neq", "op_and", "op_or", "op_not", "index_key_nil", "div_zero", "engine", NULL };
 
 static bool open_ = false;

@@ -689,5 +689,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     bad_arg_nil = { "Bei \"{name}\" fehlt ein Wert", "Einer der Werte, die an {name}(...) übergeben wurden, ist nil oder fehlt.", "Schau in der Befehlsliste nach, wie man {name} schreibt, und übergib alle nötigen Werte." },
     bad_arg = { "\"{name}\" hat einen Wert der falschen Art bekommen", "{name}(...) hat einen Wert der falschen Art bekommen, zum Beispiel Text statt einer Zahl.", "Schau in der Befehlsliste nach, wie man {name} schreibt." },
     for_number = { "Die Zahlen im for stimmen nicht", "In for i = a, b do ist a oder b keine Zahl (zum Beispiel nil).", "Prüfe, ob die Werte im for Zahlen sind." },
+    for_table = { "Eine Tabelle steht direkt nach in", "In for _, o in find_all(\"Coin\") do steht die Tabelle (das Ergebnis von find_all oder find_group usw.) direkt nach in, daher kann Lua ihre Einträge nicht einzeln holen.", "Mit ipairs( ) umschließen: for _, o in ipairs(find_all(\"Coin\")) do. Zum Durchgehen einer Tabelle immer ipairs verwenden." },
+    for_count = { "Eine Tabelle wurde als for-Zahl verwendet", "In for i = 1, b do ist b eine Tabelle (z. B. das Ergebnis von find_all) statt einer Zahl.", "Mit # bekommst du die Anzahl: for i = 1, #list do. Zum Durchgehen der Einträge ist for _, o in ipairs(list) do einfacher." },
     engine = { "Ein Spielbefehl hat ein Problem gemeldet", "", "Lies die Meldung und prüfe den Dateinamen oder den Wert. Pfade zu Bildern und Sounds schreibst du vom Projektordner aus (z. B. images/player.png)." },
   },

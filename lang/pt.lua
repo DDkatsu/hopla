@@ -1123,6 +1123,8 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     bad_arg_nil = { "Falta um valor em \"{name}\"", "Um dos valores passados para {name}(...) é nil ou está faltando.", "Veja como escrever {name} na Lista de comandos e passe todos os valores necessários." },
     bad_arg = { "\"{name}\" recebeu um tipo de valor errado", "{name}(...) recebeu um valor do tipo errado, por exemplo texto onde deveria ser número.", "Veja como escrever {name} na Lista de comandos." },
     for_number = { "Os números do for estão errados", "Em for i = a, b do, a ou b não é número (por exemplo, nil).", "Confira se os valores usados no for são números." },
+    for_table = { "Uma tabela foi colocada direto depois de in", "Em for _, o in find_all(\"Coin\") do, a tabela (o resultado de find_all ou find_group, etc.) está logo depois de in, e o Lua não consegue pegar os itens um por um.", "Envolva com ipairs( ): for _, o in ipairs(find_all(\"Coin\")) do. Use sempre ipairs para percorrer os itens de uma tabela." },
+    for_count = { "Uma tabela foi usada como número do for", "Em for i = 1, b do, b é uma tabela (como o resultado de find_all) em vez de um número.", "Use # para obter a quantidade: for i = 1, #list do. Para percorrer os itens, for _, o in ipairs(list) do é mais fácil." },
     engine = { "Um comando do jogo informou um problema", "", "Leia a mensagem e confira o nome do arquivo ou o valor. Escreva os caminhos de imagens e sons a partir da pasta do projeto (ex.: images/player.png)." },
   },
 }

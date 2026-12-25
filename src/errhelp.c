@@ -252,6 +252,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         else if (quoted(m, "(method", nm, sizeof nm) || quoted(m, "(field", nm, sizeof nm)) { ID("call_nil_field"); snprintf(e->name, sizeof e->name, "%s", nm); }
         else ID("call_nil");
     }
+    else if (HAS("attempt to call a table value (for iterator")) ID("for_table");   // for _, o in find_all("…") do (ipairs を忘れた)
     else if (HAS("attempt to call a")) ID("call_value");
     else if (HAS("attempt to index a nil value")) {
         if (quoted(m, "(global", nm, sizeof nm) || quoted(m, "(local", nm, sizeof nm) || quoted(m, "(field", nm, sizeof nm) || quoted(m, "(upvalue", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm);
@@ -292,6 +293,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         if (quoted(m, " to ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm);
         ID(HAS("got nil") || HAS("got no value") ? "bad_arg_nil" : "bad_arg");
     }
+    else if ((HAS("'for' limit") || HAS("'for' initial value")) && HAS("got table")) ID("for_count");   // for i = 1, find_all("…") do (# を忘れた)
     else if (HAS("'for' initial value") || HAS("'for' limit") || HAS("'for' step")) ID("for_number");
     else if (strstr(msg, "hopla:") == msg || (file[0] && !userFile(file))) ID("engine");
     else ID("engine");   // エンジンが出す、もともと分かりやすいメッセージ
