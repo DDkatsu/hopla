@@ -7,7 +7,9 @@ typedef struct { const char *name, *sig, *example; int cat; } ApiDoc;
 extern const ApiDoc API_DOCS[];
 extern const int API_DOC_COUNT;
 const char *api_cat_name(int cat);              // 分類の名前 (訳した文字)
-const ApiDoc *api_find(const char *name, int len);
+const ApiDoc *api_find(const char *name, int len);   // まとめて書いた2つ目の名前 (json_decode など) でも見つかる
+int api_alias_count(void);                       // その「2つ目の名前」の数と名前 (入力候補用)
+const char *api_alias_name(int i);
 // 似た名前を探す (つづり間違い用)。見つからなければ NULL
 const char *api_similar(const char *name);
 int api_name_dist(const char *a, const char *b);   // つづりの近さ (小さいほど近い)

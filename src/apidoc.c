@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdbool.h>
 #include "apidoc.h"
 #include "i18n.h"
 
@@ -221,10 +222,42 @@ const char *api_cat_name(int cat) {
     return (cat >= 0 && cat < AC_COUNT) ? T(n[cat]) : "";
 }
 
+// 1つの項目にまとめて書いた2つ目以降の命令 ("json_encode(value) / json_decode(text)" の json_decode など)。
+// 書き方の中の「/ 名前(」を拾う (前に . が付く math.max などは除く)
+#define MAX_ALIAS 48
+static char aliasName[MAX_ALIAS][32];
+static const ApiDoc *aliasDoc[MAX_ALIAS];
+static int aliasCount = -1;
+static void aliasInit(void) {
+    if (aliasCount >= 0) return;
+    aliasCount = 0;
+    for (int i = 0; i < API_DOC_COUNT; i++) {
+        const char *p = API_DOCS[i].sig;
+        while ((p = strstr(p, "/ ")) != NULL) {
+            p += 2;
+            const char *b = p;
+            while (isalnum((unsigned char)*p) || *p == '_') p++;
+            if (p == b || *p != '(' || p - b >= 32 || aliasCount >= MAX_ALIAS) continue;
+            int n = (int)(p - b);
+            bool known = false;
+            for (int k = 0; k < API_DOC_COUNT && !known; k++) known = (int)strlen(API_DOCS[k].name) == n && strncmp(API_DOCS[k].name, b, n) == 0;
+            for (int k = 0; k < aliasCount && !known; k++) known = (int)strlen(aliasName[k]) == n && strncmp(aliasName[k], b, n) == 0;
+            if (known) continue;
+            memcpy(aliasName[aliasCount], b, n); aliasName[aliasCount][n] = 0;
+            aliasDoc[aliasCount++] = &API_DOCS[i];
+        }
+    }
+}
+int api_alias_count(void) { aliasInit(); return aliasCount; }
+const char *api_alias_name(int i) { aliasInit(); return (i >= 0 && i < aliasCount) ? aliasName[i] : NULL; }
+
 const ApiDoc *api_find(const char *name, int len) {
     if (len < 0) len = (int)strlen(name);
     for (int i = 0; i < API_DOC_COUNT; i++)
         if ((int)strlen(API_DOCS[i].name) == len && strncmp(API_DOCS[i].name, name, len) == 0) return &API_DOCS[i];
+    aliasInit();
+    for (int i = 0; i < aliasCount; i++)   // まとめて書いた方の名前なら、その項目を返す
+        if ((int)strlen(aliasName[i]) == len && strncmp(aliasName[i], name, len) == 0) return aliasDoc[i];
     return NULL;
 }
 
@@ -260,6 +293,12 @@ const char *api_similar(const char *name) {
         if (strchr(n, '.') || strcmp(n, name) == 0) continue;
         int dd = dist(name, n);
         if (dd < bd) { bd = dd; best = n; }
+    }
+    aliasInit();
+    for (int i = 0; i < aliasCount; i++) {
+        if (strcmp(aliasName[i], name) == 0) continue;
+        int dd = dist(name, aliasName[i]);
+        if (dd < bd) { bd = dd; best = aliasName[i]; }
     }
     for (int i = 0; extra[i]; i++) {
         if (strcmp(extra[i], name) == 0) continue;

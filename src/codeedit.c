@@ -979,6 +979,10 @@ static void updateAutocomplete(void) {
         const char *nm = API_DOCS[i].name;
         if ((int)strlen(nm) > n && strncasecmp(nm, s + from, n) == 0) acItems[acCount++] = nm;
     }
+    for (int i = 0; i < api_alias_count() && acCount < 8; i++) {   // json_decode・to_screen など、まとめて書いた方の名前も
+        const char *nm = api_alias_name(i);
+        if ((int)strlen(nm) > n && strncasecmp(nm, s + from, n) == 0) acItems[acCount++] = nm;
+    }
     const char *kws[] = { "function", "local", "return", "then", "else", "elseif", "while", "repeat", "until", "false", "true", "nil", NULL };
     for (int i = 0; kws[i] && acCount < 8; i++) {
         if ((int)strlen(kws[i]) > n && strncmp(kws[i], s + from, n) == 0 && !api_find(kws[i], -1)) acItems[acCount++] = kws[i];
