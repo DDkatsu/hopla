@@ -1178,7 +1178,9 @@ local function save_name() return (config and config.title) or (__project and __
 local function ser(v, depth)
   local t = type(v)
   if t == "number" then
-    if v ~= v or v == math.huge or v == -math.huge then return "0" end
+    -- math.huge (「まだ記録なし」のベストタイムによく使う) は 0 にせず、読み直しても同じ値に戻す
+    if v ~= v then return "(0/0)" end
+    if v == math.huge then return "1e999" elseif v == -math.huge then return "-1e999" end
     return math.type(v) == "integer" and tostring(v) or string.format("%.17g", v)
   elseif t == "string" then return string.format("%q", v)
   elseif t == "boolean" then return tostring(v)
