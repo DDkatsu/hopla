@@ -2,7 +2,8 @@
 
 **English** | [日本語](README.md)
 
-A light, easy-to-learn 2D game engine for Windows.
+A light, easy-to-learn, free 2D game engine for Windows, scripted in Lua.
+Website: https://ddkatsu.github.io/hopla/
 It comes with an editor: place objects in a scene, tweak them in the Inspector, and press ▶ to play.
 Everything runs from a single `hopla.exe` (about 2.5 MB). No installation needed.
 
