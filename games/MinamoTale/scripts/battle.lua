@@ -319,7 +319,7 @@ function draw()
   rect(0, 400, width(), height() - 400, cave and "#3A3048" or "#6FB85A")
   rect(0, 400, width(), 6, cave and "#4C4060" or "#86CC6E")
   set_alpha(0.25)
-  for _, f in ipairs(foes or {}) do if f.hp > 0 then __ellipse(f.x + f.w / 2, 392, f.w * 0.4, 18, "black") end end
+  for _, f in ipairs(foes or {}) do if f.hp > 0 then ellipse(f.x + f.w / 2, 392, f.w * 0.4, 18, "black") end end
   set_alpha(1)
 end
 

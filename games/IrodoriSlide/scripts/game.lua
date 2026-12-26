@@ -259,8 +259,8 @@ local function draw_board()
     if moving.dx ~= 0 then rx, ry = r * 1.2, r * 0.85 else rx, ry = r * 0.85, r * 1.2 end
   elseif sq > 0 then rx, ry = r * (1 + sq), r * (1 - sq * 0.8) end
   set_alpha(0.2); circle(cx + 3, cy + r * 0.8, r * 0.9, "#3E3358"); set_alpha(1)
-  __ellipse(cx, cy, rx + 3, ry + 3, "#3E3358")
-  __ellipse(cx, cy, rx, ry, p[1])
+  ellipse(cx, cy, rx + 3, ry + 3, "#3E3358")
+  ellipse(cx, cy, rx, ry, p[1])
   circle(cx - rx * 0.35, cy - ry * 0.4, r * 0.18, "white")
   -- 目 (進む方を見る)
   local ex, ey = face_dx * r * 0.25, face_dy * r * 0.2
