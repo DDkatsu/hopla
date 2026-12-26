@@ -297,6 +297,7 @@ static void sbStr(SB *b, const char *s) {
     sbAdd(b, "\"");
 }
 
+static char sceneExtra[8192] = "";    // シーンの表の objects 以外の項目 (手で書いた music = ... など)
 static char sceneHeader[2048] = "";   // シーンのファイルの先頭に手で書いたコメント (保存しても残す)
 static void readSceneHeader(const char *t) {
     sceneHeader[0] = 0; size_t w = 0;
@@ -318,7 +319,9 @@ static void readSceneHeader(const char *t) {
 static char *serializeScene(void) {
     SB b = { 0 };
     if (sceneHeader[0]) sbAdd(&b, "%s", sceneHeader);
-    sbAdd(&b, "-- Hopla scene\nreturn {\n  objects = {\n");
+    sbAdd(&b, "-- Hopla scene\nreturn {\n");
+    if (sceneExtra[0]) sbAdd(&b, "%s", sceneExtra);
+    sbAdd(&b, "  objects = {\n");
     for (int i = 0; i < objCount; i++) {
         Obj *o = &objs[i]; char hex[16];
         colorToHex(o->color, hex, sizeof hex);
@@ -407,6 +410,48 @@ static bool isIdent(const char *k) {
     for (; *k; k++) if (!(isalnum((unsigned char)*k) || *k == '_')) return false;
     return true;
 }
+// 表の項目を決まった順 (番号の小さい順 → 名前の順) に並べる。保存するたびに順番が入れかわらないように
+typedef struct { bool num, isInt; lua_Integer i; lua_Number n; const char *s; } KeyRef;
+static int keyCmp(const void *pa, const void *pb) {
+    const KeyRef *a = pa, *b = pb;
+    if (a->num != b->num) return a->num ? -1 : 1;
+    if (a->num) return a->n < b->n ? -1 : a->n > b->n ? 1 : 0;
+    return strcmp(a->s, b->s);
+}
+static int sortedKeys(lua_State *l, int idx, KeyRef **out) {
+    int n = 0, cap = 16;
+    KeyRef *k = malloc(sizeof *k * cap);
+    lua_pushnil(l);
+    while (lua_next(l, idx)) {
+        int kt = lua_type(l, -2);
+        if (kt == LUA_TSTRING || kt == LUA_TNUMBER) {
+            if (n == cap) { cap *= 2; k = realloc(k, sizeof *k * cap); }
+            KeyRef r = { 0 };
+            if (kt == LUA_TNUMBER) { r.num = true; r.isInt = lua_isinteger(l, -2); r.i = lua_tointeger(l, -2); r.n = lua_tonumber(l, -2); }
+            else r.s = lua_tostring(l, -2);   // 表の中にある文字なので、表がある間は消えない
+            k[n++] = r;
+        }
+        lua_pop(l, 1);
+    }
+    qsort(k, n, sizeof *k, keyCmp);
+    *out = k;
+    return n;
+}
+static void pushKey(lua_State *l, const KeyRef *k) {
+    if (!k->num) lua_pushstring(l, k->s);
+    else if (k->isInt) lua_pushinteger(l, k->i);
+    else lua_pushnumber(l, k->n);
+}
+// 項目の名前の書き方 ("name = " / "["hp max"] = " / "[3] = ") を b に足す
+static void keyText(lua_State *l, const KeyRef *k, SB *b) {
+    if (!k->num && isIdent(k->s)) { sbAdd(b, "%s = ", k->s); return; }
+    sbAdd(b, "[");
+    if (!k->num) sbStr(b, k->s);
+    else if (k->isInt) sbAdd(b, "%lld", (long long)k->i);
+    else sbAdd(b, "%.17g", k->n);
+    sbAdd(b, "] = ");
+    (void)l;
+}
 // スタックの idx の値を Lua の書き方で b に足す。書けない値 (関数など) なら false
 static bool luaValText(lua_State *l, int idx, SB *b, int depth) {
     idx = lua_absindex(l, idx);
@@ -419,21 +464,21 @@ static bool luaValText(lua_State *l, int idx, SB *b, int depth) {
     case LUA_TSTRING: sbStr(b, lua_tostring(l, idx)); return true;
     case LUA_TTABLE: {
         if (depth > 8) return false;
+        KeyRef *k; int n = sortedKeys(l, idx, &k);
+        lua_Integer len = (lua_Integer)lua_rawlen(l, idx);
         sbAdd(b, "{ ");
         bool first = true;
-        lua_pushnil(l);
-        while (lua_next(l, idx)) {
-            int kt = lua_type(l, -2);
-            if (kt == LUA_TSTRING || kt == LUA_TNUMBER) {
-                size_t mark = b->len;
-                if (!first) sbAdd(b, ", ");
-                if (kt == LUA_TSTRING && isIdent(lua_tostring(l, -2))) sbAdd(b, "%s = ", lua_tostring(l, -2));
-                else { sbAdd(b, "["); lua_pushvalue(l, -2); luaValText(l, -1, b, depth + 1); lua_pop(l, 1); sbAdd(b, "] = "); }
-                if (luaValText(l, -1, b, depth + 1)) first = false;
-                else { b->len = mark; b->buf[mark] = 0; }
-            }
+        for (int i = 0; i < n; i++) {
+            size_t mark = b->len;
+            if (!first) sbAdd(b, ", ");
+            // 1, 2, 3 … と続く番号は { 1, 2, 3 } のように番号を書かない
+            if (!(k[i].num && k[i].isInt && k[i].i == i + 1 && k[i].i <= len)) keyText(l, &k[i], b);
+            pushKey(l, &k[i]); lua_rawget(l, idx);
+            if (luaValText(l, -1, b, depth + 1)) first = false;
+            else { b->len = mark; b->buf[mark] = 0; }
             lua_pop(l, 1);
         }
+        free(k);
         sbAdd(b, " }");
         return true;
     }
@@ -445,23 +490,46 @@ static void collectExtra(lua_State *l, char *out, size_t cap) {
     out[0] = 0;
     size_t used = 0;
     int t = lua_gettop(l);
-    lua_pushnil(l);
-    while (lua_next(l, t)) {
-        if (lua_type(l, -2) == LUA_TSTRING) {
-            const char *k = lua_tostring(l, -2);
+    KeyRef *k; int n = sortedKeys(l, t, &k);
+    for (int i = 0; i < n; i++) {
+        if (!k[i].num) {
             bool known = false;
-            for (size_t i = 0; i < sizeof KNOWN_KEYS / sizeof KNOWN_KEYS[0]; i++) if (strcmp(k, KNOWN_KEYS[i]) == 0) known = true;
-            if (strcmp(k, "group") == 0 && lua_type(l, -1) == LUA_TSTRING) known = true;   // 文字のグループはインスペクターで。表 { "a", "b" } はそのまま残す
-            if (!known && isIdent(k)) {
-                SB b = { 0 };
-                sbAdd(&b, ", %s = ", k);
-                if (luaValText(l, -1, &b, 0) && used + b.len < cap) { memcpy(out + used, b.buf, b.len + 1); used += b.len; }
-                else loadTooLong = true;   // 入りきらない・文字にできない値。保存すると消えるので印を付ける
-                free(b.buf);
+            for (size_t j = 0; j < sizeof KNOWN_KEYS / sizeof KNOWN_KEYS[0]; j++) if (strcmp(k[i].s, KNOWN_KEYS[j]) == 0) known = true;
+            if (strcmp(k[i].s, "group") == 0) {   // 文字のグループはインスペクターで。表 { "a", "b" } はそのまま残す
+                lua_getfield(l, t, "group"); if (lua_type(l, -1) == LUA_TSTRING) known = true; lua_pop(l, 1);
             }
+            if (known) continue;
         }
+        // ["hp max"] = 3 や [1] = "..." のような名前の項目も消さない
+        SB b = { 0 };
+        sbAdd(&b, ", "); keyText(l, &k[i], &b);
+        pushKey(l, &k[i]); lua_rawget(l, t);
+        if (luaValText(l, -1, &b, 0) && used + b.len < cap) { memcpy(out + used, b.buf, b.len + 1); used += b.len; }
+        else loadTooLong = true;   // 入りきらない・文字にできない値。保存すると消えるので印を付ける
         lua_pop(l, 1);
+        free(b.buf);
     }
+    free(k);
+}
+
+// シーンの表の objects 以外の項目 (手で書いた music = ... など)。保存しても消さずに "  key = 値,\n" の形で残す
+static void collectSceneExtra(lua_State *l) {
+    sceneExtra[0] = 0;
+    size_t used = 0;
+    int t = lua_gettop(l);
+    KeyRef *k; int n = sortedKeys(l, t, &k);
+    for (int i = 0; i < n; i++) {
+        if (!k[i].num && strcmp(k[i].s, "objects") == 0) continue;
+        SB b = { 0 };
+        sbAdd(&b, "  "); keyText(l, &k[i], &b);
+        pushKey(l, &k[i]); lua_rawget(l, t);
+        if (luaValText(l, -1, &b, 0) && used + b.len + 2 < sizeof sceneExtra) {
+            sbAdd(&b, ",\n"); memcpy(sceneExtra + used, b.buf, b.len + 1); used += b.len;
+        } else loadTooLong = true;
+        lua_pop(l, 1);
+        free(b.buf);
+    }
+    free(k);
 }
 
 // 手で書いた frame_w / frame_h (と frame) があれば、絵をコマに区切って その1コマだけを使う (ゲームと同じ見え方に)
@@ -487,7 +555,9 @@ static Rectangle objSrc(const Obj *o, const Texture2D *t) {
 static void parseSceneText(const char *text) {
     objCount = 0;
     lua_State *l = luaL_newstate();
+    sceneExtra[0] = 0;
     if (loadLuaTable(l, text, "=scene")) {
+        collectSceneExtra(l);
         lua_getfield(l, -1, "objects");
         if (lua_istable(l, -1)) {
             int n = (int)lua_rawlen(l, -1);
@@ -768,7 +838,7 @@ static void loadScene(const char *name) {
         }
         noteSceneDisk(rel, t);
         UnloadFileText(t);
-    } else { sceneDiskM = 0; sceneHeader[0] = 0; }
+    } else { sceneDiskM = 0; sceneHeader[0] = 0; sceneExtra[0] = 0; }
     sel = -1; dirty = false;
     clearUndo();
 }
