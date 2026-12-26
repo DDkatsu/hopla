@@ -5,6 +5,7 @@
 ## 次の版 (まだ出していない)
 
 - スクリプトエディタ: `key("` `key_pressed("` `key_released("` の中でキーの名前 (left・space など) を候補に出し、`key("spcae")` のような無いキーの名前に黄色の波線と「もしかして『space』?」を出すように (8言語)
+- particles・emitter・weather の種類の名前を打ちまちがえた時 (`"sparkl"` `"snw"` など)、使える名前の一覧に加えて「もしかして『sparks』?」も出すように
 
 ## v1.0.0-beta.3 (2026-12-26)
 

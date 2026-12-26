@@ -438,9 +438,20 @@ local function add_part(p)
   parts[#parts + 1] = p
 end
 
+-- 名前の打ちまちがい ("sparkl" "snw" など) に、表の中のいちばん近い名前を「もしかして」で添える
+local function maybe_name(s, tbl)
+  if type(s) ~= "string" or s == "" then return "" end
+  local best, bd = nil, math.huge
+  for k in pairs(tbl) do
+    if type(k) == "string" then local d = name_dist(s:lower(), k) if d < bd or (d == bd and k < best) then best, bd = k, d end end
+  end
+  if best and bd <= math.max(1, #s // 3) then return "  " .. string.format(__T("もしかして「%s」?"), best) end
+  return ""
+end
+
 local function spawn_parts(x, y, kind, color, count, level)
   local pr = PRESET[kind]
-  if not pr then error(string.format(__T("「%s」というパーティクルはありません。使えるもの: %s"), tostring(kind), PRESET_NAMES), level or 3) end
+  if not pr then error(string.format(__T("「%s」というパーティクルはありません。使えるもの: %s"), tostring(kind), PRESET_NAMES) .. maybe_name(kind, PRESET), level or 3) end
   local cols = pr.colors
   if color_list(color) then cols = color
   elseif color ~= nil then cols = { color } end   -- "red" / "#ff8800" / {255,128,0} の1色
@@ -477,7 +488,7 @@ end
 local WEATHER = { rain = true, snow = true, petals = true, leaves = true }
 function weather(kind, amount)
   if kind == nil or kind == "none" then weather_now = nil; return end
-  if not WEATHER[kind] then error(string.format(__T("「%s」という天気はありません。使えるもの: %s"), tostring(kind), '"rain" "snow" "petals" "leaves" "none"'), 2) end
+  if not WEATHER[kind] then error(string.format(__T("「%s」という天気はありません。使えるもの: %s"), tostring(kind), '"rain" "snow" "petals" "leaves" "none"') .. maybe_name(kind, WEATHER), 2) end
   weather_now = { kind = kind, amount = tonumber(amount) or 1, acc = 0 }
 end
 
