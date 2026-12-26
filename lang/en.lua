@@ -436,6 +436,7 @@ return {
     ["\"%s\" という色は知りません。もしかして \"%s\"?"] = "Unknown color \"%s\". Did you mean \"%s\"?",
     ["「%s」は見つかりません。もしかして \"%s\"? (ゲームのフォルダからの場所で書きます)"] = "\"%s\" was not found. Did you mean \"%s\"? (write the path from the game folder)",
     ["メッセージを読んで、書いた名前や値を確かめてください。"] = "Read the message and check the names and values you wrote.",
+    ["「%s」というキーはありません (例: \"left\" \"space\" \"a\" \"enter\")"] = "There is no key named \"%s\" (e.g. \"left\" \"space\" \"a\" \"enter\")",
   },
   help = {
     start = [==[

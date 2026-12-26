@@ -11,6 +11,7 @@
 #include "lua.h"
 #include "lauxlib.h"
 #include "font.h"
+#include "runtime.h"
 #include "codeedit.h"
 #include "i18n.h"
 #include "settings.h"
@@ -60,10 +61,17 @@ static Warn warns[MAX_WARN]; static int warnCount = 0;
 static bool acOpen = false; static int acSel = 0;
 static const char *acItems[8]; static int acCount = 0; static int acFrom = 0;
 // 文字列の中の候補 (find("…") ならオブジェクトの名前、image("…") なら画像…)。エディタから毎フレーム渡される
-enum { NM_OBJ, NM_IMAGE, NM_SOUND, NM_SCENE, NM_ALLOBJ, NM_GROUP, NM_KINDS };   // NM_ALLOBJ: すべてのシーンのオブジェクトの名前 (まちがいの印用)
+enum { NM_OBJ, NM_IMAGE, NM_SOUND, NM_SCENE, NM_ALLOBJ, NM_GROUP, NM_KEY, NM_KINDS };   // NM_ALLOBJ: すべてのシーンのオブジェクトの名前 (まちがいの印用)
 static const char *const *nmList[NM_KINDS]; static int nmCount[NM_KINDS];
 static char acBuf[8][160]; static bool acInStr = false; static char acQuote = '"';
 void code_set_names(int kind, const char *const *names, int n) { if (kind >= 0 && kind < NM_KINDS) { nmList[kind] = names; nmCount[kind] = n; } }
+static void keyNamesInit(void) {   // key("…") の候補はエンジンのキーの名前から
+    static const char *list[160]; static int n = -1;
+    if (n >= 0) return;
+    n = 0;
+    for (const char *k; (k = hopla_key_name(n)) && n < 160; n++) list[n] = k;
+    nmList[NM_KEY] = list; nmCount[NM_KEY] = n;
+}
 static char helpWord[64] = ""; static char helpPage[16] = "api";
 
 // 選んだ範囲 (Shift+矢印・Shift+クリック・Ctrl+A)。端の片方 (selL, selC) とカーソル (cl, cc) の間
@@ -756,6 +764,7 @@ static void projDirOf(char *out, size_t n) {   // .../<プロジェクト>/scrip
 }
 static int nameStringAt(const char *s, int c, int *start, char *quote);
 static void checkNameRefs(int li) {
+    keyNamesInit();
     const char *s = lines[li]; int n = (int)strlen(s);
     char pd[1024]; projDirOf(pd, sizeof pd);
     bool inStr = false; char q = 0;
@@ -810,6 +819,13 @@ static void checkNameRefs(int li) {
             for (int k = 0; k < nmCount[NM_SCENE]; k++) { int d = editDist(nmList[NM_SCENE][k], nm); if (d < best) { best = d; sug = nmList[NM_SCENE][k]; } }
             int lim = len / 3; if (lim < 1) lim = 1;
             if (best > lim) sug = NULL;
+        } else if (kind == NM_KEY) {
+            if (hopla_key_valid(nm)) continue;
+            int best = 99;
+            for (int k = 0; k < nmCount[NM_KEY]; k++) { int d = editDist(nmList[NM_KEY][k], nm); if (d < best) { best = d; sug = nmList[NM_KEY][k]; } }
+            int lim = len / 3; if (lim < 2) lim = len >= 4 ? 2 : 1;   // "spcae" (入れかわり) も space と分かるように
+            if (best > lim) sug = NULL;
+            wk = 6;
         } else if (kind == NM_GROUP) {
             // グループはスクリプトで self.group = "…" と付けることもあるので、近い名前がある (打ちまちがいらしい) 時だけ印を付ける
             if (nmCount[NM_GROUP] == 0) continue;
@@ -865,6 +881,7 @@ static void warnText(const Warn *w, char *out, size_t n) {
     if (w->kind >= 2) {
         const char *base = w->kind == 2 ? T("「%s」という名前のオブジェクトは、どのシーンにもありません (find は nil になります)")
                          : w->kind == 3 ? T("「%s」というファイルは、プロジェクトのフォルダにありません")
+                         : w->kind == 6 ? T("「%s」というキーはありません (例: \"left\" \"space\" \"a\" \"enter\")")
                          : w->kind == 5 ? T("「%s」というグループは、シーンにもスクリプトにも見つかりません (find_group は空っぽになります)")
                          : T("「%s」というシーンはありません");
         char a[400]; snprintf(a, sizeof a, base, w->name);
@@ -909,6 +926,7 @@ static int nameStringAt(const char *s, int c, int *start, char *quote) {
         { "find", NM_OBJ }, { "find_all", NM_OBJ }, { "spawn", NM_OBJ }, { "send", NM_OBJ },
         { "image", NM_IMAGE }, { "image_frame", NM_IMAGE }, { "image_part", NM_IMAGE }, { "image_size", NM_IMAGE }, { "billboard", NM_IMAGE },
         { "sound", NM_SOUND }, { "music", NM_SOUND }, { "change_scene", NM_SCENE }, { "find_group", NM_GROUP },
+        { "key", NM_KEY }, { "key_pressed", NM_KEY }, { "key_released", NM_KEY },
     };
     for (size_t k = 0; k < sizeof F / sizeof F[0]; k++)
         if ((int)strlen(F[k].f) == n && strncmp(F[k].f, s + b, n) == 0) { *start = qs + 1; *quote = q; return F[k].kind; }
@@ -916,6 +934,7 @@ static int nameStringAt(const char *s, int c, int *start, char *quote) {
 }
 
 static void updateAutocomplete(void) {
+    keyNamesInit();
     acCount = 0; acInStr = false;
     const char *s = lines[cl];
     {   // 文字列の中: 名前の候補

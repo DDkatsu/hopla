@@ -436,6 +436,7 @@ return {
     ["\"%s\" という色は知りません。もしかして \"%s\"?"] = "Die Farbe „%s\" kenne ich nicht. Meintest du „%s\"?",
     ["「%s」は見つかりません。もしかして \"%s\"? (ゲームのフォルダからの場所で書きます)"] = "„%s\" wurde nicht gefunden. Meintest du „%s\"? (Pfad ab dem Spielordner angeben)",
     ["メッセージを読んで、書いた名前や値を確かめてください。"] = "Lies die Meldung und prüfe die Namen und Werte, die du geschrieben hast.",
+    ["「%s」というキーはありません (例: \"left\" \"space\" \"a\" \"enter\")"] = "Eine Taste „%s\" gibt es nicht (z. B. \"left\" \"space\" \"a\" \"enter\")",
   },
   help = {
     start = [==[

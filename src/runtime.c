@@ -341,6 +341,21 @@ static const KeyName keyNames[] = {
     {"\\",KEY_BACKSLASH},{"`",KEY_GRAVE},
 };
 
+// キーの名前の一覧 (スクリプトエディタの候補・まちがいの印に使う)。i が範囲外なら NULL
+const char *hopla_key_name(int i) {
+    return (i >= 0 && i < (int)(sizeof keyNames / sizeof keyNames[0])) ? keyNames[i].name : NULL;
+}
+// key("…") に使える名前か (大文字・小文字は区別しない、1文字の英数字も可)
+int hopla_key_valid(const char *n) {
+    char low[32]; size_t i = 0;
+    for (; n[i] && i < sizeof low - 1; i++) low[i] = (char)tolower((unsigned char)n[i]);
+    if (n[i]) return 0;
+    low[i] = 0;
+    if (i == 1 && ((low[0] >= 'a' && low[0] <= 'z') || (low[0] >= '0' && low[0] <= '9'))) return 1;
+    for (size_t k = 0; k < sizeof keyNames / sizeof keyNames[0]; k++) if (strcmp(keyNames[k].name, low) == 0) return 1;
+    return 0;
+}
+
 static int keyFromName(lua_State *l, const char *n) {
     char low[32]; size_t i = 0;
     for (; n[i] && i < sizeof low - 1; i++) low[i] = (char)tolower((unsigned char)n[i]);
