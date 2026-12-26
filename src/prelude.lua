@@ -199,6 +199,17 @@ local function name_dist(a, b)
   return prev[lb]
 end
 
+-- 名前の打ちまちがい ("sparkl" "snw" など) に、表の中のいちばん近い名前を「もしかして」で添える
+local function maybe_name(s, tbl)
+  if type(s) ~= "string" or s == "" then return "" end
+  local best, bd = nil, math.huge
+  for k in pairs(tbl) do
+    if type(k) == "string" then local d = name_dist(s:lower(), k) if d < bd or (d == bd and k < best) then best, bd = k, d end end
+  end
+  if best and bd <= math.max(1, #s // 3) then return "  " .. string.format(__T("もしかして「%s」?"), best) end
+  return ""
+end
+
 function change_scene(name)
   if type(name) == "number" then name = tostring(name) end   -- scenes/1.lua なども今までどおり
   if type(name) ~= "string" then
@@ -265,8 +276,9 @@ local EASE = {
 local EASE_NAMES = '"linear" "in" "out" "inout" "back" "elastic" "bounce"'
 
 function ease(name, t)
+  if type(name) == "string" and not EASE[name] and EASE[name:lower()] then name = name:lower() end   -- "Bounce" も同じ
   local f = EASE[name or "out"]
-  if not f then error(string.format(__T("「%s」という動き方はありません。使えるもの: %s"), tostring(name), EASE_NAMES), 2) end
+  if not f then error(string.format(__T("「%s」という動き方はありません。使えるもの: %s"), tostring(name), EASE_NAMES) .. maybe_name(name, EASE), 2) end
   if t < 0 then t = 0 elseif t > 1 then t = 1 end
   return f(t)
 end
@@ -284,7 +296,8 @@ function tween(target, props, seconds, how, done)
   if type(props) ~= "table" then error(__T("tween の2番目には { x = 100 } のように変えたい値を渡します"), 2) end
   if type(how) == "function" then done, how = how, nil end
   how = how or "out"
-  if not EASE[how] then error(string.format(__T("「%s」という動き方はありません。使えるもの: %s"), tostring(how), EASE_NAMES), 2) end
+  if type(how) == "string" and not EASE[how] and EASE[how:lower()] then how = how:lower() end
+  if not EASE[how] then error(string.format(__T("「%s」という動き方はありません。使えるもの: %s"), tostring(how), EASE_NAMES) .. maybe_name(how, EASE), 2) end
   local tw = { target = target, from = {}, to = {}, time = 0, dur = math.max(tonumber(seconds) or 0.3, 0.0001), how = how, done = done }
   for k, v in pairs(props) do
     if type(v) ~= "number" then error(string.format(__T("tween で変えられるのは数だけです (%s)"), tostring(k)), 2) end
@@ -436,17 +449,6 @@ local function rnd(a, b) return a + math.random() * (b - a) end
 local function add_part(p)
   if #parts >= MAX_PARTS then table.remove(parts, 1) end
   parts[#parts + 1] = p
-end
-
--- 名前の打ちまちがい ("sparkl" "snw" など) に、表の中のいちばん近い名前を「もしかして」で添える
-local function maybe_name(s, tbl)
-  if type(s) ~= "string" or s == "" then return "" end
-  local best, bd = nil, math.huge
-  for k in pairs(tbl) do
-    if type(k) == "string" then local d = name_dist(s:lower(), k) if d < bd or (d == bd and k < best) then best, bd = k, d end end
-  end
-  if best and bd <= math.max(1, #s // 3) then return "  " .. string.format(__T("もしかして「%s」?"), best) end
-  return ""
 end
 
 local function spawn_parts(x, y, kind, color, count, level)

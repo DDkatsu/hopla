@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <ctype.h>
 #include <math.h>
 #include <stdbool.h>
@@ -373,9 +374,9 @@ static int keyFromName(lua_State *l, const char *n) {
 
 static int mouseFromName(lua_State *l, int idx) {
     const char *n = luaL_optstring(l, idx, "left");
-    if (strcmp(n, "left") == 0) return MOUSE_BUTTON_LEFT;
-    if (strcmp(n, "right") == 0) return MOUSE_BUTTON_RIGHT;
-    if (strcmp(n, "middle") == 0) return MOUSE_BUTTON_MIDDLE;
+    if (strcasecmp(n, "left") == 0) return MOUSE_BUTTON_LEFT;     // "Left" のような大文字も同じ
+    if (strcasecmp(n, "right") == 0) return MOUSE_BUTTON_RIGHT;
+    if (strcasecmp(n, "middle") == 0) return MOUSE_BUTTON_MIDDLE;
     luaL_error(l, T("マウスのボタンは \"left\" / \"right\" / \"middle\" のどれかです"));
     return 0;
 }
