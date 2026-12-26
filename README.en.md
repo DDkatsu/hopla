@@ -200,6 +200,8 @@ There are commands for making games that feel good to touch, like card games and
 
 `sample-code/card-demo` is a small card sample using these. Drag the folder onto the editor window to open it.
 
+`sample-code/group-demo` shows how to give differently named objects (a bat and a mushroom, say) the same group in the Inspector and check them all at once with `find_group("enemy")`.
+
 ### Effects by genre
 
 Effects commonly used in action, shooters, horror, RPGs, retro games and more. See "Effects by genre" in the help for details.
