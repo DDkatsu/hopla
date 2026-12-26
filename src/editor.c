@@ -299,8 +299,10 @@ static void sbStr(SB *b, const char *s) {
 
 static char sceneExtra[8192] = "";    // シーンの表の objects 以外の項目 (手で書いた music = ... など)
 static char sceneHeader[2048] = "";   // シーンのファイルの先頭に手で書いたコメント (保存しても残す)
-static void readSceneHeader(const char *t) {
-    sceneHeader[0] = 0; size_t w = 0;
+static char projHeader[2048] = "";    // project.lua の先頭に手で書いたコメント (保存しても残す)
+// ファイルの先頭の -- コメントを out に集める (エディタが書く mine の1行は除く)
+static void readHeader(const char *t, char *out, size_t cap, const char *mineLine) {
+    out[0] = 0; size_t w = 0; size_t ml = strlen(mineLine);
     const char *p = t;
     if ((unsigned char)p[0] == 0xEF && (unsigned char)p[1] == 0xBB && (unsigned char)p[2] == 0xBF) p += 3;
     while (*p) {
@@ -310,11 +312,12 @@ static void readSceneHeader(const char *t) {
         if (q[0] != '-' || q[1] != '-') break;                 // コメントでない行 (return {) で終わり
         if (q[2] == '[') break;                                 // --[[ ]] の長いコメントは扱わない
         size_t LL = L; while (LL > 0 && p[LL - 1] == '\r') LL--;
-        bool mine = (LL == 14 && strncmp(p, "-- Hopla scene", 14) == 0);
-        if (!mine && w + LL + 2 < sizeof sceneHeader) { memcpy(sceneHeader + w, p, LL); w += LL; sceneHeader[w++] = '\n'; sceneHeader[w] = 0; }
+        bool mine = (LL == ml && strncmp(p, mineLine, ml) == 0);
+        if (!mine && w + LL + 2 < cap) { memcpy(out + w, p, LL); w += LL; out[w++] = '\n'; out[w] = 0; }
         p += L + (e ? 1 : 0);
     }
 }
+static void readSceneHeader(const char *t) { readHeader(t, sceneHeader, sizeof sceneHeader, "-- Hopla scene"); }
 
 static char *serializeScene(void) {
     SB b = { 0 };
@@ -350,6 +353,7 @@ static char *serializeScene(void) {
 static char *serializeProject(void) {
     SB b = { 0 }; char hex[16];
     colorToHex(proj.bg, hex, sizeof hex);
+    if (projHeader[0]) sbAdd(&b, "%s", projHeader);
     sbAdd(&b, "-- Hopla project\nreturn {\n  title = "); sbStr(&b, proj.title);
     sbAdd(&b, ",\n  width = %d,\n  height = %d,\n  background = \"%s\",\n  start = ", proj.width, proj.height, hex);
     sbStr(&b, proj.start);
@@ -607,29 +611,25 @@ static void parseSceneText(const char *text) {
 }
 
 static const char *PROJECT_KEYS[] = { "title", "width", "height", "background", "start", "touch_pad" };
-// 表 (スタックの一番上) の中で、エディタが扱わない項目を名前順に書き出す
+// 表 (スタックの一番上) の中で、エディタが扱わない項目を名前順に書き出す (["my key"] や [1] の項目も消さない)
 static char *collectProjectExtra(lua_State *l) {
     int t = lua_gettop(l);
-    const char *keys[128]; int n = 0;
-    lua_pushnil(l);
-    while (lua_next(l, t)) {
-        if (lua_type(l, -2) == LUA_TSTRING && n < 128) {
-            const char *k = lua_tostring(l, -2);   // 表の中にある文字なので lua_close まで使える
-            bool known = false;
-            for (size_t i = 0; i < sizeof PROJECT_KEYS / sizeof PROJECT_KEYS[0]; i++) if (strcmp(k, PROJECT_KEYS[i]) == 0) known = true;
-            if (!known && isIdent(k)) keys[n++] = k;
-        }
-        lua_pop(l, 1);
-    }
-    qsort(keys, n, sizeof keys[0], cmpStr);
+    KeyRef *k; int n = sortedKeys(l, t, &k);
     SB b = { 0 };
     for (int i = 0; i < n; i++) {
-        lua_getfield(l, t, keys[i]);
+        if (!k[i].num) {
+            bool known = false;
+            for (size_t j = 0; j < sizeof PROJECT_KEYS / sizeof PROJECT_KEYS[0]; j++) if (strcmp(k[i].s, PROJECT_KEYS[j]) == 0) known = true;
+            if (known) continue;
+        }
         SB v = { 0 };
-        if (luaValText(l, -1, &v, 0)) sbAdd(&b, "  %s = %s,\n", keys[i], v.buf);
-        free(v.buf);
+        sbAdd(&v, "  "); keyText(l, &k[i], &v);
+        pushKey(l, &k[i]); lua_rawget(l, t);
+        if (luaValText(l, -1, &v, 0)) sbAdd(&b, "%s,\n", v.buf);
         lua_pop(l, 1);
+        free(v.buf);
     }
+    free(k);
     return b.buf;
 }
 
@@ -656,7 +656,7 @@ static void noteProjDisk(const char *text) {
 
 static void loadProjectFile(void) {
     memset(&proj, 0, sizeof proj);
-    free(projExtra); projExtra = NULL; projBroken = false;
+    free(projExtra); projExtra = NULL; projBroken = false; projHeader[0] = 0;
     snprintf(proj.title, sizeof proj.title, "%s", GetFileName(projDir));
     proj.width = 800; proj.height = 600; proj.bg = (Color){ 0xF0, 0xF8, 0xFB, 255 };
     snprintf(proj.start, sizeof proj.start, "main");
@@ -666,6 +666,7 @@ static void loadProjectFile(void) {
     if (!loadLuaTable(l, text, "=project.lua")) { projBroken = true; projBrokenT = GetFileModTime(pj("project.lua")); showLoadError(l, "project.lua"); }
     else {
         projExtra = collectProjectExtra(l);
+        readHeader(text, projHeader, sizeof projHeader, "-- Hopla project");
         snprintf(proj.title, sizeof proj.title, "%s", getStrField(l, "title", proj.title));
         proj.width = (int)getNumField(l, "width", 800);
         proj.height = (int)getNumField(l, "height", 600);
