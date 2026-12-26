@@ -297,8 +297,27 @@ static void sbStr(SB *b, const char *s) {
     sbAdd(b, "\"");
 }
 
+static char sceneHeader[2048] = "";   // シーンのファイルの先頭に手で書いたコメント (保存しても残す)
+static void readSceneHeader(const char *t) {
+    sceneHeader[0] = 0; size_t w = 0;
+    const char *p = t;
+    if ((unsigned char)p[0] == 0xEF && (unsigned char)p[1] == 0xBB && (unsigned char)p[2] == 0xBF) p += 3;
+    while (*p) {
+        const char *e = strchr(p, '\n'); size_t L = e ? (size_t)(e - p) : strlen(p);
+        const char *q = p; while (q < p + L && (*q == ' ' || *q == '\t' || *q == '\r')) q++;
+        if (q == p + L) { p += L + (e ? 1 : 0); continue; }   // 空の行はとばす
+        if (q[0] != '-' || q[1] != '-') break;                 // コメントでない行 (return {) で終わり
+        if (q[2] == '[') break;                                 // --[[ ]] の長いコメントは扱わない
+        size_t LL = L; while (LL > 0 && p[LL - 1] == '\r') LL--;
+        bool mine = (LL == 14 && strncmp(p, "-- Hopla scene", 14) == 0);
+        if (!mine && w + LL + 2 < sizeof sceneHeader) { memcpy(sceneHeader + w, p, LL); w += LL; sceneHeader[w++] = '\n'; sceneHeader[w] = 0; }
+        p += L + (e ? 1 : 0);
+    }
+}
+
 static char *serializeScene(void) {
     SB b = { 0 };
+    if (sceneHeader[0]) sbAdd(&b, "%s", sceneHeader);
     sbAdd(&b, "-- Hopla scene\nreturn {\n  objects = {\n");
     for (int i = 0; i < objCount; i++) {
         Obj *o = &objs[i]; char hex[16];
@@ -739,6 +758,7 @@ static void loadScene(const char *name) {
         lua_close(l);
         if (!sceneBroken) {
             loadTooLong = false;
+            readSceneHeader(t);
             parseSceneText(t);
             if (loadTooLong) {   // 長すぎる文などをエディタが持ちきれない: 保存すると切れるので止める
                 sceneBroken = true; sceneBrokenT = GetFileModTime(pj(rel));
@@ -748,7 +768,7 @@ static void loadScene(const char *name) {
         }
         noteSceneDisk(rel, t);
         UnloadFileText(t);
-    } else sceneDiskM = 0;
+    } else { sceneDiskM = 0; sceneHeader[0] = 0; }
     sel = -1; dirty = false;
     clearUndo();
 }
