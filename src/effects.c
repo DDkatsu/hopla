@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <math.h>
 #include "raylib.h"
 #include "rlgl.h"
@@ -9,6 +10,7 @@
 #include "lauxlib.h"
 #include "effects.h"
 #include "i18n.h"
+#include "apidoc.h"
 
 float fx_alpha = 1.0f;
 
@@ -210,12 +212,17 @@ static bool isES2(void) { return rlGetVersion() == RL_OPENGL_ES_20; }
 // name に合うシェーダーを読み込む。失敗したら Lua のエラーにする
 static void fxLoad(lua_State *l, Fx *f, const char *name, const FxSrc *list, int n, bool isBg, const char *(*readFile)(const char *)) {
     const char *body = NULL; char *own = NULL;
-    for (int i = 0; i < n; i++) if (strcmp(list[i].name, name) == 0) body = list[i].body;
+    for (int i = 0; i < n; i++) if (strcasecmp(list[i].name, name) == 0) body = list[i].body;   // "CRT" でも "crt" と同じ
     if (!body) {
         const char *ext = GetFileExtension(name);
         if (!ext || (strcmp(ext, ".fs") != 0 && strcmp(ext, ".glsl") != 0 && strcmp(ext, ".frag") != 0)) {
             char names[600] = "";
             for (int i = 0; i < n; i++) { strcat(names, "\""); strcat(names, list[i].name); strcat(names, i < n - 1 ? "\" " : "\""); }
+            const char *best = NULL; int bd = 1 << 30;   // 打ちまちがいなら、いちばん近い名前を「もしかして」に出す
+            for (int i = 0; i < n; i++) { int d = api_name_dist(name, list[i].name); if (d < bd) { bd = d; best = list[i].name; } }
+            int lim = (int)strlen(name) / 3; if (lim < 1) lim = 1;
+            if (best && bd <= lim)
+                luaL_error(l, T("\"%s\" というエフェクトはありません。もしかして \"%s\"? 使えるもの: %s"), name, best, names);
             luaL_error(l, T("\"%s\" というエフェクトはありません。使えるもの: %s (自分で作ったシェーダーは \"shaders/名前.fs\")"), name, names);
         }
         const char *src = readFile(name);

@@ -255,6 +255,7 @@ return {
     ["困ったとき"] = "Si tienes problemas",
     ["Hopla について"] = "Acerca de Hopla",
     ["\"%s\" というエフェクトはありません。使えるもの: %s (自分で作ったシェーダーは \"shaders/名前.fs\")"] = "No existe el efecto \"%s\". Puedes usar: %s (para tu propio shader, usa \"shaders/nombre.fs\")",
+    ["\"%s\" というエフェクトはありません。もしかして \"%s\"? 使えるもの: %s"] = "No existe el efecto \"%s\". ¿Quizás \"%s\"? Puedes usar: %s",
     ["%s には並べたいオブジェクトのリスト ({ a, b, c } や find_all の結果) を渡します"] = "%s necesita una lista de objetos para colocar (como { a, b, c } o el resultado de find_all)",
     ["send の1番目にはオブジェクトか、その名前を渡します"] = "El primer valor de send debe ser un objeto o su nombre",
     ["tween で変えられるのは数だけです (%s)"] = "tween solo puede cambiar números (%s)",

@@ -8,6 +8,7 @@
 - particles・emitter・weather の種類の名前を打ちまちがえた時 (`"sparkl"` `"snw"` など)、使える名前の一覧に加えて「もしかして『sparks』?」も出すように
 - tween の動き方を `"Bounce"` のように大文字で書いても使えるように。`"bonce"` のような打ちまちがいには「もしかして『bounce』?」を出します。マウスのボタンも `"Left"` `"RIGHT"` で使えるように
 - 見本 `sample-code/group-demo` を追加。名前のちがう敵(コウモリ・キノコ)と拾う物(ほし・ハート)にグループを付けて、`find_group` でまとめて扱う書き方が分かります
+- `screen_effect` と `background_effect` の名前を `"CRT"` のように大文字で書いても使えるように。`"vignete"` のような打ちまちがいには「もしかして \"vignette\"?」を出します
 
 ## v1.0.0-beta.3 (2026-12-26)
 
