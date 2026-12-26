@@ -21,6 +21,8 @@ local function spawn_drone()
   local a = random() * math.pi * 2
   drones[#drones + 1] = { cx = math.cos(a) * 350, cz = math.sin(a) * 350, y = 90 + random(0, 80),
                           r = 60 + random(0, 80), a = random() * 6, spin = (random(0, 1) * 2 - 1) * 0.5, hp = 2, hit = 0 }
+  local d = drones[#drones]
+  d.x, d.z = d.cx + math.cos(d.a) * d.r, d.cz + math.sin(d.a) * d.r   -- 出てすぐ弾が当たっても位置がある
 end
 
 function start()
