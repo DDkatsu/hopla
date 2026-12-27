@@ -89,6 +89,25 @@ end
     check("No errors" in text and "score=2" in text and "x=400" in text and "clicked" in text, "run_game (input, probe, print)", text)
     check(len(imgs) == 2 and all(i[:4] == b"\x89PNG" for i in imgs), "run_game screenshots", "%d images" % len(imgs))
 
+    # これまでに直した不具合が戻っていないか (セーブの math.huge・名前の大文字・打ちまちがいの「もしかして」)
+    probe = """
+local nm = (config and config.title) or (__project and __project.title) or "game"
+save("bt", math.huge); save("tb", { t = -math.huge })
+local t = load("return " .. (__save_read(nm) or "nil"), "=s", "t", {})()
+local ok1, e1 = pcall(screen_effect, "vignete")
+local ok2 = pcall(screen_effect, "CRT"); screen_effect("none")
+local ok3 = pcall(background_effect, "Swirl"); background_effect("none")
+local ok4 = pcall(tween, find("Hero"), { scale = 1 }, 0.1, "Bounce")
+local ok5, e5 = pcall(tween, find("Hero"), { scale = 1 }, 0.1, "bonce")
+local ok6 = pcall(mouse, "Left")
+return { huge = type(t) == "table" and t.bt == math.huge and t.tb.t == -math.huge,
+  fxtypo = not ok1 and tostring(e1):find("vignette", 1, true) ~= nil, fxcase = ok2 and ok3,
+  ease = ok4 and not ok5 and tostring(e5):find("bounce", 1, true) ~= nil, mousecase = ok6 }
+"""
+    text, _, err = call("run_game", project=name, seconds=0.5, include_screenshots=False, probe=probe)
+    for k in ("huge", "fxtypo", "fxcase", "ease", "mousecase"):
+        check(("%s=true" % k) in text, "regression: " + k, text)
+
     text, _, err = call("edit_file", project=name, path="scripts/game.lua", old_text='print("clicked")', new_text='print(nothing.x)')
     check("Lua check: OK" in text, "edit_file")
     text, _, err = call("run_game", project=name, seconds=1, input=[{"at": 0.2, "x": 5, "y": 5}], include_screenshots=False)
