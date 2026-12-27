@@ -3741,7 +3741,9 @@ int run_editor(const char *projectDir) {
             for (int b = 0; b < 3 && !input; b++) if (IsMouseButtonDown(b)) input = true;
             for (int k = 32; k < 349 && !input; k++) if (IsKeyDown(k)) input = true;
             if (input) lastInput = GetTime();
-            int want = !IsWindowFocused() ? 15 : (GetTime() - lastInput > 3 ? 30 : 60);
+            // 触ってから 3 秒で 30 回、10 秒で 10 回。ほかの窓を使っている時 (F5 のゲームを遊んでいる時も) は 10 回
+            double idle = GetTime() - lastInput;
+            int want = !IsWindowFocused() ? 10 : (idle > 10 ? 10 : idle > 3 ? 30 : 60);
             if (want != curFps) { SetTargetFPS(want); curFps = want; }
         }
         if (playing) {
