@@ -389,9 +389,13 @@ static const char *getStrField(lua_State *l, const char *k, const char *def) {
 }
 static float getNumField(lua_State *l, const char *k, float def) {
     lua_getfield(l, -1, k);
-    float v = lua_isnumber(l, -1) ? (float)lua_tonumber(l, -1) : def;
+    double d = lua_isnumber(l, -1) ? lua_tonumber(l, -1) : def;
     lua_pop(l, 1);
-    return v;
+    // 0/0 や 1e999 のままだと保存した時に nan・inf と書いてしまい、シーンが読めなくなる
+    if (d != d) d = def;
+    if (d > 1e9) d = 1e9;
+    if (d < -1e9) d = -1e9;
+    return (float)d;
 }
 static bool getBoolField(lua_State *l, const char *k, bool def) {
     lua_getfield(l, -1, k);
@@ -467,7 +471,12 @@ static bool luaValText(lua_State *l, int idx, SB *b, int depth) {
     case LUA_TBOOLEAN: sbAdd(b, "%s", lua_toboolean(l, idx) ? "true" : "false"); return true;
     case LUA_TNUMBER:
         if (lua_isinteger(l, idx)) sbAdd(b, "%lld", (long long)lua_tointeger(l, idx));
-        else sbAdd(b, "%.17g", lua_tonumber(l, idx));
+        else {   // nan・inf は Lua で読める書き方にする (prelude の save と同じ)
+            double d = lua_tonumber(l, idx);
+            if (d != d) sbAdd(b, "(0/0)");
+            else if (isinf(d)) sbAdd(b, d > 0 ? "1e999" : "-1e999");
+            else sbAdd(b, "%.17g", d);
+        }
         return true;
     case LUA_TSTRING: sbStr(b, lua_tostring(l, idx)); return true;
     case LUA_TTABLE: {
@@ -1095,6 +1104,7 @@ static void commitFocus(void) {
             if (editBuf[0]) setStatus(T("数として読めなかったので、前の値に戻しました (例: 100、1280/2、64*3)"));
             nv = *focusNum;
         }
+        if (!isfinite(nv)) nv = *focusNum;   // 1e300 など float に入りきらない数
         if (nv < focusMin) nv = focusMin; if (nv > focusMax) nv = focusMax;
         if (nv != *focusNum) { checkpoint(); *focusNum = nv; lastCommittedId = focusId; }
     }
