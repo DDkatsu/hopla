@@ -964,12 +964,14 @@ static const char *luaSafe(const char *s) {
 }
 
 // target: 0 パソコン / 1 スマホ縦 / 2 スマホ横
-static bool createProject(const char *name, int target, char *outDir, size_t n) {
+// 戻り値: 1 作った / 0 同じ名前がもうある / -1 書きこめなかった (空のプロジェクトを開かないように)
+static int createProject(const char *name, int target, char *outDir, size_t n) {
     int W = target == 1 ? 720 : 1280, H = target == 1 ? 1280 : 720;
     bool phone = target != 0;
     snprintf(outDir, n, "%s/%s", projectsRoot(), name);
-    if (DirectoryExists(outDir)) return false;
+    if (DirectoryExists(outDir)) return 0;
     MakeDirectory(outDir);
+    bool ok = true;
     char p[2048];
     const char *subs[] = { "scenes", "scripts", "images", "sounds" };
     for (int i = 0; i < 4; i++) { snprintf(p, sizeof p, "%s/%s", outDir, subs[i]); MakeDirectory(p); }
@@ -990,10 +992,10 @@ static bool createProject(const char *name, int target, char *outDir, size_t n) 
         "  -- %s\n  local coin = find(\"%s\")\n  if coin and hit(self, coin) then\n    remove(coin)\n    find(\"%s\").text = \"%s\"\n  end\nend\n",
         T("プレイヤーのスクリプト"), T("self はこのオブジェクト。self.x / self.y を変えると動きます。"),
         T("コインに触れたら消す"), coin, msg, luaSafe(T("ゲット!")));
-    snprintf(p, sizeof p, "%s/scripts/player.lua", outDir); SaveFileText(p, buf);
+    snprintf(p, sizeof p, "%s/scripts/player.lua", outDir); ok = plat_write_text(p, buf) && ok;
     snprintf(buf, sizeof buf,
         "-- Hopla project\nreturn {\n  title = \"%s\",\n  width = %d,\n  height = %d,\n  background = \"#F0F8FB\",\n  start = \"main\",\n  touch_pad = \"%s\",\n}\n", luaSafe(name), W, H, phone ? "on" : "auto");
-    snprintf(p, sizeof p, "%s/project.lua", outDir); SaveFileText(p, buf);
+    snprintf(p, sizeof p, "%s/project.lua", outDir); ok = plat_write_text(p, buf) && ok;
     snprintf(buf, sizeof buf,
         "-- Hopla scene\nreturn {\n  objects = {\n"
         "    { name = \"%s\", type = \"rect\", x = 0, y = %d, w = %d, h = 100, rotation = 0, color = \"#9FD8E8\", visible = true },\n"
@@ -1002,8 +1004,8 @@ static bool createProject(const char *name, int target, char *outDir, size_t n) 
         "    { name = \"%s\", type = \"text\", x = 30, y = 30, w = %d, h = 44, color = \"#1F2D33\", text = \"%s\", size = 36, visible = true },\n"
         "  },\n}\n", floorN, H - 100, W, coin, W * 7 / 10, H / 2 - 25, player, W / 4 - 40, H / 2 - 40, msg, W - 60,
         luaSafe(phone ? T("画面の矢印ボタンでコインを取ろう") : T("矢印キーでコインを取ろう")));
-    snprintf(p, sizeof p, "%s/scenes/main.lua", outDir); SaveFileText(p, buf);
-    return true;
+    snprintf(p, sizeof p, "%s/scenes/main.lua", outDir); ok = plat_write_text(p, buf) && ok;
+    return ok ? 1 : -1;
 }
 
 // ============================================================
@@ -1724,7 +1726,8 @@ static void exportGame(void) {
     char lic[2048]; snprintf(lic, sizeof lic, "%sTHIRD_PARTY_LICENSES.txt", GetApplicationDirectory());
     if (FileExists(lic)) { char d[2048]; snprintf(d, sizeof d, "%s/THIRD_PARTY_LICENSES.txt", out); copyFile(lic, d); }
     char mk[2048]; snprintf(mk, sizeof mk, "%s/hopla_play.txt", out);
-    SaveFileText(mk, "If this file exists, the exe in this folder starts the game instead of the editor.\nこのファイルがあると、同じフォルダの exe はエディタではなくゲームとして起動します。\nMade with Hopla\n");
+    // この印が無いと、配った exe がゲームではなくエディタとして開いてしまうので、書けなかったら失敗に数える
+    if (!plat_write_text(mk, "If this file exists, the exe in this folder starts the game instead of the editor.\nこのファイルがあると、同じフォルダの exe はエディタではなくゲームとして起動します。\nMade with Hopla\n")) failed++;
     char rd[2100]; snprintf(rd, sizeof rd, "%s/README.txt", out);
     SaveFileText(rd,
         "Made with Hopla\n"
@@ -3480,10 +3483,11 @@ static void drawPickerBody(float W, float H) {
     Rectangle mk = { f.x + f.width + 10 * k, y, 120 * k, f.height };
     if (button(ID(1), mk, T("作る"), BS_PRIMARY) || enter) {
         if (focusId == FID) commitFocus();
-        char dir[2048];
+        char dir[2048]; int made = 0;
         if (winReserved(newProjName)) snprintf(pickErr, sizeof pickErr, "%s", T("この名前は Windows で使えません (con・prn・aux・nul・com1〜9・lpt1〜9)。別の名前にしてください"));
         else if (!validName(newProjName)) snprintf(pickErr, sizeof pickErr, "%s", T("名前を入れてください (\\ / : * ? \" < > | . は使えません)"));
-        else if (!createProject(newProjName, newTarget, dir, sizeof dir)) snprintf(pickErr, sizeof pickErr, "%s", T("同じ名前のプロジェクトがもうあります"));
+        else if ((made = createProject(newProjName, newTarget, dir, sizeof dir)) == 0) snprintf(pickErr, sizeof pickErr, "%s", T("同じ名前のプロジェクトがもうあります"));
+        else if (made < 0) snprintf(pickErr, sizeof pickErr, "%s", T("プロジェクトを作れませんでした (ドキュメント フォルダに書きこめるか確かめてください)"));
         else { pickErr[0] = 0; newProjName[0] = 0; openProject(dir); return; }
     }
     y += f.height + 10 * k;

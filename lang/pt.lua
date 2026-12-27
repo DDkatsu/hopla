@@ -438,6 +438,7 @@ return {
     ["「%s」は見つかりません。もしかして \"%s\"? (ゲームのフォルダからの場所で書きます)"] = "\"%s\" não foi encontrado. Você quis dizer \"%s\"? (escreva o caminho a partir da pasta do jogo)",
     ["メッセージを読んで、書いた名前や値を確かめてください。"] = "Leia a mensagem e confira os nomes e valores que você escreveu.",
     ["「%s」というキーはありません (例: \"left\" \"space\" \"a\" \"enter\")"] = "Não existe a tecla \"%s\" (ex.: \"left\" \"space\" \"a\" \"enter\")",
+    ["プロジェクトを作れませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Não foi possível criar o projeto (verifique se é possível gravar na pasta Documentos)",
   },
   help = {
     start = [==[
