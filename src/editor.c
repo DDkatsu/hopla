@@ -290,16 +290,22 @@ static void sbAdd(SB *b, const char *fmt, ...) {
     if (b->len + n + 1 > b->cap) { b->cap = (b->len + n + 1) * 2; b->buf = realloc(b->buf, b->cap); }
     memcpy(b->buf + b->len, tmp, n); b->len += n; b->buf[b->len] = 0;
 }
-static void sbStr(SB *b, const char *s) {
+// Lua の "..." の形で書く。改行 (\r も) やほかの制御文字をそのまま書くと、そのファイルが読めなくなるので \ で書く
+static void sbStrN(SB *b, const char *s, size_t n) {
     sbAdd(b, "\"");
-    for (; *s; s++) {
-        if (*s == '"') sbAdd(b, "\\\"");
-        else if (*s == '\\') sbAdd(b, "\\\\");
-        else if (*s == '\n') sbAdd(b, "\\n");
-        else sbAdd(b, "%c", *s);
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (c == '"') sbAdd(b, "\\\"");
+        else if (c == '\\') sbAdd(b, "\\\\");
+        else if (c == '\n') sbAdd(b, "\\n");
+        else if (c == '\r') sbAdd(b, "\\r");
+        else if (c == '\t') sbAdd(b, "\\t");
+        else if (c < 32 || c == 127) sbAdd(b, "\\%03d", c);   // 3 けたにして、後ろの数字とつながらないように
+        else sbAdd(b, "%c", c);
     }
     sbAdd(b, "\"");
 }
+static void sbStr(SB *b, const char *s) { sbStrN(b, s, strlen(s)); }
 
 static char sceneExtra[8192] = "";    // シーンの表の objects 以外の項目 (手で書いた music = ... など)
 static char sceneHeader[2048] = "";   // シーンのファイルの先頭に手で書いたコメント (保存しても残す)
@@ -478,7 +484,7 @@ static bool luaValText(lua_State *l, int idx, SB *b, int depth) {
             else sbAdd(b, "%.17g", d);
         }
         return true;
-    case LUA_TSTRING: sbStr(b, lua_tostring(l, idx)); return true;
+    case LUA_TSTRING: { size_t n; const char *s = lua_tolstring(l, idx, &n); sbStrN(b, s, n); return true; }   // 手書きの項目は \0 も残す
     case LUA_TTABLE: {
         if (depth > 8) return false;
         KeyRef *k; int n = sortedKeys(l, idx, &k);
