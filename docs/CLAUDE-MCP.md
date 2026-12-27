@@ -58,7 +58,7 @@ claude mcp add --scope user hopla -- "C:\Users\あなた\Desktop\hopla\hopla.exe
 | hopla_guide | Hopla の書き方と命令の一覧を読む |
 | list_projects / create_project | プロジェクトの一覧・新しく作る |
 | list_files / read_file | ファイルの一覧・中身を読む(画像は見られる) |
-| write_file / edit_file / delete_file | ファイルを書く・一部を書きかえる・消す(書いたら自動で文法チェック) |
+| write_file / edit_file / delete_file | ファイルを書く・一部を書きかえる・消す(書いたら自動で文法チェック。人が書いたファイルを Claude が初めて書きかえる時と、消す時は、元の中身を ドキュメント/Hopla/rescue に残す) |
 | check_project | 全部の .lua の文法と、画像・音・スクリプトのファイルがあるかを確かめる |
 | run_game | 窓を出さずに数秒動かして、print の出力・エラーの説明・オブジェクトの様子・画面写真を返す。キーやクリックも送れる |
 | play_game / open_editor | あなたの画面にゲーム / エディタを開く |

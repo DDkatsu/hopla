@@ -3,7 +3,7 @@
 #   python3 tests/mcp_test.py <hopla の実行ファイル>
 # ドキュメント/Hopla に一時的なプロジェクトを作り、ツールを一通り呼んで、最後に消す。
 # run_game は画面 (OpenGL) が要るので、Linux では Xvfb などの上で動かす。
-import base64, json, os, shutil, subprocess, sys
+import base64, json, os, re, shutil, subprocess, sys
 
 exe = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/linux/hopla")
 p = subprocess.Popen([exe, "--mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -116,12 +116,34 @@ return { huge = type(t) == "table" and t.bt == math.huge and t.tb.t == -math.hug
     text, _, err = call("edit_file", project=name, path="scripts/game.lua", old_text="function draw()", new_text="function draw(")
     check("Syntax error" in text, "syntax error is reported on write", text)
 
+    # Claude が新しく作ったファイルは予備を残さない
+    call("write_file", project=name, path="scripts/new.lua", content="-- a\n")
+    text, _, err = call("write_file", project=name, path="scripts/new.lua", content="-- b\n")
+    check("kept in" not in text, "no backup for a file Claude created", text)
+    call("delete_file", project=name, path="scripts/new.lua")
+    # 書きかえ・削除の前の中身が ドキュメント/Hopla/rescue に残る (Claude が触る前に戻せるように)
+    with open(os.path.join(pdir, "scripts", "tmp.lua"), "w", encoding="utf-8") as f: f.write("-- first\n")   # 人が書いたファイル
+    text, _, err = call("write_file", project=name, path="scripts/tmp.lua", content="-- second\n")
+    m = re.search(r"kept in (.+?)\.(\s|$)", text); kept = m.group(1) if m else ""
+    check(kept and os.path.isfile(kept) and open(kept, encoding="utf-8").read() == "-- first\n", "write_file keeps the version before the first change", text)
+    text, _, err = call("write_file", project=name, path="scripts/tmp.lua", content="-- third\n")
+    check("kept in" not in text, "only the first change in a session is backed up", text)
+    text, _, err = call("delete_file", project=name, path="scripts/tmp.lua")
+    m = re.search(r"kept in (.+?)\)", text); kept2 = m.group(1) if m else ""
+    check(kept2 and os.path.isfile(kept2) and open(kept2, encoding="utf-8").read() == "-- third\n", "delete_file keeps a copy", text)
+    for k in (kept, kept2):
+        if k and os.path.isfile(k): os.remove(k)
+
     text, _, err = call("read_file", project=name, path="../secret.txt")
     check(err, "path outside the project is refused")
 finally:
     p.stdin.close()
     p.wait(timeout=10)
     shutil.rmtree(pdir, ignore_errors=True)
+    rdir = os.path.join(os.path.dirname(pdir), "rescue")   # このテストが残した予備を片づける
+    if os.path.isdir(rdir):
+        for f in os.listdir(rdir):
+            if f.startswith(os.path.basename(pdir) + "_"): os.remove(os.path.join(rdir, f))
 
 print("\n%d failure(s)" % failed)
 sys.exit(1 if failed else 0)

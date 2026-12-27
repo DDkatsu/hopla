@@ -152,6 +152,26 @@ end
 
 local function parent_dir(p) return p:match("^(.*)[/\\][^/\\]*$") end
 
+-- Claude が書きかえる・消す前の中身を ドキュメント/Hopla/rescue に残す (エディタの予備と同じ場所)。
+-- 書きかえは このつながりの中で そのファイルの最初の1回だけ (= Claude が触る前の中身)。消す時は毎回
+local backed_up = {}
+local function bkey(p) return (p:gsub("\\", "/"):lower()) end   -- 区切りや大文字の違いで別のファイル扱いにしない
+local function keep_backup(dir, rel, why)
+  local full = join(dir, rel)
+  if why ~= "deleted" and backed_up[bkey(full)] then return nil end
+  local old = read_file(full)
+  if not old then return nil end
+  backed_up[bkey(full)] = true
+  local rdir = join(__home(), "rescue")
+  if not __isdir(rdir) then __mkdir(rdir) end
+  local proj = (dir:match("([^/\\]+)$") or "project")
+  local name = string.format("%s_%s_%s_%s", proj, (rel:gsub("[/\\:]", "_")), why, os.date("%Y%m%d-%H%M%S"))
+  local f = io.open(join(rdir, name), "wb")
+  if not f then return nil end
+  f:write(old); f:close()
+  return join(rdir, name)
+end
+
 -- 名前 (ドキュメント/Hopla の下) か、フルパスでプロジェクトを指す
 local function project_dir(name)
   name = nonnull(name)
@@ -407,6 +427,7 @@ tool({
     '-- Hopla project\nreturn {\n  title = "%s",\n  width = %d,\n  height = %d,\n  background = "%s",\n  start = "main",\n  touch_pad = "%s",\n}\n',
     title, w, h, bg, screen == "pc" and "auto" or "on"))
   write_file(join(dir, "scenes/main.lua"), "-- Hopla scene\nreturn {\n  objects = {\n  },\n}\n")
+  backed_up[bkey(join(dir, "project.lua"))] = true; backed_up[bkey(join(dir, "scenes/main.lua"))] = true   -- 作ったばかりのひな形は予備に残さない
   return text_result("Created project '" .. name .. "' at " .. dir .. " (" .. w .. "x" .. h .. ").\nNext: add objects to scenes/main.lua and scripts in scripts/. Read hopla_guide if you have not yet.")
 end)
 
@@ -443,8 +464,8 @@ tool({
   return text_result(read_file(full) or "")
 end)
 
-local function after_write(dir, rel, text, verb)
-  local msg = { verb .. " " .. rel .. " (" .. #text .. " bytes)." }
+local function after_write(dir, rel, text, verb, kept)
+  local msg = { verb .. " " .. rel .. " (" .. #text .. " bytes)." .. (kept and (" The version before your first change is kept in " .. kept .. ".") or "") }
   if rel:match("%.lua$") then
     local p = check_lua_file(dir, rel, text)
     if #p == 0 then msg[#msg + 1] = "Lua check: OK."
@@ -465,8 +486,11 @@ tool({
   if type(text) ~= "string" then error("'content' is required", 0) end
   local full = join(dir, rel)
   local pd = parent_dir(full); if pd and not __isdir(pd) then __mkdir(pd) end
+  local prev = read_file(full)
+  if prev == nil then backed_up[bkey(full)] = true end   -- 新しく作ったファイル: Claude が触る前の中身は無い
+  local kept = (prev ~= nil and prev ~= text) and keep_backup(dir, rel, "before_mcp") or nil
   write_file(full, text)
-  return after_write(dir, rel, text, "Wrote")
+  return after_write(dir, rel, text, "Wrote", kept)
 end)
 
 tool({
@@ -499,8 +523,9 @@ tool({
   end
   out[#out + 1] = text:sub(pos)
   text = table.concat(out)
+  local kept = keep_backup(dir, rel, "before_mcp")
   write_file(full, text)
-  return after_write(dir, rel, text, "Edited (" .. (a.replace_all == true and count or 1) .. " replacement)")
+  return after_write(dir, rel, text, "Edited (" .. (a.replace_all == true and count or 1) .. " replacement)", kept)
 end)
 
 tool({
@@ -514,8 +539,10 @@ tool({
   if rel == "project.lua" then error("refusing to delete project.lua", 0) end
   local full = join(dir, rel)
   if not __isfile(full) then error("file not found: " .. rel, 0) end
+  local kept = keep_backup(dir, rel, "deleted")
+  if not kept and rel:match("%.lua$") then error("could not keep a backup of " .. rel .. " in Documents/Hopla/rescue, so it was not deleted", 0) end
   if not __remove(full) then error("could not delete " .. rel, 0) end
-  return text_result("Deleted " .. rel)
+  return text_result("Deleted " .. rel .. (kept and (" (a copy is kept in " .. kept .. ")") or ""))
 end)
 
 -- プロジェクト全体の確認
