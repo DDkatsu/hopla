@@ -5,6 +5,7 @@
 // 外のツール (Android SDK や Java) は使わない
 #include "apk.h"
 #include "third_party/uecc/uECC.h"
+#include "platform.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -157,31 +158,53 @@ static bool makeCert(const unsigned char priv[32], const unsigned char pub[64], 
 }
 
 // かぎのファイル: "HKEY" 秘密かぎ32 公開かぎ64 証明書の長さ(4) 証明書
-static bool loadOrMakeKey(const char *path, unsigned char priv[32], unsigned char pub[64], B *cert) {
+// 読めた: 1 / 無い: 0 / こわれている: -1
+static int readKeyFile(const char *path, unsigned char priv[32], unsigned char pub[64], B *cert) {
     FILE *f = fopen(path, "rb");
-    if (f) {
-        unsigned char h[4 + 32 + 64 + 4];
-        bool ok = fread(h, 1, sizeof h, f) == sizeof h && memcmp(h, "HKEY", 4) == 0;
-        if (ok) {
-            uint32_t n = rd32(h + 100);
-            memcpy(priv, h + 4, 32); memcpy(pub, h + 36, 64);
-            if (n > 0 && n < 8192) {
-                cert->d = malloc(n); cert->cap = n;
-                cert->len = fread(cert->d, 1, n, f);
-                ok = cert->len == n;
-            } else ok = false;
-        }
-        fclose(f);
-        if (ok) return true;
-        return false;   // こわれたかぎを勝手に作り直すと、上書きインストールできなくなるので止める
+    if (!f) return 0;
+    unsigned char h[4 + 32 + 64 + 4];
+    bool ok = fread(h, 1, sizeof h, f) == sizeof h && memcmp(h, "HKEY", 4) == 0;
+    if (ok) {
+        uint32_t n = rd32(h + 100);
+        memcpy(priv, h + 4, 32); memcpy(pub, h + 36, 64);
+        if (n > 0 && n < 8192) {
+            free(cert->d);
+            cert->d = malloc(n); cert->cap = n;
+            cert->len = fread(cert->d, 1, n, f);
+            ok = cert->len == n;
+        } else ok = false;
     }
+    fclose(f);
+    return ok ? 1 : -1;
+}
+static bool writeKeyFile(const char *path, const unsigned char priv[32], const unsigned char pub[64], const B *cert) {
+    size_t len = 4 + 32 + 64 + 4 + cert->len;
+    unsigned char *d = malloc(len);
+    if (!d) return false;
+    memcpy(d, "HKEY", 4); memcpy(d + 4, priv, 32); memcpy(d + 36, pub, 64); set32(d + 100, (uint32_t)cert->len);
+    memcpy(d + 104, cert->d, cert->len);
+    bool ok = plat_write_file(path, d, len) != 0;   // 一時ファイルに書いてから入れかえる (途中で止まっても半分にならない)
+    free(d);
+    return ok;
+}
+// かぎは消えると二度と上書きインストールできないので、同じ物を <path>.backup にも置く。
+// 片方がこわれていても、もう片方から戻す
+static bool loadOrMakeKey(const char *path, unsigned char priv[32], unsigned char pub[64], B *cert) {
+    char bak[2100]; snprintf(bak, sizeof bak, "%s.backup", path);
+    int m = readKeyFile(path, priv, pub, cert);
+    if (m == 1) {
+        unsigned char p2[32], q2[64]; B c2 = { 0 };
+        if (readKeyFile(bak, p2, q2, &c2) != 1 || memcmp(p2, priv, 32) != 0) writeKeyFile(bak, priv, pub, cert);   // 予備が無い・違う: 作り直す
+        free(c2.d);
+        return true;
+    }
+    int b = readKeyFile(bak, priv, pub, cert);
+    if (b == 1) { writeKeyFile(path, priv, pub, cert); return true; }   // 本体が無い・こわれた: 予備から戻す
+    if (m == -1 || b == -1) return false;   // こわれたかぎを勝手に作り直すと、上書きインストールできなくなるので止める
     if (!uECC_make_key(pub, priv, uECC_secp256r1())) return false;
     if (!makeCert(priv, pub, cert)) return false;
-    f = fopen(path, "wb");
-    if (!f) return false;
-    unsigned char n[4]; set32(n, (uint32_t)cert->len);
-    fwrite("HKEY", 1, 4, f); fwrite(priv, 1, 32, f); fwrite(pub, 1, 64, f); fwrite(n, 1, 4, f); fwrite(cert->d, 1, cert->len, f);
-    fclose(f);
+    if (!writeKeyFile(path, priv, pub, cert)) return false;   // 残せないかぎで署名しない (次から上書きできなくなる)
+    writeKeyFile(bak, priv, pub, cert);
     return true;
 }
 

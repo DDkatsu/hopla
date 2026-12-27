@@ -1977,7 +1977,8 @@ static void exportAndroid(void) {
         "- 入れ方: .apk をスマホに送り (USB・Google ドライブ・メールなど)、スマホで開いてインストールします。\n"
         "  「提供元不明のアプリ」の許可を聞かれたら、開いたアプリ (ファイルやドライブ) に許可してください。\n"
         "- 上書き: 同じパソコンで書き出した apk なら、前の版の上からそのまま入れられます。\n"
-        "  署名のかぎは ドキュメント/Hopla/android-key.bin です。消すと上書きできなくなるので、大事に取っておいてください。\n"
+        "  署名のかぎは ドキュメント/Hopla/android-key.bin です (同じ物を android-key.bin.backup にも置いています)。\n"
+        "  消すと上書きできなくなるので、パソコンを替える時は この2つも持っていってください。\n"
         "- アプリの ID はゲームの題名から作ります。題名を変えると別のアプリになります。\n"
         "\n"
         "Game exported for Android (Made with Hopla)\n"
@@ -1985,7 +1986,8 @@ static void exportAndroid(void) {
         "- Install: send the .apk to the phone (USB, Google Drive, mail...) and open it there.\n"
         "  If asked about unknown apps, allow the app you opened it with.\n"
         "- Updates: an apk exported on the same PC installs over the older version.\n"
-        "  The signing key is Documents/Hopla/android-key.bin. Keep it safe: without it you cannot update the app.\n"
+        "  The signing key is Documents/Hopla/android-key.bin (a copy is kept as android-key.bin.backup).\n"
+        "  Keep them safe and take both to a new PC: without the key you cannot update the app.\n"
         "- The app ID comes from the game title. Changing the title makes it a different app.\n");
     snprintf(exportDir, sizeof exportDir, "%s", out);
     setStatus(T("Android 用の apk を書き出しました。スマホに送って開くとインストールできます"));

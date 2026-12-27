@@ -344,7 +344,7 @@ In the editor, "Export" → "For Android (apk)" creates `name.apk` in the export
 - Send the apk to your phone (USB, Google Drive, email, etc.) and open it there to install. If asked to allow "unknown apps", allow it for the app you opened it with
 - Wide games run in landscape, tall games in portrait. Taps arrive as left clicks, and if `touch_pad` is `auto` or `on`, on-screen buttons appear
 - If the project has `images/icon.png`, it becomes the home screen icon
-- The signing key is created at `Documents/Hopla/android-key.bin`. An apk exported with the same key installs over the previous version. Don't delete it, keep it safe
+- The signing key is created at `Documents/Hopla/android-key.bin`. An apk exported with the same key installs over the previous version. A copy is kept as `android-key.bin.backup`, and if one of them breaks it is restored from the other. Take both to a new PC
 - The app ID is made from the game title (e.g. `com.hopla.game.mygame`). Changing the title makes it a different app
 - Runs on Android 7.0 and up (arm64 and x86_64). Online play currently only supports `ws://` servers (`wss://` is coming)
 - You can also export without opening the editor: `hopla --export-apk <project folder>`
