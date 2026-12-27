@@ -1,6 +1,8 @@
 // エディタのオプションの読み書き
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
+#include <stdbool.h>
 #include <math.h>
 #include "raylib.h"
 #include "lua.h"
@@ -40,7 +42,8 @@ static const char *path(void) {
     return buf;
 }
 
-static float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+// 0/0 は a にする (nan のまま保存すると settings.lua が読めなくなり、オプションが全部消える)
+static float clampf(float v, float a, float b) { return v != v ? a : v < a ? a : v > b ? b : v; }
 
 void settings_load(void) {
     char *text = LoadFileText(path());
@@ -50,9 +53,13 @@ void settings_load(void) {
         lua_newtable(l); lua_setupvalue(l, -2, 1);
         if (lua_pcall(l, 0, 1, 0) == LUA_OK && lua_istable(l, -1)) {
             lua_getfield(l, -1, "language");
-            if (lua_isstring(l, -1)) snprintf(g_set.lang, sizeof g_set.lang, "%s", lua_tostring(l, -1));
+            if (lua_isstring(l, -1)) {   // 言語の名前に使う文字だけ (" などを書き戻してファイルを壊さないように)
+                const char *v = lua_tostring(l, -1); bool okLang = v[0] != 0;
+                for (const char *c = v; *c; c++) if (!isalnum((unsigned char)*c) && *c != '-' && *c != '_') okLang = false;
+                if (okLang) snprintf(g_set.lang, sizeof g_set.lang, "%s", v);
+            }
             lua_pop(l, 1);
-#define NUM(k, dst, a, b) lua_getfield(l, -1, k); if (lua_isnumber(l, -1)) dst = clampf((float)lua_tonumber(l, -1), a, b); lua_pop(l, 1);
+#define NUM(k, dst, a, b) lua_getfield(l, -1, k); if (lua_isnumber(l, -1) && lua_tonumber(l, -1) == lua_tonumber(l, -1)) dst = clampf((float)lua_tonumber(l, -1), a, b); lua_pop(l, 1);
 #define BOOL(k, dst) lua_getfield(l, -1, k); if (lua_isboolean(l, -1)) dst = lua_toboolean(l, -1); lua_pop(l, 1);
             NUM("ui_scale", g_set.uiScale, 0, 3);
             if (g_set.uiScale > 0 && g_set.uiScale < 0.75f) g_set.uiScale = 0.75f;
@@ -65,7 +72,7 @@ void settings_load(void) {
             BOOL("autocomplete", g_set.autocomplete);
             BOOL("welcome_done", g_set.welcomeDone);
             BOOL("check_update", g_set.checkUpdate);
-            lua_getfield(l, -1, "update_checked"); if (lua_isnumber(l, -1)) g_set.updateChecked = (long long)lua_tonumber(l, -1); lua_pop(l, 1);
+            lua_getfield(l, -1, "update_checked"); if (lua_isnumber(l, -1) && lua_tonumber(l, -1) == lua_tonumber(l, -1) && fabs(lua_tonumber(l, -1)) < 1e15) g_set.updateChecked = (long long)lua_tonumber(l, -1); lua_pop(l, 1);
         }
     }
     lua_close(l);
