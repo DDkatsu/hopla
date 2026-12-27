@@ -143,6 +143,10 @@ static ETex *etex = NULL; static int etexCount = 0, etexCap = 0;
 #define UNDO_MAX 80
 static char *undoStack[UNDO_MAX]; static int undoCount = 0;
 static char *redoStack[UNDO_MAX]; static int redoCount = 0;
+// それぞれの時点のゲームの設定 (題名・画面の大きさなど)。設定の変更も「元に戻す」で戻せるように
+static Project undoProj[UNDO_MAX], redoProj[UNDO_MAX];
+static Project projPrev;               // 最後に元に戻す記録をとった時の設定 (設定を変えた直後に、変える前の値として使う)
+static bool lastUndoIsProj = false; static double lastProjEdit = -100;
 
 // 画面
 static Rectangle viewRect;
@@ -678,6 +682,10 @@ static void loadProjectFile(void) {
     lua_close(l);
     if (!projBroken) noteProjDisk(text);
     UnloadFileText(text);
+    // ほかのアプリで書きかえられた設定を、元に戻すで古い値に戻してしまわないよう、記録の中の設定もそろえる
+    projPrev = proj;
+    for (int i = 0; i < undoCount; i++) undoProj[i] = proj;
+    for (int i = 0; i < redoCount; i++) redoProj[i] = proj;
 }
 
 // ほかのアプリ (MCP で Claude、テキストエディタなど) が project.lua を書きかえたか確かめる。
@@ -765,7 +773,7 @@ static int pollSceneFile(bool force) {
         int keep = sel;
         char nm[64]; snprintf(nm, sizeof nm, "%s", sceneName);
         loadScene(nm);
-        if (undoCount < UNDO_MAX) undoStack[undoCount++] = old; else free(old);
+        if (undoCount < UNDO_MAX) { undoProj[undoCount] = proj; undoStack[undoCount++] = old; } else free(old);
         sel = keep < objCount ? keep : -1;
         if (!sceneBroken) { setStatus(T("ほかのアプリでシーンが書きかえられたので、読み直しました")); otherAppMsgT = GetTime(); }
         res = 1;
@@ -848,27 +856,56 @@ static void loadScene(const char *name) {
 static double lastChange = 0;
 static void checkpoint(void) {
     lastChange = GetTime();
-    if (undoCount == UNDO_MAX) { free(undoStack[0]); memmove(undoStack, undoStack + 1, sizeof(char *) * (UNDO_MAX - 1)); undoCount--; }
+    if (undoCount == UNDO_MAX) { free(undoStack[0]); memmove(undoStack, undoStack + 1, sizeof(char *) * (UNDO_MAX - 1)); memmove(undoProj, undoProj + 1, sizeof(Project) * (UNDO_MAX - 1)); undoCount--; }
+    undoProj[undoCount] = proj;
     undoStack[undoCount++] = serializeScene();
     for (int i = 0; i < redoCount; i++) free(redoStack[i]);
     redoCount = 0;
     dirty = true;
+    lastUndoIsProj = false;
+}
+
+// ゲームの設定を変えた直後に呼ぶ (変える前の設定を元に戻す記録に足してから、project.lua に保存する)。
+// 文字を打つ・数を動かす間の細かい変更は 1 秒以内なら 1 回分にまとめる
+static bool saveProjectFile(void);
+static void projectEdited(void) {
+    if (memcmp(&projPrev, &proj, sizeof proj) == 0) { saveProjectFile(); return; }
+    if (!(lastUndoIsProj && GetTime() - lastProjEdit < 1.0 && undoCount > 0)) {
+        if (undoCount == UNDO_MAX) { free(undoStack[0]); memmove(undoStack, undoStack + 1, sizeof(char *) * (UNDO_MAX - 1)); memmove(undoProj, undoProj + 1, sizeof(Project) * (UNDO_MAX - 1)); undoCount--; }
+        undoProj[undoCount] = projPrev;
+        undoStack[undoCount++] = serializeScene();
+        for (int i = 0; i < redoCount; i++) free(redoStack[i]);
+        redoCount = 0;
+        lastUndoIsProj = true;
+    }
+    lastProjEdit = GetTime();
+    projPrev = proj;
+    saveProjectFile();
+}
+// 元に戻す・やり直すで設定が変わったら、project.lua にも書く
+static void applyUndoProj(const Project *p) {
+    lastUndoIsProj = false;
+    if (memcmp(p, &proj, sizeof proj) == 0) return;
+    proj = *p; projPrev = proj;
+    saveProjectFile();
 }
 
 static void doUndo(void) {
     if (!undoCount) { setStatus(T("これ以上戻せません")); return; }
-    if (redoCount < UNDO_MAX) redoStack[redoCount++] = serializeScene();
+    if (redoCount < UNDO_MAX) { redoProj[redoCount] = proj; redoStack[redoCount++] = serializeScene(); }
     char *t = undoStack[--undoCount];
     int keep = sel; parseSceneText(t); free(t);
+    applyUndoProj(&undoProj[undoCount]);
     sel = keep < objCount ? keep : -1;
     dirty = true; setStatus(T("元に戻しました"));
 }
 
 static void doRedo(void) {
     if (!redoCount) { setStatus(T("やり直せる操作がありません")); return; }
-    if (undoCount < UNDO_MAX) undoStack[undoCount++] = serializeScene();
+    if (undoCount < UNDO_MAX) { undoProj[undoCount] = proj; undoStack[undoCount++] = serializeScene(); }
     char *t = redoStack[--redoCount];
     int keep = sel; parseSceneText(t); free(t);
+    applyUndoProj(&redoProj[redoCount]);
     sel = keep < objCount ? keep : -1;
     dirty = true; setStatus(T("やり直しました"));
 }
@@ -2503,7 +2540,7 @@ static void drawLeftPanel(Rectangle P) {
     y += sceneH + 4;
     Rectangle bStart = { x, y, (w - 8) * 0.62f, 30 };
     Rectangle bDel = { x + bStart.width + 8, y, w - bStart.width - 8, 30 };
-    if (button(ID(1), bStart, T("★ 最初のシーンに"), BS_NORMAL)) { snprintf(proj.start, sizeof proj.start, "%s", sceneName); saveProjectFile(); setStatus(T("ゲームを始めたときにこのシーンが開きます")); }
+    if (button(ID(1), bStart, T("★ 最初のシーンに"), BS_NORMAL)) { snprintf(proj.start, sizeof proj.start, "%s", sceneName); projectEdited(); setStatus(T("ゲームを始めたときにこのシーンが開きます")); }
     tip(bStart, T("今のシーンを、ゲームを始めたときに最初に開くシーンにします"));
     if (button(ID(2), bDel, T("削除"), BS_DANGER)) { if (sceneCount <= 1) setStatus(T("シーンが1つしかないので削除できません")); else openModal(MD_DELETE_SCENE, NULL); }
     tip(bDel, T("今のシーンを削除します"));
@@ -2623,16 +2660,16 @@ static void drawInspectorBody(Rectangle P, float *yp) {
         sectionTitle(T("プロジェクト設定"), x, y); y += 36;
         txt(T("オブジェクトを選ぶと、ここで調整できます"), x, y, 14, C_SUB); y += 30;
         fieldLabel(T("ゲーム名"), x, y);
-        if (textField(ID(0), (Rectangle){ fx, y, fw, 34 }, proj.title, sizeof proj.title)) saveProjectFile();
+        if (textField(ID(0), (Rectangle){ fx, y, fw, 34 }, proj.title, sizeof proj.title)) projectEdited();
         y += 44;
         fieldLabel(T("画面の幅"), x, y);
         static float pw, ph;
         if (focusId != ID(1) && activeId != ID(1)) pw = (float)proj.width;
         if (focusId != ID(2) && activeId != ID(2)) ph = (float)proj.height;
-        if (numberField(ID(1), (Rectangle){ fx, y, fw, 34 }, &pw, 8, 160, 3840)) { proj.width = (int)pw; saveProjectFile(); }
+        if (numberField(ID(1), (Rectangle){ fx, y, fw, 34 }, &pw, 8, 160, 3840)) { proj.width = (int)pw; projectEdited(); }
         y += 44;
         fieldLabel(T("画面の高さ"), x, y);
-        if (numberField(ID(2), (Rectangle){ fx, y, fw, 34 }, &ph, 8, 120, 2160)) { proj.height = (int)ph; saveProjectFile(); }
+        if (numberField(ID(2), (Rectangle){ fx, y, fw, 34 }, &ph, 8, 120, 2160)) { proj.height = (int)ph; projectEdited(); }
         y += 44;
         // よく使うサイズ
         const char *sizes[] = { "800×600", "1280×720", "720×1280", "1920×1080" };
@@ -2640,13 +2677,13 @@ static void drawInspectorBody(Rectangle P, float *yp) {
         float bw = (fw - 8) / 2;
         for (int i = 0; i < 4; i++) {
             Rectangle b = { fx + (i % 2) * (bw + 8), y + (i / 2) * 36, bw, 30 };
-            if (button(ID(10 + i), b, sizes[i], BS_NORMAL)) { proj.width = sw[i]; proj.height = sh[i]; dirty = true; saveProjectFile(); }
+            if (button(ID(10 + i), b, sizes[i], BS_NORMAL)) { proj.width = sw[i]; proj.height = sh[i]; dirty = true; projectEdited(); }
             tip(b, T("よく使う画面サイズにします (720×1280 はスマホの縦画面)"));
         }
         y += 82;
         fieldLabel(T("背景の色"), x, y);
         static char hex[16]; if (focusId != ID(3) && lastCommittedId != ID(3)) colorToHex(proj.bg, hex, sizeof hex);
-        if (textField(ID(3), (Rectangle){ fx + 44, y, fw - 44, 34 }, hex, sizeof hex)) { Color c; if (hexToColor(hex, &c)) { proj.bg = c; saveProjectFile(); } }
+        if (textField(ID(3), (Rectangle){ fx + 44, y, fw - 44, 34 }, hex, sizeof hex)) { Color c; if (hexToColor(hex, &c)) { proj.bg = c; projectEdited(); } }
         DrawRectangleRounded((Rectangle){ fx, y, 36, 34 }, 0.2f, 6, proj.bg);
         DrawRectangleRoundedLinesEx((Rectangle){ fx, y, 36, 34 }, 0.2f, 6, 1, C_BORDER);
         y += 42;
@@ -2655,14 +2692,14 @@ static void drawInspectorBody(Rectangle P, float *yp) {
             Rectangle s = { fx + (i % 6) * (pw2 + 6), y + (i / 6) * (pw2 + 6), pw2, pw2 };
             DrawRectangleRounded(s, 0.25f, 6, PALETTE[i]);
             DrawRectangleRoundedLinesEx(s, 0.25f, 6, hover(s) ? 2 : 1, hover(s) ? C_CYAN : C_BORDER);
-            if (hover(s) && mPressed) { proj.bg = PALETTE[i]; saveProjectFile(); mouseUsed = true; }
+            if (hover(s) && mPressed) { proj.bg = PALETTE[i]; projectEdited(); mouseUsed = true; }
         }
         y += (pw2 + 6) * 2 + 16;
         fieldLabel(T("画面ボタン"), x, y);
         {
             const char *opts[] = { T("自動 (タッチしたら出す)"), T("いつも出す"), T("出さない") };
             int ch;
-            if (dropdown(ID(14), (Rectangle){ fx, y, fw, 34 }, opts[proj.touchPad], opts, 3, &ch) && ch >= 0) { proj.touchPad = ch; saveProjectFile(); }
+            if (dropdown(ID(14), (Rectangle){ fx, y, fw, 34 }, opts[proj.touchPad], opts, 3, &ch) && ch >= 0) { proj.touchPad = ch; projectEdited(); }
             tip((Rectangle){ fx, y, fw, 34 }, T("iPad などで遊ぶ時に、画面に矢印とA・Bボタンを出します (A=スペース、B=エンター)"));
         }
         y += 48;
