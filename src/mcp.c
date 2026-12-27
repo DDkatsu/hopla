@@ -59,6 +59,12 @@ static int l_isdir(lua_State *l) { lua_pushboolean(l, DirectoryExists(luaL_check
 static int l_isfile(lua_State *l) { const char *p = luaL_checkstring(l, 1); lua_pushboolean(l, FileExists(p) && !DirectoryExists(p)); return 1; }
 static int l_mkdir(lua_State *l) { lua_pushboolean(l, MakeDirectory(luaL_checkstring(l, 1)) == 0); return 1; }
 static int l_remove(lua_State *l) { lua_pushboolean(l, remove(luaL_checkstring(l, 1)) == 0); return 1; }
+// 書きこみ: 一時ファイルに書いてから入れかえる (途中で止まっても元のファイルが半分にならない)
+static int l_write(lua_State *l) {
+    size_t n; const char *d = luaL_checklstring(l, 2, &n);
+    lua_pushboolean(l, plat_write_file(luaL_checkstring(l, 1), d, n) != 0);
+    return 1;
+}
 static int l_mtime(lua_State *l) { lua_pushinteger(l, GetFileModTime(luaL_checkstring(l, 1))); return 1; }
 
 // フォルダの中身: { {name=, dir=true/false, size=}, ... } (名前順)
@@ -259,7 +265,7 @@ static int l_lang(lua_State *l) { lua_pushstring(l, i18n_current()); return 1; }
 static const luaL_Reg mcpApi[] = {
     {"__readline", l_readline}, {"__send", l_send}, {"__debug", l_debug},
     {"__home", l_home}, {"__exe", l_exe}, {"__tmp", l_tmp},
-    {"__isdir", l_isdir}, {"__isfile", l_isfile}, {"__mkdir", l_mkdir}, {"__remove", l_remove}, {"__mtime", l_mtime},
+    {"__isdir", l_isdir}, {"__isfile", l_isfile}, {"__mkdir", l_mkdir}, {"__remove", l_remove}, {"__mtime", l_mtime}, {"__write", l_write},
     {"__ls", l_ls}, {"__b64file", l_b64file},
     {"__test", l_test}, {"__open", l_open},
     {"__check", l_check}, {"__explain", l_explain}, {"__api", l_api}, {"__help", l_help},

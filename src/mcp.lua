@@ -145,9 +145,8 @@ local function read_file(p)
 end
 
 local function write_file(p, s)
-  local f, e = io.open(p, "wb")
-  if not f then error("could not write " .. p .. ": " .. tostring(e), 0) end
-  f:write(s); f:close()
+  -- 一時ファイルに書いてから入れかえる (途中で止まっても元の中身が半分にならない)
+  if not __write(p, s) then error("could not write " .. p .. " (is the file open in another app, or is the folder read-only?)", 0) end
 end
 
 local function parent_dir(p) return p:match("^(.*)[/\\][^/\\]*$") end
@@ -166,9 +165,7 @@ local function keep_backup(dir, rel, why)
   if not __isdir(rdir) then __mkdir(rdir) end
   local proj = (dir:match("([^/\\]+)$") or "project")
   local name = string.format("%s_%s_%s_%s", proj, (rel:gsub("[/\\:]", "_")), why, os.date("%Y%m%d-%H%M%S"))
-  local f = io.open(join(rdir, name), "wb")
-  if not f then return nil end
-  f:write(old); f:close()
+  if not __write(join(rdir, name), old) then return nil end
   return join(rdir, name)
 end
 
