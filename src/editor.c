@@ -2346,6 +2346,7 @@ static void drawModal(void) {
             loadScene(nb);
             if (sceneCount == 0) saveScene();
             saveProjectFile(); scanAssets();
+            projPrev = proj;   // 最初のシーンを付けかえた後の設定を基準に (元に戻すで消したシーンに戻さないように)
             modal = MD_NONE;
             setStatus(T("シーンを削除しました (中身は ドキュメント/Hopla/rescue に残しています)"));
         }
