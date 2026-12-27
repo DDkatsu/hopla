@@ -1661,7 +1661,41 @@ static PFile *projectFiles(int *count) {
 static char exportDir[2048] = "";   // 最後に書き出したフォルダ
 static void exportSafeName(char *safe, size_t cap) {
     snprintf(safe, cap, "%s", proj.title[0] ? proj.title : "game");
-    for (char *c = safe; *c; c++) if (strchr("\\/:*?\"<>|", *c)) *c = '_';
+    for (char *c = safe; *c; c++) if (strchr("\\/:*?\"<>|", *c) || (unsigned char)*c < 32) *c = '_';
+    // Windows で使えない名前を避ける: 終わりの空白・点 (".." だとプロジェクトのフォルダに書いてしまう)、CON・NUL など
+    size_t n = strlen(safe);
+    while (n > 0 && (safe[n - 1] == ' ' || safe[n - 1] == '.')) safe[--n] = 0;
+    char *b = safe; while (*b == ' ') b++;
+    if (b != safe) memmove(safe, b, strlen(b) + 1);
+    if (!safe[0]) snprintf(safe, cap, "game");
+    static const char *RES[] = { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+                                 "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" };
+    char stem[16]; size_t k = 0;
+    for (; safe[k] && safe[k] != '.' && k < sizeof stem - 1; k++) stem[k] = (char)toupper((unsigned char)safe[k]);
+    stem[k] = 0;
+    for (size_t i = 0; i < sizeof RES / sizeof RES[0]; i++)
+        if (strcmp(stem, RES[i]) == 0 && strlen(safe) + 2 < cap) { memmove(safe + 1, safe, strlen(safe) + 1); safe[0] = '_'; break; }
+}
+
+// 前の書き出しで Hopla が置いたファイルの一覧 (書き出し先の .hopla_export)。
+// 今回のプロジェクトに無いもの (消した画像やシーン) だけを消す。自分で足したファイルには さわらない
+static void exportPrune(const char *out, char **keep, int nkeep) {
+    char mf[2200]; snprintf(mf, sizeof mf, "%s/.hopla_export", out);
+    char *old = LoadFileText(mf);
+    if (old) {
+        char *save = NULL;
+        for (char *line = strtok_r(old, "\r\n", &save); line; line = strtok_r(NULL, "\r\n", &save)) {
+            if (!line[0] || line[0] == '/' || line[0] == '\\' || strchr(line, ':') || strstr(line, "..")) continue;   // 書き出し先の外は さわらない
+            bool still = false;
+            for (int i = 0; i < nkeep && !still; i++) still = strcmp(keep[i], line) == 0;
+            if (!still) { char f[3300]; snprintf(f, sizeof f, "%s/%s", out, line); if (FileExists(f)) remove(f); }
+        }
+        UnloadFileText(old);
+    }
+    SB b = { 0 };
+    for (int i = 0; i < nkeep; i++) sbAdd(&b, "%s\n", keep[i]);
+    plat_write_text(mf, b.buf ? b.buf : "");
+    free(b.buf);
 }
 
 // Windows 用: exe と素材のフォルダ
@@ -1676,7 +1710,6 @@ static void exportGame(void) {
         MakeDirectory(GetDirectoryPath(d));
         if (!copyFile(fs[i].full, d)) failed++;
     }
-    free(fs);
     const char *self = plat_self_exe();
     char exeDst[2048];
 #ifdef _WIN32
@@ -1705,6 +1738,15 @@ static void exportGame(void) {
         "- If a blue \"Windows protected your PC\" screen appears, press \"More info\" then \"Run anyway\".\n"
         "  (It appears only the first time, because the game has no paid code signature. If \"Run anyway\" is missing,\n"
         "  right-click the zip -> Properties -> check \"Unblock\" -> OK, then extract it again.)\n");
+    {   // 前の書き出しの残り (今は無い素材やシーン) を消す。配るフォルダに消したはずの物が残らないように
+        char **keep = malloc(sizeof(char *) * (n + 4)); int nk = 0;
+        for (int i = 0; i < n; i++) keep[nk++] = fs[i].rel;
+        keep[nk++] = (char *)GetFileName(exeDst);
+        keep[nk++] = "THIRD_PARTY_LICENSES.txt"; keep[nk++] = "hopla_play.txt"; keep[nk++] = "README.txt";
+        exportPrune(out, keep, nk);
+        free(keep);
+    }
+    free(fs);
     snprintf(exportDir, sizeof exportDir, "%s", out);
     if (!exeOk) setStatus(T("ゲームの exe を書き出せませんでした。前に書き出したゲームを起動したままなら、閉じてからもう一度書き出してください"));
     else if (failed) { char m[512]; snprintf(m, sizeof m, T("%d 個のファイルを書き出せませんでした。書き出し先のファイルをほかのアプリで開いていないか確かめて、もう一度書き出してください"), failed); setStatus(m); }
