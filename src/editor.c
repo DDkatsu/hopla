@@ -136,7 +136,7 @@ static char **soundList = NULL; static int soundCount = 0;
 static char **scriptList = NULL; static int scriptCount = 0;
 
 // 画像キャッシュ
-typedef struct { char path[256]; Texture2D tex; long mtime; } ETex;
+typedef struct { char path[256]; Texture2D tex; long mtime; double checked; } ETex;
 static ETex *etex = NULL; static int etexCount = 0, etexCap = 0;
 
 // 元に戻す
@@ -228,6 +228,11 @@ static Texture2D *getTex(const char *rel) {
     const char *full = pj(rel);
     for (int i = 0; i < etexCount; i++) {
         if (strcmp(etex[i].path, rel) == 0) {
+            // ほかのアプリで描き直した画像は読み直す。ただし毎フレーム物ごとにファイルを調べると重い
+            // (画像の物 300 個で 1 秒に約 1 万 3 千回。Windows ではさらに遅い) ので、確かめるのは 1 秒に 1 回
+            double now = GetTime();
+            if (now - etex[i].checked < 1.0) return etex[i].tex.id ? &etex[i].tex : NULL;
+            etex[i].checked = now;
             if (FileExists(full) && GetFileModTime(full) != etex[i].mtime) {
                 UnloadTexture(etex[i].tex);
                 etex[i].tex = LoadTexture(full);
@@ -243,6 +248,7 @@ static Texture2D *getTex(const char *rel) {
     snprintf(e->path, sizeof e->path, "%s", rel);
     e->tex = LoadTexture(full);
     e->mtime = GetFileModTime(full);
+    e->checked = GetTime();
     SetTextureFilter(e->tex, texFilterFor(e->tex));
     return e->tex.id ? &e->tex : NULL;
 }
