@@ -15,6 +15,8 @@ typedef struct {
     bool welcomeDone;     // 初回の案内を見た
     bool checkUpdate;     // 新しい版が出たら知らせる
     long long updateChecked; // 最後に新しい版を調べた時刻 (秒)
+    char recent[8][1024]; // ドキュメント/Hopla の外で開いたプロジェクト (新しい順)。起動画面の一覧に出す
+    int recentN;
 } Settings;
 extern Settings g_set;
 const char *settings_dir(void);   // ドキュメント/Hopla
@@ -22,7 +24,8 @@ const char *settings_dir(void);   // ドキュメント/Hopla
 int settings_rescue(const char *name, const char *text);
 void settings_load(void);
 void settings_save(void);
-float settings_ui_scale(void);    // 自動のときは実際の倍率を返す
+float settings_ui_scale(void);
+void settings_add_recent(const char *dir);   // 外のプロジェクトを開いた時に呼ぶ (先頭に足して保存)    // 自動のときは実際の倍率を返す
 #endif
 
 // ---- 画面の大きさ (UI の拡大率) ----

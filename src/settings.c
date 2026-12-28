@@ -72,6 +72,18 @@ void settings_load(void) {
             BOOL("autocomplete", g_set.autocomplete);
             BOOL("welcome_done", g_set.welcomeDone);
             BOOL("check_update", g_set.checkUpdate);
+            g_set.recentN = 0;
+            lua_getfield(l, -1, "recent");
+            if (lua_istable(l, -1)) {
+                int n = (int)lua_rawlen(l, -1);
+                for (int i = 1; i <= n && g_set.recentN < 8; i++) {
+                    lua_rawgeti(l, -1, i);
+                    if (lua_type(l, -1) == LUA_TSTRING && lua_rawlen(l, -1) < sizeof g_set.recent[0] && lua_rawlen(l, -1) > 0)
+                        snprintf(g_set.recent[g_set.recentN++], sizeof g_set.recent[0], "%s", lua_tostring(l, -1));
+                    lua_pop(l, 1);
+                }
+            }
+            lua_pop(l, 1);
             lua_getfield(l, -1, "update_checked"); if (lua_isnumber(l, -1) && lua_tonumber(l, -1) == lua_tonumber(l, -1) && fabs(lua_tonumber(l, -1)) < 1e15) g_set.updateChecked = (long long)lua_tonumber(l, -1); lua_pop(l, 1);
         }
     }
@@ -79,19 +91,45 @@ void settings_load(void) {
     UnloadFileText(text);
 }
 
+// Lua の "..." の形で書く (Windows の場所の \ や、変な文字でファイルを壊さないように)
+static void putStr(char *out, size_t cap, const char *v) {
+    size_t n = strlen(out);
+    if (n + 2 >= cap) return;
+    out[n++] = '"';
+    for (const unsigned char *c = (const unsigned char *)v; *c && n + 6 < cap; c++) {
+        if (*c == '"' || *c == '\\') { out[n++] = '\\'; out[n++] = (char)*c; }
+        else if (*c < 32 || *c == 127) n += (size_t)snprintf(out + n, cap - n, "\\%03d", *c);
+        else out[n++] = (char)*c;
+    }
+    out[n++] = '"'; out[n] = 0;
+}
+
+void settings_add_recent(const char *dir) {
+    if (!dir || !dir[0] || strlen(dir) >= sizeof g_set.recent[0]) return;
+    char keep[8][1024]; int k = 0;
+    snprintf(keep[k++], sizeof keep[0], "%s", dir);
+    for (int i = 0; i < g_set.recentN && k < 8; i++) if (strcmp(g_set.recent[i], dir) != 0) snprintf(keep[k++], sizeof keep[0], "%s", g_set.recent[i]);
+    if (k == g_set.recentN && strcmp(g_set.recent[0], dir) == 0) return;   // もう先頭にある
+    memcpy(g_set.recent, keep, sizeof keep); g_set.recentN = k;
+    settings_save();
+}
+
 void settings_save(void) {
     MakeDirectory(settings_dir());
-    char buf[2048];
+    char buf[12288];
     snprintf(buf, sizeof buf,
         "-- Hopla のオプション / Hopla options\n"
         "return {\n"
         "  language = \"%s\",\n  ui_scale = %g,\n  text_scale = %g,\n  code_font = %d,\n  grid = %d,\n"
         "  autosave = %s,\n  show_tips = %s,\n  check_before_run = %s,\n  autocomplete = %s,\n  welcome_done = %s,\n"
-        "  check_update = %s,\n  update_checked = %.0f,\n}\n",
+        "  check_update = %s,\n  update_checked = %.0f,\n",
         g_set.lang, g_set.uiScale, g_set.textScale, g_set.codeFont, g_set.grid,
         g_set.autosave ? "true" : "false", g_set.showTips ? "true" : "false", g_set.checkBeforeRun ? "true" : "false",
         g_set.autocomplete ? "true" : "false", g_set.welcomeDone ? "true" : "false",
         g_set.checkUpdate ? "true" : "false", (double)g_set.updateChecked);
+    strcat(buf, "  recent = {");
+    for (int i = 0; i < g_set.recentN; i++) { strcat(buf, i ? ", " : " "); putStr(buf, sizeof buf - 8, g_set.recent[i]); }
+    strcat(buf, g_set.recentN ? " },\n}\n" : "},\n}\n");
     plat_write_text(path(), buf);
 }
 

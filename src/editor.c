@@ -3373,6 +3373,20 @@ static int readIntField(const char *text, const char *key, int def) {
     return def;
 }
 
+// 場所を比べる。/ と \ は同じ、Windows では大文字・小文字も同じに見る。n < 0 なら全部
+static bool pathEq(const char *a, const char *b, int n) {
+    for (int i = 0; n < 0 || i < n; i++) {
+        int ca = (unsigned char)a[i], cb = (unsigned char)b[i];
+        if (ca == '\\') ca = '/'; if (cb == '\\') cb = '/';
+#ifdef _WIN32
+        ca = tolower(ca); cb = tolower(cb);
+#endif
+        if (ca != cb) return false;
+        if (!ca) return true;
+    }
+    return true;
+}
+
 static void scanProjects(void) {
     freeList(&projList, &projCount);
     MakeDirectory(projectsRoot());
@@ -3390,6 +3404,21 @@ static void scanProjects(void) {
         projList[projCount++] = strdup(fl.paths[i]);
     }
     UnloadDirectoryFiles(fl);
+    // ドキュメント/Hopla の外で開いたプロジェクトも並べる (まだあって、一覧に無いものだけ)
+    projList = realloc(projList, sizeof(char *) * (projCount + 9));
+    projInfo = realloc(projInfo, sizeof(ProjInfo) * (projCount + 9));
+    for (int r = 0; r < g_set.recentN; r++) {
+        char p[2048]; snprintf(p, sizeof p, "%s/project.lua", g_set.recent[r]);
+        if (!FileExists(p)) continue;
+        bool dup = false;
+        for (int i = 0; i < projCount; i++) if (pathEq(projList[i], g_set.recent[r], -1)) dup = true;
+        if (dup) continue;
+        ProjInfo in = { 800, 600, newestTime(g_set.recent[r]) };
+        char *txtp = LoadFileText(p);
+        if (txtp) { in.w = readIntField(txtp, "width", 800); in.h = readIntField(txtp, "height", 600); UnloadFileText(txtp); }
+        projInfo[projCount] = in;
+        projList[projCount++] = strdup(g_set.recent[r]);
+    }
     // 最近さわった順 (同じなら名前順)
     for (int i = 1; i < projCount; i++)
         for (int j = i; j > 0; j--) {
@@ -3463,6 +3492,11 @@ static void openProject(const char *dir) {
     snprintf(projDir, sizeof projDir, "%s", dir);
     size_t l = strlen(projDir);
     while (l > 1 && (projDir[l - 1] == '/' || projDir[l - 1] == '\\')) projDir[--l] = 0;
+    {   // ドキュメント/Hopla の外のプロジェクトは、次に起動した時も一覧から開けるように覚える
+        const char *root = projectsRoot(); size_t rl = strlen(root);
+        bool inside = pathEq(projDir, root, (int)rl) && (projDir[rl] == '/' || projDir[rl] == '\\');
+        if (!inside && FileExists(pj("project.lua"))) settings_add_recent(projDir);
+    }
     unloadTexCache();
     loadProjectFile();
     scanAssets();
