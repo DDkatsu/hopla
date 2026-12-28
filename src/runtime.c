@@ -919,6 +919,63 @@ static const char *readGameFile(const char *rel) {
     return last;
 }
 
+// ---- 起動画面 (書き出したゲームの最初に Hopla のアイコンと名前を出す) ----
+#include "icon_pixels.h"
+#define SPLASH_LEN 2.0
+#define SPLASH_FADE 0.35
+static int splashOn = 0; static double splashT0 = 0, splashEnd = 0;
+static Texture2D splashIcon = { 0 };
+static int callGlobal(const char *name, int nargs);
+static void splashBegin(void) {
+    if (!splashIcon.id) {
+        Image img = { (void *)HOPLA_ICON16, 16, 16, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+        splashIcon = LoadTextureFromImage(img);
+        SetTextureFilter(splashIcon, TEXTURE_FILTER_POINT);   // ドット絵はくっきり
+    }
+    splashOn = 1; splashT0 = GetTime(); splashEnd = splashT0 + SPLASH_LEN;
+}
+static void splashFinish(void) {
+    splashOn = 0;
+    if (splashIcon.id) { UnloadTexture(splashIcon); splashIcon.id = 0; }
+    if (!hasError) callGlobal("__hopla_start", 0);
+}
+// 1 フレーム描く。終わったら 0
+static int splashFrame(void) {
+    double now = GetTime(), t = now - splashT0;
+    // クリック・キー・タッチで飛ばせる (すぐ押した時の取りこぼしを避けて 0.3 秒から)
+    if (t > 0.3 && splashEnd - now > SPLASH_FADE &&
+        (GetKeyPressed() != 0 || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || GetTouchPointCount() > 0))
+        splashEnd = now + SPLASH_FADE;
+    if (now >= splashEnd) { splashFinish(); return 0; }
+    float a = 1;
+    if (t < SPLASH_FADE) a = (float)(t / SPLASH_FADE);
+    if (splashEnd - now < SPLASH_FADE) a = (float)((splashEnd - now) / SPLASH_FADE);
+    float W = (float)GetScreenWidth(), H = (float)GetScreenHeight();
+    float u = fminf(W, H) / 720.0f; if (u < 0.35f) u = 0.35f;
+    float icon = floorf(160 * u / 16) * 16; if (icon < 32) icon = 32;   // 16 の倍数で拡大してドットをそろえる
+    // ぴょんと 1 回はねて止まる
+    float hop = 0;
+    if (t < 0.7) { float k = (float)(t / 0.7); hop = -sinf(k * PI) * 36 * u * (1 - k); }
+    float wordSize = 64 * u, subSize = 20 * u, gap = 18 * u;
+    float total = subSize + gap + icon + gap + wordSize;
+    float y0 = (H - total) / 2 + subSize + gap;   // アイコンの上の端 (その上に「Made with」)
+    Color bg = { 255, 255, 255, 255 }, cyan = { 0x00, 0x92, 0xB8, 255 }, sub = { 0x6B, 0x80, 0x88, 255 };
+    BeginDrawing();
+    ClearBackground(bg);
+    DrawTexturePro(splashIcon, (Rectangle){ 0, 0, 16, 16 }, (Rectangle){ floorf((W - icon) / 2), floorf(y0 + hop), icon, icon },
+                   (Vector2){ 0, 0 }, 0, WHITE);
+    font_set_bold(1);
+    Vector2 m = font_measure("Hopla", wordSize);
+    font_draw("Hopla", (W - m.x) / 2, y0 + icon + gap, wordSize, cyan);
+    font_set_bold(0);
+    Vector2 ms = font_measure("Made with", subSize);
+    font_draw("Made with", (W - ms.x) / 2, y0 - gap - subSize, subSize, sub);
+    // 白から始まり白で終わる (ゲームの背景色へは消えたあとに切りかわる)
+    DrawRectangle(0, 0, (int)W + 1, (int)H + 1, (Color){ 255, 255, 255, (unsigned char)((1 - a) * 255) });
+    EndDrawing();
+    return 1;
+}
+
 static void loadGame(int firstTime) {
     if (L) { lua_close(L); L = NULL; }
     unloadAssets();
@@ -1024,7 +1081,9 @@ static void loadGame(int firstTime) {
     (void)fps;
 #endif
 
-    if (!hasError) callGlobal("__hopla_start", 0);
+    // 書き出したゲームは、最初に Hopla の起動画面を出してから始める (start や音楽は起動画面のあと)
+    if (firstTime && exportedGame && !embedded && !testMode && !hasError) splashBegin();
+    else if (!hasError) callGlobal("__hopla_start", 0);
     if (!hasError && !exportedGame) remove(errFile());   // 直ったのでエディタの案内を消す
     lastScanStamp = scanStamp();
 }
@@ -1175,6 +1234,8 @@ int game_frame(void) {
     if (stopRequested || quitRequested || (!embedded && WindowShouldClose())) return 0;
 #endif
 
+    if (splashOn && splashFrame()) return 1;
+
     Rectangle dst = gameDest();
     float sc = dst.width / gw;
     touchDst = dst; touchScale = sc;
@@ -1239,6 +1300,7 @@ int game_frame(void) {
 }
 
 void game_end(void) {
+    if (splashOn) { splashOn = 0; if (splashIcon.id) { UnloadTexture(splashIcon); splashIcon.id = 0; } }
     if (L) { lua_close(L); L = NULL; }
     fx_reset();
     three_reset();
