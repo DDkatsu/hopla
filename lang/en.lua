@@ -443,6 +443,7 @@ return {
     ["%s の objects の %d 番目が表ではありません (%s)。{ name = \"...\", type = \"rect\", ... } の形で書いてください"] = "In %s, item %d of objects is not a table (%s). Write it like { name = \"...\", type = \"rect\", ... }",
     ["%d 個のファイルを取り込めませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Could not import %d file(s). Check that you can write to the project folder",
     ["同じ名前の %d 個を入れかえました。前の中身は %s に残してあります"] = "Replaced %d file(s) with the same name. The previous version is kept in %s",
+    ["ドキュメント/Hopla の外にあるプロジェクト: %s"] = "Project outside Documents/Hopla: %s",
   },
   help = {
     start = [==[

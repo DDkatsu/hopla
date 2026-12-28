@@ -443,6 +443,7 @@ return {
     ["%s の objects の %d 番目が表ではありません (%s)。{ name = \"...\", type = \"rect\", ... } の形で書いてください"] = "Em %s, o item %d de objects não é uma tabela (%s). Escreva assim: { name = \"...\", type = \"rect\", ... }",
     ["%d 個のファイルを取り込めませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Não foi possível importar %d arquivo(s). Verifique se é possível gravar na pasta do projeto",
     ["同じ名前の %d 個を入れかえました。前の中身は %s に残してあります"] = "%d arquivo(s) com o mesmo nome substituído(s). A versão anterior está em %s",
+    ["ドキュメント/Hopla の外にあるプロジェクト: %s"] = "Projeto fora de Documentos/Hopla: %s",
   },
   help = {
     start = [==[

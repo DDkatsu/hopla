@@ -3387,6 +3387,12 @@ static bool pathEq(const char *a, const char *b, int n) {
     return true;
 }
 
+// ドキュメント/Hopla の中のフォルダか
+static bool insideRoot(const char *dir) {
+    const char *root = projectsRoot(); size_t rl = strlen(root);
+    return strlen(dir) > rl && pathEq(dir, root, (int)rl) && (dir[rl] == '/' || dir[rl] == '\\');
+}
+
 static void scanProjects(void) {
     freeList(&projList, &projCount);
     MakeDirectory(projectsRoot());
@@ -3493,9 +3499,7 @@ static void openProject(const char *dir) {
     size_t l = strlen(projDir);
     while (l > 1 && (projDir[l - 1] == '/' || projDir[l - 1] == '\\')) projDir[--l] = 0;
     {   // ドキュメント/Hopla の外のプロジェクトは、次に起動した時も一覧から開けるように覚える
-        const char *root = projectsRoot(); size_t rl = strlen(root);
-        bool inside = pathEq(projDir, root, (int)rl) && (projDir[rl] == '/' || projDir[rl] == '\\');
-        if (!inside && FileExists(pj("project.lua"))) settings_add_recent(projDir);
+        if (!insideRoot(projDir) && FileExists(pj("project.lua"))) settings_add_recent(projDir);
     }
     unloadTexCache();
     loadProjectFile();
@@ -3676,12 +3680,23 @@ static void drawPickerBody(float W, float H) {
         const char *sz = TextFormat("%d×%d", pw, ph);
         float szw = tw(sz, 14);
         txt(sz, it.x + it.width - szw - 10 * k, it.y + (it.height - 14 * k) / 2 - 1, 14, SUB);
-        txtFit(GetFileName(projList[i]), it.x + 42 * k, it.y + (it.height - 17 * k) / 2 - 1, 17, h ? C_CYAN_DARK : C_TEXT, it.width - 64 * k - szw);
+        float nameW = it.width - 64 * k - szw;
+        if (!insideRoot(projList[i])) {   // ドキュメント/Hopla の外: 入っているフォルダの名前を薄く添えて、場所をヒントに出す
+            static char hb[1400];
+            const char *par = GetFileName(GetPrevDirectoryPath(projList[i]));
+            const char *nm = GetFileName(projList[i]);
+            float used = fminf(tw(nm, 17), nameW * 0.6f) + 12 * k;
+            if (par[0] && nameW - used > 40 * k) { txtFit(TextFormat("(%s)", par), it.x + 42 * k + used, it.y + (it.height - 14 * k) / 2 - 1, 14, SUB, nameW - used); nameW = used - 6 * k; }
+            if (h) { snprintf(hb, sizeof hb, T("ドキュメント/Hopla の外にあるプロジェクト: %s"), projList[i]); hintText = hb; }
+        }
+        txtFit(GetFileName(projList[i]), it.x + 42 * k, it.y + (it.height - 17 * k) / 2 - 1, 17, h ? C_CYAN_DARK : C_TEXT, nameW);
         if (h && mPressed) { mouseUsed = true; char d[2048]; snprintf(d, sizeof d, "%s", projList[i]); openProject(d); ui_clip_end(); return; }
     }
     ui_clip_end();
 pickerFooter:
-    txtFit(IS_IOS ? T("画像や音は「ファイル」アプリから各プロジェクトのフォルダに入れられます") : T("プロジェクトのフォルダをこの画面にドラッグしても開けます"), x, card.y + ch - 56 * k, 15, SUB, cw - 80 * k);
+    // 一覧の上にマウスがある時は、その説明 (外のプロジェクトの場所など) をここに出す
+    if (hintText[0]) txtFit(hintText, x, card.y + ch - 56 * k, 15, C_CYAN_DARK, cw - 80 * k);
+    else txtFit(IS_IOS ? T("画像や音は「ファイル」アプリから各プロジェクトのフォルダに入れられます") : T("プロジェクトのフォルダをこの画面にドラッグしても開けます"), x, card.y + ch - 56 * k, 15, SUB, cw - 80 * k);
     char loc[1300];
     if (IS_IOS) snprintf(loc, sizeof loc, "%s", T("保存場所: 「ファイル」アプリ › このiPad内 › Hopla"));
     else snprintf(loc, sizeof loc, T("保存場所: %s"), projectsRoot());
