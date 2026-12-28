@@ -441,6 +441,8 @@ return {
     ["プロジェクトを作れませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Could not create the project (check that you can write to your Documents folder)",
     ["%s の objects が表ではありません (%s)。objects = { { name = \"...\", type = \"rect\", ... }, ... } の形で書いてください"] = "objects in %s is not a table (%s). Write it like objects = { { name = \"...\", type = \"rect\", ... }, ... }",
     ["%s の objects の %d 番目が表ではありません (%s)。{ name = \"...\", type = \"rect\", ... } の形で書いてください"] = "In %s, item %d of objects is not a table (%s). Write it like { name = \"...\", type = \"rect\", ... }",
+    ["%d 個のファイルを取り込めませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "Could not import %d file(s). Check that you can write to the project folder",
+    ["同じ名前の %d 個を入れかえました。前の中身は %s に残してあります"] = "Replaced %d file(s) with the same name. The previous version is kept in %s",
   },
   help = {
     start = [==[

@@ -441,6 +441,8 @@ return {
     ["プロジェクトを作れませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Das Projekt konnte nicht erstellt werden (prüfe, ob in den Ordner „Dokumente“ geschrieben werden kann)",
     ["%s の objects が表ではありません (%s)。objects = { { name = \"...\", type = \"rect\", ... }, ... } の形で書いてください"] = "objects in %s ist keine Tabelle (%s). Schreibe es so: objects = { { name = \"...\", type = \"rect\", ... }, ... }",
     ["%s の objects の %d 番目が表ではありません (%s)。{ name = \"...\", type = \"rect\", ... } の形で書いてください"] = "In %s ist Eintrag %d von objects keine Tabelle (%s). Schreibe ihn so: { name = \"...\", type = \"rect\", ... }",
+    ["%d 個のファイルを取り込めませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "%d Datei(en) konnten nicht importiert werden. Prüfe, ob in den Projektordner geschrieben werden kann",
+    ["同じ名前の %d 個を入れかえました。前の中身は %s に残してあります"] = "%d Datei(en) mit gleichem Namen ersetzt. Die vorherige Version liegt in %s",
   },
   help = {
     start = [==[

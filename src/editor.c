@@ -3655,10 +3655,36 @@ static void drawPicker(float W, float H) {
 // ============================================================
 // ファイルのドロップ
 // ============================================================
+// 同じ名前のファイルを入れかえる前に、前の中身を ドキュメント/Hopla/rescue に残す。
+// 戻り値: 0 そのまま書いてよい (無い・同じ中身) / 1 予備を残した / -1 予備を残せなかった (書かない)
+static int keepBeforeDrop(const char *src, const char *dst, char *kept, size_t kn) {
+    kept[0] = 0;
+    if (!FileExists(dst)) return 0;
+    int an = 0, bn = 0;
+    unsigned char *a = LoadFileData(src, &an), *b = LoadFileData(dst, &bn);
+    int same = a && b && an == bn && memcmp(a, b, (size_t)an) == 0;
+    if (a) UnloadFileData(a);
+    if (same) { if (b) UnloadFileData(b); return 0; }
+    char dir[1400]; snprintf(dir, sizeof dir, "%s/rescue", settings_dir());
+    MakeDirectory(settings_dir()); MakeDirectory(dir);
+    time_t now = time(NULL); struct tm *tm = localtime(&now);
+    char stamp[32]; strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", tm);
+    snprintf(kept, kn, "%s/%s_%s_before_drop_%s%s", dir, GetFileName(projDir), GetFileNameWithoutExt(dst), stamp, GetFileExtension(dst));
+    bool ok = plat_write_file(kept, b ? b : (unsigned char *)"", (size_t)(b ? bn : 0));
+    if (b) UnloadFileData(b);
+    if (!ok) { kept[0] = 0; return -1; }
+    return 1;
+}
+
+static void handleDropList(FilePathList fl);
 static void handleDrops(void) {
     if (!IsFileDropped()) return;
     FilePathList fl = LoadDroppedFiles();
-    int added = 0;
+    handleDropList(fl);
+    UnloadDroppedFiles(fl);
+}
+static void handleDropList(FilePathList fl) {
+    int added = 0, replaced = 0, failed = 0; char lastKept[1600] = "";
     for (unsigned i = 0; i < fl.count; i++) {
         const char *p = fl.paths[i];
         if (!IsPathFile(p)) {
@@ -3674,16 +3700,28 @@ static void handleDrops(void) {
         if (IsFileExtension(p, ".png;.jpg;.jpeg;.bmp")) sub = "images";
         else if (IsFileExtension(p, ".wav;.ogg;.mp3")) sub = "sounds";
         else if (IsFileExtension(p, ".lua")) sub = "scripts";
-        else if (IsFileExtension(p, ".ttf;.otf")) { copyFile(p, pj("font.ttf")); setStatus(T("フォントを font.ttf として取り込みました (ゲームの文字に使われます)")); continue; }
+        else if (IsFileExtension(p, ".ttf;.otf")) {
+            char fdst[2048]; snprintf(fdst, sizeof fdst, "%s", pj("font.ttf"));
+            char kept[1600]; int k = keepBeforeDrop(p, fdst, kept, sizeof kept);
+            if (k < 0 || !copyFile(p, fdst)) { failed++; continue; }
+            if (k > 0) { replaced++; snprintf(lastKept, sizeof lastKept, "%s", kept); }
+            setStatus(T("フォントを font.ttf として取り込みました (ゲームの文字に使われます)"));
+            continue;
+        }
         if (!sub) continue;
         MakeDirectory(pj(sub));
         char dst[2048]; snprintf(dst, sizeof dst, "%s/%s/%s", projDir, sub, GetFileName(p));
-        copyFile(p, dst);
+        // 同じ名前があれば入れかえる (絵を描き直した時など)。ただし前の中身は予備に残す
+        char kept[1600]; int k = keepBeforeDrop(p, dst, kept, sizeof kept);
+        if (k < 0 || !copyFile(p, dst)) { failed++; continue; }
+        if (k > 0) { replaced++; snprintf(lastKept, sizeof lastKept, "%s", kept); }
         added++;
         if (strcmp(sub, "images") == 0) assetTab = 0; else if (strcmp(sub, "sounds") == 0) assetTab = 1; else assetTab = 2;
     }
-    UnloadDroppedFiles(fl);
-    if (added) { scanAssets(); char m[128]; snprintf(m, sizeof m, T("%d 個のファイルを取り込みました"), added); setStatus(m); }
+    if (added) scanAssets();
+    if (failed) { char m[300]; snprintf(m, sizeof m, T("%d 個のファイルを取り込めませんでした。プロジェクトのフォルダに書きこめるか確かめてください"), failed); setStatus(m); }
+    else if (replaced) { char m[2000]; snprintf(m, sizeof m, T("同じ名前の %d 個を入れかえました。前の中身は %s に残してあります"), replaced, lastKept); setStatus(m); }
+    else if (added) { char m[128]; snprintf(m, sizeof m, T("%d 個のファイルを取り込みました"), added); setStatus(m); }
 }
 
 // ============================================================
