@@ -1137,6 +1137,8 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     unfinished_long = { "A [[ or --[[ is not closed", "A long string started with [[, or a long comment started with --[[, has no closing ]].", "Add the matching ]] for the [[ that starts at the line shown." },
     break_outside = { "break is outside a loop", "break leaves a for or while loop early, but here it is not inside a loop.", "To leave a function early, use return. To leave a loop, put break inside for ... end." },
     no_int = { "A decimal was given where a whole number is needed", "A value such as 1.5 is used where a whole number is required, such as a count or a position.", "Round it down with math.floor(value), or change the calculation so it gives a whole number." },
+    too_many_locals = { "Too many local variables", "One function (or the outer level of a file) can have at most 200 locals.", "Put related values in a table (for example local enemy = { x = 0, y = 0, hp = 3 }), and split long code into functions." },
+    const_assign = { "Tried to change the constant \"{name}\"", "A local marked <const> cannot be changed later.", "Remove <const> if you want to change the value." },
     bad_arg_nil = { "\"{name}\" is missing a value", "One of the values passed to {name}(...) is nil or missing.", "Check how to write {name} in the Command list and pass every value it needs." },
     bad_arg = { "\"{name}\" got the wrong kind of value", "{name}(...) got a value of the wrong kind, for example text where a number should be.", "Check how to write {name} in the Command list." },
     for_number = { "The numbers in for are wrong", "In for i = a, b do, a or b is not a number (for example nil).", "Check that the values used in for are numbers." },

@@ -288,6 +288,8 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("unfinished long string") || HAS("unfinished long comment")) ID("unfinished_long");
     else if (HAS("invalid escape sequence")) ID("bad_escape");   // "C:\Users\..." のような Windows の場所
     else if (HAS("break outside loop") || HAS("break outside a loop")) ID("break_outside");
+    else if (HAS("too many local variables")) ID("too_many_locals");
+    else if (HAS("attempt to assign to const variable")) { if (quoted(m, "variable ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm); ID("const_assign"); }
     else if (HAS("')' expected")) ID("paren_missing");
     else if (HAS("'}' expected")) ID("brace_missing");
     else if (HAS("'=' expected")) ID("eq_expected");
