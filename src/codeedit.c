@@ -1454,7 +1454,7 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             if (altK && KP(KEY_UP)) { acOpen = false; moveLines(-1); }
             if (altK && KP(KEY_DOWN)) { acOpen = false; moveLines(1); }
             // Shift を押しながら動かすと選ぶ。押さずに動かすと選ぶのをやめる
-            bool mv = !altK && (KP(KEY_LEFT) || KP(KEY_RIGHT) || KP(KEY_UP) || KP(KEY_DOWN) || KP(KEY_HOME) || KP(KEY_END));
+            bool mv = !altK && (KP(KEY_LEFT) || KP(KEY_RIGHT) || KP(KEY_UP) || KP(KEY_DOWN) || KP(KEY_HOME) || KP(KEY_END) || KP(KEY_PAGE_UP) || KP(KEY_PAGE_DOWN));
             if (mv) { if (shiftK) { if (!selOn) { selOn = true; selL = cl; selC = cc; } } else selOn = false; }
             if (KP(KEY_LEFT) && ctrl) { acOpen = false; wordLeft(); caretT = GetTime(); }
             else if (KP(KEY_RIGHT) && ctrl) { acOpen = false; wordRight(); caretT = GetTime(); }
@@ -1462,8 +1462,23 @@ int code_draw(Rectangle A, Vector2 m, bool pressed, bool down, bool released, bo
             else if (KP(KEY_RIGHT)) { acOpen = false; int n = (int)strlen(lines[cl]); if (cc < n) { cc++; while (cc < n && ((unsigned char)lines[cl][cc] & 0xC0) == 0x80) cc++; } else if (cl < lineCount - 1) { cl++; cc = 0; } caretT = GetTime(); }
             if (!altK && KP(KEY_UP) && cl > 0) { float px = prefixW(lines[cl], cc); cl--; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
             if (!altK && KP(KEY_DOWN) && cl < lineCount - 1) { float px = prefixW(lines[cl], cc); cl++; cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--; clampCaret(); caretT = GetTime(); }
-            if (KP(KEY_HOME)) cc = indentOf(lines[cl]) < cc ? indentOf(lines[cl]) : 0;
-            if (KP(KEY_END)) cc = (int)strlen(lines[cl]);
+            // Ctrl+Home / Ctrl+End でファイルの最初・最後へ。Home / End は行の頭・終わり
+            if (KP(KEY_HOME) && ctrl) { acOpen = false; cl = 0; cc = 0; caretT = GetTime(); ensureCaretVisible(TA); }
+            else if (KP(KEY_HOME)) cc = indentOf(lines[cl]) < cc ? indentOf(lines[cl]) : 0;
+            if (KP(KEY_END) && ctrl) { acOpen = false; cl = lineCount - 1; cc = (int)strlen(lines[cl]); caretT = GetTime(); ensureCaretVisible(TA); }
+            else if (KP(KEY_END)) cc = (int)strlen(lines[cl]);
+            // PageUp / PageDown で 1 画面ぶん動く (見えている所も一緒に動かす)
+            if (KP(KEY_PAGE_UP) || KP(KEY_PAGE_DOWN)) {
+                acOpen = false;
+                int page = (int)((TA.height - 30) / LH) - 1; if (page < 1) page = 1;
+                int d = KP(KEY_PAGE_UP) ? -page : page;
+                float px = prefixW(lines[cl], cc);
+                cl += d; if (cl < 0) cl = 0; if (cl > lineCount - 1) cl = lineCount - 1;
+                cc = (int)strlen(lines[cl]); while (cc > 0 && prefixW(lines[cl], cc) > px) cc--;
+                clampCaret();
+                scrollY += d * LH; if (scrollY < 0) scrollY = 0;
+                ensureCaretVisible(TA); caretT = GetTime();
+            }
             if (IsKeyPressed(KEY_ESCAPE)) { if (hasSel()) selOn = false; else if (code_close()) return CODE_CLOSED; }
         }
         if (ctrl && IsKeyPressed(KEY_S)) { if (saveFile()) result = CODE_SAVED; }

@@ -846,6 +846,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Shift+setas / Shift+Home, End / Shift+clique: selecionar texto (Ctrl+A seleciona tudo). Com uma seleção, Ctrl+C / Ctrl+X copiam ou recortam, digitar ou Delete substitui ou apaga, Tab / Shift+Tab indentam ou desindentam as linhas, Ctrl+/ comenta. Esc desfaz a seleção
 - Ctrl+← / Ctrl+→: mover por palavra (com Shift, selecionar) / clique duplo: selecionar uma palavra / Ctrl+Backspace: apagar a palavra anterior
 - Alt+↑ / Alt+↓: mover a linha (ou as selecionadas) para cima ou para baixo / Ctrl+D: duplicar a linha (ou as selecionadas)
+- PageUp / PageDown: subir ou descer uma tela / Ctrl+Home / Ctrl+End: ir para o início ou o fim do arquivo (com Shift para selecionar)
 - Ctrl+F: buscar (digite para buscar / Enter ou F3: próximo / Shift+Enter: anterior / Esc: fechar)
 - Ctrl+H: substituir (em cima o texto a buscar, embaixo o substituto. Tab troca de campo / Enter: substitui um e vai ao próximo / Ctrl+Enter ou "Tudo": substitui todos. Ctrl+Z desfaz)
 - Ctrl+G: ir para a linha (digite o número e Enter)

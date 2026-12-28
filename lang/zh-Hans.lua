@@ -846,6 +846,7 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - Shift+方向键 / Shift+Home、End / Shift+点击：选择文字（Ctrl+A 全选）。选中后 Ctrl+C / Ctrl+X 复制或剪切，输入文字或 Delete 替换或删除，Tab / Shift+Tab 整体缩进或取消缩进，Ctrl+/ 整体注释。Esc 取消选择
 - Ctrl+← / Ctrl+→：按单词移动（同时按 Shift 则选择）/ 双击：选择单词 / Ctrl+Backspace：删除前一个单词
 - Alt+↑ / Alt+↓：将当前行（或所选行）上移或下移 / Ctrl+D：复制当前行（或所选行）
+- PageUp / PageDown：向上或向下移动一屏 / Ctrl+Home / Ctrl+End：跳到文件开头或末尾（同时按 Shift 可选择）
 - Ctrl+F：查找（输入即搜索 / Enter 或 F3：下一个 / Shift+Enter：上一个 / Esc：关闭）
 - Ctrl+H：替换（上面是查找内容，下面是替换内容。Tab 切换输入框 / Enter：替换一处并前往下一处 / Ctrl+Enter 或“全部”：全部替换。可按 Ctrl+Z 撤销）
 - Ctrl+G：跳转到行（输入行号后按 Enter）

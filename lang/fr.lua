@@ -846,6 +846,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Maj+flèches / Maj+Début, Fin / Maj+clic : sélectionner du texte (Ctrl+A tout sélectionner). Avec une sélection, Ctrl+C / Ctrl+X la copient ou la coupent, taper ou Suppr la remplace ou l'efface, Tab / Maj+Tab indentent ou désindentent les lignes, Ctrl+/ les commente. Échap annule la sélection
 - Ctrl+← / Ctrl+→ : avancer mot par mot (avec Maj pour sélectionner) / double-clic : sélectionner un mot / Ctrl+Retour arrière : effacer le mot précédent
 - Alt+↑ / Alt+↓ : déplacer la ligne (ou les lignes sélectionnées) vers le haut ou le bas / Ctrl+D : dupliquer la ligne (ou les lignes sélectionnées)
+- Page préc. / Page suiv. : monter ou descendre d'un écran / Ctrl+Début / Ctrl+Fin : aller au début ou à la fin du fichier (avec Maj pour sélectionner)
 - Ctrl+F : chercher (tapez pour chercher / Entrée ou F3 : suivant / Maj+Entrée : précédent / Échap : fermer)
 - Ctrl+H : remplacer (en haut le texte cherché, en bas le remplacement. Tab change de champ / Entrée : remplace une occurrence et passe à la suivante / Ctrl+Entrée ou « Tout » : tout remplacer. Ctrl+Z annule)
 - Ctrl+G : aller à une ligne (tapez le numéro puis Entrée)

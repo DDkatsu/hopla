@@ -846,6 +846,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Umschalt+Pfeiltasten / Umschalt+Pos1, Ende / Umschalt+Klick: Text auswählen (Strg+A alles). Mit Auswahl: Strg+C / Strg+X kopieren oder ausschneiden, Tippen oder Entf ersetzt oder löscht sie, Tab / Umschalt+Tab rücken die Zeilen ein oder aus, Strg+/ kommentiert sie aus. Esc hebt die Auswahl auf
 - Strg+← / Strg+→: wortweise bewegen (mit Umschalt auswählen) / Doppelklick: Wort auswählen / Strg+Rücktaste: vorheriges Wort löschen
 - Alt+↑ / Alt+↓: Zeile (oder gewählte Zeilen) nach oben oder unten schieben / Strg+D: Zeile (oder gewählte Zeilen) duplizieren
+- Bild↑ / Bild↓: eine Bildschirmseite nach oben oder unten / Strg+Pos1 / Strg+Ende: zum Anfang oder Ende der Datei (mit Umschalt auswählen)
 - Strg+F: suchen (tippen zum Suchen / Enter oder F3: weiter / Umschalt+Enter: zurück / Esc: schließen)
 - Strg+H: ersetzen (oben der Suchtext, unten der Ersatz. Tab wechselt das Feld / Enter: einen Treffer ersetzen und weiter / Strg+Enter oder „Alle“: alle ersetzen. Strg+Z macht es rückgängig)
 - Strg+G: zu Zeile springen (Nummer eingeben, dann Enter)

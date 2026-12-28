@@ -846,6 +846,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Shift+flechas / Shift+Inicio, Fin / Shift+clic: seleccionar texto (Ctrl+A selecciona todo). Con una selección, Ctrl+C / Ctrl+X la copian o cortan, escribir o Supr la reemplaza o borra, Tab / Shift+Tab sangran o quitan sangría a las líneas, Ctrl+/ las comenta. Esc quita la selección
 - Ctrl+← / Ctrl+→: moverse por palabras (con Shift, seleccionar) / doble clic: seleccionar una palabra / Ctrl+Retroceso: borrar la palabra anterior
 - Alt+↑ / Alt+↓: mover la línea (o las seleccionadas) arriba o abajo / Ctrl+D: duplicar la línea (o las seleccionadas)
+- RePág / AvPág: subir o bajar una pantalla / Ctrl+Inicio / Ctrl+Fin: ir al principio o al final del archivo (con Mayús se selecciona)
 - Ctrl+F: buscar (escribe para buscar / Enter o F3: siguiente / Shift+Enter: anterior / Esc: cerrar)
 - Ctrl+H: reemplazar (arriba el texto a buscar, abajo el reemplazo. Tab cambia de campo / Enter: reemplaza uno y va al siguiente / Ctrl+Enter o «Todo»: reemplaza todos. Ctrl+Z lo deshace)
 - Ctrl+G: ir a una línea (escribe el número y Enter)

@@ -402,6 +402,7 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 - Shift+방향키 / Shift+Home・End / Shift+클릭: 글자 선택 (Ctrl+A 로 전체). 선택한 채로 Ctrl+C・Ctrl+X 로 복사・잘라내기, 글자를 치거나 Delete 로 바꾸기・지우기, Tab / Shift+Tab 으로 한꺼번에 들여쓰기・내어쓰기, Ctrl+/ 로 한꺼번에 주석. Esc 로 선택 해제
 - Ctrl+← / Ctrl+→: 단어 단위로 이동 (Shift 도 누르면 선택) / 더블클릭: 단어 선택 / Ctrl+Backspace: 앞 단어 지우기
 - Alt+↑ / Alt+↓: 줄 (선택한 줄) 을 위・아래로 이동 / Ctrl+D: 줄 (선택한 줄) 을 아래에 복제
+- PageUp / PageDown: 한 화면씩 위・아래로 / Ctrl+Home / Ctrl+End: 파일의 처음・끝으로 (Shift 를 함께 누르면 선택)
 - Ctrl+F: 찾기 (입력하면 검색 / Enter·F3: 다음 / Shift+Enter: 이전 / Esc: 닫기)
 - Ctrl+H: 바꾸기 (위에 찾을 글자, 아래에 바꿀 글자. Tab 으로 입력칸 전환 / Enter: 하나 바꾸고 다음으로 / Ctrl+Enter 또는 「모두」: 한꺼번에 바꾸기. Ctrl+Z 로 되돌릴 수 있습니다)
 - Ctrl+G: 줄로 이동 (번호를 치고 Enter)

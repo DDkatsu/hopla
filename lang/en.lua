@@ -846,6 +846,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Shift+arrows / Shift+Home, End / Shift+click: select text (Ctrl+A selects all). With a selection, Ctrl+C / Ctrl+X copy or cut it, typing or Delete replaces or removes it, Tab / Shift+Tab indent or unindent the lines, Ctrl+/ comments them. Esc clears the selection
 - Ctrl+← / Ctrl+→: move by word (add Shift to select) / double-click: select a word / Ctrl+Backspace: delete the previous word
 - Alt+↑ / Alt+↓: move the line (or selected lines) up or down / Ctrl+D: duplicate the line (or selected lines)
+- PageUp / PageDown: move one screen up or down / Ctrl+Home / Ctrl+End: go to the start or end of the file (hold Shift to select)
 - Ctrl+F: find (type to search / Enter or F3: next / Shift+Enter: previous / Esc: close)
 - Ctrl+H: replace (find text on top, replacement below. Tab switches fields / Enter: replace one and go to the next / Ctrl+Enter or "All": replace all. Ctrl+Z undoes it)
 - Ctrl+G: go to line (type the number, then Enter)
