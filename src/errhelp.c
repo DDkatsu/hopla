@@ -285,6 +285,9 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("'then' expected")) ID("then_missing");
     else if (HAS("'do' expected")) ID("do_missing");
     else if (HAS("unfinished string")) ID("unfinished_string");
+    else if (HAS("unfinished long string") || HAS("unfinished long comment")) ID("unfinished_long");
+    else if (HAS("invalid escape sequence")) ID("bad_escape");   // "C:\Users\..." のような Windows の場所
+    else if (HAS("break outside loop") || HAS("break outside a loop")) ID("break_outside");
     else if (HAS("')' expected")) ID("paren_missing");
     else if (HAS("'}' expected")) ID("brace_missing");
     else if (HAS("'=' expected")) ID("eq_expected");
@@ -294,6 +297,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("unexpected symbol")) ID("unexpected_symbol");
     else if (HAS("stack overflow")) ID("stack_overflow");
     else if (HAS("bad argument") && HAS("'random'") && HAS("interval is empty")) ID("random_empty");   // random(10, 1)
+    else if (HAS("number has no integer representation")) ID("no_int");   // 整数が要る所に 1.5 など
     else if (HAS("bad argument")) {
         if (quoted(m, " to ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm);
         ID(HAS("got nil") || HAS("got no value") ? "bad_arg_nil" : "bad_arg");
