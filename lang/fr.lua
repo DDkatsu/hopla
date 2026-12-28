@@ -439,6 +439,8 @@ return {
     ["メッセージを読んで、書いた名前や値を確かめてください。"] = "Lisez le message et vérifiez les noms et les valeurs que vous avez écrits.",
     ["「%s」というキーはありません (例: \"left\" \"space\" \"a\" \"enter\")"] = "Il n'y a pas de touche « %s » (ex. \"left\" \"space\" \"a\" \"enter\")",
     ["プロジェクトを作れませんでした (ドキュメント フォルダに書きこめるか確かめてください)"] = "Impossible de créer le projet (vérifiez que vous pouvez écrire dans le dossier Documents)",
+    ["%s の objects が表ではありません (%s)。objects = { { name = \"...\", type = \"rect\", ... }, ... } の形で書いてください"] = "objects dans %s n'est pas une table (%s). Écrivez-le ainsi : objects = { { name = \"...\", type = \"rect\", ... }, ... }",
+    ["%s の objects の %d 番目が表ではありません (%s)。{ name = \"...\", type = \"rect\", ... } の形で書いてください"] = "Dans %s, l'élément %d de objects n'est pas une table (%s). Écrivez-le ainsi : { name = \"...\", type = \"rect\", ... }",
   },
   help = {
     start = [==[

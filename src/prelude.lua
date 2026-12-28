@@ -86,7 +86,16 @@ local function build_scene(name)
   local data = load_data("scenes/" .. name .. ".lua")
   objects = {}
   _G.objects = objects
-  for _, src in ipairs(data.objects or {}) do
+  local list = data.objects or {}
+  local rel = "scenes/" .. name .. ".lua"
+  -- 手で書きかえたシーンの形の間違いは、エンジンの中の行ではなくファイルと何番目かで知らせる
+  if type(list) ~= "table" then
+    error(string.format(__T("%s の objects が表ではありません (%s)。objects = { { name = \"...\", type = \"rect\", ... }, ... } の形で書いてください"), rel, type(list)), 0)
+  end
+  for i, src in ipairs(list) do
+    if type(src) ~= "table" then
+      error(string.format(__T("%s の objects の %d 番目が表ではありません (%s)。{ name = \"...\", type = \"rect\", ... } の形で書いてください"), rel, i, type(src)), 0)
+    end
     table.insert(objects, copy_obj(src))
   end
   scene_name = name
