@@ -107,6 +107,7 @@ typedef struct {
     int body; float bounce;              // 物理 0 なし 1 dynamic 2 static 3 kinematic / はね (0〜1)
     Color border; float borderW;
     char extra[4096];                    // インスペクターに無い項目 (solid・z・frame_w など) をそのまま残す ", z = 3, solid = true"
+    unsigned fitHash; float fitSize;     // 文字の物: 最後に w・h を文字に合わせた時の文字と大きさ (変わった時だけ合わせ直す)
 } Obj;
 
 typedef struct {
@@ -581,6 +582,7 @@ static Rectangle objSrc(const Obj *o, const Texture2D *t) {
     return src;
 }
 
+static unsigned textHash(const char *t);
 static void uniqueName(const char *base, char *out, size_t n);
 static void parseSceneText(const char *text) {
     objCount = 0;
@@ -627,6 +629,11 @@ static void parseSceneText(const char *text) {
                     if (!o.hasBorder) o.border = (Color){ 40, 50, 60, 255 };
                     o.borderW = getNumField(l, "border_width", 3);
                     collectExtra(l, o.extra, sizeof o.extra);
+                    if (o.type == OT_TEXT) {   // w・h が書いてあれば、その値のまま使う (書いていない時だけ文字に合わせる)
+                        lua_getfield(l, -1, "w"); bool hw = lua_isnumber(l, -1); lua_pop(l, 1);
+                        lua_getfield(l, -1, "h"); bool hh = lua_isnumber(l, -1); lua_pop(l, 1);
+                        if (hw && hh) { o.fitHash = textHash(o.text) | 1; o.fitSize = o.size; }
+                    }
                     addObjRaw(o);
                 }
                 lua_pop(l, 1);
@@ -1532,10 +1539,15 @@ static void moveSelected(int dir) {
     Obj t = objs[sel]; objs[sel] = objs[to]; objs[to] = t; sel = to;
 }
 
+// 文字の物の w・h (クリックや当たりの範囲) を文字に合わせる。文字か大きさを変えた時だけ。
+// 毎フレーム合わせると、手で広げた当たりの範囲 (ボタンにする文字など) が保存のたびに縮んでしまう
 static void updateTextSizes(void) {
     for (int i = 0; i < objCount; i++) if (objs[i].type == OT_TEXT) {
+        unsigned h = textHash(objs[i].text) | 1;   // 0 は「まだ合わせていない」
+        if (objs[i].fitHash == h && objs[i].fitSize == objs[i].size) continue;
         Vector2 m = font_measure(objs[i].text[0] ? objs[i].text : " ", objs[i].size);
         objs[i].w = roundf(m.x); objs[i].h = roundf(m.y);
+        objs[i].fitHash = h; objs[i].fitSize = objs[i].size;
     }
 }
 
