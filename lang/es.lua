@@ -880,6 +880,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"
 ## Quiero dar mi juego a alguien
 - Pulsa "Exportar" → "Para PC". Aparecen un exe y los recursos en la carpeta export. Da esa carpeta entera (comprimida en zip)
+- Un juego exportado muestra el icono de Hopla y «Made with Hopla» durante unos 2 segundos al empezar (haz clic, pulsa una tecla o toca para saltarlo; no aparece al pulsar F5 en el editor)
 ## Quiero que lo jueguen en el móvil
 - Pulsa "Exportar" → "Para móviles y navegadores". En la carpeta export aparecen una carpeta "nombre-web" y un "nombre-web.zip"
 - Haz doble clic en index.html de esa carpeta para probarlo en el navegador del PC

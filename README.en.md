@@ -65,6 +65,7 @@ Add a file for a new language and it appears in the language list in Options. Th
 - Just drag image (png / jpg) and sound (wav / ogg / mp3) files onto the editor window to import them
 - Changes are saved automatically. Ctrl+Z undoes
 - Press "Export" to get a folder ready to share (GameName.exe plus assets). Hand out the whole folder and people can play
+- An exported game shows the Hopla icon and "Made with Hopla" for about 2 seconds when it starts (click, press a key or tap to skip)
 
 Text fields: ←→ moves the cursor / Home and End jump to start and end / click to place the cursor / Ctrl+A selects all (typing then replaces it) / Ctrl+C, Ctrl+X, Ctrl+V / Delete removes the character to the right. Clicking a number field selects all of it, so you can just type a new number
 

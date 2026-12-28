@@ -880,6 +880,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Change "Interface size" and "Text size" in "Options"
 ## I want to give my game to someone
 - Press "Export" → "For PC". An exe and the assets appear in the export folder. Give that whole folder (zip it)
+- An exported game shows the Hopla icon and "Made with Hopla" for about 2 seconds when it starts (click, press a key or tap to skip; it does not appear when you press F5 in the editor)
 ## I want people to play on their phones
 - Press "Export" → "For phones and browsers". A "name-web" folder and a "name-web.zip" appear in the export folder
 - Double-click index.html in that folder to try it in a PC browser

@@ -434,6 +434,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"
 ## Ich möchte mein Spiel weitergeben
 - Klicke auf "Exportieren" → "Für PC". Im Ordner export erscheinen eine exe und die Medien. Gib den ganzen Ordner weiter (als zip gepackt)
+- Ein exportiertes Spiel zeigt beim Start etwa 2 Sekunden lang das Hopla-Symbol und „Made with Hopla“ (mit Klick, Taste oder Tippen überspringen; bei F5 im Editor erscheint es nicht)
 ## Andere sollen es auf dem Handy spielen
 - Klicke auf "Exportieren" → "Für Handy und Browser". Im Ordner export erscheinen ein Ordner "Name-web" und eine "Name-web.zip"
 - Doppelklicke index.html in diesem Ordner, um es im Browser am PC zu testen

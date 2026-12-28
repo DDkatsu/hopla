@@ -434,6 +434,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"
 ## Quero dar meu jogo para alguém
 - Clique em "Exportar" → "Para PC". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
+- Um jogo exportado mostra o ícone do Hopla e "Made with Hopla" por cerca de 2 segundos ao iniciar (clique, aperte uma tecla ou toque para pular; não aparece ao apertar F5 no editor)
 ## Quero que joguem no celular
 - Clique em "Exportar" → "Para celular e navegador". Na pasta export aparecem uma pasta "nome-web" e um "nome-web.zip"
 - Clique duas vezes em index.html dessa pasta para testar no navegador do PC
