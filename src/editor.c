@@ -581,6 +581,7 @@ static Rectangle objSrc(const Obj *o, const Texture2D *t) {
     return src;
 }
 
+static void uniqueName(const char *base, char *out, size_t n);
 static void parseSceneText(const char *text) {
     objCount = 0;
     lua_State *l = luaL_newstate();
@@ -594,7 +595,7 @@ static void parseSceneText(const char *text) {
                 lua_rawgeti(l, -1, i);
                 if (lua_istable(l, -1)) {
                     Obj o; memset(&o, 0, sizeof o);
-                    fitField(o.name, sizeof o.name, getStrField(l, "name", T("オブジェクト")));
+                    fitField(o.name, sizeof o.name, getStrField(l, "name", ""));   // 無い時はあとで種類から名前を付ける
                     const char *t = getStrField(l, "type", "rect");
                     o.type = OT_RECT;
                     for (int k = 0; k < 4; k++) if (strcmp(t, TYPE_KEYS[k]) == 0) o.type = (ObjType)k;
@@ -633,6 +634,16 @@ static void parseSceneText(const char *text) {
         }
     }
     lua_close(l);
+    // 名前の無い物 (手で書いたシーン) は、全部「オブジェクト」にせず 四角・丸2 のように重ならない名前を付ける
+    for (int i = 0; i < objCount; i++) {
+        if (objs[i].name[0]) continue;
+        char base[128];
+        if (objs[i].type == OT_IMAGE && objs[i].image[0]) snprintf(base, sizeof base, "%s", GetFileNameWithoutExt(objs[i].image));
+        else snprintf(base, sizeof base, "%s", objs[i].type == OT_CIRCLE ? T("丸") : objs[i].type == OT_TEXT ? T("文字") : T("四角"));
+        char nm[sizeof objs[i].name];   // 自分の欄に直接書くと、自分と同じ名前と見なして終わらないので一度別の所に
+        uniqueName(base, nm, sizeof nm);
+        snprintf(objs[i].name, sizeof objs[i].name, "%s", nm);
+    }
 }
 
 static const char *PROJECT_KEYS[] = { "title", "width", "height", "background", "start", "touch_pad" };
