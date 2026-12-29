@@ -450,8 +450,10 @@ function draw()
       local r = gy + p[2]
       if r >= 1 then
         local x, y = cell_xy(cur.x + p[1], r)
-        set_alpha(0.3)
-        rect_line(x + 2, y + 2, CELL - 4, CELL - 4, PETALS[cur.color].light, 2)
+        set_alpha(0.22)
+        rect(x + 3, y + 3, CELL - 6, CELL - 6, PETALS[cur.color].base)
+        set_alpha(0.6)
+        rect_line(x + 3, y + 3, CELL - 6, CELL - 6, PETALS[cur.color].light, 2)
         set_alpha(1)
       end
     end
