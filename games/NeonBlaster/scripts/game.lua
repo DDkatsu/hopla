@@ -618,21 +618,37 @@ local function hud()
   local cx, cy = W / 2, VH / 2
   rect(cx - 14, cy - 1, 10, 2, "#9FF8FF"); rect(cx + 4, cy - 1, 10, 2, "#9FF8FF")
   rect(cx - 1, cy - 14, 2, 10, "#9FF8FF"); rect(cx - 1, cy + 4, 2, 10, "#9FF8FF")
-  -- 下の計器
+  -- 下の計器: 区切った箱に、HP は目盛りつきのバー
   rect(0, VH, W, H - VH, "#0C0A18")
+  for k = 0, 3 do set_alpha(0.25 - k * 0.06); rect(0, VH - 4 + k * 2, W, 2, "#50E0FF") end
+  set_alpha(1)
   rect(0, VH, W, 3, "#50E0FF")
-  text("HP", 30, VH + 22, 26, "#9FF8FF")
-  rect(80, VH + 24, 300, 28, "#200A18")
+  local function box(x, w, col)
+    rect(x, VH + 12, w, H - VH - 22, "#141228")
+    rect(x, VH + 12, w, 2, col); rect(x, VH + 12, 2, H - VH - 22, col)
+  end
+  box(16, 430, "#50E0FF")
+  text("HP", 30, VH + 26, 26, "#9FF8FF")
   local hpc = S.hp > 50 and "#50F090" or (S.hp > 25 and "#FFD54F" or "#FF5A5A")
-  rect(80, VH + 24, 300 * S.hp / 100, 28, hpc)
-  text(tostring(math.floor(S.hp)), 390, VH + 20, 30, "white")
-  text("弾 " .. S.ammo, 470, VH + 20, 30, S.ammo > 0 and "white" or "#FF6B6B")
-  if S.ammo < 10 then text("充填中", 470, VH + 56, 16, "#80C8FF") end
-  if S.key then image("images/key.png", 620, VH + 18, 1) ; text("カギ", 664, VH + 24, 24, "#FFD54F") end
-  local left = #S.enemies
-  text("敵 のこり " .. left, 760, VH + 24, 24, "#FFB0E0")
-  text(S.floor_name, 960, VH + 10, 24, "#9FF8FF")
-  text(string.format("%d:%04.1f", math.floor(S.time / 60), S.time % 60), 960, VH + 44, 24, "#C8C8E0")
+  for i = 0, 19 do
+    local on = S.hp > i * 5
+    rect(80 + i * 15, VH + 26, 12, 30, on and hpc or "#2A1A30")
+    if on then rect(80 + i * 15, VH + 26, 12, 4, "#FFFFFF60") end
+  end
+  text(tostring(math.floor(S.hp)), 388, VH + 22, 32, "white")
+  box(462, 150, "#FFB04F")
+  for i = 0, 2 do rect(478 + i * 9, VH + 30, 6, 22, "#50E0FF"); rect(478 + i * 9, VH + 26, 6, 4, "#AAF6FF") end
+  text(tostring(S.ammo), 516, VH + 22, 32, S.ammo > 0 and "white" or "#FF6B6B")
+  if S.ammo < 10 then text("充填中", 556, VH + 34, 16, "#80C8FF") end
+  box(628, 120, S.key and "#FFD54F" or "#3A3456")
+  if S.key then image("images/key.png", 642, VH + 22, 1) ; text("カギ", 684, VH + 28, 22, "#FFD54F")
+  else text("カギ なし", 646, VH + 30, 18, "#5A5478") end
+  box(764, 170, "#FF70C8")
+  text("敵 のこり", 780, VH + 30, 20, "#FFB0E0")
+  text(tostring(#S.enemies), 886, VH + 22, 32, "white")
+  box(950, 160, "#50E0FF")
+  text(S.floor_name, 964, VH + 18, 22, "#9FF8FF")
+  text(string.format("%d:%04.1f", math.floor(S.time / 60), S.time % 60), 964, VH + 48, 22, "#C8C8E0")
   minimap()
   if S.hurt_t > 0 then rect(0, 0, W, VH, { 255, 0, 0, math.floor(S.hurt_t * 300) }) end
   if S.msg and S.msg_t > 0 then ctext(S.msg, 120, 34, "white", "#3010A0") end
