@@ -440,6 +440,9 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Doppelklicke index.html in diesem Ordner, um es im Browser am PC zu testen
 - Lade die zip als HTML-Spiel auf eine Seite wie itch.io hoch und öffne die Seite auf dem Handy. Die Bildschirmtasten (◀ ▶ A B) erscheinen bei Berührung
 ! Ein Tippen auf dem Handy kommt als Linksklick an, on_click und mouse_pressed() funktionieren also unverändert
+## Gelöschtes oder Überschriebenes zurückholen
+- Wenn Rückgängig (Strg+Z) nicht hilft, schau in den Ordner Dokumente/Hopla/rescue. Dort liegen gelöschte Szenen, per Ziehen ersetzte Bilder und Sounds, Dateien vor Änderungen durch Claude (MCP) und alles, was nicht gespeichert werden konnte
+- Jeder Dateiname beginnt mit dem Projektnamen. Kopiere die gewünschte Datei an ihren ursprünglichen Platz im Projektordner
 ]==],
     about = [==[
 # Über Hopla

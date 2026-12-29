@@ -887,6 +887,9 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Double-click index.html in that folder to try it in a PC browser
 - Upload the zip to a site such as itch.io as an HTML game, then open that page on a phone. The on-screen buttons (◀ ▶ A B) appear when touched
 ! A tap on a phone arrives as a left click, so on_click and mouse_pressed() work as they are
+## Getting back something you deleted or overwrote
+- If Undo (Ctrl+Z) can't bring it back, look in the Documents/Hopla/rescue folder. It keeps deleted scenes, images and sounds replaced by dragging, files from before Claude (MCP) changed them, and anything that couldn't be saved
+- Each file name starts with the project name. Copy the file you want back to its original place in the project folder
 ]==],
     about = [==[
 # About Hopla
