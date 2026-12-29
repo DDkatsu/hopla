@@ -307,6 +307,8 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("stack overflow")) ID("stack_overflow");
     else if (HAS("bad argument") && HAS("'random'") && HAS("interval is empty")) ID("random_empty");   // random(10, 1)
     else if (HAS("number has no integer representation")) ID("no_int");   // 整数が要る所に 1.5 など
+    else if (HAS("wrong number of arguments to 'insert'")) ID("insert_args");   // table.insert(t, a, b) など
+    else if (HAS("bad argument") && HAS("position out of bounds")) { if (quoted(m, " to ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm); ID("pos_bounds"); }   // table.insert(t, 10, v) で 10 が長さ+1 より大きい
     else if (HAS("bad argument")) {
         if (quoted(m, " to ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm);
         ID(HAS("got nil") || HAS("got no value") ? "bad_arg_nil" : "bad_arg");
