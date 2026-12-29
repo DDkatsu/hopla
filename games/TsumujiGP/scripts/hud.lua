@@ -55,13 +55,16 @@ local function speedo(R)
   local p = R.player
   local kmh = math.floor(math.max(0, p.fwd or 0) * 0.42)
   local x, y = 24, height() - 96
-  panel(x, y, 250, 72, p.boost > 0 and "#FFB300" or "#4FC3F7")
+  -- 右の列 (ゲージと「コース外!」) は 3 桁の速さと km/h が入る幅のあとに置く (重ならないように)
+  local rc = x + 18 + text_width("888", 48) + 8 + text_width("km/h", 22) + 14
+  local rw = math.max(84, text_width("コース外!", 20))
+  panel(x, y, rc - x + rw + 16, 72, p.boost > 0 and "#FFB300" or "#4FC3F7")
   text(tostring(kmh), x + 18, y + 8, 48, p.boost > 0 and "#FFE45C" or "white")
   text("km/h", x + 18 + text_width(tostring(kmh), 48) + 8, y + 34, 22, "#B0BEC5")
   local f = math.min(1, (p.fwd or 0) / 780)
-  rect(x + 150, y + 22, 84, 14, "#0A0D1C")
-  rect(x + 150, y + 22, 84 * math.max(0, f), 14, p.boost > 0 and "#FFB300" or "#4FC3F7")
-  if p.off then text("コース外!", x + 150, y + 42, 20, "#FF8A80") end
+  rect(rc, y + 22, rw, 14, "#0A0D1C")
+  rect(rc, y + 22, rw * math.max(0, f), 14, p.boost > 0 and "#FFB300" or "#4FC3F7")
+  if p.off then text("コース外!", rc, y + 42, 20, "#FF8A80") end
 end
 
 local function result(R)

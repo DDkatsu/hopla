@@ -596,12 +596,13 @@ static int l_to_screen_3d(lua_State *l) {
 }
 
 // ---- マウスで見回す ----
-static int l_mouse_lock(lua_State *l) {
-    if (lua_isnone(l, 1) || lua_toboolean(l, 1)) DisableCursor(); else EnableCursor();
-    return 0;
-}
 int three_touch_on = 0;
 float three_touch_dx = 0, three_touch_dy = 0;
+static int l_mouse_lock(lua_State *l) {
+    // 指で遊んでいる時 (スマホ) は隠すマウスが無いので何もしない。ブラウザが「カーソルを表示するには…」と出していた
+    if (lua_isnone(l, 1) || lua_toboolean(l, 1)) { if (!three_touch_on) DisableCursor(); } else EnableCursor();
+    return 0;
+}
 static int l_mouse_move(lua_State *l) {
     // 窓の点の数 → ゲーム画面の点の数に直す。指の時は 画面ボタンの指を除いた指の動き (raylib のままだと指の間を飛ぶ)
     Vector2 d = three_touch_on ? (Vector2){ three_touch_dx, three_touch_dy } : GetMouseDelta();

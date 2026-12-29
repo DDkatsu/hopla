@@ -421,8 +421,8 @@ function draw()
   -- 左の欄: 題の下の飾りと、操作の説明のカード
   for k = 0, 2 do flower(78 + k * 34, 120, 8, PETALS[k + 1].base, "#FFFFFF") end
   text("花びらを積んで 列をそろえよう", 176, 111, 18, "#CDBFE6")
-  panel(44, 410, 384, 236)
-  rect(44, 410, 6, 236, "#FF6FAE")
+  panel(44, 410, 384, 266)   -- 説明の 8 行 (20 の字で 1 行 30) が入る高さ
+  rect(44, 410, 6, 266, "#FF6FAE")
   -- 「満開」の見本: 同じ色の列
   text("「満開」= 同じ色だけの1列", 60, 176, 18, "#9C8CC0")
   for c = 0, 9 do draw_block(60 + c * 34, 202, 30, 1) end
@@ -528,7 +528,7 @@ function draw()
     centered("ペタルドロップ", cx, FY + 244, 36, "#FFD6EC")
     centered("花びらを積んで 列をそろえよう", cx, FY + 298, 18, "#CDBFE6")
     button("Enter で はじめる", FY + 350)
-    text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#9C8CC0")   -- このゲームの版 (project.lua の version と同じにする)
+    centered("ver 1.1", cx, FY + 400, 16, "#9C8CC0")   -- このゲームの版 (project.lua の version と同じにする)。右下はスマホの B ボタンに隠れるのでカードの中に
   elseif state == "pause" then
     card(FY + 250, 130, "#A9DBFF")
     centered("ひとやすみ", cx, FY + 272, 38, "white")
