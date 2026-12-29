@@ -43,5 +43,6 @@ function draw()
   image("images/hero_front.png", cx - 32, 340, 4)
   s = "矢印で えらんで スペース / Enter"
   text(s, cx - text_width(s, 22) / 2, 650, 22, "white", "#2A5A30")
+  text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#FFFFFF")   -- このゲームの版 (project.lua の version と同じにする)
   C.draw()
 end

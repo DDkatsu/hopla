@@ -736,6 +736,7 @@ function draw()
     ctext("マウス 見回す   左クリック / スペース / Z 撃つ   W S / ↑↓ 前後   A D 横に動く", 646, 22, "#C8D0F0")
     ctext("← → でも向きを変えられます   Esc / P 一時停止 (マウスがもどります)", 682, 20, "#8890B8")
     if S.best then ctext(string.format("ベストタイム %d:%04.1f", math.floor(S.best / 60), S.best % 60), 486, 26, "#FFD9A0") end
+    text("ver 1.1", W - text_width("ver 1.1", 18) - 16, H - 18 - 12, 18, "#8890B8")   -- このゲームの版 (project.lua の version と同じにする)
     return
   end
   if S.state == "leaving" and not S.hp then return end

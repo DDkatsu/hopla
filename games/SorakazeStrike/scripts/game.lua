@@ -596,6 +596,7 @@ function draw_ui()
     ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 502, 20, "#E3F2FD")
     ctext("金色のリングをくぐると修理できます", 540, 20, "#FFE082")
     if G.best then rbox(w / 2 - 150, 604, 300, 44, 22, "#0E2442"); ctext("ハイスコア " .. G.best, 612, 26, "#FFE082") end
+    text("ver 1.1", w - text_width("ver 1.1", 18) - 16, h - 18 - 12, 18, "#E3F2FD")   -- このゲームの版 (project.lua の version と同じにする)
     return
   end
   -- 敵の印
