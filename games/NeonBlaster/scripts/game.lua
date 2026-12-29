@@ -529,13 +529,44 @@ local function draw_view()
     rect(x, top + h * 0.06, COLW, th, trim)
     rect(x, top + h * 0.90, COLW, th, trim)
     -- 継ぎ目
-    if ch ~= "D" and (wx < 0.04 or math.abs(wx - 0.5) < 0.02) then
+    if ch ~= "D" and ch ~= "E" and (wx < 0.04 or math.abs(wx - 0.5) < 0.02) then
       rect(x, top, COLW, h, mixc({ 10, 10, 20 }, fog * 0.5))
     elseif ch == "#" or ch == "%" then
       rect(x, top + h * 0.48, COLW, math.max(1, h * 0.012), mixc({ 20, 20, 40 }, fog))
     end
-    if ch == "E" and wx > 0.3 and wx < 0.7 then
-      rect(x, top + h * 0.35, COLW, h * 0.3, mixc({ 230, 255, 240 }, fog))
+    if ch == "E" then
+      -- 出口: 暗い枠に緑のネオン、奥は下ほど明るい光、上向きの矢印
+      local function g(c) return mixc(c, fog * 0.7) end
+      local jamb = wx < 0.12 or wx > 0.88
+      rect(x, top, COLW, h, g({ 14, 22, 20 }))
+      if not jamb then
+        local y0, y1 = top + h * 0.16, top + h
+        for i = 0, 7 do
+          local f = i / 7
+          rect(x, y0 + (y1 - y0) * i / 8, COLW, (y1 - y0) / 8 + 1,
+            g({ 10 + 30 * f * pulse, 40 + 150 * f * pulse, 30 + 80 * f * pulse }))
+        end
+        local sc = (time() * 0.25) % 0.1
+        for i = 0, 8 do
+          local yy = y0 + (y1 - y0) * (i * 0.1 + sc)
+          if yy < y1 then rect(x, yy, COLW, math.max(1, h * 0.006), g({ 120, 255, 170 })) end
+        end
+        local d = math.abs(wx - 0.5)
+        if d < 0.2 then
+          for _, base_y in ipairs({ 0.36, 0.52 }) do
+            local yy = top + h * (base_y + d * 0.7 - ((time() * 0.3) % 0.08))
+            rect(x, yy, COLW, h * 0.05, g({ 230, 255, 240 }))
+          end
+        end
+        rect(x, y0, COLW, math.max(2, h * 0.012), g({ 90, 255, 150 }))
+      else
+        rect(x, top + h * 0.04, COLW, math.max(1, h * 0.01), g({ 40, 70, 60 }))
+      end
+      local e = math.abs(wx - 0.12) < 0.02 or math.abs(wx - 0.88) < 0.02
+      if e then rect(x, top + h * 0.14, COLW, h * 0.86, g({ 120, 255, 170 })) end
+      if not jamb and wx < 0.86 and wx > 0.14 then
+        rect(x, top + h * 0.135, COLW, math.max(2, h * 0.015), g({ 120, 255, 170 }))
+      end
     end
   end
   -- 敵・アイテム・弾 (奥から手前へ)
