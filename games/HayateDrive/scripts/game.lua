@@ -382,8 +382,22 @@ function draw()
   end
   if G.state == "title" then
     local W, H = width(), height()
-    rect(0, 0, W, H, "#10102050")
-    ctext("ハヤテドライブ", 96, 110, "#FFE45C", "#C0392B")
+    -- 上だけ暗くして文字を読みやすく (下の道や車はくすませない)
+    for i = 0, 9 do set_alpha(0.42 - i * 0.04); rect(0, i * 32, W, 32, "#140E28") end
+    set_alpha(1)
+    -- ロゴの後ろの、ななめの速さの帯
+    local lw = text_width("ハヤテドライブ", 110)
+    local lx = W / 2 - lw / 2
+    local sl = 26
+    polygon({ lx - 60 + sl, 104, lx + lw + 40 + sl, 104, lx + lw + 40, 210, lx - 60, 210 }, "#C0392B")
+    polygon({ lx - 40 + sl, 112, lx + lw + 20 + sl, 112, lx + lw + 20, 202, lx - 40, 202 }, "#E8573A")
+    for k = 0, 2 do
+      local yy = 128 + k * 24
+      local ox = (time() * 600 + k * 170) % 260
+      rect(lx - 200 - ox, yy, 120, 6, "#FFD54F"); rect(lx + lw + 80 + ox, yy, 120, 6, "#FFD54F")
+    end
+    text("ハヤテドライブ", W / 2 - lw / 2 + 6, 102, 110, "#5A1410")
+    ctext("ハヤテドライブ", 96, 110, "#FFE45C", "#7A1A10")
     ctext("運転席から見る、ゆうやけ海岸線の3周レース", 228, 30, "white")
     ctext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 272, 24, "#F0E6FF")
     -- 下の帯: 道の絵が終わる所を夕焼け色のふちでしめて、操作の説明をまとめる
