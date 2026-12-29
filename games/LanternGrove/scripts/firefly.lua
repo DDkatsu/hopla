@@ -14,6 +14,7 @@ end
 function update(dt)
   if not active then return end
   t = t + dt
+  self.light = _G.lg_near(self) and 70 or 0
   self.x = bx + math.sin(t * 1.7) * 4
   self.y = by + math.sin(t * 2.3) * 6
   self.alpha = 0.75 + math.sin(t * 6) * 0.25

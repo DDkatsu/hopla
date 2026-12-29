@@ -5,6 +5,12 @@ local DARK = { 0.35, 0.55, 0.7 }
 local NAMES = { "もりの入り口", "よるの谷", "いせきの奥" }
 local SKY = { { "#1B2A4A", "#0B1020" }, { "#241B44", "#0A0A1C" }, { "#2A1B2E", "#0C0810" } }
 
+-- 画面の近くにいるか (光は32個までなので、遠くの物は光らせない)
+function _G.lg_near(o)
+  local cx, cy = camera.x or width() / 2, camera.y or height() / 2
+  return math.abs(o.x - cx) < 760 and math.abs(o.y - cy) < 520
+end
+
 function start()
   if not _G.run then _G.run = { stage = 1, total_fireflies = 0, time = 0 } end
   self.z = -2000   -- 木のかげはタイルマップより後ろに描く
@@ -88,7 +94,7 @@ function draw()
   set_alpha(1); circle(mx - 4, my + 2, 24, "#F7F3DE")
   -- 遠くの木のかげ: 3段の三角の針葉樹を、奥ほど明るく小さく、ゆっくり動かす
   local base = map.height - 3 * 48
-  local LAYERS = { { k = 0.15, col = "#1D2944", s = 0.7 }, { k = 0.3, col = "#16213A", s = 0.85 }, { k = 0.6, col = "#0F182B", s = 1 } }
+  local LAYERS = { { k = 0.15, col = "#141D33", s = 0.7 }, { k = 0.3, col = "#0F1729", s = 0.85 }, { k = 0.6, col = "#0A1020", s = 1 } }
   for li, L in ipairs(LAYERS) do
     set_alpha(0.95)
     for i = -1, 14 do
@@ -107,16 +113,4 @@ function draw()
     end
   end
   set_alpha(1)
-  -- ランタンのあたたかい光 (主人公のまわりをほんのり橙色に)
-  local sp = find("PlayerSprite")
-  if sp and sp.visible ~= false then
-    local lx = sp.x + sp.w / 2 + (sp.flip and -12 or 12)
-    local ly = sp.y + sp.h * 0.6
-    local f = 1 + math.sin(time() * 9) * 0.03
-    for k = 0, 11 do   -- 少しずつ小さい円を重ねて、ふちの見えないぼかしにする
-      set_alpha(0.022)
-      circle(lx, ly, (150 - k * 11) * f, "#FFB45A")
-    end
-    set_alpha(1)
-  end
 end
