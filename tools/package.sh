@@ -13,6 +13,8 @@ cp $ROOT/build/windows/hopla.exe $ROOT/README.md $ROOT/README.en.md $ROOT/THIRD_
 cp -r $ROOT/sample/. $W/sample-code/
 cp $ROOT/tools/windows/claude-setup.bat $W/
 mkdir -p $W/docs && cp $ROOT/docs/CLAUDE-MCP.md $ROOT/docs/TUTORIAL.md $ROOT/docs/TUTORIAL.en.md $W/docs/
+# 説明書 (docs/manual.html と、その画像)
+cp $ROOT/docs/manual.html $W/docs/ && cp -r $ROOT/docs/img $W/docs/
 [ -f $ROOT/CHANGELOG.md ] && cp $ROOT/CHANGELOG.md $W/
 # すぐ遊べる見本ゲーム (games/)
 mkdir -p $W/games

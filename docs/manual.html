@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopla 説明書</title>
+<meta name="claude:search" content="無料の2Dゲームエンジン Hopla の説明書です。はじめかた、エディタの画面、Luaスクリプト、命令の早見表、物理・3D・オンライン対戦、書き出し、困ったとき、見本ゲーム、更新のあゆみを1ページにまとめています。白とシアンの配色に、ドット絵のロゴがついたマニュアルページです。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#071d24);
+  --ink:light-dark(#1F2D33,#E4F3F7);
+  --sub:light-dark(#52666E,#9DBAC3);
+  --cyan:#0092B8;
+  --cd:light-dark(#006E8C,#5CCBE6);
+  --cl:light-dark(#E3F5FA,#0C2F3A);
+  --pale:light-dark(#F4FAFC,#0A2630);
+  --line:light-dark(#D5E6EC,#1C4552);
+  --card:light-dark(#ffffff,#0B2A34);
+  --next:light-dark(#C2410C,#FF9A62);
+  --code:light-dark(#F2F8FA,#04161C);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:var(--cd)}
+code{font-family:"BIZ UDPGothic",Consolas,monospace;background:var(--cl);color:var(--cd);padding:1px 6px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;padding:16px 18px;background:var(--code);border:2px solid var(--line);border-radius:0 0 8px 8px;font:14px/1.7 Consolas,"BIZ UDPGothic",monospace}
+pre code{background:none;padding:0;color:var(--ink);font:inherit}
+.c{color:var(--sub)}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.in{max-width:1180px;margin:0 auto}
+.alt{background:var(--pale);border-block:1px solid var(--line)}
+/* ドット絵のカド */
+.px{clip-path:polygon(0 6px,6px 6px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px))}
+
+header{background:var(--cyan);color:#fff;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:24px 24px}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{width:76px;height:76px;image-rendering:pixelated;filter:drop-shadow(4px 4px 0 rgba(0,40,55,.35))}
+.brand b{font:400 22px/1 "DotGothic16",monospace;letter-spacing:.06em;opacity:.9}
+h1{font-size:clamp(40px,6vw,64px);line-height:1.05;margin:18px 0 14px}
+.hero p{margin:0 0 14px;font-size:17px;max-width:34em}
+.ver{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.ver span{background:#fff;color:#006E8C;font-weight:700;padding:6px 14px;font-size:15px}
+.ver span.n{background:#FFE8D9;color:#9A3412}
+.shotbox{position:relative}
+.shotbox img{border:4px solid #fff;box-shadow:10px 10px 0 rgba(0,40,55,.35)}
+.tagpin{position:absolute;background:#fff;color:#006E8C;font-size:13px;font-weight:700;padding:3px 10px;white-space:nowrap;box-shadow:3px 3px 0 rgba(0,40,55,.35)}
+.tagpin::after{content:"";position:absolute;width:10px;height:10px;background:#FFD43B;border:2px solid #006E8C;left:-14px;top:50%;transform:translateY(-50%)}
+
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+nav .scroll{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);max-width:1280px;margin:0 auto;scrollbar-width:thin}
+nav a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;font-size:15px;border-radius:6px;min-height:40px;display:flex;align-items:center}
+nav a:hover,nav a:focus-visible{background:var(--cl);color:var(--cd)}
+nav a.on{background:var(--cyan);color:#fff}
+
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.15;margin:0 0 8px;display:flex;align-items:center;gap:14px}
+h2 i{flex:none;width:16px;height:16px;background:var(--cyan);box-shadow:6px 6px 0 #FFD43B}
+.lead{color:var(--sub);margin:0 0 28px;max-width:46em;font-size:17px}
+h3{font-size:20px;margin:28px 0 10px;color:var(--cd)}
+h3:first-child{margin-top:0}
+p{margin:0 0 12px}
+ul{margin:0 0 12px;padding-left:1.3em}li{margin-bottom:6px}
+.nx{display:inline-block;font-size:12px;font-weight:700;color:var(--next);border:2px solid currentColor;padding:0 6px;line-height:1.5;margin-right:6px;vertical-align:1px;white-space:nowrap}
+.b2{display:inline-block;font-size:12px;font-weight:700;color:var(--cd);border:2px solid currentColor;padding:0 6px;line-height:1.5;margin-right:6px;vertical-align:1px;white-space:nowrap}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px);align-items:start}
+.box{background:var(--card);border:2px solid var(--line);padding:20px 22px}
+.box h3{margin-top:0}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;margin:0}
+.steps li::before{content:counter(s);width:44px;height:44px;display:grid;place-items:center;background:var(--cyan);color:#fff;font:400 22px/1 "DotGothic16",monospace}
+.steps li div{padding-top:8px}
+.warn{background:light-dark(#FFF7E0,#2A2410);border-left:6px solid #E3A400;padding:14px 18px;margin:16px 0}
+
+.code{margin:12px 0 16px}
+.code .bar{display:flex;justify-content:space-between;align-items:center;background:var(--cyan);color:#fff;font-size:13px;padding:4px 6px 4px 14px;border-radius:8px 8px 0 0}
+.code button{font:inherit;font-size:13px;background:#fff;color:#006E8C;border:0;border-radius:4px;padding:6px 12px;min-height:32px;cursor:pointer}
+.code button:focus-visible{outline:3px solid #FFD43B}
+
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--cl);color:var(--cd);font-size:14px}
+td:first-child{font-weight:700;white-space:nowrap}
+
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.api .box h3{display:flex;align-items:center;gap:10px;font-size:18px}
+.api .box h3 small{font-size:13px;color:var(--sub);font-weight:400}
+.api dl{margin:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:6px 12px;font-size:15px;line-height:1.6}
+.api dt{line-height:1.9}
+.api dt code{font-size:13px}
+.api dd{margin:0;color:var(--sub)}
+
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:20px}
+.game img{width:100%;aspect-ratio:16/9;object-fit:cover;border:3px solid var(--line)}
+.game b{display:block;margin-top:10px;font-size:17px}
+.game span{display:block;color:var(--cd);font-size:14px;font-weight:700}
+.game p{color:var(--sub);font-size:14px;margin:4px 0 0;line-height:1.6}
+
+.tl{list-style:none;margin:0;padding:0;border-left:4px solid var(--cyan);margin-left:8px}
+.tl li{position:relative;padding:0 0 22px 28px;margin:0}
+.tl li::before{content:"";position:absolute;left:-12px;top:6px;width:20px;height:20px;background:var(--bg);border:4px solid var(--cyan)}
+.tl li.big::before{background:var(--cyan)}
+.tl b{font-size:17px}
+.tl em{font-style:normal;color:var(--sub);font-size:14px;margin-left:8px}
+.tl p{margin:2px 0 0;color:var(--sub);font-size:15px}
+.tl .vers{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tl .vers span{font-size:13px;background:var(--cl);color:var(--cd);padding:2px 8px}
+
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.keys div{display:flex;gap:8px;align-items:center}
+kbd{font:700 13px/1 Consolas,"BIZ UDPGothic",monospace;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;padding:4px 7px;border-radius:5px;white-space:nowrap}
+
+footer{background:var(--cyan);color:#fff}
+footer .in{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:center}
+footer a{color:#fff}
+footer img{width:44px;height:44px;image-rendering:pixelated}
+
+@media(max-width:860px){.hero,.g2{grid-template-columns:minmax(0,1fr)}.tagpin{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--sub);font-weight:400}.stack td:empty{display:none}.api dl{grid-template-columns:minmax(0,1fr)}.api dd{margin-bottom:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="in hero">
+    <div>
+      <div class="brand"><img src="img/logo.png" alt="Hopla のアイコン"><b>HOPLA</b></div>
+      <h1>Hopla 説明書</h1>
+      <p>置いて、動かして、遊ぶ。かるくて分かりやすい 2D ゲームエンジン Hopla の使い方を、ここ1ページにまとめました。</p>
+      <p>はじめの1本から、物理・3D・オンライン対戦・スマホ向けの書き出しまで。これまでのアップデートで増えた機能も全部入っています。</p>
+      <div class="ver"><span class="px">1.0.0 β4 対応</span><span class="px">2026年12月29日</span></div>
+    </div>
+    <div class="shotbox">
+      <img src="img/editor.jpg" alt="Hopla のエディタ。左にシーンとオブジェクトの一覧、真ん中にゲーム画面、右にインスペクター、下に素材">
+      <span class="tagpin" style="left:4%;top:-4%">シーン・オブジェクト</span>
+      <span class="tagpin" style="left:40%;top:50%">シーン画面</span>
+      <span class="tagpin" style="right:2%;top:30%">インスペクター</span>
+      <span class="tagpin" style="left:30%;bottom:6%">素材</span>
+    </div>
+  </div>
+</header>
+
+<nav aria-label="もくじ"><div class="scroll">
+  <a href="#start">はじめかた</a><a href="#editor">エディタ</a><a href="#script">スクリプト</a><a href="#api">命令の早見表</a><a href="#genre">ジャンル別</a><a href="#export">書き出し</a><a href="#claude">Claudeと作る</a><a href="#trouble">困ったとき</a><a href="#options">オプション</a><a href="#games">見本ゲーム</a><a href="#history">更新のあゆみ</a>
+</div></nav>
+
+<section class="band" style="padding-block:24px">
+  <div class="in">
+    <p style="margin:0;color:var(--sub);font-size:15px">この説明書は 1.0.0 β4 に合わせています。古い版を使っている時は、<a href="https://github.com/DDkatsu/hopla/releases">Releases</a> から新しい版を取ってください(起動画面の「Hopla」の横にも新しい版のお知らせが出ます)。<span class="nx">新しく</span>の印は β3・β4 で増えたものです。</p>
+  </div>
+</section>
+
+<!-- はじめかた -->
+<section class="band alt" id="start">
+  <div class="in">
+    <h2><i></i>はじめかた</h2>
+    <p class="lead">インストールは要りません。zip を開いて <code>hopla.exe</code> を起動するだけ。20分あれば1本できます。</p>
+    <div class="g2">
+      <div>
+        <ol class="steps">
+          <li><div><a href="https://github.com/DDkatsu/hopla/releases">GitHub の Releases</a> から <code>hopla-…-windows.zip</code> をダウンロードして、好きな場所に展開します。</div></li>
+          <li><div><code>hopla.exe</code> をダブルクリック。起動画面が出ます。</div></li>
+          <li><div>「新しいプロジェクトを作る」に名前を入れて、<b>パソコン</b> / <b>スマホ 縦向き</b> / <b>スマホ 横向き</b> から選んで「作る」。画面の大きさと、画面ボタンを出すかが決まります(あとで変えられます)。</div></li>
+          <li><div>サンプルのシーン(プレイヤー・コイン・床・メッセージ)が開きます。上の <b>▶ ゲームを実行</b>(F5)を押すと、矢印キーで動いてコインを取れます。</div></li>
+        </ol>
+        <div class="warn"><b>「Windows によって PC が保護されました」と出たら</b><br>「詳細情報」→「実行」を押します。有料の電子署名を付けていないので、はじめての時だけ出る表示です。「実行」が出ない時は、zip を右クリック →「プロパティ」→「許可する」にチェックして、展開し直してください。</div>
+      </div>
+      <div>
+        <img src="img/start.jpg" alt="Hopla の起動画面。新しいプロジェクトを作る欄と、プロジェクトの一覧" style="border:3px solid var(--line);margin-bottom:16px">
+        <ul>
+          <li>プロジェクトは <b>ドキュメント\Hopla</b> に保存されます。一覧は最近さわった順。ほかの場所からドラッグで開いたプロジェクトも、8個まで一覧に残ります。</li>
+          <li>起動画面の <b>「見本ゲームを遊ぶ」</b> から、同梱の8本をすぐ遊べます(コピーして開くので元は残ります)。</li>
+          <li>最初の1本は <a href="https://github.com/DDkatsu/hopla/blob/main/docs/TUTORIAL.md">チュートリアル「はじめてのゲームを作ろう(コインキャッチ)」</a> がおすすめ。zip の docs フォルダにも入っています。</li>
+          <li>迷ったら右上の <b>ヘルプ</b>(F1)。はじめかた・画面の見方・命令一覧・エラーの直し方がまとまっています。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- エディタ -->
+<section class="band" id="editor">
+  <div class="in">
+    <h2><i></i>エディタの画面と操作</h2>
+    <p class="lead">Godot や Unity と同じく、シーンに物を置いてインスペクターで調整する作り方です。変更は自動で保存され、Ctrl+Z で戻せます。</p>
+    <div class="scroll" style="overflow-x:auto">
+    <table class="stack">
+      <thead><tr><th>場所</th><th>できること</th></tr></thead>
+      <tbody>
+        <tr><td>左上「シーン」</td><td>シーン(画面)の切り替え・追加・削除。★ がゲーム開始時のシーン。6つ以上あってもスクロールで送れます。削除したシーンは rescue フォルダに残ります</td></tr>
+        <tr><td>左「オブジェクト」</td><td>四角・丸・文字を置く。一覧で選ぶ、↑↓で重なり順、複製、削除。<code>{ }</code> を押すとその物のスクリプトが開きます</td></tr>
+        <tr><td>真ん中「シーン画面」</td><td>ドラッグで移動、四隅の□で大きさ変更。ホイールでズーム、右ドラッグで画面を動かす。ダブルクリックでスクリプトを開く</td></tr>
+        <tr><td>右「インスペクター」</td><td>名前・位置・大きさ・回転・色・文字・画像・スクリプト・光・物理などを調整。何も選んでいない時はゲーム名や画面サイズ</td></tr>
+        <tr><td>下「素材」</td><td>画像をクリックかドラッグでシーンに置く。音は試し聴き。スクリプトはオブジェクトにドラッグで付く</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="grid" style="margin-top:26px">
+      <div class="box">
+        <h3>物を取りこむ</h3>
+        <ul>
+          <li>画像(png / jpg)・音(wav / ogg / mp3)・フォント(ttf / otf)は、エディタの窓にドラッグするだけ</li>
+          <li>コマに区切った絵(<code>frame_w</code> / <code>frame_h</code>)は、シーン画面でも1コマだけ表示</li>
+          <li>小さなドット絵は拡大してもくっきり</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>コピー・貼り付け</h3>
+        <ul>
+          <li>Ctrl+C / Ctrl+X / Ctrl+V でオブジェクトを丸ごとコピー。別のシーンにも、スクリプトや手書きの項目ごと同じ位置に貼れます</li>
+          <li>同じシーンに貼ると、名前に番号を付けて少しずらします</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>数の欄・名前の欄</h3>
+        <ul>
+          <li>数の欄はクリックで全部選んだ状態に。そのまま打てば置きかわります</li>
+          <li><span class="nx">新しく</span><code>1280/2</code> や <code>(720-64)*0.5</code> のような式も入れられます。読めない時は前の値に戻ります</li>
+          <li><span class="nx">新しく</span>オブジェクトの名前を変えると、スクリプトの <code>find("古い名前")</code> もまとめて直すか聞いてくれます</li>
+          <li><span class="nx">新しく</span>名前の下の「グループ」欄に <code>enemy</code> などと書くと、<code>find_group("enemy")</code> で名前のちがう物をまとめて探せます</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top:32px">ショートカット</h3>
+    <div class="keys">
+      <div><kbd>F5</kbd>実行</div><div><kbd>Ctrl</kbd><kbd>S</kbd>保存</div><div><kbd>Ctrl</kbd><kbd>Z</kbd>元に戻す</div><div><kbd>Ctrl</kbd><kbd>Y</kbd>やり直す</div><div><kbd>Ctrl</kbd><kbd>D</kbd>複製</div><div><kbd>Delete</kbd>削除</div><div><kbd>矢印</kbd>1マス動かす</div><div><kbd>Alt</kbd>+ドラッグ マス目に吸着しない</div><div><kbd>F1</kbd>ヘルプ</div>
+    </div>
+    <p style="margin-top:14px;color:var(--sub);font-size:15px">ゲームの設定(題名・画面の大きさ・背景の色など)を変えたのも、元に戻す・やり直すで戻せます。シーンや project.lua に手で書いた項目やコメントは、エディタで保存しても消えません。</p>
+  </div>
+</section>
+
+<!-- スクリプト -->
+<section class="band alt" id="script">
+  <div class="in">
+    <h2><i></i>スクリプトを書く(Lua)</h2>
+    <p class="lead">インスペクターの「＋ 新しく作る」で、そのオブジェクト用のスクリプトができます。中では <code>self</code> がそのオブジェクトです。</p>
+    <div class="g2">
+      <div>
+        <div class="code"><div class="bar"><span>scripts/player.lua</span><button type="button">コピー</button></div><pre><code>local speed = 300
+
+function start()          <span class="c">-- シーンが始まった時に1回</span>
+  self.text = "スタート!"
+end
+
+function update(dt)       <span class="c">-- 毎フレーム (dt は秒)</span>
+  if key("right") then self.x = self.x + speed * dt end
+
+  local coin = find("コイン")       <span class="c">-- 名前で探す</span>
+  if coin and hit(self, coin) then  <span class="c">-- 重なったら</span>
+    remove(coin)
+    sound("sounds/coin.wav")
+  end
+end</code></pre></div>
+        <p><b>self で変えられるもの:</b> <code>x</code> <code>y</code> <code>w</code> <code>h</code> <code>rotation</code> <code>color</code> <code>visible</code> <code>text</code> <code>size</code> <code>image</code> <code>flip</code> <code>scale</code> <code>alpha</code> <code>z</code> <code>shadow</code> <code>border</code> <code>outline</code> <code>light</code> <code>trail</code> <code>frame</code> <code>group</code></p>
+        <p><b>色の書き方:</b> <code>"red"</code>・<code>"Red"</code>・<code>"赤"</code>・<code>"#ff8800"</code>・<code>"#f80"</code>・<code>{255, 128, 0}</code> のどれでも。色・エフェクト・tween の動き方の名前は大文字でも小文字でも通り、打ちまちがえると「もしかして」を出します。</p>
+      </div>
+      <div>
+        <h3>書いておくと呼ばれる関数</h3>
+        <div class="scroll" style="overflow-x:auto">
+        <table>
+          <tbody>
+            <tr><td><code>start()</code></td><td>シーンが始まった時に1回</td></tr>
+            <tr><td><code>update(dt)</code></td><td>毎フレーム</td></tr>
+            <tr><td><code>draw()</code> / <code>draw_ui()</code></td><td>自分で描く。draw_ui はカメラに関係なく画面に固定</td></tr>
+            <tr><td><code>on_click()</code></td><td>クリック・タップされた</td></tr>
+            <tr><td><code>on_mouse_enter()</code> / <code>on_mouse_exit()</code></td><td>マウスが乗った・離れた</td></tr>
+            <tr><td><code>on_drag_start()</code> / <code>on_drop(other)</code></td><td>ドラッグを始めた・落とした</td></tr>
+            <tr><td><code>on_hit(other, info)</code></td><td>物理の物がぶつかり始めた</td></tr>
+            <tr><td><code>on_net_message(from, data)</code></td><td>オンラインでデータが届いた</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <h3>内蔵スクリプトエディタ</h3>
+        <ul>
+          <li>色分け・行番号。命令を打つと候補と使い方が出て、Tab / Enter で入力。命令の上で F1 を押すと説明が開きます</li>
+          <li>書きまちがいは赤い波線、知らない命令や全角文字は黄色・ピンクで知らせます</li>
+          <li><span class="nx">新しく</span><code>find("</code> <code>find_group("</code> <code>image("</code> <code>sound("</code> <code>change_scene("</code> <code>key("</code> と打つと、本当にある名前が候補に。無い名前には黄色の波線と「もしかして」</li>
+          <li><span class="nx">新しく</span>検索 Ctrl+F・置きかえ Ctrl+H・行へ移動 Ctrl+G・やり直す Ctrl+Y・文字の範囲選択(Shift+矢印)・行のコメント Ctrl+/・行を動かす Alt+↑↓・行の複製 Ctrl+D・単語ごとに動く Ctrl+←→・PageUp / PageDown・Ctrl+Home / End</li>
+          <li><span class="nx">新しく</span>カーソルの隣のカッコと、対になるカッコを緑の枠で光らせます</li>
+          <li><span class="nx">新しく</span>自動保存がスクリプトにも効き、ほかのアプリで書きかえた時は気づいて読み直します</li>
+        </ul>
+      </div>
+    </div>
+    <div class="box" style="margin-top:20px">
+      <h3>エディタを使わず main.lua だけで作る(上級者向け)</h3>
+      <p><code>main.lua</code> の入ったフォルダを <code>hopla.exe</code> にドラッグすると、そのまま動きます。<code>config = { width = 800, height = 600, title = "…" }</code> と <code>start</code> / <code>update</code> / <code>draw</code> を書くだけ。例は zip の <code>sample-code</code>(「ほしあつめ」)。ファイルを分けたい時は <code>require("enemy")</code> で同じフォルダの <code>enemy.lua</code> を読めます。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 命令の早見表 -->
+<section class="band" id="api">
+  <div class="in">
+    <h2><i></i>命令の早見表</h2>
+    <p class="lead">よく使う命令を分野ごとに並べました。全部の命令と引数は、エディタのヘルプ「命令一覧」(F1)で探せます。</p>
+    <div class="api">
+      <div class="box"><h3>シーンと物</h3><dl>
+        <dt><code>find("名前")</code></dt><dd>名前で1つ探す</dd>
+        <dt><code>find_all("名前")</code></dt><dd>同じ名前を全部</dd>
+        <dt><code>spawn("名前", x, y)</code></dt><dd>複製して出す(弾・敵)</dd>
+        <dt><code>remove(obj)</code></dt><dd>消す</dd>
+        <dt><code>hit(a, b)</code></dt><dd>重なっていれば true</dd>
+        <dt><code>mouse_over(obj)</code></dt><dd>マウスが上にある</dd>
+        <dt><code>change_scene("名前")</code></dt><dd>シーンを切りかえる</dd>
+        <dt><code>find_group("enemy")</code></dt><dd>グループの物を全部 <span class="nx">新しく</span></dd>
+        <dt><code>in_group(obj, "enemy")</code></dt><dd>グループに入っているか</dd>
+        <dt><code>send(obj, "関数名", …)</code></dt><dd>ほかの物の関数を呼ぶ</dd>
+      </dl></div>
+      <div class="box"><h3>描く</h3><dl>
+        <dt><code>rect</code> <code>circle</code> <code>ellipse</code></dt><dd>四角・円・楕円(_line で線)</dd>
+        <dt><code>line</code> <code>triangle</code> <code>polygon</code></dt><dd>線・三角・多角形</dd>
+        <dt><code>text(文字, x, y, 大きさ, 色)</code></dt><dd>文字(日本語OK)</dd>
+        <dt><code>image(ファイル, x, y, …)</code></dt><dd>画像。拡大率マイナスで反転</dd>
+        <dt><code>image_frame</code> <code>image_part</code></dt><dd>絵の1コマ・一部だけ描く</dd>
+        <dt><code>clear(色)</code></dt><dd>画面を塗る</dd>
+      </dl></div>
+      <div class="box"><h3>入力</h3><dl>
+        <dt><code>key("left")</code></dt><dd>押している間 true</dd>
+        <dt><code>key_pressed</code> / <code>key_released</code></dt><dd>押した・離した瞬間</dd>
+        <dt><code>mouse_x()</code> <code>mouse_y()</code></dt><dd>マウスの位置</dd>
+        <dt><code>mouse_pressed("left")</code></dt><dd>クリックした瞬間</dd>
+        <dt><code>touch_count()</code> <code>touch_x(n)</code></dt><dd>タッチの指</dd>
+        <dt>キーの名前</dt><dd>left right up down space enter、a〜z、0〜9、f1〜f12、"home" "pageup" "lshift" テンキー "kp0" 記号 "-" "/" など</dd>
+      </dl></div>
+      <div class="box"><h3>音・時間・便利</h3><dl>
+        <dt><code>sound(ファイル, 音量)</code></dt><dd>効果音</dd>
+        <dt><code>music</code> / <code>stop_music</code></dt><dd>BGM をくり返す・止める</dd>
+        <dt><code>after(秒, 関数)</code></dt><dd>少し後に1回</dd>
+        <dt><code>every(秒, 関数)</code></dt><dd>決まった間隔でくり返す</dd>
+        <dt><code>random(1, 6)</code></dt><dd>サイコロのような整数</dd>
+        <dt><code>print(…)</code></dt><dd>左下に数秒表示(確かめ用)</dd>
+      </dl></div>
+      <div class="box"><h3>動きと演出</h3><dl>
+        <dt><code>tween(obj, {x=500}, 0.3, "back")</code></dt><dd>なめらかに動かす</dd>
+        <dt><code>shake</code> <code>flash</code> <code>fade_in/out</code></dt><dd>揺れ・光る・暗転</dd>
+        <dt><code>float_text</code></dt><dd>浮かぶ文字(ダメージ表示)</dd>
+        <dt><code>particles(x, y, "explosion")</code></dt><dd>爆発・火花・紙ふぶき など10種</dd>
+        <dt><code>impact</code> <code>hit_stop</code></dt><dd>当たった手ごたえ</dd>
+        <dt><code>screen_effect("crt")</code></dt><dd>画面全体のエフェクト 19種</dd>
+        <dt><code>darkness</code> <code>light</code> <code>weather</code></dt><dd>闇と光・雨や雪</dd>
+      </dl></div>
+      <div class="box"><h3>ゲームの骨組み</h3><dl>
+        <dt><code>tilemap{…}</code></dt><dd>文字の地図からマップ</dd>
+        <dt><code>move(obj, dx, dy)</code></dt><dd>壁で止まりながら動く</dd>
+        <dt><code>animate(obj, コマ, fps)</code></dt><dd>コマ送りアニメ</dd>
+        <dt><code>camera_follow</code> <code>camera_limit</code></dt><dd>カメラが追う・はみ出さない</dd>
+        <dt><code>save</code> / <code>load_save</code></dt><dd>セーブとロード</dd>
+        <dt><code>arrange_hand</code> <code>shuffle</code></dt><dd>手札を並べる・混ぜる</dd>
+      </dl></div>
+    </div>
+  </div>
+</section>
+
+<!-- ジャンル別 -->
+<section class="band alt" id="genre">
+  <div class="in">
+    <h2><i></i>ジャンル別の作り方</h2>
+    <p class="lead">共通の仕組みはエンジンに、遊びのルールはゲームの Lua に。よく使う形を短く紹介します。どれもヘルプに同じ名前のページがあります。</p>
+    <div class="g2">
+      <div>
+        <h3>アクション・RPG(タイルマップ・カメラ・セーブ)</h3>
+        <div class="code"><div class="bar"><span>文字1つが1マス</span><button type="button">コピー</button></div><pre><code>local map = tilemap{ tile = 48, file = "maps/stage1.txt",
+  tiles = { ["#"] = "images/ground.png" }, solid = "#" }
+
+vy = vy + 2000 * dt
+local hx, hy = move(self, vx * dt, vy * dt)
+if hy then vy = 0 end            <span class="c">-- 床か天井に当たった</span>
+if self.on_ground and key_pressed("space") then vy = -800 end
+
+camera_follow(self, 0.85)
+camera_limit(map)
+if score > load_save("best", 0) then save("best", score) end</code></pre></div>
+        <p>見本: 「ランタンの森」「ミナモ村ものがたり」、ソースの <code>sample/platformer</code>。</p>
+
+        <h3>2D 物理(落ちる・ぶつかる・はねる)</h3>
+        <p>オブジェクトに <code>body = "dynamic"</code>(動く)/ <code>"static"</code>(床や壁)/ <code>"kinematic"</code>(スクリプトで動かす床)と書くだけ。インスペクターの「物理」でも選べます。中身は Box2D。</p>
+        <div class="code"><div class="bar"><span>物理の命令</span><button type="button">コピー</button></div><pre><code>push(self, 0, -600)               <span class="c">-- ぽんと押す</span>
+explode(x, y, 200, 12)            <span class="c">-- 吹き飛ばす</span>
+hinge(self, nil, cx, cy, 90, 5000) <span class="c">-- くぎ付けして回す</span>
+rope(self, { x = 640, y = 40 })   <span class="c">-- ぶら下げる</span>
+
+function on_hit(other, info)
+  if info.speed > 300 then shake(6) end
+end</code></pre></div>
+      </div>
+      <div>
+        <h3>3D・一人称視点(レース・FPS・フライト)</h3>
+        <p><code>begin_3d{…}</code> と <code>end_3d()</code> ではさんだ所が 3D。y が上で、1 が約1メートル。空のグラデーションと霧つきです。</p>
+        <div class="code"><div class="bar"><span>draw() の中で</span><button type="button">コピー</button></div><pre><code>begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, fov = 70,
+          sky = { "#4A90D9", "#D8ECF7", "#6E9E54" },
+          fog = { "#D8ECF7", 40, 300 } }
+plane(0, 0, 0, 200, 200, "#6EAA4E", "#66A048", 10)
+cube(0, 1, -10, 2, 2, 2, "#0092B8", 45)
+billboard("images/enemy.png", 2, 1, -6, 1.8)
+model("models/car.obj", 0, 0, -15, 1, 90)
+end_3d()</code></pre></div>
+        <p>動かすのは <code>forward_3d</code> <code>right_3d</code> <code>angle_3d</code>、当たりは <code>ray_hit_sphere</code> <code>hit_cube</code>、見回しは <code>mouse_lock(true)</code> と <code>mouse_move()</code>。</p>
+
+        <h3>オンライン対戦</h3>
+        <p>同じ「部屋」に入った人どうしでデータを送りあいます。Windows・スマホ・ブラウザのどれからでも同じ部屋に入れます。</p>
+        <div class="code"><div class="bar"><span>いちばん小さい形</span><button type="button">コピー</button></div><pre><code>function start() net_join("lobby") end
+function update(dt) net_send({ x = self.x, y = self.y }) end
+function on_net_message(from, data)
+  others[from].x, others[from].y = data.x, data.y
+end</code></pre></div>
+        <p>試すだけなら <code>node server/relay.js</code>。ネットに置く方法(Cloudflare の無料枠)は <code>server/README.md</code>。つなぐ先は <code>project.lua</code> の <code>online_server</code> に書きます。ずる防止の仕組みは無いので、データを配るだけと考えてください。</p>
+      </div>
+    </div>
+    <p style="margin-top:8px"><b>パズル・カードゲーム</b>なら <code>tween</code> と <code>arrange_hand</code>・<code>arrange_grid</code>・<code>on_drop</code> の組み合わせ。見本は「ペタルドロップ」「いろどりスライド」と <code>sample-code/card-demo</code>。</p>
+    <p><b>敵や拾う物が何種類もある時</b>は、<code>self.group = "enemy"</code>(インスペクターの「グループ」欄でも)を付けて <code>for _, e in ipairs(find_group("enemy")) do … end</code> とまとめて扱えます。見本は <code>sample-code/group-demo</code>。</p>
+  </div>
+</section>
+
+<!-- 書き出し -->
+<section class="band" id="export">
+  <div class="in">
+    <h2><i></i>できたゲームを配る(書き出し)</h2>
+    <p class="lead">上の「書き出し」を押して、行き先を選ぶだけ。書き出したゲームはエディタが無くても動きます。</p>
+    <div class="grid">
+      <div class="box">
+        <h3>パソコン用(Windows)</h3>
+        <ul>
+          <li><b>ゲーム名.exe</b> と素材の入ったフォルダができます。フォルダごと配れば遊んでもらえます</li>
+          <li>プロジェクトを丸ごとコピーするので、maps や models も抜けません</li>
+          <li>書けなかったファイルがあれば知らせて、前の書き出しは壊しません。書き出し直すと、プロジェクトから消した画像やシーンも片づけます</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>スマホ・ブラウザ用(Web)</h3>
+        <ul>
+          <li>export フォルダに <b>名前-web</b> と <b>名前-web.zip</b> ができます</li>
+          <li><code>index.html</code> をダブルクリックすればパソコンで試せます。zip は itch.io などにそのまま上げられます</li>
+          <li>タップは左クリックとして届き、画面ボタン(◀ ▶ ▲ ▼ A B)も出ます。セーブはブラウザに残ります</li>
+          <li>Web はファイル名の大文字・小文字を区別します。ずれていればエディタが教えてくれます</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Android 用(apk・試験中)</h3>
+        <ul>
+          <li>Android Studio は要りません。Hopla だけで <b>名前.apk</b> ができます</li>
+          <li>スマホに送って開けばインストール。<code>images/icon.png</code> がアイコンになります</li>
+          <li>署名のかぎ <code>ドキュメント\Hopla\android-key.bin</code> は消さずに取っておいてください(同じかぎなら上書きで入れられます)</li>
+          <li>かぎは <code>android-key.bin.backup</code> にも自動で控えを作ります</li>
+          <li>Android 7.0 以上。オンライン対戦は今のところ <code>ws://</code> のサーバーだけ</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:16px"><span class="nx">新しく</span>書き出したゲームは、起動すると約2秒「Made with Hopla」の画面(アイコンがぴょんとはねます)を出してから始まります。クリック・キー・タッチで飛ばせます。エディタの F5 では出ません。</p>
+    <p style="color:var(--sub)">iPhone 用のアプリ(ipa)は、Mac を用意してから取りかかる予定です。iPhone の人には Web 版で遊んでもらえます。</p>
+  </div>
+</section>
+
+<!-- Claude -->
+<section class="band alt" id="claude">
+  <div class="in g2">
+    <div>
+      <h2><i></i>Claude と一緒に作る</h2>
+      <p class="lead">「Hopla でブロック崩しを作って」と頼むと、Claude がプロジェクトを作り、裏で動かして確かめながら仕上げます。</p>
+    </div>
+    <ol class="steps">
+      <li><div>zip を展開したフォルダの <code>claude-setup.bat</code> をダブルクリック(1回だけ)。Claude Code に Hopla がつながります。</div></li>
+      <li><div>Claude Code を開き直して、作りたいゲームを頼みます。ドット絵や効果音も用意してくれます。</div></li>
+      <li><div>できたゲームは ドキュメント\Hopla に入るので、エディタで開いて続きを自分で作れます。くわしくは <code>docs/CLAUDE-MCP.md</code>。</div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 困ったとき -->
+<section class="band" id="trouble">
+  <div class="in">
+    <h2><i></i>困ったとき</h2>
+    <p class="lead">ゲームは落ちずにエラー画面になり、「どのファイルの何行目で・何が起きて・どう直すか」を出します。直して保存すれば、開いたまま自動でやり直せます。</p>
+    <div class="grid">
+      <div class="box">
+        <h3>エラーの説明が分かる言葉で</h3>
+        <ul>
+          <li>名前の打ちまちがいには「もしかして speed のことですか?」</li>
+          <li><code>find("コイヌ")</code> が見つからない時は、シーンにある近い名前「コイン」を出します</li>
+          <li><code>image("player.png")</code> のように images/ を書き忘れた時は「もしかして "images/player.png"?」</li>
+          <li><code>+=</code> <code>!=</code> <code>&&</code> <code>{ }</code> <code>else if</code> など、ほかの言語の書き方には Lua での書き方を</li>
+          <li>エディタのエラーカードの「スクリプトを開いて直す」で、その行が赤く光ります</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>作ったものが消えない仕組み</h3>
+        <ul>
+          <li>保存はいったん別名に書いてから入れかえるので、途中で失敗しても元のファイルは空になりません</li>
+          <li>保存できなかった内容や、削除したシーンは <b>ドキュメント\Hopla\rescue</b> に残ります</li>
+          <li>読めなくなったセーブは <code>題名.broken.lua</code> に残してから進みます</li>
+          <li>インスペクターに無い手書きの項目(<code>online_server</code> など)も保存で消えません</li>
+          <li>ほかのアプリ(Claude やテキストエディタ)が書きかえたシーンやスクリプトも、上書きせずに読み直します</li>
+          <li><span class="nx">新しく</span>同じ名前の素材をドラッグで入れた時や、Claude が MCP でファイルを書きかえる・消す時も、前の中身を rescue に残します</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>よくあること</h3>
+        <ul>
+          <li><b>起動しない・すぐ閉じる</b>: OpenGL 3.3 に対応していない PC やリモートデスクトップでは、理由と対処を出して終わります</li>
+          <li><b>スマホだけで画像が出ない</b>: ファイル名の大文字・小文字を合わせます(Hero.png と hero.png は別物)</li>
+          <li><b>実行前のチェックがじゃま</b>: オプションで切れます</li>
+          <li>バグや要望は <a href="https://github.com/DDkatsu/hopla/issues/new/choose">GitHub の Issues</a> へ。分かる所だけで大丈夫です</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- オプション -->
+<section class="band alt" id="options">
+  <div class="in g2">
+    <div>
+      <h2><i></i>オプションと言語</h2>
+      <p class="lead">右上の「オプション」で変えられます。設定は ドキュメント\Hopla\settings.lua に残ります。</p>
+      <ul>
+        <li><b>言語</b>: 日本語・English・简体中文・繁體中文・한국어・Español・Français・Deutsch・Português。最初は Windows の言語に合わせます</li>
+        <li><b>画面の大きさ</b>: 自動(Windows の表示倍率)/ 75〜200%</li>
+        <li><b>文字の大きさ</b>: 小さめ〜とても大きい。スクリプトの文字も別に選べます</li>
+        <li>グリッドの細かさ、自動保存、下のヒント、実行前のエラーチェック、入力候補のオン・オフ</li>
+        <li><b>新しい版のお知らせ</b>: 1日1回調べて、起動画面の「Hopla」の横に出します。切ることもできます</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>翻訳を直す・増やす</h3>
+      <p><code>hopla.exe</code> の横に <code>lang</code> フォルダを作って <code>en.lua</code> などを入れると、そちらが使われます。新しい言語のファイルを入れると、言語の一覧に増えます。元のファイルはソースの <code>lang/</code> にあります。</p>
+      <h3>文字(フォント)</h3>
+      <p>Windows のフォントを言語に合わせて使い、足りない文字はほかのフォントから補います。日本語の変換中の文字も、カーソルの所に出ます。好きなフォントはエディタにドラッグ。配る時はフォントのライセンスを確かめてください。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 見本ゲーム -->
+<section class="band" id="games">
+  <div class="in">
+    <h2><i></i>見本ゲーム 8本</h2>
+    <p class="lead">どれも Hopla で作ったふつうのプロジェクトです。起動画面の「見本ゲームを遊ぶ」から開けて、スクリプトを読んだり書きかえたりできます。</p>
+    <div class="games">
+      <div class="game"><img src="img/petaldrop.jpg" alt="ペタルドロップの画面"><b>ペタルドロップ</b><span>落ち物パズル</span><p>マス目の管理、次のブロック表示、ベストスコアのセーブ</p></div>
+      <div class="game"><img src="img/irodorislide.jpg" alt="いろどりスライドの画面"><b>いろどりスライド</b><span>一筆ぬりパズル(12面)</span><p>面のデータの書き方、手数と★、やり直し</p></div>
+      <div class="game"><img src="img/lanterngrove.jpg" alt="ランタンの森の画面"><b>ランタンの森</b><span>横スクロールアクション(3面)</span><p>タイルマップ、カメラ、敵の動き、シーンの切りかえ</p></div>
+      <div class="game"><img src="img/minamotale.jpg" alt="ミナモ村ものがたりの画面"><b>ミナモ村ものがたり</b><span>RPG</span><p>文字の窓とメニュー、ターン制のたたかい、セーブ</p></div>
+      <div class="game"><img src="img/tsumujigp.jpg" alt="つむじGPの画面"><b>つむじGP</b><span>見下ろしレース(2コース)</span><p>CPU の車、周回とタイム、ミニマップ</p></div>
+      <div class="game"><img src="img/hayatedrive.jpg" alt="ハヤテドライブの画面"><b>ハヤテドライブ</b><span>運転席から見るレース</span><p>疑似3D の道路、8台のレース</p></div>
+      <div class="game"><img src="img/neonblaster.jpg" alt="ネオンブラスターの画面"><b>ネオンブラスター</b><span>一人称シューティング</span><p>レイキャストの壁、カギと扉、3つのフロア</p></div>
+      <div class="game"><img src="img/sorakazestrike.jpg" alt="そらかぜストライクの画面"><b>そらかぜストライク</b><span>3D フライトシューティング</span><p>begin_3d の3D、ロックオンのミサイル、ボス</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 更新のあゆみ -->
+<section class="band alt" id="history">
+  <div class="in g2">
+    <div>
+      <h2><i></i>更新のあゆみ</h2>
+      <p class="lead">GitHub ではじめて公開してから、10日ほど。ベータの間は毎週火曜の夜にまとめて新しい版を出し、困るバグだけは週を待たずに直します。</p>
+      <p>細かい変更はすべて <a href="https://github.com/DDkatsu/hopla/blob/main/CHANGELOG.md">CHANGELOG.md</a> に書いてあります。</p>
+    </div>
+    <ol class="tl">
+      <li class="big"><b>v0.0.1</b><em>12/19</em><p>GitHub ではじめて公開。エディタ、エラー解説、ヘルプ、9言語、オプション。</p></li>
+      <li><b>v0.1 〜 v0.3</b><em>12/19</em><p>ほかの言語の書き方のエラー説明。タイルマップ・アニメ・カメラ・セーブ。コマ切りの絵と楕円。</p></li>
+      <li class="big"><b>v0.4 〜 v0.8</b><em>12/19〜20</em><p>3D の世界。一人称レース・FPS・フライトが作れるように。モデルに陰影と霧、3D の向きと距離。</p></li>
+      <li class="big"><b>v0.9 〜 v0.12</b><em>12/20</em><p>2D 物理(Box2D)、スマホ・ブラウザ用の書き出し、オンライン対戦、Android の apk 書き出し(試験中)。</p></li>
+      <li><b>v0.13 〜 v0.14</b><em>12/20</em><p>日本語の変換中表示、新しい版のお知らせ、GitHub Sponsors での応援。</p></li>
+      <li class="big"><b>1.0.0 β1</b><em>12/20</em><p>はじめてのベータ版。見本ゲーム8本を同梱。</p></li>
+      <li class="big"><b>1.0.0 β2</b><em>12/22</em><p>Claude とつなぐ仕組み、見本ゲームを遊ぶボタン、チュートリアル、コピー・貼り付け。作ったものが消えない・落ちない直しをたくさん。</p></li>
+      <li class="big"><b>1.0.0 β3</b><em>12/26</em><p>スクリプトエディタの検索・置きかえ・範囲選択・やり直す、名前の候補と「もしかして」、数の欄の式、グループ、画面の外を描かずに軽く。</p></li>
+      <li class="big"><b>1.0.0 β4</b><em>12/29</em><p>書き出したゲームの起動画面、設定の元に戻す、手書きの項目を消さない保存、rescue に残す場面を増やす、見本ゲームをスマホのボタンだけでクリアできるように。</p></li>
+    </ol>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:32px">
+  <div class="in">
+    <div style="display:flex;gap:14px;align-items:center"><img src="img/logo.png" alt=""><div><b>Hopla</b><br><span style="font-size:14px">MIT ライセンス。作ったゲームは自由に配布・販売できます。</span></div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:15px"><a href="https://ddkatsu.github.io/hopla/">紹介ページ</a><a href="https://github.com/DDkatsu/hopla/releases">ダウンロード</a><a href="https://github.com/DDkatsu/hopla">GitHub</a><a href="https://github.com/sponsors/DDkatsu">♡ 応援する</a></div>
+  </div>
+</footer>
+
+<script>
+{
+  for (const b of document.querySelectorAll('.code button')) {
+    b.addEventListener('click', async () => {
+      const t = b.closest('.code').querySelector('pre').innerText;
+      try { await navigator.clipboard.writeText(t); b.textContent = 'コピーしました'; }
+      catch (e) { b.textContent = 'コピーできませんでした'; }
+      setTimeout(() => { b.textContent = 'コピー'; }, 1600);
+    });
+  }
+  const links = [...document.querySelectorAll('nav a')];
+  const secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const navObs = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) {
+      const id = '#' + e.target.id;
+      for (const a of links) {
+        const on = a.getAttribute('href') === id;
+        a.classList.toggle('on', on);
+        if (on) a.parentElement.scrollTo({ left: a.offsetLeft - 24, behavior: 'smooth' });
+      }
+    }
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  for (const s of secs) navObs.observe(s);
+}
+</script>
+</body>
+</html>
