@@ -496,7 +496,7 @@ local function draw_world()
   end
   for _, r in ipairs(rings) do
     -- 修理リング: 絵の輪 (いつもこちらを向く)。白い区切りが回り、使った後は灰色
-    local fr = math.floor(time() * 8) % 4
+    local fr = math.floor(time() * 8) % 4 + 1   -- コマは 1 から (0 だと絵全体が出る)
     local col = r.cool <= 0 and { 255, 255, 255 } or { 120, 120, 120 }
     billboard("images/ring.png", r.x, r.y, r.z, r.r * 2 + 4, col, fr, 256, 256)
   end
@@ -517,11 +517,11 @@ local function draw_world()
     local r = (8 + e.t * 34) * e.big
     local fade = fr == 3 and math.floor(255 * math.max(0, 1 - (e.t - 0.67) * 3)) or 255
     local col = { 255, 255, 255, fade }
-    billboard("images/boom.png", e.x, e.y + e.t * 6, e.z, r * 2, col, fr, 128, 128)
+    billboard("images/boom.png", e.x, e.y + e.t * 6, e.z, r * 2, col, fr + 1, 128, 128)   -- コマは 1 から
     if e.t > 0.12 then
       local f2 = math.min(3, fr + 1)
-      billboard("images/boom.png", e.x + r * 0.45, e.y + r * 0.2 + e.t * 8, e.z, r * 1.2, col, f2, 128, 128)
-      billboard("images/boom.png", e.x - r * 0.4, e.y - r * 0.15 + e.t * 4, e.z + r * 0.3, r * 1.1, col, f2, 128, 128)
+      billboard("images/boom.png", e.x + r * 0.45, e.y + r * 0.2 + e.t * 8, e.z, r * 1.2, col, f2 + 1, 128, 128)
+      billboard("images/boom.png", e.x - r * 0.4, e.y - r * 0.15 + e.t * 4, e.z + r * 0.3, r * 1.1, col, f2 + 1, 128, 128)
     end
   end
   end_3d()

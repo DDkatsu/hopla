@@ -31,6 +31,9 @@
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
 #endif
+#if defined(__ANDROID__)
+#include "android.h"
+#endif
 
 #define MAX_LOG 8
 #define LOG_SHOW_SEC 6.0
@@ -690,30 +693,40 @@ static int l_key(lua_State *l) { lua_pushboolean(l, keyDownV(keyFromName(l, luaL
 static int l_key_pressed(lua_State *l) { lua_pushboolean(l, keyPressedV(keyFromName(l, luaL_checkstring(l, 1)))); return 1; }
 static int l_key_released(lua_State *l) { lua_pushboolean(l, keyReleasedV(keyFromName(l, luaL_checkstring(l, 1)))); return 1; }
 
-// タッチ (ゲーム画面の座標で返す)
+// タッチ (ゲーム画面の座標で返す)。指の一覧は毎フレーム touchPoll で取り直す (窓の座標)
+#define MAX_TP 10
 static Rectangle touchDst; static float touchScale = 1;
-static int l_touch_count(lua_State *l) { lua_pushinteger(l, GetTouchPointCount()); return 1; }
+static int tpN = 0, tpId[MAX_TP]; static Vector2 tpPos[MAX_TP];
+static int l_touch_count(lua_State *l) { lua_pushinteger(l, tpN); return 1; }
 static int l_touch_x(lua_State *l) {
     int i = (int)luaL_optinteger(l, 1, 1) - 1;
-    lua_pushnumber(l, i >= 0 && i < GetTouchPointCount() ? (GetTouchPosition(i).x - touchDst.x) / touchScale : 0);
+    lua_pushnumber(l, i >= 0 && i < tpN ? (tpPos[i].x - touchDst.x) / touchScale : 0);
     return 1;
 }
 static int l_touch_y(lua_State *l) {
     int i = (int)luaL_optinteger(l, 1, 1) - 1;
-    lua_pushnumber(l, i >= 0 && i < GetTouchPointCount() ? (GetTouchPosition(i).y - touchDst.y) / touchScale : 0);
+    lua_pushnumber(l, i >= 0 && i < tpN ? (tpPos[i].y - touchDst.y) / touchScale : 0);
     return 1;
 }
-static int l_mouse_x(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, x); return 1; } lua_pushnumber(l, GetMouseX()); return 1; }
-static int l_mouse_y(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, y); return 1; } lua_pushnumber(l, GetMouseY()); return 1; }
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
-// スマホ (ブラウザと Android): 指1本のタッチを 左クリックとして扱う (仮想パッドを押している指は除く)
-static bool tapNow = false, tapPrev = false;
-static bool mouseDownW(int b) { return IsMouseButtonDown(b) || (b == MOUSE_BUTTON_LEFT && tapNow); }
-static bool mousePressedW(int b) { return IsMouseButtonPressed(b) || (b == MOUSE_BUTTON_LEFT && tapNow && !tapPrev); }
+// スマホ (ブラウザと Android): 画面ボタン (仮想パッド) を押していない指を 左クリックとして扱う
+//   raylib はタッチを全部マウスとしても数えるので、指で触ったあとは raylib のマウスを使わない
+//   (画面ボタンを押しただけで mouse_pressed になって、弾が出たりメニューが閉じたりしていた)
+static bool tapNow = false, tapPrev = false, touchSeen = false;
+static int tapId = -1;
+static Vector2 tapWin = { -10000, -10000 }, tapDelta = { 0, 0 };   // タップの指の位置 (窓の座標) と 1 フレームの動き
+static bool mouseDownW(int b) { if (touchSeen) return b == MOUSE_BUTTON_LEFT && tapNow; return IsMouseButtonDown(b); }
+static bool mousePressedW(int b) { if (touchSeen) return b == MOUSE_BUTTON_LEFT && tapNow && !tapPrev; return IsMouseButtonPressed(b); }
+static float mouseXW(void) { return touchSeen ? (tapWin.x - touchDst.x) / touchScale : (float)GetMouseX(); }
+static float mouseYW(void) { return touchSeen ? (tapWin.y - touchDst.y) / touchScale : (float)GetMouseY(); }
 #else
 #define mouseDownW IsMouseButtonDown
 #define mousePressedW IsMouseButtonPressed
+#define mouseXW() ((float)GetMouseX())
+#define mouseYW() ((float)GetMouseY())
 #endif
+static int l_mouse_x(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, x); return 1; } lua_pushnumber(l, mouseXW()); return 1; }
+static int l_mouse_y(lua_State *l) { float x, y; if (tk_mouse(-1, 0, &x, &y)) { lua_pushnumber(l, y); return 1; } lua_pushnumber(l, mouseYW()); return 1; }
 static int l_mouse(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, mouseDownW(b) || tk_mouse(b, 1, NULL, NULL)); return 1; }
 static int l_mouse_pressed(lua_State *l) { int b = mouseFromName(l, 1); lua_pushboolean(l, mousePressedW(b) || tk_mouse(b, 2, NULL, NULL)); return 1; }
 
@@ -1146,44 +1159,104 @@ static void drawLog(void) {
     }
 }
 
-// 仮想パッドの位置 (窓の座標)
-static void padRects(Rectangle *r) {
+// 窓の中で 隠れずに触れる場所 (窓の座標)。
+//   Android: 戻る・ホームのボタンの帯 (ナビゲーションバー) や カメラの切り欠き を除く
+//   ブラウザ: iPhone の切り欠きなど (CSS の safe-area-inset) を除く
+static Rectangle safeArea(void) {
     float sw = (float)GetScreenWidth(), sh = (float)GetScreenHeight();
-    float u = fminf(sw, sh) * 0.09f; if (u < 48) u = 48; if (u > 96) u = 96;
-    float cx = 24 + u * 1.5f, cy = sh - 24 - u * 1.5f;
+    float l = 0, t = 0, r = 0, b = 0;
+#if defined(__ANDROID__)
+    android_safe_insets(sw, sh, &l, &t, &r, &b);
+#elif defined(__EMSCRIPTEN__)
+    l = (float)EM_ASM_DOUBLE({ return Module.hoplaSafe ? Module.hoplaSafe(0) : 0; });
+    t = (float)EM_ASM_DOUBLE({ return Module.hoplaSafe ? Module.hoplaSafe(1) : 0; });
+    r = (float)EM_ASM_DOUBLE({ return Module.hoplaSafe ? Module.hoplaSafe(2) : 0; });
+    b = (float)EM_ASM_DOUBLE({ return Module.hoplaSafe ? Module.hoplaSafe(3) : 0; });
+#endif
+    if (l + r > sw * 0.5f || t + b > sh * 0.5f) l = t = r = b = 0;   // おかしな値は使わない
+    return (Rectangle){ l, t, sw - l - r, sh - t - b };
+}
+
+// 画面ボタンなどの大きさの倍率。ブラウザは細かい画素 (devicePixelRatio) で描くので、その分大きくする
+static float uiScale(void) {
+#if defined(__EMSCRIPTEN__)
+    float k = (float)EM_ASM_DOUBLE({ return Module.hoplaDpr || 1; });
+    return k < 1 ? 1 : k;
+#else
+    return 1;
+#endif
+}
+
+// 仮想パッドの位置 (窓の座標)。隠れずに触れる場所の中に置く
+static void padRects(Rectangle *r) {
+    Rectangle sa = safeArea();
+    float k = uiScale(), m = 24 * k;
+    float u = fminf(sa.width, sa.height) * 0.09f; if (u < 48 * k) u = 48 * k; if (u > 96 * k) u = 96 * k;
+    float left = sa.x, right = sa.x + sa.width, bottom = sa.y + sa.height;
+    float cx = left + m + u * 1.5f, cy = bottom - m - u * 1.5f;
     r[VK_LEFT]  = (Rectangle){ cx - u * 1.5f, cy - u / 2, u, u };
     r[VK_RIGHT] = (Rectangle){ cx + u * 0.5f, cy - u / 2, u, u };
     r[VK_UP]    = (Rectangle){ cx - u / 2, cy - u * 1.5f, u, u };
     r[VK_DOWN]  = (Rectangle){ cx - u / 2, cy + u * 0.5f, u, u };
-    r[VK_A]     = (Rectangle){ sw - 24 - u * 1.2f, sh - 24 - u * 1.9f, u * 1.2f, u * 1.2f };
-    r[VK_B]     = (Rectangle){ sw - 24 - u * 2.6f, sh - 24 - u * 1.0f, u * 1.1f, u * 1.1f };
+    r[VK_A]     = (Rectangle){ right - m - u * 1.2f, bottom - m - u * 1.9f, u * 1.2f, u * 1.2f };
+    r[VK_B]     = (Rectangle){ right - m - u * 2.6f, bottom - m - u * 1.0f, u * 1.1f, u * 1.1f };
+}
+
+// 今 画面に触れている指を取り直す (窓の座標)
+static void touchPoll(void) {
+#if defined(__EMSCRIPTEN__)
+    // raylib のブラウザ版は 離した指も次のタッチまで数えてしまうので、ページで数えた一覧を使う (run_game で用意)
+    float buf[MAX_TP * 3];
+    tpN = EM_ASM_INT({ return Module.hoplaTouchPoll ? Module.hoplaTouchPoll($0, $1) : 0; }, buf, MAX_TP);
+    for (int i = 0; i < tpN; i++) { tpPos[i] = (Vector2){ buf[i * 3], buf[i * 3 + 1] }; tpId[i] = (int)buf[i * 3 + 2]; }
+    touchSeen = EM_ASM_INT({ return Module.hoplaLastInput === 1 ? 1 : 0; });   // 最後に使ったのが指なら 1 (マウスを動かすと 0)
+#else
+    tpN = GetTouchPointCount(); if (tpN > MAX_TP) tpN = MAX_TP;
+    for (int i = 0; i < tpN; i++) { tpPos[i] = GetTouchPosition(i); tpId[i] = GetTouchPointId(i); }
+#if defined(__ANDROID__)
+    if (tpN > 0) touchSeen = true;
+#endif
+#endif
 }
 
 static void padUpdate(void) {
     memcpy(vkPrev, vkNow, sizeof vkNow);
     memset(vkNow, 0, sizeof vkNow);
-    int n = GetTouchPointCount();
+    touchPoll();
+    int n = tpN;
     if (padMode == 0 && n > 0) padVisible = true;
     if (padMode == 1) padVisible = true;
     if (padMode == 2) padVisible = false;
+    Rectangle r[VK_COUNT]; padRects(r);
+    float slop = 10 * uiScale();
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
     tapPrev = tapNow;
     tapNow = false;
+    int same = -1, first = -1;   // 画面ボタンに乗っていない指: 前のフレームと同じ指 / 最初の指
 #endif
-    Rectangle r[VK_COUNT]; padRects(r);
     for (int t = 0; t < n; t++) {
-        Vector2 p = GetTouchPosition(t);
+        Vector2 p = tpPos[t];
         bool onPad = false;
         for (int i = 0; padVisible && i < VK_COUNT; i++) {
-            Rectangle hr = { r[i].x - 10, r[i].y - 10, r[i].width + 20, r[i].height + 20 };
+            Rectangle hr = { r[i].x - slop, r[i].y - slop, r[i].width + slop * 2, r[i].height + slop * 2 };
             if (CheckCollisionPointRec(p, hr)) { vkNow[i] = true; onPad = true; }
         }
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
-        if (t == 0 && !onPad) tapNow = true;
+        if (!onPad) { if (tpId[t] == tapId) same = t; else if (first < 0) first = t; }
 #else
         (void)onPad;
 #endif
     }
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+    // 画面ボタンを押したまま 別の指で画面をタップしても、タップとして数える
+    int k = same >= 0 ? same : first;
+    if (k >= 0) {
+        tapNow = true;
+        tapDelta = same >= 0 ? (Vector2){ tpPos[k].x - tapWin.x, tpPos[k].y - tapWin.y } : (Vector2){ 0, 0 };
+        tapWin = tpPos[k]; tapId = tpId[k];
+    } else { tapId = -1; tapDelta = (Vector2){ 0, 0 }; }
+    three_touch_on = touchSeen; three_touch_dx = tapDelta.x; three_touch_dy = tapDelta.y;
+#endif
 }
 
 static void padDraw(void) {
@@ -1199,12 +1272,12 @@ static void padDraw(void) {
     }
 }
 
-// ゲーム画面を窓の中央に、比率を保って拡大縮小して置く
+// ゲーム画面を (隠れずに見える場所の) 中央に、比率を保って拡大縮小して置く
 static Rectangle gameDest(void) {
-    float sw = (float)GetScreenWidth(), sh = (float)GetScreenHeight();
-    float sc = fminf(sw / gw, sh / gh);
+    Rectangle sa = safeArea();
+    float sc = fminf(sa.width / gw, sa.height / gh);
     float w = gw * sc, h = gh * sc;
-    return (Rectangle){ (sw - w) / 2, (sh - h) / 2, w, h };
+    return (Rectangle){ floorf(sa.x + (sa.width - w) / 2), floorf(sa.y + (sa.height - h) / 2), w, h };
 }
 
 int game_begin(const char *dir, int isEmbedded) {
@@ -1314,6 +1387,57 @@ void game_end(void) {
 }
 
 #if defined(__EMSCRIPTEN__)
+// ブラウザ版の下ごしらえ (ページの JavaScript 側に置く物)
+//   hoplaDpr: 描く画素の倍率 (devicePixelRatio、重くなりすぎないよう 3 まで)
+//   hoplaTouchPoll: 今触れている指の一覧 (すぐ離したタップも 1 フレームは残す)
+//   hoplaLastInput: 最後に使ったのが 指=1 / マウス=0
+//   hoplaSafe: iPhone の切り欠きなどで隠れる幅 (キャンバスの画素)
+EM_JS(void, webSetup, (void), {
+    var dpr = function () { return Math.min(Math.max(window.devicePixelRatio || 1, 1), 3); };
+    Module.hoplaDpr = dpr();
+    window.addEventListener("resize", function () { Module.hoplaDpr = dpr(); });
+    var c = Module.canvas, now = {}, fresh = {};
+    Module.hoplaLastInput = 0;
+    var onTouch = function (e) {
+        Module.hoplaLastInput = 1;
+        now = {};
+        for (var i = 0; i < e.touches.length; i++) { var t = e.touches[i]; now[t.identifier] = [t.clientX, t.clientY]; }
+        if (e.type === "touchstart") for (var j = 0; j < e.changedTouches.length; j++) { var u = e.changedTouches[j]; fresh[u.identifier] = [u.clientX, u.clientY]; }
+    };
+    ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (n) { c.addEventListener(n, onTouch, { passive: true }); });
+    c.addEventListener("mousemove", function (e) { if (e.movementX || e.movementY) Module.hoplaLastInput = 0; });
+    c.addEventListener("mousedown", function () { Module.hoplaLastInput = 0; });
+    window.addEventListener("blur", function () { now = {}; fresh = {}; });
+    Module.hoplaTouchPoll = function (buf, max) {
+        var r = c.getBoundingClientRect(), sx = r.width ? c.width / r.width : 1, sy = r.height ? c.height / r.height : 1;
+        var all = {}, k, n = 0;
+        for (k in fresh) all[k] = fresh[k];
+        for (k in now) all[k] = now[k];
+        fresh = {};
+        for (k in all) {
+            if (n >= max) break;
+            HEAPF32[(buf >> 2) + n * 3] = (all[k][0] - r.left) * sx;
+            HEAPF32[(buf >> 2) + n * 3 + 1] = (all[k][1] - r.top) * sy;
+            HEAPF32[(buf >> 2) + n * 3 + 2] = +k;
+            n++;
+        }
+        return n;
+    };
+    var probe = document.createElement("div"), safe = [0, 0, 0, 0], safeAt = -1e9;
+    probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;" +
+        "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.body.appendChild(probe);
+    Module.hoplaSafe = function (side) {
+        var t = performance.now();
+        if (t - safeAt > 500) {   // 毎フレーム調べると重いので 0.5 秒ごと
+            safeAt = t;
+            var cs = getComputedStyle(probe), k = c.width / (c.getBoundingClientRect().width || c.width || 1);
+            safe = [cs.paddingLeft, cs.paddingTop, cs.paddingRight, cs.paddingBottom].map(function (v) { return (parseFloat(v) || 0) * k; });
+        }
+        return safe[side];
+    };
+});
+
 static void webFrame(void) {
     if (!game_frame()) { game_end(); emscripten_cancel_main_loop(); }
 }
@@ -1345,9 +1469,11 @@ int run_game(const char *dir) {
     }
 #if defined(__EMSCRIPTEN__)
     exportedGame = 1;
+    webSetup();
     // 画面いっぱいのキャンバス。ブラウザの窓の大きさが変わったら付いていく
+    //   スマホの細かい画素 (devicePixelRatio) で描く: キャンバスの中身は 見た目の大きさ×倍率 (raylib に当てた変更、patch_raylib.cmake)
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT);
-    InitWindow(EM_ASM_INT({ return window.innerWidth; }), EM_ASM_INT({ return window.innerHeight; }), "Hopla");
+    InitWindow(EM_ASM_INT({ return Math.round(window.innerWidth * Module.hoplaDpr); }), EM_ASM_INT({ return Math.round(window.innerHeight * Module.hoplaDpr); }), "Hopla");
     SetExitKey(KEY_NULL);
     InitAudioDevice();
     font_init(dir, 48, i18n_current());
