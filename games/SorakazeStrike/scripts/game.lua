@@ -198,7 +198,7 @@ local function kill(e)
   for i, o in ipairs(G.enemies) do if o == e then table.remove(G.enemies, i); break end end
   G.score = G.score + e.score
   boom(e.x, e.y, e.z, e.kind == "core" and 4 or (e.kind == "turret" and 1.6 or 1))
-  float_text("+" .. e.score, width() / 2, height() / 2 - 80, "#FFE45C", 30)
+  float_text("+" .. e.score, width() / 2 + 90, height() / 2 - 120, "#FFFFFF", 34)
   if G.lock == e then G.lock = nil end
   if e.kind == "core" then
     -- 残りもまとめて落ちる
@@ -495,24 +495,10 @@ local function draw_world()
     billboard("images/cloud" .. c[5] .. ".png", c[1], c[2], c[3], c[4])
   end
   for _, r in ipairs(rings) do
-    -- 修理リング: すき間のない金の輪に、回る白い光の粒
-    local on = r.cool <= 0
-    local col = on and "#FFC107" or "#8A8A8A"
-    local hi = on and "#FFF59D" or "#B0B0B0"
-    local N = 36
-    local spin = time() * 2
-    for k = 0, N - 1 do
-      local a = k / N * math.pi * 2
-      local x, y = r.x + math.cos(a) * r.r, r.y + math.sin(a) * r.r
-      sphere(x, y, r.z, 2.3, col)
-      sphere(x, y + 0.9, r.z, 1.2, hi)
-    end
-    if on then
-      for k = 0, 2 do
-        local a = spin + k * math.pi * 2 / 3
-        sphere(r.x + math.cos(a) * r.r, r.y + math.sin(a) * r.r, r.z, 3.4, "#FFFFFF")
-      end
-    end
+    -- 修理リング: 絵の輪 (いつもこちらを向く)。白い区切りが回り、使った後は灰色
+    local fr = math.floor(time() * 8) % 4
+    local col = r.cool <= 0 and { 255, 255, 255 } or { 120, 120, 120 }
+    billboard("images/ring.png", r.x, r.y, r.z, r.r * 2 + 4, col, fr, 256, 256)
   end
   for _, e in ipairs(G.enemies) do draw_enemy(e) end
   for _, b in ipairs(G.bullets) do
@@ -618,7 +604,14 @@ function draw_ui()
     if sx and sx > 0 and sx < w and sy > 0 and sy < h then
       local s = e.kind == "core" and 40 or 18
       local col = (e.kind == "core" and e.locked) and "#90A4AE" or "#FF5252"
-      rect_line(sx - s, sy - s, s * 2, s * 2, col, 2)
+      if e ~= G.lock then
+        -- 角だけのかっこ
+        local q = s * 0.5
+        for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+          local cx, cy = sx + c[1] * s, sy + c[2] * s
+          line(cx, cy, cx - c[1] * q, cy, col, 2); line(cx, cy, cx, cy - c[2] * q, col, 2)
+        end
+      end
       if e == G.lock then
         local k = G.lock_t > 0.6 and "#FFEB3B" or "#FFFFFF"
         local rr = s + 10 + math.max(0, 0.6 - G.lock_t) * 60
@@ -631,7 +624,11 @@ function draw_ui()
     if r.cool <= 0 then
       local sx, sy = to_screen_3d(r.x, r.y, r.z)
       local near = len3(r.x - G.x, r.y - G.y, r.z - G.z) < 700
-      if near and sx and sx > 0 and sx < w and sy > 0 and sy < h - 130 then text("修理", sx - 20, sy - 12, 20, "#FFE082", "#000000") end
+      local far_c = sx and math.abs(sx - w / 2) + math.abs(sy - h / 2) > 90
+      if near and far_c and sx > 0 and sx < w and sy > 0 and sy < h - 150 then
+        rect(sx - 32, sy - 16, 64, 30, "#14305A"); circle(sx - 32, sy - 1, 15, "#14305A"); circle(sx + 32, sy - 1, 15, "#14305A")
+        text("修理", sx - 20, sy - 13, 20, "#FFE082")
+      end
     end
   end
   -- 照準
@@ -639,7 +636,11 @@ function draw_ui()
   rect(w / 2 - 2, h / 2 - 2, 4, 4, "#B2FF59")
   line(w / 2 - 40, h / 2, w / 2 - 28, h / 2, "#B2FF59", 2)
   line(w / 2 + 28, h / 2, w / 2 + 40, h / 2, "#B2FF59", 2)
-  if G.lock and G.mcool <= 0 and G.lock_t > 0.6 then ctext("X でミサイル発射!", h / 2 + 40, 22, "#FFEB3B", "#000000") end
+  if G.lock and G.mcool <= 0 and G.lock_t > 0.6 then
+    local mw = text_width("X でミサイル発射!", 24) + 40
+    rect(w / 2 - mw / 2, h - 186, mw, 36, "#3A2A00"); rect(w / 2 - mw / 2, h - 186, mw, 2, "#FFEB3B")
+    ctext("X でミサイル発射!", h - 182, 24, "#FFEB3B", "#000000")
+  end
   -- 水平線のめやす (かたむき)
   local a = math.rad(-G.roll)
   local ox, oy = math.cos(a) * 140, math.sin(a) * 140
