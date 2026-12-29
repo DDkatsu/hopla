@@ -97,4 +97,16 @@ function draw()
     end
   end
   set_alpha(1)
+  -- ランタンのあたたかい光 (主人公のまわりをほんのり橙色に)
+  local sp = find("PlayerSprite")
+  if sp and sp.visible ~= false then
+    local lx = sp.x + sp.w / 2 + (sp.flip and -12 or 12)
+    local ly = sp.y + sp.h * 0.6
+    local f = 1 + math.sin(time() * 9) * 0.03
+    for k = 0, 11 do   -- 少しずつ小さい円を重ねて、ふちの見えないぼかしにする
+      set_alpha(0.022)
+      circle(lx, ly, (150 - k * 11) * f, "#FFB45A")
+    end
+    set_alpha(1)
+  end
 end

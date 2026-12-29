@@ -11,7 +11,9 @@ local clear_t = 0
 function start()
   sprite = find("PlayerSprite")
   sprite.frame_w, sprite.frame_h = 16, 16
-  self.light = 260
+  -- 手もちのランタンの光。ぶつかり判定の四角は見えない物なので、光は絵 (PlayerSprite) の方に付ける
+  sprite.light = 260
+  sprite.light_flicker = true
 end
 
 local function respawn()
