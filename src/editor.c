@@ -1545,10 +1545,29 @@ static void updateTextSizes(void) {
     for (int i = 0; i < objCount; i++) if (objs[i].type == OT_TEXT) {
         unsigned h = textHash(objs[i].text) | 1;   // 0 は「まだ合わせていない」
         if (objs[i].fitHash == h && objs[i].fitSize == objs[i].size) continue;
+        font_use_game(1);
         Vector2 m = font_measure(objs[i].text[0] ? objs[i].text : " ", objs[i].size);
+        font_use_game(0);
         objs[i].w = roundf(m.x); objs[i].h = roundf(m.y);
         objs[i].fitHash = h; objs[i].fitSize = objs[i].size;
     }
+}
+
+// プロジェクトのフォント (font.ttf) を入れかえた時: 文字の物のうち、w・h が前のフォントの文字の大きさのまま
+// (手で広げていない) ものだけ、新しいフォントで合わせ直す
+static void refontProject(void) {
+    bool *fitted = calloc(objCount + 1, sizeof(bool));
+    for (int i = 0; i < objCount; i++) {
+        fitted[i] = false;
+        if (objs[i].type != OT_TEXT) continue;
+        font_use_game(1);
+        Vector2 m = font_measure(objs[i].text[0] ? objs[i].text : " ", objs[i].size);
+        font_use_game(0);
+        fitted[i] = fabsf(objs[i].w - roundf(m.x)) < 1.5f && fabsf(objs[i].h - roundf(m.y)) < 1.5f;
+    }
+    font_game_init(projDir, i18n_current());
+    for (int i = 0; i < objCount; i++) if (fitted[i]) objs[i].fitHash = 0;
+    free(fitted);
 }
 
 // ============================================================
@@ -2185,6 +2204,7 @@ static void applyLanguage(void) {
     i18n_set(g_set.lang);
     font_free();
     font_init(NULL, 48, i18n_current());
+    if (projDir[0]) font_game_init(projDir, i18n_current());
     settings_save();
 }
 
@@ -3103,7 +3123,9 @@ static void drawObjWorld(const Obj *o, bool editorDim) {
             DrawEllipse((int)(o->x + o->w / 2), (int)(o->y + o->h / 2), o->w / 2, o->h / 2, c);
             break;
         case OT_TEXT:
+            font_use_game(1);   // ゲームと同じフォントで
             font_draw(o->text, o->x, o->y, o->size, c);
+            font_use_game(0);
             break;
         case OT_IMAGE: {
             Texture2D *t = getTex(o->image);
@@ -3502,6 +3524,7 @@ static void openProject(const char *dir) {
         if (!insideRoot(projDir) && FileExists(pj("project.lua"))) settings_add_recent(projDir);
     }
     unloadTexCache();
+    font_game_init(projDir, i18n_current());   // シーンの文字はゲームと同じ font.ttf で描いて測る
     loadProjectFile();
     scanAssets();
     char st[128]; snprintf(st, sizeof st, "%s", proj.start);
@@ -3775,6 +3798,7 @@ static void handleDropList(FilePathList fl) {
             char kept[1600]; int k = keepBeforeDrop(p, fdst, kept, sizeof kept);
             if (k < 0 || !copyFile(p, fdst)) { failed++; continue; }
             if (k > 0) { replaced++; snprintf(lastKept, sizeof lastKept, "%s", kept); }
+            refontProject();
             setStatus(T("フォントを font.ttf として取り込みました (ゲームの文字に使われます)"));
             continue;
         }

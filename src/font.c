@@ -25,15 +25,34 @@ typedef struct {
     stbtt_fontinfo info;
     int state;   // 0 まだ読んでいない / 1 読んだ / -1 使えない
 } FSrc;
-static FSrc srcs[MAX_FONTS]; static int srcCount = 0;
-
-static Font font; static int fontReady = 0; static int fontIsCustom = 0;
-static int *cps = NULL; static unsigned char *cpFont = NULL; static int cpCount = 0, cpCap = 0;
-static unsigned char cpSeen[0x110000 / 8];
-static int fontDirty = 0;
-static int baseSz = 48;
+// フォント 1 組の状態。0 = いつもの組 (エディタの画面・ゲーム)、1 = エディタがシーンの文字を
+// プロジェクトの font.ttf で描く・測るための組 (ゲームと同じ見た目・同じ w・h にするため)
+typedef struct {
+    FSrc srcs[MAX_FONTS]; int srcCount;
+    Font font; int fontReady, fontIsCustom;
+    int *cps; unsigned char *cpFont; int cpCount, cpCap;
+    unsigned char cpSeen[0x110000 / 8];
+    int fontDirty, baseSz;
+    float emFix, baseFix;   // calcEmFix を参照
+} FontSet;
+static FontSet sets[2] = { { .baseSz = 48, .emFix = 1, .baseFix = 0.88f }, { .baseSz = 48, .emFix = 1, .baseFix = 0.88f } };
+static FontSet *S = &sets[0];
+static int gameSetOn = 0;   // 1 の組を読んであるか
+#define srcs (S->srcs)
+#define srcCount (S->srcCount)
+#define font (S->font)
+#define fontReady (S->fontReady)
+#define fontIsCustom (S->fontIsCustom)
+#define cps (S->cps)
+#define cpFont (S->cpFont)
+#define cpCount (S->cpCount)
+#define cpCap (S->cpCap)
+#define cpSeen (S->cpSeen)
+#define fontDirty (S->fontDirty)
+#define baseSz (S->baseSz)
+#define emFix (S->emFix)
+#define baseFix (S->baseFix)
 static void calcEmFix(void);
-static float emFix = 1, baseFix = 0.88f;   // calcEmFix を参照
 
 static bool loadSrc(int i) {
     FSrc *f = &srcs[i];
@@ -227,7 +246,32 @@ void font_free(void) {
     if (fontIsCustom && fontReady) UnloadFont(font);
     for (int i = 0; i < srcCount; i++) if (srcs[i].data) UnloadFileData(srcs[i].data);
     srcCount = 0; fontReady = 0; fontIsCustom = 0;
+    free(cps); free(cpFont); cps = NULL; cpFont = NULL; cpCount = cpCap = 0;
 }
+
+// エディタ用: プロジェクトに font.ttf / font.otf があれば、シーンの文字用の組をそれで読む。無ければ組を捨てる
+void font_game_init(const char *gameDir, const char *lang) {
+    FontSet *keep = S;
+    S = &sets[0]; int bs = baseSz;
+    S = &sets[1];
+    if (gameSetOn) font_free();
+    gameSetOn = 0;
+    char p[2048]; bool has = false;
+    if (gameDir && gameDir[0]) {
+        snprintf(p, sizeof p, "%s/font.ttf", gameDir); if (FileExists(p)) has = true;
+        snprintf(p, sizeof p, "%s/font.otf", gameDir); if (FileExists(p)) has = true;
+    }
+    if (has) {
+        font_init(gameDir, bs, lang);
+        // 読めなかった時 (こわれたファイル) は、いつもの組を使う
+        if (fontIsCustom && srcCount > 0 && srcs[0].state > 0) gameSetOn = 1;
+        else font_free();
+    }
+    S = keep;
+}
+// 1 にすると、次に 0 にするまでの font_draw・font_measure がプロジェクトのフォントになる (無ければ何もしない)
+void font_use_game(int on) { S = (on && gameSetOn) ? &sets[1] : &sets[0]; }
+int font_game_loaded(void) { return gameSetOn; }
 
 // 幅 maxW で折り返して描く (draw=false なら高さを測るだけ)。使った高さを返す
 // 英語などは単語の切れ目で、日本語・中国語などはどの文字の後でも折り返す

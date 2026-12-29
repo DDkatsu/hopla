@@ -9,6 +9,10 @@ void ime_draw(float x, float y, float h, float size);   // 日本語入力の変
 void font_set_bold(int on);
 Vector2 font_measure(const char *s, float size);
 void font_free(void);
+// エディタ用: シーンの文字をゲームと同じプロジェクトのフォント (font.ttf) で描く・測る
+void font_game_init(const char *gameDir, const char *lang);
+void font_use_game(int on);
+int font_game_loaded(void);
 #include <stdbool.h>
 // 幅 maxW で折り返して描く (draw=false なら測るだけ)。使った高さを返す
 float font_draw_wrapped(const char *s, float x, float y, float maxW, float size, float lineH, Color c, bool draw);
