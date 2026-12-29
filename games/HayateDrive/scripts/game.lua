@@ -353,14 +353,20 @@ function draw()
     rect(0, 0, width(), 4, "#00000040")
   end
   if G.state == "title" then
-    rect(0, 0, width(), height(), "#10102060")
-    ctext("ハヤテドライブ", 120, 110, "#FFE45C", "#C0392B")
-    ctext("運転席から見る、ゆうやけ海岸線の3周レース", 250, 30, "white")
-    ctext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 300, 24, "#F0E6FF")
-    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 420, 34, "#FFFFFF") end
-    ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル   P 一時停止", 500, 22, "#E0E0F0")
+    local W, H = width(), height()
+    rect(0, 0, W, H, "#10102050")
+    ctext("ハヤテドライブ", 96, 110, "#FFE45C", "#C0392B")
+    ctext("運転席から見る、ゆうやけ海岸線の3周レース", 228, 30, "white")
+    ctext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 272, 24, "#F0E6FF")
+    -- 下の帯: 道の絵が終わる所を夕焼け色のふちでしめて、操作の説明をまとめる
+    for i = 0, 7 do rect(0, 572 + i * 3, W, 3, { 20, 16, 34, 30 + i * 28 }) end
+    rect(0, 596, W, H - 596, "#141022")
+    rect(0, 596, W, 3, "#FF8A50")
+    rect(0, 599, W, 1, "#FFD54F80")
+    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 612, 34, "#FFFFFF", "#7A2A1A") end
+    ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル   P 一時停止", 660, 20, "#D8D8EC")
     local s = "ベストラップ " .. fmt(G.best_lap) .. "    ベストタイム " .. fmt(G.best_total)
-    ctext(s, 560, 22, "#FFD9A0")
+    ctext(s, 688, 20, "#FFD9A0")
     return
   end
   dashboard()
