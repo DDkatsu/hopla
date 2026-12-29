@@ -633,6 +633,16 @@ static void parseSceneText(const char *text) {
                         lua_getfield(l, -1, "w"); bool hw = lua_isnumber(l, -1); lua_pop(l, 1);
                         lua_getfield(l, -1, "h"); bool hh = lua_isnumber(l, -1); lua_pop(l, 1);
                         if (hw && hh) { o.fitHash = textHash(o.text) | 1; o.fitSize = o.size; }
+                        if (hw && hh && font_game_loaded()) {
+                            // font.ttf のあるプロジェクト: 前の版のエディタはパソコンのフォントで測った w・h を保存していた。
+                            // その大きさのまま (手で広げていない) なら、ゲームと同じフォントで合わせ直す
+                            const char *ts = o.text[0] ? o.text : " ";
+                            Vector2 m0 = font_measure(ts, o.size);
+                            if (fabsf(o.w - roundf(m0.x)) < 1.5f && fabsf(o.h - roundf(m0.y)) < 1.5f) {
+                                font_use_game(1); Vector2 m1 = font_measure(ts, o.size); font_use_game(0);
+                                if (fabsf(m1.x - m0.x) >= 1 || fabsf(m1.y - m0.y) >= 1) o.fitHash = 0;
+                            }
+                        }
                     }
                     addObjRaw(o);
                 }
