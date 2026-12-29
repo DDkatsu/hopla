@@ -603,6 +603,13 @@ local function draw_view()
           local img = o.kind == "K" and "images/key.png" or (o.kind == "+" and "images/medkit.png" or "images/ammo.png")
           local sc = hgt * 0.22 / 40
           local bob = math.sin(time() * 3 + o.x) * hgt * 0.02
+          -- 床のかげと、ふわっと光る輪 (色は種類ごと)
+          local gc = o.kind == "K" and "#FFD54F" or (o.kind == "+" and "#FF6A8A" or "#50E0FF")
+          set_alpha(0.45 * (1 - fog)); ellipse(s.sx, floor_y - hgt * 0.01, 15 * sc, 4 * sc, "black")
+          set_alpha((0.16 + 0.08 * math.sin(time() * 4 + o.x)) * (1 - fog))
+          ellipse(s.sx, floor_y - 20 * sc - hgt * 0.04 + bob, 30 * sc, 26 * sc, gc)
+          ellipse(s.sx, floor_y - 20 * sc - hgt * 0.04 + bob, 20 * sc, 18 * sc, gc)
+          set_alpha(1)
           image(img, s.sx - 20 * sc, floor_y - 40 * sc - hgt * 0.04 + bob, sc, 0, tint)
         else
           local sc = hgt * 0.12 / 24
@@ -643,8 +650,9 @@ local function hud()
   -- 武器
   local bx = math.sin(S.bob) * 12
   local by = math.abs(math.cos(S.bob)) * 10 + (S.fire_t > 0.12 and 18 or 0)
-  image("images/blaster.png", W / 2 - 216 + bx, VH - 290 + by, 1.35)
-  if S.flash_t > 0 then image("images/flash.png", W / 2 - 48 + bx, VH - 298 + by, 1) end
+  -- 銃は右に寄せ、ねらいの十字と敵をかくさない
+  image("images/blaster.png", W / 2 - 216 + 170 + bx, VH - 250 + by, 1.35)
+  if S.flash_t > 0 then image("images/flash.png", W / 2 - 48 + 170 + bx, VH - 258 + by, 1) end
   -- 照準
   local cx, cy = W / 2, VH / 2
   rect(cx - 14, cy - 1, 10, 2, "#9FF8FF"); rect(cx + 4, cy - 1, 10, 2, "#9FF8FF")
