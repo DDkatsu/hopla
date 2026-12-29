@@ -362,7 +362,7 @@ local function draw_mini(piece, x, y, size)
 end
 
 local function panel(x, y, w, h)
-  set_alpha(0.55)
+  set_alpha(0.92)   -- 後ろの花びらが盤や文字の上に重なって見えないように
   rect(x, y, w, h, "#0E0A18")
   set_alpha(1)
   rect_line(x, y, w, h, "#4B3A6E", 2)
@@ -374,9 +374,26 @@ end
 
 function draw()
   -- 背景の花びら
+  -- くるくる回りながら舞う、先のとがった花びらの形
   for _, p in ipairs(petals_bg) do
-    set_alpha(0.35)
-    circle(p.x, p.y, p.s, PETALS[p.c].light)
+    local a = time() * (0.6 + p.v / 60) + p.ph
+    local ca, sa = math.cos(a), math.sin(a)
+    local len, wid = p.s * 2.2, p.s * 0.9 * (0.55 + 0.45 * math.abs(math.sin(time() * 1.3 + p.ph)))
+    local pts = {}
+    for k = 0, 11 do
+      local t = k / 11
+      local along, side = (t - 0.5) * len, math.sin(t * math.pi) ^ 0.8 * wid
+      pts[#pts + 1] = p.x + along * ca - side * sa
+      pts[#pts + 1] = p.y + along * sa + side * ca
+    end
+    for k = 11, 0, -1 do
+      local t = k / 11
+      local along, side = (t - 0.5) * len, -math.sin(t * math.pi) ^ 0.8 * wid * 0.7
+      pts[#pts + 1] = p.x + along * ca - side * sa
+      pts[#pts + 1] = p.y + along * sa + side * ca
+    end
+    set_alpha(0.4)
+    polygon(pts, PETALS[p.c].light)
   end
   set_alpha(1)
 
