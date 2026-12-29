@@ -329,6 +329,17 @@ end
 function draw()
   local vx, vy, vw, vh = view()
   rect(vx - 20, vy - 20, vw + 40, vh + 40, tr.def.ground)
+  -- 芝刈りのしま (浜は波の跡): 世界に固定した ななめの帯を1本おきに明るく
+  local band = 140
+  local stripe = tr.def.ground_stripe or "#78C966"
+  local k0 = math.floor((vx + vy) / band) - 1
+  local k1 = math.floor((vx + vw + vy + vh) / band) + 1
+  for k = k0, k1 do
+    if k % 2 == 0 then
+      local d0, d1 = k * band, (k + 1) * band   -- x + y が d0〜d1 の帯
+      polygon({ d0 - vy + 20, vy - 20, d1 - vy + 20, vy - 20, d1 - (vy + vh) - 20, vy + vh + 20, d0 - (vy + vh) - 20, vy + vh + 20 }, stripe)
+    end
+  end
   -- 地面の模様
   local g = 160
   for gx = math.floor(vx / g) * g, vx + vw, g do
@@ -349,12 +360,19 @@ function draw()
       circle(a.x, a.y, W / 2 + 11, col)
     end
   end
-  -- 道
+  -- 道 (ふちに白い線を残して、内側をアスファルトに)
   for k = 1, N do
     local a, b = s[k], s[k % N + 1]
     if vis(a) or vis(b) then
-      line(a.x, a.y, b.x, b.y, "#5C6068", W)
-      circle(a.x, a.y, W / 2, "#5C6068")
+      line(a.x, a.y, b.x, b.y, "#F2F2F2", W)
+      circle(a.x, a.y, W / 2, "#F2F2F2")
+    end
+  end
+  for k = 1, N do
+    local a, b = s[k], s[k % N + 1]
+    if vis(a) or vis(b) then
+      line(a.x, a.y, b.x, b.y, "#5C6068", W - 12)
+      circle(a.x, a.y, W / 2 - 6, "#5C6068")
     end
   end
   -- 真ん中の点線
