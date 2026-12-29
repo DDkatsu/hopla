@@ -308,9 +308,11 @@ function draw()
     local hover = button_at(mouse_x(), mouse_y())
     for _, b in ipairs(BUTTONS) do
       local dim = b.id == "undo" and #history == 0
-      rect(b.x, b.y, b.w, b.h, hover == b.id and not dim and "#E8E0F6" or "#FFFDF7")
-      rect_line(b.x, b.y, b.w, b.h, dim and "#D8D2C6" or "#8A7FA0", 2)
-      centered(b.label, b.x + b.w / 2, b.y + 11, 22, dim and "#B8B0A6" or "#5A4A7A")
+      -- 丸いボタン: 下に影、上は面の色。押せない時は薄く
+      local r = b.h / 2
+      if not dim then round_box(b.x, b.y + 4, b.w, b.h, r, "#3A2E52") end
+      round_box(b.x, b.y, b.w, b.h, r, dim and "#EEE9E0" or (hover == b.id and "#6E5C99" or "#5A4A7A"))
+      centered(b.label, b.x + b.w / 2, b.y + 11, 22, dim and "#C4BCB0" or "#FFFFFF")
     end
   end
 
