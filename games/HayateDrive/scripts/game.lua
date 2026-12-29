@@ -279,7 +279,10 @@ local function dashboard()
   -- 窓わく (左右の柱と上のふち)
   line(0, 0, 150, 560, "#14141C", 60)
   line(W, 0, W - 150, 560, "#14141C", 60)
+  line(26, 0, 176, 560, "#2C2C38", 4)          -- 柱の内側のふちに光
+  line(W - 26, 0, W - 176, 560, "#2C2C38", 4)
   rect(0, 0, W, 26, "#14141C")
+  rect(0, 24, W, 3, "#2C2C38")
   -- バックミラー
   -- 枠 (角を丸めた黒いふち)
   local mx0, my0, mw, mh = W / 2 - 140, 28, 280, 52
@@ -314,11 +317,15 @@ local function dashboard()
   ellipse(W / 2, 760, 820, 240, "#26262E")
   ellipse(W / 2, 770, 800, 222, "#30303A")
   rect(0, 640, W, 80, "#30303A")
+  ellipse_line(W / 2, 772, 790, 214, "#44444F", 3)   -- ダッシュボードのふちの縫い目
   -- 速度計
   local kmh = math.floor(G.speed / MAX * 260)
   local cx, cy = 300, 640
-  circle(cx, cy, 92, "#14141C")
+  circle(cx, cy, 98, "#6A6E7E")   -- 金属のふち
+  circle(cx, cy, 94, "#3A3E4C")
+  circle(cx, cy, 90, "#14141C")
   circle(cx, cy, 84, "#1E2232")
+  set_alpha(0.08); circle(cx - 20, cy - 30, 50, "white"); set_alpha(1)
   for k = 0, 13 do
     local a = math.rad(150 + k * 240 / 13)
     line(cx + math.cos(a) * 70, cy + math.sin(a) * 70, cx + math.cos(a) * 80, cy + math.sin(a) * 80, k >= 11 and "#FF6B6B" or "#C8D0E0", 3)
@@ -330,7 +337,10 @@ local function dashboard()
   text("km/h", cx - text_width("km/h", 16) / 2, cy + 54, 16, "#8890A8")
   -- 右の画面: 順位・周回・タイム
   local rx, ry = W - 420, 588
+  rect(rx - 8, ry - 8, 316, 132, "#1A1A22"); rect(rx - 6, ry - 6, 312, 2, "#4A4A56")
   rect(rx, ry, 300, 116, "#0E1A24")
+  for k = 0, 116, 4 do set_alpha(0.12); rect(rx, ry + k, 300, 1, "#9FF0FF") end   -- 画面の走査線
+  set_alpha(1)
   rect_line(rx, ry, 300, 116, "#3E6A7A", 2)
   text(G.place .. "/8", rx + 16, ry + 6, 52, G.place == 1 and "#FFD54F" or "#9FF0FF")
   local lap = math.min(LAPS, G.laps + 1)
