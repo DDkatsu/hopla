@@ -192,9 +192,9 @@ local function lock_piece()
       flash("#FFE4F2", 0.3)
     else
       sound("sounds/clear.wav", 0.6)
-      float_text("+" .. gain, FX + COLS * CELL / 2, y - 10, "white", 34)
+      float_text("+" .. gain, FX + COLS * CELL / 2, y - 14, "#FFE69A", 40)
     end
-    if combo > 1 then float_text(combo .. " れんさ", FX + COLS * CELL / 2, y + 30, "#FFC93D", 26) end
+    if combo > 1 then float_text(combo .. " れんさ!", FX + COLS * CELL / 2, y + 26, "#FFFFFF", 30) end
     if #rows >= 3 then shake(6, 0.25) end
     for _, r in ipairs(rows) do
       for c = 1, COLS do
@@ -239,7 +239,7 @@ local function hard_drop()
   cur.y = gy
   score = score + d * 2
   local x = FX + (cur.x - 1) * CELL + cur.shape.n * CELL / 2
-  particles(x, FY + (gy + 1) * CELL, "dust", "#CDBFE6", 10)
+  particles(x, FY + (gy + 1) * CELL, "sparks", PETALS[cur.color].light, 8)
   shake(3, 0.12)
   lock_piece()
 end
