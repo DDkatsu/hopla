@@ -612,8 +612,8 @@ local function hud()
   -- 武器
   local bx = math.sin(S.bob) * 12
   local by = math.abs(math.cos(S.bob)) * 10 + (S.fire_t > 0.12 and 18 or 0)
-  if S.flash_t > 0 then image("images/flash.png", W / 2 - 48 + bx, VH - 250 + by, 1) end
-  image("images/blaster.png", W / 2 - 160 + bx, VH - 220 + by, 1)
+  image("images/blaster.png", W / 2 - 216 + bx, VH - 290 + by, 1.35)
+  if S.flash_t > 0 then image("images/flash.png", W / 2 - 48 + bx, VH - 298 + by, 1) end
   -- 照準
   local cx, cy = W / 2, VH / 2
   rect(cx - 14, cy - 1, 10, 2, "#9FF8FF"); rect(cx + 4, cy - 1, 10, 2, "#9FF8FF")
