@@ -352,22 +352,65 @@ local function dashboard()
   image("images/wheel.png", W / 2 - 160, 520, 1, rot)
 end
 
+local function rbox(x, y, w, h, r, col)
+  rect(x + r, y, w - r * 2, h, col)
+  rect(x, y + r, r, h - r * 2, col); rect(x + w - r, y + r, r, h - r * 2, col)
+  circle(x + r, y + r, r, col); circle(x + w - r, y + r, r, col)
+  circle(x + r, y + h - r, r, col); circle(x + w - r, y + h - r, r, col)
+end
+
 local function result()
   local t = math.min(1, G.result_t / 0.4)
-  local w, h = 600, 330
-  local x, y = width() / 2 - w / 2, 120 + (1 - t) * 50
-  set_alpha(t)
-  rect(x, y, w, h, "#10142AE8")
-  rect_line(x, y, w, h, "#FFD54F", 3)
+  local w, h = 600, 340
+  local x, y = width() / 2 - w / 2, 130 + (1 - t) * 50
+  set_alpha(t * 0.6); rect(0, 0, width(), height(), "#0B0F24"); set_alpha(t)
   local p = G.final_place
-  local head = p == 1 and "優勝!" or (p .. "位でゴール")
-  text(head, x + w / 2 - text_width(head, 64) / 2, y + 24, 64, p == 1 and "#FFD54F" or "white", "#000000")
-  text("タイム        " .. fmt(G.total), x + 70, y + 130, 30, "white")
-  text("ベストラップ  " .. fmt(G.best_lap) .. (G.new_lap and "  NEW!" or ""), x + 70, y + 172, 26, G.new_lap and "#FFE45C" or "#B0BEC5")
-  text("ベストタイム  " .. fmt(G.best_total) .. (G.new_total and "  NEW!" or ""), x + 70, y + 208, 26, G.new_total and "#FFE45C" or "#B0BEC5")
-  if G.result_t > 0.8 and math.floor(time() * 2) % 2 == 0 then
-    local s = "Enter: タイトルへ    R: もう一度"
-    text(s, x + w / 2 - text_width(s, 24) / 2, y + h - 50, 24, "white")
+  local win = p == 1
+  if win then   -- 紙ふぶき
+    local cols = { "#FFD54F", "#E53935", "#4FC3F7", "#66BB6A", "#FFFFFF" }
+    for i = 1, 60 do
+      local fx = (i * 97 + math.sin(G.result_t * 2 + i) * 30) % width()
+      local fy = ((i * 53) % 420 - 200 + G.result_t * (90 + (i * 37 % 7) * 25)) % (height() + 40) - 20
+      local a = G.result_t * (2 + i % 4) + i
+      local ca, sa = math.cos(a), math.sin(a)
+      local hw, hh = 6, 3 * math.abs(math.cos(G.result_t * 5 + i)) + 1
+      polygon({ fx - ca * hw + sa * hh, fy - sa * hw - ca * hh, fx + ca * hw + sa * hh, fy + sa * hw - ca * hh,
+                fx + ca * hw - sa * hh, fy + sa * hw + ca * hh, fx - ca * hw - sa * hh, fy - sa * hw + ca * hh }, cols[i % 5 + 1])
+    end
+  end
+  rbox(x + 8, y + 12, w, h, 18, "#05070F")
+  rbox(x - 4, y - 4, w + 8, h + 8, 22, win and "#FFD54F" or "#F4F6FA")
+  rbox(x, y, w, h, 18, "#161B33")
+  -- 見出しのリボン
+  local head = win and "優勝!" or (p .. "位でゴール")
+  local hw = text_width(head, 50) + 80
+  local rx, ry, rh = x + w / 2 - hw / 2, y - 34, 68
+  local main, back = win and "#E53935" or "#3949AB", win and "#B71C1C" or "#283593"
+  for _, sd in ipairs({ -1, 1 }) do
+    local ex = sd < 0 and rx - 44 or rx + hw + 44
+    local ix = sd < 0 and rx + 10 or rx + hw - 10
+    polygon({ ix, ry + 12, ex, ry + 12, ex + sd * -16, ry + 12 + rh / 2, ex, ry + 12 + rh, ix, ry + 12 + rh }, back)
+  end
+  rect(rx, ry, hw, rh, main); rect(rx, ry + rh - 4, hw, 4, back)
+  text(head, x + w / 2 - text_width(head, 50) / 2, ry + 8, 50, win and "#FFE14D" or "white", "#7A1010")
+  -- タイム
+  rbox(x + 40, y + 62, w - 80, 70, 12, "#222A4C")
+  text("タイム", x + 64, y + 82, 28, "#B0BEC5")
+  local ts = fmt(G.total)
+  text(ts, x + w - 64 - text_width(ts, 44), y + 72, 44, "white")
+  local function row(label, val, new, yy)
+    local s = label .. "  " .. fmt(val)
+    text(s, x + 64, yy, 26, new and "#FFE45C" or "#B0BEC5")
+    if new then rbox(x + 76 + text_width(s, 26), yy, 70, 30, 15, "#E53935"); text("NEW", x + 88 + text_width(s, 26), yy + 3, 22, "white") end
+  end
+  row("ベストラップ", G.best_lap, G.new_lap, y + 156)
+  row("ベストタイム", G.best_total, G.new_total, y + 196)
+  if G.result_t > 0.8 then
+    local s1, s2 = "Enter タイトルへ", "R もう一度"
+    local bw1, bw2 = text_width(s1, 24) + 40, text_width(s2, 24) + 40
+    local bx = x + w / 2 - (bw1 + bw2 + 20) / 2
+    rbox(bx, y + h - 70, bw1, 42, 21, "#E53935"); text(s1, bx + 20, y + h - 62, 24, "white")
+    rbox(bx + bw1 + 20, y + h - 70, bw2, 42, 21, "#3949AB"); text(s2, bx + bw1 + 40, y + h - 62, 24, "white")
   end
   set_alpha(1)
 end
