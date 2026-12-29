@@ -484,6 +484,24 @@ local function draw_view()
     if ch == "D" and math.floor(wx * 6) % 2 == 1 then base = { 50 * shade, 40 * shade, 20 * shade } end
     if ch == "E" then base = { b[1] * pulse, b[2] * pulse * 1.2, b[3] * pulse } end
     rect(x, top, COLW, h, mixc(base, fog))
+    if ch == "#" or ch == "%" or ch == "=" then
+      -- 近くで見ても一色の板にならないよう、上下のかげと、はめこみのパネルを描く
+      local function k(m) return mixc({ base[1] * m, base[2] * m, base[3] * m }, fog) end
+      rect(x, top, COLW, h * 0.16, k(0.72))
+      rect(x, top + h * 0.84, COLW, h * 0.16, k(0.6))
+      local u = (wx % 0.5) / 0.5
+      if u > 0.1 and u < 0.9 then
+        local inset = k(0.8)
+        rect(x, top + h * 0.19, COLW, h * 0.26, inset)
+        rect(x, top + h * 0.53, COLW, h * 0.26, inset)
+        local edge = math.max(1, h * 0.008)
+        rect(x, top + h * 0.45 - edge, COLW, edge, k(1.25))
+        rect(x, top + h * 0.79 - edge, COLW, edge, k(1.25))
+        if u > 0.42 and u < 0.58 then
+          rect(x, top + h * 0.27, COLW, math.max(1, h * 0.025), mixc({ w.trim[1] * 0.7, w.trim[2] * 0.7, w.trim[3] * 0.7 }, math.min(1, fog * 0.7)))
+        end
+      end
+    end
     local tf = math.min(1, fog * 0.6)
     local trim = mixc(w.trim, tf)
     local th = math.max(1, h * 0.03)
