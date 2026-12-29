@@ -457,10 +457,31 @@ local function draw_view()
     rect(0, i * half / n, W, half / n + 1, { 26 - t * 18, 18 - t * 12, 46 - t * 26 })
     rect(0, half + i * half / n, W, half / n + 1, { 10 + t * 30, 10 + t * 22, 22 + t * 34 })
   end
-  -- 床の光の線
-  for k = 1, 6 do
-    local y = half + half * (k / 6) ^ 2
-    rect(0, y, W, 1, { 40, 30, 80 })
+  -- 床と天井の格子 (マスのさかい目を、遠いほど暗く。壁がこの上に描かれるので向こう側は隠れる)
+  local NEAR = 0.2
+  local function seg(ax, ay, bx, by, cf, cc)
+    local sa, ta = to_cam(ax, ay)
+    local sb, tb = to_cam(bx, by)
+    if ta < NEAR and tb < NEAR then return end
+    if ta < NEAR or tb < NEAR then
+      local f = (NEAR - ta) / (tb - ta)
+      local cx, cy = ax + (bx - ax) * f, ay + (by - ay) * f
+      if ta < NEAR then ax, ay = cx, cy; sa, ta = to_cam(ax, ay) else bx, by = cx, cy; sb, tb = to_cam(bx, by) end
+    end
+    local d = math.min(ta, tb)
+    if d > 9 then return end
+    local k = 1 - d / 9
+    local ha, hb = VH / ta / 2, VH / tb / 2
+    line(sa, half + ha, sb, half + hb, { cf[1] * k + 14 * (1 - k), cf[2] * k + 12 * (1 - k), cf[3] * k + 30 * (1 - k) }, 1 + k * 2)
+    line(sa, half - ha, sb, half - hb, { cc[1] * k + 20 * (1 - k), cc[2] * k + 14 * (1 - k), cc[3] * k + 36 * (1 - k) }, 1 + k)
+  end
+  local gx0, gy0 = math.floor(S.px), math.floor(S.py)
+  local CF, CC = { 70, 54, 150 }, { 48, 40, 96 }
+  for k = -8, 9 do
+    for j = -8, 8 do
+      seg(gx0 + k, gy0 + j, gx0 + k, gy0 + j + 1, CF, CC)
+      seg(gx0 + j, gy0 + k, gx0 + j + 1, gy0 + k, CF, CC)
+    end
   end
   local dx, dy = math.cos(S.ang), math.sin(S.ang)
   local plx, ply = -dy * FOV, dx * FOV
