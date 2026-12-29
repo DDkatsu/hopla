@@ -268,6 +268,17 @@ local function sky()
   image("images/mountains.png", -off, 300 - 240 + 20, 1)
   image("images/mountains.png", 1280 - off, 300 - 240 + 20, 1)
   if off < 0 then image("images/mountains.png", -1280 - off, 80, 1) end
+  -- 海: 山のすそと地面のあいだに、夕日の照り返しが揺れる海の帯 (高さは前のフレームの地平線)
+  local hz = math.floor(Road.horizon or 300)
+  local sx = W * 0.62 - G.sky * 600 % W
+  local seac = { { 70, 52, 112 }, { 88, 64, 128 }, { 106, 78, 140 } }
+  for i, c in ipairs(seac) do rect(0, hz - 24 + (i - 1) * 8, W, 9, c) end
+  for k = 0, 6 do
+    local yy = hz - 22 + k * 3
+    local wd = 40 + k * 8 + math.sin(time() * 3 + k) * 10
+    rect(sx - wd / 2 + math.sin(time() * 2 + k * 1.7) * 6, yy, wd, 2, k % 2 == 0 and "#FFD27A" or "#FF9E5E")
+  end
+  rect(0, hz - 2, W, 4, "#E0B07A")   -- 砂浜
 end
 
 local function ctext(s, y, size, col, out)

@@ -113,8 +113,9 @@ end
 
 M.colors = {
   fog = { 236, 150, 120 },
-  light = { road = { 108, 106, 114 }, grass = { 96, 168, 84 }, rumble = { 238, 238, 238 }, lane = { 236, 236, 230 } },
-  dark  = { road = { 100, 98, 106 },  grass = { 84, 154, 74 },  rumble = { 214, 60, 56 } },
+  -- 夕方の色: 芝は少し暗く黄みに、道は紫寄りに、縁石の白は夕日の色を帯びる
+  light = { road = { 103, 93, 110 }, grass = { 93, 135, 72 }, rumble = { 244, 230, 220 }, lane = { 240, 226, 214 } },
+  dark  = { road = { 94, 85, 102 },  grass = { 79, 122, 69 },  rumble = { 208, 70, 74 } },
 }
 
 -- 道と道ばたの物、CPU の車を描く。
@@ -168,13 +169,14 @@ function M.draw(pos, px, cars)
     end
     drawn[#drawn + 1] = seg
   end
+  M.horizon = maxy   -- いちばん奥の地面の上のふち (海を描く高さに使う)
   -- 奥から手前へ: 道ばたの物と車
   for i = #drawn, 1, -1 do
     local seg = drawn[i]
     local p = seg.p1
     if p.cz > M.DEPTH * 1.2 then
       local tint = math.floor(255 - seg.fog * 120)
-      local col = { tint, tint, tint }
+      local col = { tint, math.floor(tint * 0.9), math.floor(tint * 0.84) }   -- 夕日で少し赤く
       for _, s in ipairs(seg.sprites) do
         local iw, ih = image_size(s.src)
         local sw = s.size * p.scale * W / 2
