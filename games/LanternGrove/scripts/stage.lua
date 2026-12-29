@@ -23,14 +23,23 @@ function start()
       ["B"] = { image = "images/tiles.png", frame = 3, frame_w = 16, frame_h = 16 },
       ["="] = { image = "images/tiles.png", frame = 4, frame_w = 16, frame_h = 16 },
       ["^"] = { image = "images/tiles.png", frame = 5, frame_w = 16, frame_h = 16 },
+      ["&"] = { image = "images/tiles.png", frame = 6, frame_w = 16, frame_h = 16 },
+      ["$"] = { image = "images/tiles.png", frame = 7, frame_w = 16, frame_h = 16 },
     },
-    solid = "#%B=",
+    solid = "#%B=&$",
   }
   run.map = map
-  -- 上に地面がある所は土にする (草は一番上だけ)
-  for r = 2, map.rows do
-    for c = 1, map.cols do
-      if map:get(c, r) == "#" and (map:get(c, r - 1) == "#" or map:get(c, r - 1) == "%") then map:set(c, r, "%") end
+  -- 上に地面がある所は土にする (草は一番上だけ)。深い所ほど暗い土にして、夜の森になじませる
+  local DEEP = { "&", "$" }
+  for c = 1, map.cols do
+    local depth = 0
+    for r = 1, map.rows do
+      if map:get(c, r) == "#" then
+        if depth > 0 then map:set(c, r, DEEP[math.min(depth, #DEEP)]) end
+        depth = depth + 1
+      else
+        depth = 0
+      end
     end
   end
 
