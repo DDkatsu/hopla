@@ -52,9 +52,8 @@ local function build_world()
   for k = 1, 22 do
     local cx, cz = random(-1100, 1100), random(-1100, 1100)
     local cy = random(170, 260)
-    local parts = {}
-    for p = 1, 5 do parts[p] = { cx + random(-30, 30), cy + random(-6, 6), cz + random(-20, 20), random(14, 26) } end
-    clouds[k] = parts
+    -- 雲は絵 (billboard)。いつもこちらを向くので、下から見ても白いまま
+    clouds[k] = { cx, cy, cz, random(46, 72), random(1, 3) }
   end
   local spots = { { 0, 120, -300 }, { 600, 110, 400 }, { -650, 160, 350 }, { 300, 90, -50 }, { -300, 100, -500 }, { 750, 150, -600 } }
   for _, s in ipairs(spots) do rings[#rings + 1] = { x = s[1], y = s[2], z = s[3], r = 22, cool = 0 } end
@@ -462,7 +461,7 @@ local function draw_world()
     triangle_3d(g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], g[10])
   end
   for _, c in ipairs(clouds) do
-    for _, p in ipairs(c) do sphere(p[1], p[2], p[3], p[4], "#FFFFFF") end
+    billboard("images/cloud" .. c[5] .. ".png", c[1], c[2], c[3], c[4])
   end
   for _, r in ipairs(rings) do
     local col = r.cool > 0 and "#9E9E9E" or "#FFD54F"

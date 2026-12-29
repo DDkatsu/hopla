@@ -27,6 +27,7 @@ static void (*g_size)(int *, int *);
 float three_mouse_scale = 1;
 static bool in3d = false;
 static Vector3 camPos, camTarget, camUp;
+static Vector3 camUpFlat;                      // roll を入れない上向き (billboard を世界の上に合わせて立てる)
 static float camFov = 70, camNear = 0.1f, camFar = 1000;
 static Matrix savedModelview, lastView, lastProj;
 static bool haveLast = false;
@@ -204,6 +205,7 @@ static int l_begin_3d(lua_State *l) {
     right = Vector3Normalize(right);
     Vector3 up = Vector3CrossProduct(right, fwd);
     camUp = Vector3Add(Vector3Scale(up, cosf(roll)), Vector3Scale(right, sinf(roll)));
+    camUpFlat = up;
     {   // shake() の揺れを 3D のカメラにも (画面の点の数 → 見えている広さに合わせて少しずらす)
         float sx, sy; fx_shake_offset(&sx, &sy);
         if (sx != 0 || sy != 0) {
@@ -409,11 +411,12 @@ static int l_billboard(lua_State *l) {
         int n = cols * rows, i = ((frame - 1) % n + n) % n;
         src = (Rectangle){ (i % cols) * fw, (i / cols) * fh, fw, fh };
     }
-    Camera3D cam = { camPos, camTarget, camUp, camFov, CAMERA_PERSPECTIVE };
+    // カメラを傾けても (roll) 絵は世界の上向きに立てたまま (傾けないときは今までと同じ)
+    Camera3D cam = { camPos, camTarget, camUpFlat, camFov, CAMERA_PERSPECTIVE };
     float aspect = src.height > 0 ? src.width / src.height : 1;
     bool cut = useCut();
     if (cut) BeginShaderMode(cutSh);
-    DrawBillboardPro(cam, *t, src, p, camUp, (Vector2){ size * aspect, size }, (Vector2){ size * aspect / 2, size / 2 }, 0, c);
+    DrawBillboardPro(cam, *t, src, p, camUpFlat, (Vector2){ size * aspect, size }, (Vector2){ size * aspect / 2, size / 2 }, 0, c);
     if (cut) EndShaderMode();
     return 0;
 }
