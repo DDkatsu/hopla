@@ -268,7 +268,7 @@ local function controls(dt)
     roll_in = (key("right") and 1 or 0) - (key("left") and 1 or 0)
     pitch_in = (key("down") and 1 or 0) - (key("up") and 1 or 0)
     fire = key("space") or key("z")
-    missile = key_pressed("x") or key_pressed("c")
+    missile = key_pressed("x") or key_pressed("c") or key_pressed("enter")   -- enter は画面ボタンの B
     faster, slower = key("w"), key("s")
   end
   G.roll = G.roll + (roll_in * 70 - G.roll * 0.9) * dt
@@ -525,7 +525,7 @@ function draw_ui()
     ctext("そらかぜストライク", 110, 96, "#FFFFFF", "#1E5AA8")
     ctext("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう", 240, 28, "white")
     if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース で出撃", 380, 36, "#FFF59D") end
-    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X ミサイル (ロックオン)   P 一時停止", 470, 20, "#E3F2FD")
+    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 470, 20, "#E3F2FD")
     ctext("金色のリングをくぐると修理できます", 506, 20, "#FFE082")
     if G.best then ctext("ハイスコア " .. G.best, 560, 26, "#FFE082") end
     return

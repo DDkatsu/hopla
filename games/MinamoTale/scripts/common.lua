@@ -39,7 +39,19 @@ function C.close_all() C.menus = {} end
 function C.busy() return C.msg ~= nil or #C.menus > 0 end
 
 local function ok_pressed() return key_pressed("enter") or key_pressed("space") or key_pressed("z") end
-local function back_pressed() return key_pressed("escape") or key_pressed("x") or key_pressed("backspace") end
+local function back_pressed() return key_pressed("escape") or key_pressed("x") or key_pressed("backspace") or mouse_pressed("right") end
+
+-- マウス・タッチ: メニューの何番目の上か (外なら nil)
+local function menu_h(m) return 30 + #m.items * 40 + (m.title and 40 or 0) end
+local function item_at(m)
+  local mx, my = mouse_x(), mouse_y()
+  if mx < m.x or mx >= m.x + m.w then return nil, false end
+  local inside = my >= m.y and my < m.y + menu_h(m)
+  local top = m.y + 20 + (m.title and 40 or 0) - 4
+  local i = math.floor((my - top) / 40) + 1
+  if i >= 1 and i <= #m.items then return i, true end
+  return nil, inside
+end
 
 function C.update(dt)
   if C.msg then
@@ -47,7 +59,7 @@ function C.update(dt)
     local len = utf8.len(m.pages[m.i]) or 0
     m.shown = math.min(len, m.shown + dt * 45)
     m.t = m.t + dt
-    if ok_pressed() and m.t > 0.08 then
+    if (ok_pressed() or mouse_pressed("left")) and m.t > 0.08 then
       if m.shown < len then m.shown = len
       else
         sound("sounds/cursor.wav", 0.25)
@@ -67,12 +79,18 @@ function C.update(dt)
     local n = #m.items
     if key_pressed("down") then m.idx = m.idx % n + 1; sound("sounds/cursor.wav", 0.2) end
     if key_pressed("up") then m.idx = (m.idx - 2) % n + 1; sound("sounds/cursor.wav", 0.2) end
+    -- マウス・タッチ: 項目を押すと選んで決定、メニューの外を押すと もどる
+    local tap, tapped_menu = false, false
+    if mouse_pressed("left") then
+      local i, inside = item_at(m)
+      if i then m.idx = i; tap = true elseif not inside then tapped_menu = true end
+    end
     if m.on_move then m.on_move(m.idx) end
-    if ok_pressed() then
+    if ok_pressed() or tap then
       local it = m.items[m.idx]
       if it.enabled == false then sound("sounds/buzz.wav", 0.3)
       else sound("sounds/ok.wav", 0.3); if m.choose then m.choose(m.idx, it) end end
-    elseif back_pressed() and m.cancel ~= false then
+    elseif (back_pressed() or tapped_menu) and m.cancel ~= false then
       sound("sounds/cursor.wav", 0.2)
       if m.cancel then m.cancel() else C.close_menu() end
     end
@@ -82,7 +100,7 @@ function C.update(dt)
 end
 
 function C.draw_menu(m)
-  local h = 30 + #m.items * 40 + (m.title and 40 or 0)
+  local h = menu_h(m)
   C.window(m.x, m.y, m.w, h)
   local y = m.y + 20
   if m.title then text(m.title, m.x + 24, y, 24, "#AEB8F0"); y = y + 40 end

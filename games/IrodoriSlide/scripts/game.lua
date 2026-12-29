@@ -101,6 +101,18 @@ local function undo()
   sound("sounds/undo.wav", 0.4)
 end
 
+-- 画面のボタン (タッチやマウスでも もどす・やりなおし・ステージ選び ができる)
+local BUTTONS = {
+  { id = "undo",  label = "もどす",       x = 760,  y = 80, w = 150, h = 46 },
+  { id = "retry", label = "やりなおし",   x = 922,  y = 80, w = 150, h = 46 },
+  { id = "back",  label = "ステージ選び", x = 1084, y = 80, w = 160, h = 46 },
+}
+local function button_at(mx, my)
+  for _, b in ipairs(BUTTONS) do
+    if mx >= b.x and mx < b.x + b.w and my >= b.y and my < b.y + b.h then return b.id end
+  end
+end
+
 local function unlocked(i) return i == 1 or (progress[i - 1] or 0) > 0 end
 
 -- ===== Hopla から呼ばれる =====
@@ -137,8 +149,8 @@ function update(dt)
   if state == "clear" then
     clear_t = clear_t + dt
     if clear_t > 0.6 then
-      if key_pressed("enter") or key_pressed("space") then
-        if lv < #LEVELS then load_level(lv + 1) else state = "select" end
+      if key_pressed("enter") or key_pressed("space") or mouse_pressed("left") then
+        if lv < #LEVELS then load_level(lv + 1) else state = "select"; cursor = lv end
       elseif key_pressed("r") then load_level(lv)
       elseif key_pressed("escape") then state = "select" end
     end
@@ -146,9 +158,10 @@ function update(dt)
   end
 
   -- play
-  if key_pressed("escape") then state = "select"; cursor = lv; return end
-  if key_pressed("r") then load_level(lv); sound("sounds/undo.wav", 0.4); return end
-  if key_pressed("z") or key_pressed("backspace") then undo(); return end
+  local btn = mouse_pressed("left") and button_at(mouse_x(), mouse_y())
+  if key_pressed("escape") or btn == "back" then state = "select"; cursor = lv; return end
+  if key_pressed("r") or btn == "retry" then load_level(lv); sound("sounds/undo.wav", 0.4); return end
+  if key_pressed("z") or key_pressed("backspace") or btn == "undo" then undo(); return end
 
   if moving then
     moving.t = moving.t + dt * 18
@@ -280,6 +293,15 @@ function draw()
   local left = "のこり " .. todo .. " マス"
   text(left, 1240 - text_width(left, 30), 32, 30, "#5A4A7A")
   centered("矢印 すべる / Z もどす / R やりなおし / Esc ステージ選び", 640, 682, 20, "#8A7FA0")
+  if state == "play" then
+    local hover = button_at(mouse_x(), mouse_y())
+    for _, b in ipairs(BUTTONS) do
+      local dim = b.id == "undo" and #history == 0
+      rect(b.x, b.y, b.w, b.h, hover == b.id and not dim and "#E8E0F6" or "#FFFDF7")
+      rect_line(b.x, b.y, b.w, b.h, dim and "#D8D2C6" or "#8A7FA0", 2)
+      centered(b.label, b.x + b.w / 2, b.y + 11, 22, dim and "#B8B0A6" or "#5A4A7A")
+    end
+  end
 
   if state == "clear" then
     local k = math.min(1, clear_t / 0.3)
@@ -288,7 +310,7 @@ function draw()
     centered("ぬれた!", 640, 236, 56, "#5A4A7A")
     for i = 1, 3 do star(560 + (i - 1) * 80, 350, 30, i <= stars_got and clear_t > 0.2 + i * 0.15) end
     centered(moves .. " 手でクリア", 640, 396, 26, "#7A6E90")
-    centered(lv < #LEVELS and "Enter つぎへ / R もう一度 / Esc もどる" or "Enter で ステージ選びへ", 640, 446, 20, "#8A7FA0")
+    centered(lv < #LEVELS and "Enter (タップ) つぎへ / R もう一度 / Esc もどる" or "Enter (タップ) で ステージ選びへ", 640, 446, 20, "#8A7FA0")
     set_alpha(1)
   end
 end
