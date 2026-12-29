@@ -283,9 +283,18 @@ local function draw_board()
     if moving.dx ~= 0 then rx, ry = r * 1.2, r * 0.85 else rx, ry = r * 0.85, r * 1.2 end
   elseif sq > 0 then rx, ry = r * (1 + sq), r * (1 - sq * 0.8) end
   set_alpha(0.2); circle(cx + 3, cy + r * 0.8, r * 0.9, "#3E3358"); set_alpha(1)
-  ellipse(cx, cy, rx + 3, ry + 3, "#3E3358")
+  -- しずくの形 (上がとがる)。白いふちで、ぬった床の上でも見分けられるように
+  triangle(cx - rx * 0.6 - 4, cy - ry * 0.5, cx + rx * 0.6 + 4, cy - ry * 0.5, cx, cy - ry * 1.3 - 5, "#3E3358")
+  ellipse(cx, cy, rx + 5, ry + 5, "#3E3358")
+  triangle(cx - rx * 0.55, cy - ry * 0.6, cx + rx * 0.55, cy - ry * 0.6, cx, cy - ry * 1.27, "#FFFFFF")
+  ellipse(cx, cy, rx + 3, ry + 3, "#FFFFFF")
+  triangle(cx - rx * 0.5, cy - ry * 0.62, cx + rx * 0.5, cy - ry * 0.62, cx, cy - ry * 1.17, p[1])
   ellipse(cx, cy, rx, ry, p[1])
-  circle(cx - rx * 0.35, cy - ry * 0.4, r * 0.18, "white")
+  circle(cx - rx * 0.6, cy - ry * 0.35, r * 0.12, "white")
+  set_alpha(0.55)
+  circle(cx - r * 0.55, cy + r * 0.25, r * 0.14, "#FF6F91")
+  circle(cx + r * 0.55, cy + r * 0.25, r * 0.14, "#FF6F91")
+  set_alpha(1)
   -- 目 (進む方を見る)
   local ex, ey = face_dx * r * 0.25, face_dy * r * 0.2
   for _, s in ipairs({ -1, 1 }) do
