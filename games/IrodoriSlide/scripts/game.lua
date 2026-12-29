@@ -252,6 +252,14 @@ local function draw_board()
       local sx, sy = ox + (x - 1) * tile, oy + (y - 1) * tile
       if is_wall(x, y) then
         rect(sx, sy, tile, tile, "#4A3F66")
+        -- うすいレンガの目地 (のっぺりした板に見えないように)
+        local bh = tile / 2
+        for k = 0, 1 do
+          rect(sx, sy + k * bh + bh - 2, tile, 2, "#433960")
+          local off = ((y + k) % 2 == 0) and 0 or tile / 2
+          rect(sx + off, sy + k * bh, 2, bh - 2, "#433960")
+        end
+        rect(sx + 2, sy + 2, tile * 0.3, 2, "#544873")
         if y < H and not is_wall(x, y + 1) then rect(sx, sy + tile * 0.82, tile, tile * 0.18, "#3A3052") end
         if y > 1 and not is_wall(x, y - 1) then rect(sx, sy, tile, tile * 0.12, "#6A5D8E") end
       else
