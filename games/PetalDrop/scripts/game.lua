@@ -414,6 +414,16 @@ function draw()
   end
   set_alpha(1)
 
+  -- 左の欄: 題の下の飾りと、操作の説明のカード
+  for k = 0, 2 do flower(78 + k * 34, 120, 8, PETALS[k + 1].base, "#FFFFFF") end
+  text("花びらを積んで 列をそろえよう", 176, 111, 18, "#CDBFE6")
+  panel(44, 410, 384, 236)
+  rect(44, 410, 6, 236, "#FF6FAE")
+  -- 「満開」の見本: 同じ色の列
+  text("「満開」= 同じ色だけの1列", 60, 176, 18, "#9C8CC0")
+  for c = 0, 9 do draw_block(60 + c * 34, 202, 30, 1) end
+  text("スコア 3倍!", 60, 240, 20, "#FFB3D4")
+
   -- 盤面
   panel(FX - 8, FY - 8, COLS * CELL + 16, ROWS * CELL + 16)
   for r = 1, ROWS do
