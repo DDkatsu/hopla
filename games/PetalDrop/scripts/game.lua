@@ -528,6 +528,7 @@ function draw()
     centered("ペタルドロップ", cx, FY + 244, 36, "#FFD6EC")
     centered("花びらを積んで 列をそろえよう", cx, FY + 298, 18, "#CDBFE6")
     button("Enter で はじめる", FY + 350)
+    text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#9C8CC0")   -- このゲームの版 (project.lua の version と同じにする)
   elseif state == "pause" then
     card(FY + 250, 130, "#A9DBFF")
     centered("ひとやすみ", cx, FY + 272, 38, "white")

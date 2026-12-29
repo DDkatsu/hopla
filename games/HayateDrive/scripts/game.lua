@@ -463,6 +463,7 @@ function draw()
     ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル   P 一時停止", 660, 20, "#D8D8EC")
     local s = "ベストラップ " .. fmt(G.best_lap) .. "    ベストタイム " .. fmt(G.best_total)
     ctext(s, 688, 20, "#FFD9A0")
+    text("ver 1.1", W - text_width("ver 1.1", 18) - 16, H - 18 - 12, 18, "#9A90B8")   -- このゲームの版 (project.lua の version と同じにする)
     return
   end
   dashboard()

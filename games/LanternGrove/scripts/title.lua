@@ -69,4 +69,5 @@ function draw()
     s = "Enter で はじめる"
     text(s, cx - text_width(s, 32) / 2, 620, 32, "white")
   end
+  text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#7884A8")   -- このゲームの版 (project.lua の version と同じにする)
 end

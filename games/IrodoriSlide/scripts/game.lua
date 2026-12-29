@@ -255,6 +255,7 @@ local function draw_select()
     end
   end
   centered("矢印で えらぶ / Enter で はじめる (マウスでも OK)", 640, 680, 22, "#7A6E90")
+  text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#9A8EB0")   -- このゲームの版 (project.lua の version と同じにする)
 end
 
 local function draw_board()
