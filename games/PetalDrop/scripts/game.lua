@@ -333,13 +333,35 @@ function update(dt)
 end
 
 -- ===== 描く =====
-local function draw_cell(x, y, color, alpha)
+-- 小さな5枚の花 (ブロックの模様)
+local function flower(cx, cy, r, petal, heart)
+  for k = 0, 4 do
+    local a = -math.pi / 2 + k * math.pi * 2 / 5
+    circle(cx + math.cos(a) * r, cy + math.sin(a) * r, r * 0.72, petal)
+  end
+  circle(cx, cy, r * 0.55, heart)
+end
+
+-- 角を丸めた四角 (中を塗る)
+local function round_box(x, y, w, h, r, color)
+  rect(x + r, y, w - r * 2, h, color)
+  rect(x, y + r, w, h - r * 2, color)
+  circle(x + r, y + r, r, color); circle(x + w - r, y + r, r, color)
+  circle(x + r, y + h - r, r, color); circle(x + w - r, y + h - r, r, color)
+end
+
+local function draw_block(x, y, size, color)
   local p = PETALS[color]
+  local r = math.max(2, size * 0.18)
+  round_box(x + 1, y + 1, size - 2, size - 2, r, p.dark)
+  round_box(x + 2, y + 2, size - 4, size - 6, r - 1, p.base)
+  rect(x + r + 1, y + 3, size - r * 2 - 2, math.max(1, size * 0.08), p.light)   -- 上のつや
+  flower(x + size / 2, y + size / 2 - size * 0.02, size * 0.17, p.light, "#FFFFFF")
+end
+
+local function draw_cell(x, y, color, alpha)
   set_alpha(alpha or 1)
-  rect(x + 1, y + 1, CELL - 2, CELL - 2, p.dark)
-  rect(x + 2, y + 2, CELL - 5, CELL - 5, p.base)
-  rect(x + 5, y + 4, CELL - 14, 5, p.light)
-  circle(x + CELL / 2 + 1, y + CELL / 2 + 2, 4, p.light)
+  draw_block(x, y, CELL, color)
   set_alpha(1)
 end
 
@@ -351,13 +373,8 @@ local function draw_mini(piece, x, y, size)
     maxx, maxy = math.max(maxx, q[1]), math.max(maxy, q[2])
   end
   local bw, bh = (maxx - minx + 1) * size, (maxy - miny + 1) * size
-  local p = PETALS[piece.color]
   for _, q in ipairs(s.cells) do
-    local cx = x - bw / 2 + (q[1] - minx) * size
-    local cy = y - bh / 2 + (q[2] - miny) * size
-    rect(cx + 1, cy + 1, size - 2, size - 2, p.dark)
-    rect(cx + 2, cy + 2, size - 4, size - 4, p.base)
-    circle(cx + size / 2, cy + size / 2, size / 7, p.light)
+    draw_block(x - bw / 2 + (q[1] - minx) * size, y - bh / 2 + (q[2] - miny) * size, size, piece.color)
   end
 end
 
