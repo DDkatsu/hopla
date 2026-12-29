@@ -66,31 +66,51 @@ end
 
 local function result(R)
   local t = math.min(1, R.result_t / 0.4)
-  local w, h = 640, 470
+  local w, h = 660, 480
   local x, y = width() / 2 - w / 2, height() / 2 - h / 2 + (1 - t) * 60
-  set_alpha(t)
-  rect(x, y, w, h, "#10142AE8")
-  rect_line(x, y, w, h, "#FFD54F", 3)
+  set_alpha(t * 0.55); rect(0, 0, width(), height(), "#0A0D1C"); set_alpha(t)
   local me = R.player.place
-  local head = me == 1 and "優勝!" or (me .. "位でゴール")
-  text(head, x + w / 2 - text_width(head, 56) / 2, y + 22, 56, me == 1 and "#FFD54F" or "white", "#000000")
-  for i, c in ipairs(R.ranking) do
-    local yy = y + 110 + (i - 1) * 52
-    if c.player then rect(x + 30, yy - 6, w - 60, 46, "#FFFFFF20") end
-    text(i .. "位", x + 50, yy, 32, PCOL[i])
-    image(c.img, x + 130, yy - 2, 1.0, 90)
-    text(c.name, x + 180, yy, 32, "white")
-    local ts = c.done and T.fmt(c.time) or (c.laps .. "/" .. T.LAPS .. " 周")
-    text(ts, x + w - 60 - text_width(ts, 32), yy, 32, "#CFD8DC")
+  local win = me == 1
+  -- 優勝なら紙ふぶき
+  if win then
+    for i = 1, 40 do
+      local fx = (i * 97 + R.result_t * (40 + i % 5 * 20)) % width()
+      local fy = (i * 53 + R.result_t * (120 + i % 7 * 30)) % height()
+      local cols = { "#FFD54F", "#E53935", "#4FC3F7", "#66BB6A", "#FFFFFF" }
+      rect(fx, fy, 8, 14, cols[i % 5 + 1])
+    end
   end
-  local yy = y + 330
-  local lt = "ベストラップ  " .. T.fmt(R.best_lap) .. (R.new_lap and "  NEW!" or "")
-  text(lt, x + 50, yy, 26, R.new_lap and "#FFE45C" or "#B0BEC5")
-  local bt = "ベストタイム  " .. T.fmt(R.best_total) .. (R.new_total and "  NEW!" or "")
-  text(bt, x + 50, yy + 36, 26, R.new_total and "#FFE45C" or "#B0BEC5")
-  if R.result_t > 0.8 and math.floor(time() * 2) % 2 == 0 then
-    local s = "Enter: タイトルへ    R: もう一度"
-    text(s, x + w / 2 - text_width(s, 24) / 2, y + h - 50, 24, "white")
+  rbox(x + 8, y + 12, w, h, 18, "#05070F")
+  rbox(x - 4, y - 4, w + 8, h + 8, 22, win and "#FFD54F" or "#F4F6FA")
+  rbox(x, y, w, h, 18, "#161B33")
+  -- 見出しのリボン
+  local head = win and "優勝!" or (me .. "位でゴール")
+  local hw = text_width(head, 52) + 90
+  rbox(x + w / 2 - hw / 2, y - 30, hw, 74, 16, win and "#E53935" or "#3949AB")
+  text(head, x + w / 2 - text_width(head, 52) / 2, y - 22, 52, win and "#FFE45C" or "white", "#000000")
+  for i, c in ipairs(R.ranking) do
+    local yy = y + 74 + (i - 1) * 56
+    rbox(x + 28, yy - 6, w - 56, 48, 10, c.player and "#2E3A6E" or "#1D2342")
+    if c.player then rect(x + 28, yy - 6, 6, 48, "#FFE45C") end
+    circle(x + 70, yy + 18, 18, PCOL[i]); text(tostring(i), x + 70 - text_width(tostring(i), 26) / 2, yy + 3, 26, "#161B33")
+    image(c.img, x + 106, yy + 4, 1.0, 90)
+    text(c.name, x + 160, yy + 2, 30, "white")
+    local ts = c.done and T.fmt(c.time) or (c.laps .. "/" .. T.LAPS .. " 周")
+    text(ts, x + w - 52 - text_width(ts, 30), yy + 2, 30, "#CFD8DC")
+  end
+  local yy = y + 312
+  local lt = "ベストラップ  " .. T.fmt(R.best_lap)
+  text(lt, x + 52, yy, 26, R.new_lap and "#FFE45C" or "#B0BEC5")
+  if R.new_lap then rbox(x + 64 + text_width(lt, 26), yy, 70, 30, 15, "#E53935"); text("NEW", x + 76 + text_width(lt, 26), yy + 3, 22, "white") end
+  local bt = "ベストタイム  " .. T.fmt(R.best_total)
+  text(bt, x + 52, yy + 40, 26, R.new_total and "#FFE45C" or "#B0BEC5")
+  if R.new_total then rbox(x + 64 + text_width(bt, 26), yy + 40, 70, 30, 15, "#E53935"); text("NEW", x + 76 + text_width(bt, 26), yy + 43, 22, "white") end
+  if R.result_t > 0.8 then
+    local s1, s2 = "Enter タイトルへ", "R もう一度"
+    local bw1, bw2 = text_width(s1, 24) + 40, text_width(s2, 24) + 40
+    local bx = x + w / 2 - (bw1 + bw2 + 20) / 2
+    rbox(bx, y + h - 64, bw1, 42, 21, "#E53935"); text(s1, bx + 20, y + h - 56, 24, "white")
+    rbox(bx + bw1 + 20, y + h - 64, bw2, 42, 21, "#3949AB"); text(s2, bx + bw1 + 40, y + h - 56, 24, "white")
   end
   set_alpha(1)
 end
