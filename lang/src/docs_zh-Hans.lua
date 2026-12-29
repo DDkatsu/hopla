@@ -694,6 +694,8 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     no_int = { "需要整数的地方传了小数", "在次数、位置等必须是整数的地方，用了 1.5 这样的小数。", "请用 math.floor(值) 取整，或修改计算让结果是整数。" },
     too_many_locals = { "local 太多了", "一个函数（或文件最外层）最多只能有 200 个 local。", "把相关的值放进表里（例如 local enemy = { x = 0, y = 0, hp = 3 }），并把长的处理拆成函数。" },
     const_assign = { "试图修改常量“{name}”", "加了 <const> 的 local 之后不能再改值。", "如果要改值，请去掉 <const>。" },
+    concat_list = { "table.concat 中有 {name}", "table.concat 只能连接字符串和数字。表、nil、true/false 无法连接。", "连接前先检查内容。如果是对象列表，先做一个只含名字的表再传给 table.concat（例：names[#names+1] = o.name）。" },
+    sort_order = { "table.sort 的比较函数有问题", "比较函数只应在 a 要排在 b 前面时返回 true。使用 <= 或 >=，或总是返回 true，会使顺序无法确定而出错。", "请用 < 或 > 比较，例如 function(a, b) return a.score > b.score end（相等时返回 false）。" },
     bad_arg_nil = { "传给「{name}」的值不够", "传给 {name}(...) 的某个值是 nil 或缺少了。", "在「命令列表」中查看 {name} 的写法，传入所有需要的值。" },
     bad_arg = { "传给「{name}」的值类型不对", "给 {name}(...) 传了错误类型的值，比如在需要数字的地方传了文字。", "在「命令列表」中查看 {name} 的写法。" },
     for_number = { "for 的数字不正确", "for i = a, b do 中的 a 或 b 不是数字（比如 nil）。", "确认 for 中使用的值是数字。" },

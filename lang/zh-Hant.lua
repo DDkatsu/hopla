@@ -1141,6 +1141,8 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     no_int = { "需要整數的地方傳了小數", "在次數、位置等必須是整數的地方，用了 1.5 這樣的小數。", "請用 math.floor(值) 取整，或修改計算讓結果是整數。" },
     too_many_locals = { "local 太多了", "一個函式（或檔案最外層）最多隻能有 200 個 local。", "把相關的值放進表裡（例如 local enemy = { x = 0, y = 0, hp = 3 }），並把長的處理拆成函式。" },
     const_assign = { "試圖修改常量“{name}”", "加了 <const> 的 local 之後不能再改值。", "如果要改值，請去掉 <const>。" },
+    concat_list = { "table.concat 中有 {name}", "table.concat 只能連線字串和數字。表、nil、true/false 無法連線。", "連線前先檢查內容。如果是物件列表，先做一個只含名字的表再傳給 table.concat（例：names[#names+1] = o.name）。" },
+    sort_order = { "table.sort 的比較函式有問題", "比較函式只應在 a 要排在 b 前面時返回 true。使用 <= 或 >=，或總是返回 true，會使順序無法確定而出錯。", "請用 < 或 > 比較，例如 function(a, b) return a.score > b.score end（相等時返回 false）。" },
     bad_arg_nil = { "傳給「{name}」的值不夠", "傳給 {name}(...) 的某個值是 nil 或缺少了。", "在「命令列表」中檢視 {name} 的寫法，傳入所有需要的值。" },
     bad_arg = { "傳給「{name}」的值型別不對", "給 {name}(...) 傳了錯誤型別的值，比如在需要數字的地方傳了文字。", "在「命令列表」中檢視 {name} 的寫法。" },
     for_number = { "for 的數字不正確", "for i = a, b do 中的 a 或 b 不是數字（比如 nil）。", "確認 for 中使用的值是數字。" },
