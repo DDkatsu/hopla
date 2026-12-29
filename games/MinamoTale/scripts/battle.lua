@@ -297,7 +297,14 @@ function update(dt)
     local t = target_pick
     if key_pressed("right") then t.i = t.i % #t.list + 1; sound("sounds/cursor.wav", 0.2) end
     if key_pressed("left") then t.i = (t.i - 2) % #t.list + 1; sound("sounds/cursor.wav", 0.2) end
-    if key_pressed("enter") or key_pressed("space") or key_pressed("z") then
+    -- マウス・タッチ: てきを押すと その てきを ねらう
+    local tapped = false
+    if mouse_pressed("left") then
+      for k, f in ipairs(t.list) do
+        if mouse_x() >= f.x and mouse_x() < f.x + f.w and mouse_y() >= f.y and mouse_y() < f.y + f.h then t.i = k; tapped = true end
+      end
+    end
+    if key_pressed("enter") or key_pressed("space") or key_pressed("z") or tapped then
       target_pick = nil; sound("sounds/ok.wav", 0.3); t.done(t.list[t.i])
     elseif key_pressed("escape") or key_pressed("x") then target_pick = nil; sound("sounds/cursor.wav", 0.2) end
     return

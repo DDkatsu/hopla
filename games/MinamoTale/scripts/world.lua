@@ -266,7 +266,7 @@ function start()
   end
   if not rpg.flags.intro then
     rpg.flags.intro = true
-    C.say({ "ここは 水の村 ミナモ。", "村を守ってきた泉が、なぜか かれはじめていた…", "ルカは 長老に呼ばれて 広場へやってきた。", "(矢印で歩く / スペースで話す / Xでメニュー)" })
+    C.say({ "ここは 水の村 ミナモ。", "村を守ってきた泉が、なぜか かれはじめていた…", "ルカは 長老に呼ばれて 広場へやってきた。", "(矢印で歩く / スペースで話す / X か 右上のボタンで メニュー)" })
   end
 end
 
@@ -315,7 +315,9 @@ function update(dt)
     else return end
   end
 
-  if key_pressed("x") or key_pressed("escape") then open_main_menu(); return end
+  local mx, my = mouse_x(), mouse_y()
+  local on_btn = mx >= width() - 180 and mx < width() - 20 and my >= 20 and my < 72
+  if key_pressed("x") or key_pressed("escape") or (mouse_pressed("left") and on_btn) then open_main_menu(); return end
   if key_pressed("space") or key_pressed("enter") or key_pressed("z") then interact(); return end
 
   local want
@@ -346,6 +348,9 @@ function draw_hud()
     set_alpha(1)
   end
   if not C.busy() then
+    -- メニューのボタン (タッチ・マウスでも開ける)
+    C.window(width() - 180, 20, 160, 52)
+    text("メニュー", width() - 100 - text_width("メニュー", 24) / 2, 33, 24, "white")
     local s = string.format("Lv %d  HP %d/%d  MP %d/%d  %dG", rpg.lv, rpg.hp, rpg.mhp, rpg.mp, rpg.mmp, rpg.gold)
     set_alpha(0.75); rect(width() - text_width(s, 24) - 40, height() - 52, text_width(s, 24) + 28, 40, "#101436"); set_alpha(1)
     text(s, width() - text_width(s, 24) - 26, height() - 46, 24, "white")
