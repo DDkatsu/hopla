@@ -483,8 +483,17 @@ local function draw_world()
     sphere(s.x, s.y, s.z, 1.8, math.floor(time() * 12) % 2 == 0 and "#FF4081" or "#FFFFFF")
   end
   for _, e in ipairs(G.booms) do
-    local r = (3 + e.t * 26) * e.big
-    sphere(e.x, e.y, e.z, r, e.t < 0.25 and "#FFF59D" or (e.t < 0.6 and "#FF7043" or "#616161"))
+    -- 爆発は絵: 白い光→火の玉→黒ずむ→けむり。小さな玉をずらして重ね、ふくらみを出す
+    local fr = math.min(3, math.floor(e.t * 4.5))
+    local r = (8 + e.t * 34) * e.big
+    local fade = fr == 3 and math.floor(255 * math.max(0, 1 - (e.t - 0.67) * 3)) or 255
+    local col = { 255, 255, 255, fade }
+    billboard("images/boom.png", e.x, e.y + e.t * 6, e.z, r * 2, col, fr, 128, 128)
+    if e.t > 0.12 then
+      local f2 = math.min(3, fr + 1)
+      billboard("images/boom.png", e.x + r * 0.45, e.y + r * 0.2 + e.t * 8, e.z, r * 1.2, col, f2, 128, 128)
+      billboard("images/boom.png", e.x - r * 0.4, e.y - r * 0.15 + e.t * 4, e.z + r * 0.3, r * 1.1, col, f2, 128, 128)
+    end
   end
   end_3d()
 end
