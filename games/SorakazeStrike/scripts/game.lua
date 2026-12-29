@@ -52,9 +52,8 @@ local function build_world()
   for k = 1, 22 do
     local cx, cz = random(-1100, 1100), random(-1100, 1100)
     local cy = random(170, 260)
-    local parts = {}
-    for p = 1, 5 do parts[p] = { cx + random(-30, 30), cy + random(-6, 6), cz + random(-20, 20), random(14, 26) } end
-    clouds[k] = parts
+    -- 雲は絵 (billboard)。いつもこちらを向くので、下から見ても白いまま
+    clouds[k] = { cx, cy, cz, random(46, 72), random(1, 3) }
   end
   local spots = { { 0, 120, -300 }, { 600, 110, 400 }, { -650, 160, 350 }, { 300, 90, -50 }, { -300, 100, -500 }, { 750, 150, -600 } }
   for _, s in ipairs(spots) do rings[#rings + 1] = { x = s[1], y = s[2], z = s[3], r = 22, cool = 0 } end
@@ -199,7 +198,7 @@ local function kill(e)
   for i, o in ipairs(G.enemies) do if o == e then table.remove(G.enemies, i); break end end
   G.score = G.score + e.score
   boom(e.x, e.y, e.z, e.kind == "core" and 4 or (e.kind == "turret" and 1.6 or 1))
-  float_text("+" .. e.score, width() / 2, height() / 2 - 80, "#FFE45C", 30)
+  float_text("+" .. e.score, width() / 2 + 90, height() / 2 - 120, "#FFFFFF", 34)
   if G.lock == e then G.lock = nil end
   if e.kind == "core" then
     -- 残りもまとめて落ちる
@@ -425,18 +424,49 @@ end
 local function draw_enemy(e)
   local hit = e.hit > 0
   if e.kind == "drone" then
-    sphere(e.x, e.y, e.z, 4, hit and "#FFFFFF" or "#E8463A")
-    cube(e.x, e.y, e.z, 16, 0.8, 3, "#37474F", math.deg(e.a))
-    sphere(e.x, e.y + 0.5, e.z, 2, "#FFE082")
-    cylinder(e.x, e.y + 4.5, e.z, 0.4, 2.5, "#B0BEC5", 0.4)
+    -- 4本の腕の先でプロペラが回る、まるい偵察機
+    local body = hit and "#FFFFFF" or "#E8463A"
+    sphere(e.x, e.y, e.z, 4, body)
+    cylinder(e.x, e.y, e.z, 4.35, 1.4, "#263238", 4.35)
+    sphere(e.x, e.y + 2.2, e.z, 2.2, hit and "#FFFFFF" or "#FF8A80")
+    local ad = math.deg(e.a)
+    cube(e.x, e.y, e.z, 17, 0.9, 1.4, "#37474F", ad + 45)
+    cube(e.x, e.y, e.z, 17, 0.9, 1.4, "#37474F", ad - 45)
+    for k = 0, 3 do
+      local r = math.rad(ad + 45 + k * 90)
+      local ax, az = e.x + math.cos(r) * 8.5, e.z - math.sin(r) * 8.5
+      cylinder(ax, e.y + 0.4, az, 0.7, 1.6, "#263238")
+      cube(ax, e.y + 1.3, az, 7.5, 0.15, 0.9, "#ECEFF1", time() * 1400 + k * 40)
+    end
+    sphere(e.x, e.y - 3.2, e.z, 1.6, math.floor(time() * 5) % 2 == 0 and "#FFEB3B" or "#FFA000")
   elseif e.kind == "fighter" then
     local yaw = yaw_of(e.vx, e.vz)
     local c = hit and "#FFFFFF" or "#7E57C2"
-    cube(e.x, e.y, e.z, 2.6, 1.8, 10, c, yaw)
-    cube(e.x, e.y, e.z, 14, 0.5, 3.5, hit and "#FFFFFF" or "#4527A0", yaw)
-    cube(e.x, e.y + 1.8, e.z, 0.5, 3, 2, "#4527A0", yaw)
+    local dk = hit and "#FFFFFF" or "#4527A0"
     local fx, fz = math.sin(math.rad(yaw)), -math.cos(math.rad(yaw))
-    sphere(e.x - fx * 5.5, e.y, e.z - fz * 5.5, 1.1, "#FF9800")
+    local rx, rz = -fz, fx
+    local function P(f, u, r) return e.x + fx * f + rx * r, e.y + u, e.z + fz * f + rz * r end
+    local function tri(a1, a2, a3, col)
+      local x1, y1, z1 = P(a1[1], a1[2], a1[3]); local x2, y2, z2 = P(a2[1], a2[2], a2[3]); local x3, y3, z3 = P(a3[1], a3[2], a3[3])
+      triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, col)
+      triangle_3d(x1, y1, z1, x3, y3, z3, x2, y2, z2, col)
+    end
+    cube(e.x, e.y, e.z, 2.4, 1.8, 9, c, yaw)
+    -- 機首 (とがった四角すい)
+    local n = { 8, 0, 0 }
+    tri({ 4.5, 0.9, -1.2 }, { 4.5, 0.9, 1.2 }, n, c)
+    tri({ 4.5, -0.9, -1.2 }, { 4.5, -0.9, 1.2 }, n, dk)
+    tri({ 4.5, 0.9, -1.2 }, { 4.5, -0.9, -1.2 }, n, dk)
+    tri({ 4.5, 0.9, 1.2 }, { 4.5, -0.9, 1.2 }, n, dk)
+    -- 後ろに流れた主翼と尾翼
+    tri({ 2, 0, 0 }, { -3.5, 0, 8 }, { -4.5, 0, 0 }, c)
+    tri({ 2, 0, 0 }, { -3.5, 0, -8 }, { -4.5, 0, 0 }, c)
+    tri({ -1, 0.05, 1.2 }, { -3.5, 0.05, 8 }, { -4, 0.05, 6.5 }, "#FFD54F")
+    tri({ -1, 0.05, -1.2 }, { -3.5, 0.05, -8 }, { -4, 0.05, -6.5 }, "#FFD54F")
+    tri({ -2.5, 0.9, 0 }, { -4.5, 4, 0 }, { -4.6, 0.9, 0 }, dk)
+    tri({ -3, 0, 0 }, { -4.6, 0, 3.4 }, { -4.6, 0, -3.4 }, dk)
+    sphere(e.x + fx * 2.2, e.y + 1, e.z + fz * 2.2, 1.1, "#81D4FA")
+    sphere(e.x - fx * 4.8, e.y, e.z - fz * 4.8, 1.0, math.floor(time() * 10) % 2 == 0 and "#FFB74D" or "#FFF176")
   elseif e.kind == "core" then
     local yaw = math.deg(e.a) + 90
     cube(e.x, e.y + 6, e.z, 120, 8, 26, "#546E7A", yaw)
@@ -462,15 +492,13 @@ local function draw_world()
     triangle_3d(g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9], g[10])
   end
   for _, c in ipairs(clouds) do
-    for _, p in ipairs(c) do sphere(p[1], p[2], p[3], p[4], "#FFFFFF") end
+    billboard("images/cloud" .. c[5] .. ".png", c[1], c[2], c[3], c[4])
   end
   for _, r in ipairs(rings) do
-    local col = r.cool > 0 and "#9E9E9E" or "#FFD54F"
-    local fx, fz = 1, 0
-    for k = 0, 15 do
-      local a = k / 16 * math.pi * 2
-      sphere(r.x + math.cos(a) * r.r * fx, r.y + math.sin(a) * r.r, r.z + math.cos(a) * r.r * fz, 1.6, col)
-    end
+    -- 修理リング: 絵の輪 (いつもこちらを向く)。白い区切りが回り、使った後は灰色
+    local fr = math.floor(time() * 8) % 4
+    local col = r.cool <= 0 and { 255, 255, 255 } or { 120, 120, 120 }
+    billboard("images/ring.png", r.x, r.y, r.z, r.r * 2 + 4, col, fr, 256, 256)
   end
   for _, e in ipairs(G.enemies) do draw_enemy(e) end
   for _, b in ipairs(G.bullets) do
@@ -484,8 +512,17 @@ local function draw_world()
     sphere(s.x, s.y, s.z, 1.8, math.floor(time() * 12) % 2 == 0 and "#FF4081" or "#FFFFFF")
   end
   for _, e in ipairs(G.booms) do
-    local r = (3 + e.t * 26) * e.big
-    sphere(e.x, e.y, e.z, r, e.t < 0.25 and "#FFF59D" or (e.t < 0.6 and "#FF7043" or "#616161"))
+    -- 爆発は絵: 白い光→火の玉→黒ずむ→けむり。小さな玉をずらして重ね、ふくらみを出す
+    local fr = math.min(3, math.floor(e.t * 4.5))
+    local r = (8 + e.t * 34) * e.big
+    local fade = fr == 3 and math.floor(255 * math.max(0, 1 - (e.t - 0.67) * 3)) or 255
+    local col = { 255, 255, 255, fade }
+    billboard("images/boom.png", e.x, e.y + e.t * 6, e.z, r * 2, col, fr, 128, 128)
+    if e.t > 0.12 then
+      local f2 = math.min(3, fr + 1)
+      billboard("images/boom.png", e.x + r * 0.45, e.y + r * 0.2 + e.t * 8, e.z, r * 1.2, col, f2, 128, 128)
+      billboard("images/boom.png", e.x - r * 0.4, e.y - r * 0.15 + e.t * 4, e.z + r * 0.3, r * 1.1, col, f2, 128, 128)
+    end
   end
   end_3d()
 end
@@ -521,13 +558,44 @@ end
 function draw_ui()
   local w, h = width(), height()
   if G.state == "title" then
-    rect(0, 0, w, h, "#0A1A3040")
+    local t = time()
+    local function rbox(x, y, bw, bh, r, col)
+      rect(x + r, y, bw - r * 2, bh, col); rect(x, y + r, bw, bh - r * 2, col)
+      circle(x + r, y + r, r, col); circle(x + bw - r, y + r, r, col)
+      circle(x + r, y + bh - r, r, col); circle(x + bw - r, y + bh - r, r, col)
+    end
+    -- ロゴの後ろに、ななめの帯と風の線
+    polygon({ 0, 96, w, 60, w, 236, 0, 272 }, "#0E3A78")
+    polygon({ 0, 262, w, 226, w, 236, 0, 272 }, "#FFD54F")
+    polygon({ 0, 96, w, 60, w, 68, 0, 104 }, "#FFFFFF")
+    for i = 0, 5 do
+      local x = (t * 520 + i * 260) % (w + 300) - 300
+      local y = 120 + i * 22
+      line(x, y - (x / w) * 36, x + 160, y - ((x + 160) / w) * 36, "#5FA8FF", 2)
+    end
+    -- 小さな機体が帯をよこぎる
+    local px = (t * 180) % (w + 200) - 100
+    local py = 214 - (px / w) * 36
+    polygon({ px + 26, py, px - 14, py - 6, px - 20, py, px - 14, py + 6 }, "#FFFFFF")
+    polygon({ px + 2, py, px - 10, py - 22, px - 16, py - 22, px - 8, py }, "#E3F2FD")
+    polygon({ px + 2, py, px - 10, py + 22, px - 16, py + 22, px - 8, py }, "#B0C8E0")
+    line(px - 24, py, px - 90, py, "#FFFFFF80", 2)
+    text("そらかぜストライク", w / 2 - text_width("そらかぜストライク", 96) / 2 + 5, 115, 96, "#061A3A")
     ctext("そらかぜストライク", 110, 96, "#FFFFFF", "#1E5AA8")
-    ctext("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう", 240, 28, "white")
-    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース で出撃", 380, 36, "#FFF59D") end
-    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 470, 20, "#E3F2FD")
-    ctext("金色のリングをくぐると修理できます", 506, 20, "#FFE082")
-    if G.best then ctext("ハイスコア " .. G.best, 560, 26, "#FFE082") end
+    rbox(w / 2 - 360, 296, 720, 52, 26, "#14305A")
+    ctext("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう", 306, 28, "white")
+    -- 出撃ボタン
+    local bw = text_width("Enter / スペース で出撃", 36) + 80
+    local up = math.floor(t * 2) % 2 == 0 and 0 or 3
+    rbox(w / 2 - bw / 2, 388 + 6, bw, 64, 32, "#8A5A00")
+    rbox(w / 2 - bw / 2, 388 + up, bw, 64, 32, "#FFC107")
+    rbox(w / 2 - bw / 2 + 6, 392 + up, bw - 12, 26, 13, "#FFE082")
+    ctext("Enter / スペース で出撃", 400 + up, 36, "#3A2400", "#FFE9A0")
+    -- 操作の板
+    rbox(w / 2 - 560, 486, 1120, 96, 18, "#0E2442")
+    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 502, 20, "#E3F2FD")
+    ctext("金色のリングをくぐると修理できます", 540, 20, "#FFE082")
+    if G.best then rbox(w / 2 - 150, 604, 300, 44, 22, "#0E2442"); ctext("ハイスコア " .. G.best, 612, 26, "#FFE082") end
     return
   end
   -- 敵の印
@@ -536,7 +604,14 @@ function draw_ui()
     if sx and sx > 0 and sx < w and sy > 0 and sy < h then
       local s = e.kind == "core" and 40 or 18
       local col = (e.kind == "core" and e.locked) and "#90A4AE" or "#FF5252"
-      rect_line(sx - s, sy - s, s * 2, s * 2, col, 2)
+      if e ~= G.lock then
+        -- 角だけのかっこ
+        local q = s * 0.5
+        for _, c in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+          local cx, cy = sx + c[1] * s, sy + c[2] * s
+          line(cx, cy, cx - c[1] * q, cy, col, 2); line(cx, cy, cx, cy - c[2] * q, col, 2)
+        end
+      end
       if e == G.lock then
         local k = G.lock_t > 0.6 and "#FFEB3B" or "#FFFFFF"
         local rr = s + 10 + math.max(0, 0.6 - G.lock_t) * 60
@@ -549,7 +624,11 @@ function draw_ui()
     if r.cool <= 0 then
       local sx, sy = to_screen_3d(r.x, r.y, r.z)
       local near = len3(r.x - G.x, r.y - G.y, r.z - G.z) < 700
-      if near and sx and sx > 0 and sx < w and sy > 0 and sy < h - 130 then text("修理", sx - 20, sy - 12, 20, "#FFE082", "#000000") end
+      local far_c = sx and math.abs(sx - w / 2) + math.abs(sy - h / 2) > 90
+      if near and far_c and sx > 0 and sx < w and sy > 0 and sy < h - 150 then
+        rect(sx - 32, sy - 16, 64, 30, "#14305A"); circle(sx - 32, sy - 1, 15, "#14305A"); circle(sx + 32, sy - 1, 15, "#14305A")
+        text("修理", sx - 20, sy - 13, 20, "#FFE082")
+      end
     end
   end
   -- 照準
@@ -557,31 +636,64 @@ function draw_ui()
   rect(w / 2 - 2, h / 2 - 2, 4, 4, "#B2FF59")
   line(w / 2 - 40, h / 2, w / 2 - 28, h / 2, "#B2FF59", 2)
   line(w / 2 + 28, h / 2, w / 2 + 40, h / 2, "#B2FF59", 2)
-  if G.lock and G.mcool <= 0 and G.lock_t > 0.6 then ctext("X でミサイル発射!", h / 2 + 40, 22, "#FFEB3B", "#000000") end
+  if G.lock and G.mcool <= 0 and G.lock_t > 0.6 then
+    local mw = text_width("X でミサイル発射!", 24) + 40
+    rect(w / 2 - mw / 2, h - 186, mw, 36, "#3A2A00"); rect(w / 2 - mw / 2, h - 186, mw, 2, "#FFEB3B")
+    ctext("X でミサイル発射!", h - 182, 24, "#FFEB3B", "#000000")
+  end
   -- 水平線のめやす (かたむき)
   local a = math.rad(-G.roll)
   local ox, oy = math.cos(a) * 140, math.sin(a) * 140
   local py = h / 2 + G.pitch * 4
   line(w / 2 - ox, py - oy, w / 2 - ox * 0.45, py - oy * 0.45, "#B2FF5980", 2)
   line(w / 2 + ox * 0.45, py + oy * 0.45, w / 2 + ox, py + oy, "#B2FF5980", 2)
-  -- 操縦席のわく
-  polygon({ 0, h, 0, h - 180, 240, h - 124, w - 240, h - 124, w, h - 180, w, h }, "#22303A")
-  line(240, h - 124, w - 240, h - 124, "#4A5A66", 3)
-  polygon({ 0, 0, 140, 0, 0, 280 }, "#22303A")
-  polygon({ w, 0, w - 140, 0, w, 280 }, "#22303A")
-  line(140, 0, 0, 280, "#4A5A66", 4)
-  line(w - 140, 0, w, 280, "#4A5A66", 4)
+  -- 操縦席のわく (ゆれても空がのぞかないよう、画面の外まで描く)
+  local E = 120
+  -- 窓の柱: 外の影→本体→内側の光る縁
+  polygon({ -E, -E, 160, -E, -E, 330 }, "#141C24")
+  polygon({ -E, -E, 140, -E, -E, 300 }, "#2A3844")
+  polygon({ -E, -E, 112, -E, -E, 250 }, "#22303A")
+  line(140, -E, -E, 300, "#5E7484", 3)
+  line(160, -E, -E, 330, "#0C1218", 3)
+  polygon({ w + E, -E, w - 160, -E, w + E, 330 }, "#141C24")
+  polygon({ w + E, -E, w - 140, -E, w + E, 300 }, "#2A3844")
+  polygon({ w + E, -E, w - 112, -E, w + E, 250 }, "#22303A")
+  line(w - 140, -E, w + E, 300, "#5E7484", 3)
+  line(w - 160, -E, w + E, 330, "#0C1218", 3)
+  -- 計器板: 上のふち→本体の段→下ほど暗く
+  polygon({ -E, h + E, -E, h - 200, 240, h - 136, w - 240, h - 136, w + E, h - 200, w + E, h + E }, "#151E26")
+  polygon({ -E, h + E, -E, h - 190, 244, h - 128, w - 244, h - 128, w + E, h - 190, w + E, h + E }, "#2A3844")
+  polygon({ -E, h + E, -E, h - 172, 250, h - 112, w - 250, h - 112, w + E, h - 172, w + E, h + E }, "#22303A")
+  line(244, h - 128, w - 244, h - 128, "#6E8696", 2)
+  line(-E, h - 190, 244, h - 128, "#6E8696", 2)
+  line(w - 244, h - 128, w + E, h - 190, "#6E8696", 2)
+  -- 計器の窓 (暗いガラスに細い枠)
+  local function pane(x, y, pw, ph)
+    rect(x - 2, y - 2, pw + 4, ph + 4, "#0C1218")
+    rect(x, y, pw, ph, "#0B1A1A")
+    rect(x, y, pw, 2, "#1E3A34")
+  end
+  pane(28, h - 92, 230, 76)
+  pane(278, h - 112, 330, 96)
+  pane(628, h - 112, 330, 96)
+  for _, sx in ipairs({ 22, 264, 614, 964 }) do circle(sx, h - 12, 3, "#4A5A66") end
   -- 計器
-  text("HP", 290, h - 104, 22, "#B2FF59")
+  text("HP", 294, h - 104, 22, "#B2FF59")
   rect(340, h - 102, 220, 20, "#0A1A10")
-  rect(340, h - 102, 220 * G.hp / 100, 20, G.hp > 50 and "#66BB6A" or (G.hp > 25 and "#FFCA28" or "#EF5350"))
-  text(string.format("SPD %3d  ALT %4d", math.floor(G.speed * 3.6), math.floor(G.y)), 290, h - 66, 26, "#B2FF59")
-  text("SCORE " .. G.score, 640, h - 106, 26, "#FFFFFF")
+  local hpc = G.hp > 50 and "#66BB6A" or (G.hp > 25 and "#FFCA28" or "#EF5350")
+  rect(340, h - 102, 220 * G.hp / 100, 20, hpc)
+  rect(340, h - 102, 220 * G.hp / 100, 4, "#FFFFFF50")
+  for i = 1, 9 do rect(340 + i * 22, h - 102, 1, 20, "#0A1A1080") end
+  text(string.format("SPD %3d  ALT %4d", math.floor(G.speed * 3.6), math.floor(G.y)), 294, h - 64, 26, "#B2FF59")
+  text("SCORE " .. G.score, 644, h - 106, 26, "#FFFFFF")
   local mready = G.mcool <= 0
-  text(mready and "MISSILE OK" or "MISSILE ...", 640, h - 66, 24, mready and "#FFEB3B" or "#78909C")
-  text("WAVE " .. math.max(1, G.wave) .. "/3   敵 " .. #G.enemies, 40, h - 70, 22, "#E3F2FD")
-  text(string.format("%d:%04.1f", math.floor(G.t / 60), G.t % 60), 40, h - 40, 20, "#B0BEC5")
-  radar(w - 110, h - 110, 82)
+  rect(644, h - 62, 12, 22, mready and "#FFEB3B" or "#3A4A52")
+  text(mready and "MISSILE OK" or "MISSILE ...", 664, h - 64, 24, mready and "#FFEB3B" or "#78909C")
+  text("WAVE " .. math.max(1, G.wave) .. "/3   敵 " .. #G.enemies, 42, h - 84, 22, "#E3F2FD")
+  text(string.format("%d:%04.1f", math.floor(G.t / 60), G.t % 60), 42, h - 50, 20, "#B0BEC5")
+  circle(w - 112, h - 96, 90, "#0C1218")
+  circle(w - 112, h - 96, 86, "#3A4A56")
+  radar(w - 112, h - 96, 80)
   if G.hurt > 0 then rect(0, 0, w, h, { 255, 30, 30, math.floor(G.hurt * 250) }) end
   if G.msg and G.msg_t > 0 then ctext(G.msg, 70, 32, "white") end
   if G.y < math.max(height_at(G.x, G.z), 0) + 35 and G.state == "play" and math.floor(time() * 4) % 2 == 0 then

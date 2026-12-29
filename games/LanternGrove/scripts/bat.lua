@@ -17,6 +17,7 @@ function update(dt)
   local run = _G.run
   if run.over or run.cleared then return end
   t = t + dt
+  self.light = _G.lg_near(self) and 52 or 0
   local nx = ox + math.sin(t * 0.9) * 130
   self.flip = nx > self.x
   self.x = nx
@@ -25,6 +26,7 @@ function update(dt)
   if hit(p.x, p.y, 30, 44, self.x + 8, self.y + 8, self.w - 16, self.h - 20) then
     if send(p, "stomp_check", self) then
       dying = true
+      self.light = 0
       sound("sounds/stomp.wav", 0.5)
       particles(self.x + 24, self.y + 20, "smoke")
       stop_animate(self)

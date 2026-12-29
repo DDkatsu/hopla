@@ -11,6 +11,8 @@ end
 
 function update(dt)
   if not active or lit then return end
+  self.light = _G.lg_near(self) and 64 or 0   -- 消えていても残り火で場所が分かる
+  self.light_flicker = true
   local p = find("Player")
   if hit(p.x, p.y, 30, 44, self.x, self.y, self.w, self.h) then
     lit = true

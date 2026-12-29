@@ -268,6 +268,17 @@ local function sky()
   image("images/mountains.png", -off, 300 - 240 + 20, 1)
   image("images/mountains.png", 1280 - off, 300 - 240 + 20, 1)
   if off < 0 then image("images/mountains.png", -1280 - off, 80, 1) end
+  -- 海: 山のすそと地面のあいだに、夕日の照り返しが揺れる海の帯 (高さは前のフレームの地平線)
+  local hz = math.floor(Road.horizon or 300)
+  local sx = W * 0.62 - G.sky * 600 % W
+  local seac = { { 70, 52, 112 }, { 88, 64, 128 }, { 106, 78, 140 } }
+  for i, c in ipairs(seac) do rect(0, hz - 24 + (i - 1) * 8, W, 9, c) end
+  for k = 0, 6 do
+    local yy = hz - 22 + k * 3
+    local wd = 40 + k * 8 + math.sin(time() * 3 + k) * 10
+    rect(sx - wd / 2 + math.sin(time() * 2 + k * 1.7) * 6, yy, wd, 2, k % 2 == 0 and "#FFD27A" or "#FF9E5E")
+  end
+  rect(0, hz - 2, W, 4, "#E0B07A")   -- 砂浜
 end
 
 local function ctext(s, y, size, col, out)
@@ -279,11 +290,30 @@ local function dashboard()
   -- 窓わく (左右の柱と上のふち)
   line(0, 0, 150, 560, "#14141C", 60)
   line(W, 0, W - 150, 560, "#14141C", 60)
+  line(26, 0, 176, 560, "#2C2C38", 4)          -- 柱の内側のふちに光
+  line(W - 26, 0, W - 176, 560, "#2C2C38", 4)
   rect(0, 0, W, 26, "#14141C")
+  rect(0, 24, W, 3, "#2C2C38")
   -- バックミラー
-  rect(W / 2 - 150, 22, 300, 64, "#14141C")
-  rect(W / 2 - 140, 28, 280, 52, "#6E5E86")
-  rect(W / 2 - 140, 56, 280, 24, "#7A7A82")
+  -- 枠 (角を丸めた黒いふち)
+  local mx0, my0, mw, mh = W / 2 - 140, 28, 280, 52
+  rect(W / 2 - 150, 26, 300, 56, "#14141C"); rect(W / 2 - 146, 20, 292, 68, "#14141C")
+  circle(W / 2 - 142, 28, 8, "#14141C"); circle(W / 2 + 142, 28, 8, "#14141C")
+  circle(W / 2 - 142, 80, 8, "#14141C"); circle(W / 2 + 142, 80, 8, "#14141C")
+  -- うしろの景色: 夕焼けの空・山・道 (自分が走ったぶん、点線が流れる)
+  local hz = my0 + 24
+  local skyc = { { 70, 58, 120 }, { 150, 96, 130 }, { 220, 140, 120 } }
+  for i, c in ipairs(skyc) do rect(mx0, my0 + (i - 1) * 8, mw, 9, c) end
+  polygon({ mx0, hz, mx0 + 40, hz - 12, mx0 + 90, hz - 4, mx0 + 150, hz - 14, mx0 + 210, hz - 5, mx0 + mw, hz - 10, mx0 + mw, hz }, "#5A3E6E")
+  rect(mx0, hz, mw, mh - 24, "#3E7A4A")
+  polygon({ W / 2 - 14, hz, W / 2 + 14, hz, mx0 + mw - 24, my0 + mh, mx0 + 24, my0 + mh }, "#6A6A74")
+  line(W / 2 - 14, hz, mx0 + 24, my0 + mh, "#E8E8EE", 2); line(W / 2 + 14, hz, mx0 + mw - 24, my0 + mh, "#E8E8EE", 2)
+  local ph = (G.pos / 400) % 1
+  for k = 0, 2 do
+    local t1 = ((k + ph) / 3) ^ 1.6
+    local t2 = math.min(1, t1 + 0.08)
+    line(W / 2, hz + (mh - 24) * t1, W / 2, hz + (mh - 24) * t2, "#F0F0F0", 1 + t1 * 3)
+  end
   local myz = (G.pos + PLAYER_Z) % Road.LEN
   for _, c in ipairs(G.cars) do
     local back = (myz - c.z) % Road.LEN
@@ -292,15 +322,21 @@ local function dashboard()
       image(c.img, W / 2 - c.offset * 90 - 32 * s * 0.8, 66 - 40 * s * 0.8, s * 0.8)
     end
   end
+  -- ガラスの光り
+  set_alpha(0.12); polygon({ mx0 + 30, my0, mx0 + 70, my0, mx0 + 30, my0 + mh, mx0, my0 + mh }, "white"); set_alpha(1)
   -- ダッシュボード
   ellipse(W / 2, 760, 820, 240, "#26262E")
   ellipse(W / 2, 770, 800, 222, "#30303A")
   rect(0, 640, W, 80, "#30303A")
+  ellipse_line(W / 2, 772, 790, 214, "#44444F", 3)   -- ダッシュボードのふちの縫い目
   -- 速度計
   local kmh = math.floor(G.speed / MAX * 260)
   local cx, cy = 300, 640
-  circle(cx, cy, 92, "#14141C")
+  circle(cx, cy, 98, "#6A6E7E")   -- 金属のふち
+  circle(cx, cy, 94, "#3A3E4C")
+  circle(cx, cy, 90, "#14141C")
   circle(cx, cy, 84, "#1E2232")
+  set_alpha(0.08); circle(cx - 20, cy - 30, 50, "white"); set_alpha(1)
   for k = 0, 13 do
     local a = math.rad(150 + k * 240 / 13)
     line(cx + math.cos(a) * 70, cy + math.sin(a) * 70, cx + math.cos(a) * 80, cy + math.sin(a) * 80, k >= 11 and "#FF6B6B" or "#C8D0E0", 3)
@@ -312,7 +348,10 @@ local function dashboard()
   text("km/h", cx - text_width("km/h", 16) / 2, cy + 54, 16, "#8890A8")
   -- 右の画面: 順位・周回・タイム
   local rx, ry = W - 420, 588
+  rect(rx - 8, ry - 8, 316, 132, "#1A1A22"); rect(rx - 6, ry - 6, 312, 2, "#4A4A56")
   rect(rx, ry, 300, 116, "#0E1A24")
+  for k = 0, 116, 4 do set_alpha(0.12); rect(rx, ry + k, 300, 1, "#9FF0FF") end   -- 画面の走査線
+  set_alpha(1)
   rect_line(rx, ry, 300, 116, "#3E6A7A", 2)
   text(G.place .. "/8", rx + 16, ry + 6, 52, G.place == 1 and "#FFD54F" or "#9FF0FF")
   local lap = math.min(LAPS, G.laps + 1)
@@ -324,22 +363,65 @@ local function dashboard()
   image("images/wheel.png", W / 2 - 160, 520, 1, rot)
 end
 
+local function rbox(x, y, w, h, r, col)
+  rect(x + r, y, w - r * 2, h, col)
+  rect(x, y + r, r, h - r * 2, col); rect(x + w - r, y + r, r, h - r * 2, col)
+  circle(x + r, y + r, r, col); circle(x + w - r, y + r, r, col)
+  circle(x + r, y + h - r, r, col); circle(x + w - r, y + h - r, r, col)
+end
+
 local function result()
   local t = math.min(1, G.result_t / 0.4)
-  local w, h = 600, 330
-  local x, y = width() / 2 - w / 2, 120 + (1 - t) * 50
-  set_alpha(t)
-  rect(x, y, w, h, "#10142AE8")
-  rect_line(x, y, w, h, "#FFD54F", 3)
+  local w, h = 600, 340
+  local x, y = width() / 2 - w / 2, 130 + (1 - t) * 50
+  set_alpha(t * 0.6); rect(0, 0, width(), height(), "#0B0F24"); set_alpha(t)
   local p = G.final_place
-  local head = p == 1 and "優勝!" or (p .. "位でゴール")
-  text(head, x + w / 2 - text_width(head, 64) / 2, y + 24, 64, p == 1 and "#FFD54F" or "white", "#000000")
-  text("タイム        " .. fmt(G.total), x + 70, y + 130, 30, "white")
-  text("ベストラップ  " .. fmt(G.best_lap) .. (G.new_lap and "  NEW!" or ""), x + 70, y + 172, 26, G.new_lap and "#FFE45C" or "#B0BEC5")
-  text("ベストタイム  " .. fmt(G.best_total) .. (G.new_total and "  NEW!" or ""), x + 70, y + 208, 26, G.new_total and "#FFE45C" or "#B0BEC5")
-  if G.result_t > 0.8 and math.floor(time() * 2) % 2 == 0 then
-    local s = "Enter: タイトルへ    R: もう一度"
-    text(s, x + w / 2 - text_width(s, 24) / 2, y + h - 50, 24, "white")
+  local win = p == 1
+  if win then   -- 紙ふぶき
+    local cols = { "#FFD54F", "#E53935", "#4FC3F7", "#66BB6A", "#FFFFFF" }
+    for i = 1, 60 do
+      local fx = (i * 97 + math.sin(G.result_t * 2 + i) * 30) % width()
+      local fy = ((i * 53) % 420 - 200 + G.result_t * (90 + (i * 37 % 7) * 25)) % (height() + 40) - 20
+      local a = G.result_t * (2 + i % 4) + i
+      local ca, sa = math.cos(a), math.sin(a)
+      local hw, hh = 6, 3 * math.abs(math.cos(G.result_t * 5 + i)) + 1
+      polygon({ fx - ca * hw + sa * hh, fy - sa * hw - ca * hh, fx + ca * hw + sa * hh, fy + sa * hw - ca * hh,
+                fx + ca * hw - sa * hh, fy + sa * hw + ca * hh, fx - ca * hw - sa * hh, fy - sa * hw + ca * hh }, cols[i % 5 + 1])
+    end
+  end
+  rbox(x + 8, y + 12, w, h, 18, "#05070F")
+  rbox(x - 4, y - 4, w + 8, h + 8, 22, win and "#FFD54F" or "#F4F6FA")
+  rbox(x, y, w, h, 18, "#161B33")
+  -- 見出しのリボン
+  local head = win and "優勝!" or (p .. "位でゴール")
+  local hw = text_width(head, 50) + 80
+  local rx, ry, rh = x + w / 2 - hw / 2, y - 34, 68
+  local main, back = win and "#E53935" or "#3949AB", win and "#B71C1C" or "#283593"
+  for _, sd in ipairs({ -1, 1 }) do
+    local ex = sd < 0 and rx - 44 or rx + hw + 44
+    local ix = sd < 0 and rx + 10 or rx + hw - 10
+    polygon({ ix, ry + 12, ex, ry + 12, ex + sd * -16, ry + 12 + rh / 2, ex, ry + 12 + rh, ix, ry + 12 + rh }, back)
+  end
+  rect(rx, ry, hw, rh, main); rect(rx, ry + rh - 4, hw, 4, back)
+  text(head, x + w / 2 - text_width(head, 50) / 2, ry + 8, 50, win and "#FFE14D" or "white", "#7A1010")
+  -- タイム
+  rbox(x + 40, y + 62, w - 80, 70, 12, "#222A4C")
+  text("タイム", x + 64, y + 82, 28, "#B0BEC5")
+  local ts = fmt(G.total)
+  text(ts, x + w - 64 - text_width(ts, 44), y + 72, 44, "white")
+  local function row(label, val, new, yy)
+    local s = label .. "  " .. fmt(val)
+    text(s, x + 64, yy, 26, new and "#FFE45C" or "#B0BEC5")
+    if new then rbox(x + 76 + text_width(s, 26), yy, 70, 30, 15, "#E53935"); text("NEW", x + 88 + text_width(s, 26), yy + 3, 22, "white") end
+  end
+  row("ベストラップ", G.best_lap, G.new_lap, y + 156)
+  row("ベストタイム", G.best_total, G.new_total, y + 196)
+  if G.result_t > 0.8 then
+    local s1, s2 = "Enter タイトルへ", "R もう一度"
+    local bw1, bw2 = text_width(s1, 24) + 40, text_width(s2, 24) + 40
+    local bx = x + w / 2 - (bw1 + bw2 + 20) / 2
+    rbox(bx, y + h - 70, bw1, 42, 21, "#E53935"); text(s1, bx + 20, y + h - 62, 24, "white")
+    rbox(bx + bw1 + 20, y + h - 70, bw2, 42, 21, "#3949AB"); text(s2, bx + bw1 + 40, y + h - 62, 24, "white")
   end
   set_alpha(1)
 end
@@ -353,14 +435,34 @@ function draw()
     rect(0, 0, width(), 4, "#00000040")
   end
   if G.state == "title" then
-    rect(0, 0, width(), height(), "#10102060")
-    ctext("ハヤテドライブ", 120, 110, "#FFE45C", "#C0392B")
-    ctext("運転席から見る、ゆうやけ海岸線の3周レース", 250, 30, "white")
-    ctext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 300, 24, "#F0E6FF")
-    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 420, 34, "#FFFFFF") end
-    ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル   P 一時停止", 500, 22, "#E0E0F0")
+    local W, H = width(), height()
+    -- 上だけ暗くして文字を読みやすく (下の道や車はくすませない)
+    for i = 0, 9 do set_alpha(0.42 - i * 0.04); rect(0, i * 32, W, 32, "#140E28") end
+    set_alpha(1)
+    -- ロゴの後ろの、ななめの速さの帯
+    local lw = text_width("ハヤテドライブ", 110)
+    local lx = W / 2 - lw / 2
+    local sl = 26
+    polygon({ lx - 60 + sl, 104, lx + lw + 40 + sl, 104, lx + lw + 40, 210, lx - 60, 210 }, "#C0392B")
+    polygon({ lx - 40 + sl, 112, lx + lw + 20 + sl, 112, lx + lw + 20, 202, lx - 40, 202 }, "#E8573A")
+    for k = 0, 2 do
+      local yy = 128 + k * 24
+      local ox = (time() * 600 + k * 170) % 260
+      rect(lx - 200 - ox, yy, 120, 6, "#FFD54F"); rect(lx + lw + 80 + ox, yy, 120, 6, "#FFD54F")
+    end
+    text("ハヤテドライブ", W / 2 - lw / 2 + 6, 102, 110, "#5A1410")
+    ctext("ハヤテドライブ", 96, 110, "#FFE45C", "#7A1A10")
+    ctext("運転席から見る、ゆうやけ海岸線の3周レース", 228, 30, "white")
+    ctext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 272, 24, "#F0E6FF")
+    -- 下の帯: 道の絵が終わる所を夕焼け色のふちでしめて、操作の説明をまとめる
+    for i = 0, 7 do rect(0, 572 + i * 3, W, 3, { 20, 16, 34, 30 + i * 28 }) end
+    rect(0, 596, W, H - 596, "#141022")
+    rect(0, 596, W, 3, "#FF8A50")
+    rect(0, 599, W, 1, "#FFD54F80")
+    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 612, 34, "#FFFFFF", "#7A2A1A") end
+    ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル   P 一時停止", 660, 20, "#D8D8EC")
     local s = "ベストラップ " .. fmt(G.best_lap) .. "    ベストタイム " .. fmt(G.best_total)
-    ctext(s, 560, 22, "#FFD9A0")
+    ctext(s, 688, 20, "#FFD9A0")
     return
   end
   dashboard()

@@ -22,14 +22,26 @@ function update(dt)
   C.update(dt)
 end
 
+-- 背景は 320x180 のドット絵を4倍で (1ドット=4px。地図の人物と同じ細かさ)
+local function scenery()
+  image("images/title_bg.png", 0, 0, 4)
+  -- 泉の水面のきらめき (4px の升目に合わせる)
+  for k = 0, 2 do
+    local a = 0.5 + 0.5 * math.sin(t * 2 + k * 2.1)
+    set_alpha(a); rect(140 + k * 64, 536 + (k % 2) * 16, 16, 4, "#E0F4FF")
+  end
+  set_alpha(1)
+end
+
 function draw()
+  scenery()
   local cx = width() / 2
   local s = "ミナモ村ものがたり"
   text(s, cx - text_width(s, 88) / 2, 150 + math.sin(t * 1.5) * 4, 88, "white", "#2A4A80")
   s = "かれゆく泉と ねじれた大樹"
-  text(s, cx - text_width(s, 30) / 2, 270, 30, "#2A4A80")
+  text(s, cx - text_width(s, 30) / 2, 266, 30, "white", "#2A4A80")
   image("images/hero_front.png", cx - 32, 340, 4)
   s = "矢印で えらんで スペース / Enter"
-  text(s, cx - text_width(s, 22) / 2, 640, 22, "#2A4A80")
+  text(s, cx - text_width(s, 22) / 2, 650, 22, "white", "#2A5A30")
   C.draw()
 end

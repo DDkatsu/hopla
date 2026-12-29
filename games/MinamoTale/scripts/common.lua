@@ -13,9 +13,12 @@ function C.copy(t)
 end
 
 function C.window(x, y, w, h)
-  set_alpha(0.92)
-  rect(x, y, w, h, "#101436")
-  set_alpha(1)
+  -- 不透明の地に、上から下へ少し暗くなる帯 (後ろの地図が透けて読みにくくならないように)
+  local n = 6
+  for i = 0, n - 1 do
+    local k = i / (n - 1)
+    rect(x, y + h * i / n, w, h / n + 1, { math.floor(28 - 12 * k), math.floor(36 - 16 * k), math.floor(72 - 30 * k) })
+  end
   rect_line(x + 3, y + 3, w - 6, h - 6, "#E8ECFF", 3)
   rect_line(x + 8, y + 8, w - 16, h - 16, "#4A5490", 1)
 end
@@ -23,7 +26,15 @@ end
 -- say({ "1ページ目", "2ページ目" }, 終わった時の関数)
 function C.say(pages, done)
   if type(pages) == "string" then pages = { pages } end
-  C.msg = { pages = pages, i = 1, shown = 0, done = done, t = 0 }
+  -- 「長老ハク「…」」のように名前で始まるページは、名前を札に分ける (続くページも同じ人)
+  local out, names, who = {}, {}, nil
+  for i, pg in ipairs(pages) do
+    local nm = pg:match("^(.-)「")
+    if nm and (nm == "" or nm:find("」", 1, true) or nm:find(" ", 1, true)) then nm = nil end
+    if nm and (utf8.len(nm) or 99) <= 8 then who = nm; pg = pg:sub(#nm + 1) end
+    out[i], names[i] = pg, who
+  end
+  C.msg = { pages = out, names = names, i = 1, shown = 0, done = done, t = 0 }
 end
 
 -- menu{ items = { "はい", "いいえ" } か { { label =, right =, enabled = } }, x, y, w, choose = function(i) end, cancel = function() end }
@@ -125,6 +136,12 @@ function C.draw_msg(x, y, w)
   if not m then return end
   x, y, w = x or 40, y or 520, w or (width() - 80)
   C.window(x, y, w, 180)
+  local who = m.names and m.names[m.i]
+  if who then
+    local tw = text_width(who, 26) + 40
+    C.window(x + 24, y - 44, tw, 50)
+    text(who, x + 44, y - 32, 26, "#FFE9A8")
+  end
   local s = m.pages[m.i]
   local n = math.floor(m.shown)
   local cut = utf8.offset(s, n + 1)

@@ -22,6 +22,11 @@ local clear_t = 0
 local stars_got = 0
 
 local function paint_of(i) return PAINTS[(i - 1) % #PAINTS + 1] end
+-- "#RRGGBB" を k 倍の明るさに (ぺとんの体を床より一段こくする)
+local function shade(hex, k)
+  local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+  return { math.floor(r * k), math.floor(g * k), math.floor(b * k) }
+end
 
 local function is_wall(x, y)
   local r = rows[y]
@@ -197,20 +202,29 @@ local function centered(s, cx, y, size, color)
   text(s, cx - text_width(s, size) / 2, y, size, color)
 end
 
+-- 角を丸めた四角 (中を塗る)
+local function round_box(x, y, w, h, r, color)
+  r = math.min(r, w / 2, h / 2)
+  rect(x + r, y, w - r * 2, h, color)
+  rect(x, y + r, w, h - r * 2, color)
+  circle(x + r, y + r, r, color); circle(x + w - r, y + r, r, color)
+  circle(x + r, y + h - r, r, color); circle(x + w - r, y + h - r, r, color)
+end
+
 local function star(cx, cy, r, on)
-  local pts = {}
-  for i = 0, 9 do
-    local a = math.rad(-90 + i * 36)
-    local rr = (i % 2 == 0) and r or r * 0.45
-    pts[#pts + 1] = { cx + math.cos(a) * rr, cy + math.sin(a) * rr }
+  -- 先のとがった5角の星 (フチ・中・つや)
+  local function pts(rr, dy)
+    local t = {}
+    for i = 0, 9 do
+      local a = math.rad(-90 + i * 36)
+      local k = (i % 2 == 0) and rr or rr * 0.45
+      t[#t + 1] = cx + math.cos(a) * k; t[#t + 1] = cy + (dy or 0) + math.sin(a) * k
+    end
+    return t
   end
-  local col = on and "#FFC233" or "#D8D2C6"
-  for i = 1, 10 do
-    local a, b = pts[i], pts[i % 10 + 1]
-    line(cx, cy, a[1], a[2], col, r * 0.5)
-    line(a[1], a[2], b[1], b[2], col, 3)
-  end
-  circle(cx, cy, r * 0.45, col)
+  polygon(pts(r + math.max(2, r * 0.18)), on and "#B5741A" or "#FFFFFF")
+  polygon(pts(r), on and "#FFC233" or "#D8D2C6")
+  if on then polygon(pts(r * 0.5, -r * 0.12), "#FFE38A") end
 end
 
 local function draw_select()
@@ -220,15 +234,24 @@ local function draw_select()
     local bx, by = 340 + ((i - 1) % 4) * 160, 210 + math.floor((i - 1) / 4) * 150
     local p = paint_of(i)
     local open = unlocked(i)
-    if i == cursor then rect(bx - 6, by - 6, 142, 132, "#5A4A7A") end
-    rect(bx, by, 130, 120, open and p[2] or "#E4E0DA")
-    rect(bx, by + 96, 130, 24, open and p[1] or "#CFC9C0")
-    centered(tostring(i), bx + 65, by + 14, 48, open and "#3E3358" or "#A8A195")
+    local lift = (i == cursor) and -6 or 0
+    round_box(bx, by + 6, 130, 120, 18, open and "#D6CCE0" or "#E2DDD5")                  -- 影
+    if i == cursor then round_box(bx - 6, by - 6 + lift, 142, 132, 22, "#5A4A7A") end
+    by = by + lift
+    round_box(bx, by, 130, 120, 18, open and p[1] or "#CFC9C0")
+    round_box(bx, by, 130, 96, 18, open and p[2] or "#E4E0DA")
+    rect(bx, by + 78, 130, 18, open and p[2] or "#E4E0DA")
+    if open then circle(bx + 65, by + 46, 32, "#FFFFFF") end
+    centered(tostring(i), bx + 65, by + (open and 20 or 14), open and 44 or 36, open and "#3E3358" or "#A8A195")
     if open then
       local s = progress[i] or 0
       for k = 1, 3 do star(bx + 33 + (k - 1) * 32, by + 108, 10, k <= s) end
     else
-      centered("カギ", bx + 65, by + 70, 20, "#A8A195")
+      -- カギの絵
+      circle(bx + 65, by + 70, 11, "#B5AEA2"); circle(bx + 65, by + 70, 6, "#E4E0DA")
+      rect(bx + 65 - 6, by + 70, 12, 6, "#E4E0DA")
+      round_box(bx + 51, by + 72, 28, 20, 4, "#B5AEA2")
+      circle(bx + 65, by + 81, 3, "#E4E0DA")
     end
   end
   centered("矢印で えらぶ / Enter で はじめる (マウスでも OK)", 640, 680, 22, "#7A6E90")
@@ -243,13 +266,23 @@ local function draw_board()
       local sx, sy = ox + (x - 1) * tile, oy + (y - 1) * tile
       if is_wall(x, y) then
         rect(sx, sy, tile, tile, "#4A3F66")
+        -- うすいレンガの目地 (のっぺりした板に見えないように)
+        local bh = tile / 2
+        for k = 0, 1 do
+          rect(sx, sy + k * bh + bh - 2, tile, 2, "#433960")
+          local off = ((y + k) % 2 == 0) and 0 or tile / 2
+          rect(sx + off, sy + k * bh, 2, bh - 2, "#433960")
+        end
+        rect(sx + 2, sy + 2, tile * 0.3, 2, "#544873")
         if y < H and not is_wall(x, y + 1) then rect(sx, sy + tile * 0.82, tile, tile * 0.18, "#3A3052") end
         if y > 1 and not is_wall(x, y - 1) then rect(sx, sy, tile, tile * 0.12, "#6A5D8E") end
       else
         if painted[key_of(x, y)] then
+          -- ぬれたペンキ: 下地の色に、ぷっくりした明るい面とつやの点
           rect(sx, sy, tile, tile, p[1])
-          rect(sx + tile * 0.15, sy + tile * 0.15, tile * 0.7, tile * 0.7, p[2])
-          rect(sx + tile * 0.22, sy + tile * 0.22, tile * 0.56, tile * 0.56, p[1])
+          round_box(sx + tile * 0.1, sy + tile * 0.08, tile * 0.8, tile * 0.74, tile * 0.22, p[2])
+          round_box(sx + tile * 0.14, sy + tile * 0.16, tile * 0.72, tile * 0.7, tile * 0.2, p[1])
+          circle(sx + tile * 0.3, sy + tile * 0.3, tile * 0.07, "#FFFFFF")
         else
           rect(sx, sy, tile, tile, "#F7F2E8")
           rect_line(sx, sy, tile, tile, "#E3DCCD", 1)
@@ -265,21 +298,32 @@ local function draw_board()
     by = py + (c[2] - py) * moving.t
   end
   local cx, cy = ox + (bx - 0.5) * tile, oy + (by - 0.5) * tile
-  local r = tile * 0.38
+  local r = tile * 0.44
+  local body = shade(p[1], 0.78)
   local sq = squash * 1.5
   local rx, ry = r, r
   if moving then
     if moving.dx ~= 0 then rx, ry = r * 1.2, r * 0.85 else rx, ry = r * 0.85, r * 1.2 end
   elseif sq > 0 then rx, ry = r * (1 + sq), r * (1 - sq * 0.8) end
   set_alpha(0.2); circle(cx + 3, cy + r * 0.8, r * 0.9, "#3E3358"); set_alpha(1)
-  ellipse(cx, cy, rx + 3, ry + 3, "#3E3358")
-  ellipse(cx, cy, rx, ry, p[1])
-  circle(cx - rx * 0.35, cy - ry * 0.4, r * 0.18, "white")
+  -- しずくの形 (上がとがる)。白いふちで、ぬった床の上でも見分けられるように
+  triangle(cx - rx * 0.6 - 4, cy - ry * 0.5, cx + rx * 0.6 + 4, cy - ry * 0.5, cx, cy - ry * 1.3 - 5, "#3E3358")
+  ellipse(cx, cy, rx + 5, ry + 5, "#3E3358")
+  triangle(cx - rx * 0.55, cy - ry * 0.6, cx + rx * 0.55, cy - ry * 0.6, cx, cy - ry * 1.27, "#FFFFFF")
+  ellipse(cx, cy, rx + 3, ry + 3, "#FFFFFF")
+  triangle(cx - rx * 0.5, cy - ry * 0.62, cx + rx * 0.5, cy - ry * 0.62, cx, cy - ry * 1.17, body)
+  ellipse(cx, cy, rx, ry, body)
+  set_alpha(0.35); ellipse(cx - rx * 0.15, cy - ry * 0.25, rx * 0.6, ry * 0.45, "#FFFFFF"); set_alpha(1)   -- とろっとしたつや
+  circle(cx - rx * 0.6, cy - ry * 0.35, r * 0.12, "white")
+  set_alpha(0.55)
+  circle(cx - r * 0.55, cy + r * 0.25, r * 0.14, "#FF6F91")
+  circle(cx + r * 0.55, cy + r * 0.25, r * 0.14, "#FF6F91")
+  set_alpha(1)
   -- 目 (進む方を見る)
   local ex, ey = face_dx * r * 0.25, face_dy * r * 0.2
   for _, s in ipairs({ -1, 1 }) do
-    circle(cx + s * r * 0.3 + ex, cy - r * 0.05 + ey, r * 0.2, "white")
-    circle(cx + s * r * 0.3 + ex * 1.4, cy - r * 0.05 + ey * 1.4, r * 0.1, "#2A2140")
+    circle(cx + s * r * 0.32 + ex, cy - r * 0.02 + ey, r * 0.26, "white")
+    circle(cx + s * r * 0.32 + ex * 1.5, cy - r * 0.02 + ey * 1.5, r * 0.13, "#2A2140")
   end
 end
 
@@ -297,20 +341,28 @@ function draw()
     local hover = button_at(mouse_x(), mouse_y())
     for _, b in ipairs(BUTTONS) do
       local dim = b.id == "undo" and #history == 0
-      rect(b.x, b.y, b.w, b.h, hover == b.id and not dim and "#E8E0F6" or "#FFFDF7")
-      rect_line(b.x, b.y, b.w, b.h, dim and "#D8D2C6" or "#8A7FA0", 2)
-      centered(b.label, b.x + b.w / 2, b.y + 11, 22, dim and "#B8B0A6" or "#5A4A7A")
+      -- 丸いボタン: 下に影、上は面の色。押せない時は薄く
+      local r = b.h / 2
+      if not dim then round_box(b.x, b.y + 4, b.w, b.h, r, "#3A2E52") end
+      round_box(b.x, b.y, b.w, b.h, r, dim and "#EEE9E0" or (hover == b.id and "#6E5C99" or "#5A4A7A"))
+      centered(b.label, b.x + b.w / 2, b.y + 11, 22, dim and "#C4BCB0" or "#FFFFFF")
     end
   end
 
   if state == "clear" then
+    -- 盤の下のほうに、角の丸いカードを出す (ぬり上げた盤が見えるように)
     local k = math.min(1, clear_t / 0.3)
-    set_alpha(k); rect(390, 210, 500, 290, "#FFFDF7")
-    rect_line(390, 210, 500, 290, paint_of(lv)[1], 4)
-    centered("ぬれた!", 640, 236, 56, "#5A4A7A")
-    for i = 1, 3 do star(560 + (i - 1) * 80, 350, 30, i <= stars_got and clear_t > 0.2 + i * 0.15) end
-    centered(moves .. " 手でクリア", 640, 396, 26, "#7A6E90")
-    centered(lv < #LEVELS and "Enter (タップ) つぎへ / R もう一度 / Esc もどる" or "Enter (タップ) で ステージ選びへ", 640, 446, 20, "#8A7FA0")
+    local p = paint_of(lv)
+    local x, w, h = 400, 480, 230
+    local y = 470 - (1 - k) * 40
+    set_alpha(k)
+    round_box(x, y + 8, w, h, 26, "#3A2E52")
+    round_box(x, y, w, h, 26, p[1])
+    round_box(x + 6, y + 6, w - 12, h - 12, 21, "#FFFDF7")
+    text("ぬれた!", 640 - text_width("ぬれた!", 50) / 2, y + 18, 50, p[1], "#3E3358")
+    for i = 1, 3 do star(560 + (i - 1) * 80, y + 112, 26, i <= stars_got and clear_t > 0.2 + i * 0.15) end
+    centered(moves .. " 手でクリア", 640, y + 146, 24, "#5A4A7A")
+    centered(lv < #LEVELS and "Enter (タップ) つぎへ / R もう一度 / Esc もどる" or "Enter (タップ) で ステージ選びへ", 640, y + 186, 18, "#7A6E90")
     set_alpha(1)
   end
 end

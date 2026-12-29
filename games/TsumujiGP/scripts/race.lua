@@ -296,16 +296,34 @@ local function draw_deco(d)
     circle(x, y, 18 * s, "#9E9E9E")
     circle(x - 5 * s, y - 5 * s, 8 * s, "#BDBDBD")
   elseif d.kind == "palm" then
-    circle(x + 8, y + 12, 30 * s, "#00000025")
+    -- ヤシ: 先のとがった葉を6枚。影→濃い葉→明るい葉の順に重ねる
+    local function leaf(a, len, wd, col, dx, dy)
+      local cx, cy = math.cos(a), math.sin(a)
+      local px, py = -cy, cx
+      polygon({ x + dx, y + dy,
+        x + dx + cx * len * 0.5 + px * wd, y + dy + cy * len * 0.5 + py * wd,
+        x + dx + cx * len, y + dy + cy * len,
+        x + dx + cx * len * 0.5 - px * wd, y + dy + cy * len * 0.5 - py * wd }, col)
+    end
+    for k = 0, 5 do leaf(k * 1.047 + d.c, 46 * s, 11 * s, "#00000022", 10, 14) end
+    for k = 0, 5 do leaf(k * 1.047 + d.c, 46 * s, 11 * s, "#1F7A45", 0, 0) end
     for k = 0, 5 do
       local a = k * 1.047 + d.c
-      line(x, y, x + math.cos(a) * 38 * s, y + math.sin(a) * 38 * s, "#2E8B57", 12 * s)
+      leaf(a + 0.08, 40 * s, 5 * s, "#3FA864", 0, 0)
+      line(x, y, x + math.cos(a) * 42 * s, y + math.sin(a) * 42 * s, "#17603A", 2)
     end
-    circle(x, y, 9 * s, "#8D6E63")
+    circle(x, y, 10 * s, "#8D6E63"); circle(x - 3 * s, y - 3 * s, 4 * s, "#A98B78")
   elseif d.kind == "pool" then
-    circle(x, y, 60 * s, "#4FC3F7")
-    circle(x, y, 48 * s, "#29B6F6")
-    circle(x - 15 * s, y - 15 * s, 10 * s, "#B3E5FC")
+    -- 潮だまり: ぬれた砂のふち → 浅い水 → 深い水。形は丸を3つ重ねて いびつに
+    local B = { { 0, 0, 1 }, { 34, 12, 0.7 }, { -26, 18, 0.62 } }
+    local function blob(r, col) for _, b in ipairs(B) do circle(x + b[1] * s, y + b[2] * s, r * b[3] * s, col) end end
+    blob(66, "#D4BC80")
+    blob(56, "#7FD3F0")
+    blob(42, "#3FB4E6")
+    local w = 0.5 + 0.5 * math.sin(time() * 2 + x * 0.01)
+    set_alpha(0.5 + 0.4 * w)
+    rect(x - 22 * s, y - 20 * s, 18 * s, 3, "#E6F7FF"); rect(x + 16 * s, y + 6 * s, 14 * s, 3, "#E6F7FF")
+    set_alpha(1)
   elseif d.kind == "shell" then
     circle(x, y, 7 * s, d.c == 1 and "#FFCCBC" or "#FFF3E0")
     circle(x, y, 3 * s, "#FFAB91")
@@ -313,7 +331,7 @@ local function draw_deco(d)
 end
 
 local function draw_car(c)
-  local sc = 1.5
+  local sc = 1.9
   local deg = math.deg(c.h)
   local w, h = 20 * sc, 34 * sc
   image(c.img, c.x - w / 2 + 4, c.y - h / 2 + 6, sc, deg, "#00000055")
@@ -324,11 +342,28 @@ local function draw_car(c)
     end
   end
   image(c.img, c.x - w / 2, c.y - h / 2, sc, deg)
+  if c.player then
+    -- 自分の車の目印: 上に黄色い ▼
+    local by = c.y - 52 + math.sin(time() * 6) * 3
+    triangle(c.x - 16, by - 18, c.x + 16, by - 18, c.x, by + 4, "#1A1A2E")
+    triangle(c.x - 12, by - 15, c.x + 12, by - 15, c.x, by, "#FFE14D")
+  end
 end
 
 function draw()
   local vx, vy, vw, vh = view()
   rect(vx - 20, vy - 20, vw + 40, vh + 40, tr.def.ground)
+  -- 芝刈りのしま (浜は波の跡): 世界に固定した ななめの帯を1本おきに明るく
+  local band = 140
+  local stripe = tr.def.ground_stripe or "#78C966"
+  local k0 = math.floor((vx + vy) / band) - 1
+  local k1 = math.floor((vx + vw + vy + vh) / band) + 1
+  for k = k0, k1 do
+    if k % 2 == 0 then
+      local d0, d1 = k * band, (k + 1) * band   -- x + y が d0〜d1 の帯
+      polygon({ d0 - vy + 20, vy - 20, d1 - vy + 20, vy - 20, d1 - (vy + vh) - 20, vy + vh + 20, d0 - (vy + vh) - 20, vy + vh + 20 }, stripe)
+    end
+  end
   -- 地面の模様
   local g = 160
   for gx = math.floor(vx / g) * g, vx + vw, g do
@@ -340,21 +375,27 @@ function draw()
   local s, N, W = tr.s, tr.N, tr.W
   local m = W + 40
   local function vis(p) return p.x > vx - m and p.x < vx + vw + m and p.y > vy - m and p.y < vy + vh + m end
-  -- 縁石
-  for k = 1, N do
-    local a, b = s[k], s[k % N + 1]
-    if vis(a) or vis(b) then
-      local col = (math.floor((k - 1) / 2) % 2 == 0) and "#E53935" or "#FAFAFA"
-      line(a.x, a.y, b.x, b.y, col, W + 22)
-      circle(a.x, a.y, W / 2 + 11, col)
-    end
-  end
   -- 道
   for k = 1, N do
     local a, b = s[k], s[k % N + 1]
     if vis(a) or vis(b) then
       line(a.x, a.y, b.x, b.y, "#5C6068", W)
       circle(a.x, a.y, W / 2, "#5C6068")
+    end
+  end
+  -- 縁石: 道の向きに直角な短冊を、中心線にそって赤白交互に (左右とも)
+  local function strip(a, b, o1, o2, col)
+    polygon({ a.x + a.nx * o1, a.y + a.ny * o1, b.x + b.nx * o1, b.y + b.ny * o1,
+              b.x + b.nx * o2, b.y + b.ny * o2, a.x + a.nx * o2, a.y + a.ny * o2 }, col)
+  end
+  for k = 1, N do
+    local a, b = s[k], s[k % N + 1]
+    if vis(a) or vis(b) then
+      local col = (math.floor((k - 1) / 2) % 2 == 0) and "#E53935" or "#F5F5F5"
+      for _, sg in ipairs({ 1, -1 }) do
+        strip(a, b, sg * (W / 2 - 6), sg * (W / 2 + 11), col)
+        strip(a, b, sg * (W / 2 - 8), sg * (W / 2 - 6), "#3E4048")   -- 道との段差の線
+      end
     end
   end
   -- 真ん中の点線

@@ -313,18 +313,99 @@ function update(dt)
 end
 
 -- 背景 (世界の後ろ)
-function draw()
-  local cave = rpg.map == "cave"
-  -- 空 (上から下へ 色を少しずつ変える)
-  local c1 = cave and { 18, 14, 28 } or { 90, 170, 235 }
-  local c2 = cave and { 52, 42, 70 } or { 215, 240, 255 }
-  for i = 0, 19 do
-    local k = i / 19
-    rect(0, i * 20, width(), 21, { math.floor(c1[1] + (c2[1] - c1[1]) * k), math.floor(c1[2] + (c2[2] - c1[2]) * k), math.floor(c1[3] + (c2[3] - c1[3]) * k) })
+local function grad(y0, y1, c1, c2, n)
+  local h = (y1 - y0) / n
+  for i = 0, n - 1 do
+    local k = i / (n - 1)
+    rect(0, y0 + i * h, width(), h + 1, { math.floor(c1[1] + (c2[1] - c1[1]) * k), math.floor(c1[2] + (c2[2] - c1[2]) * k), math.floor(c1[3] + (c2[3] - c1[3]) * k) })
   end
-  -- 地面
-  rect(0, 400, width(), height() - 400, cave and "#3A3048" or "#6FB85A")
-  rect(0, 400, width(), 6, cave and "#4C4060" or "#86CC6E")
+end
+
+-- なだらかな山並み (x ごとに sin を足した高さ)
+local function hills(base, amp, seed, col)
+  local pts = { 0, 400 }
+  for x = 0, width(), 32 do
+    local y = base - amp * (0.55 + 0.3 * math.sin(x * 0.006 + seed) + 0.15 * math.sin(x * 0.017 + seed * 2))
+    pts[#pts + 1] = x; pts[#pts + 1] = y
+  end
+  pts[#pts + 1] = width(); pts[#pts + 1] = 400
+  polygon(pts, col)
+end
+
+local function cloud(x, y, s)
+  set_alpha(0.9)
+  circle(x, y, 26 * s, "white"); circle(x + 30 * s, y - 12 * s, 32 * s, "white"); circle(x + 64 * s, y, 24 * s, "white")
+  rect(x, y, 64 * s, 24 * s, "white")
+  set_alpha(1)
+end
+
+local function field_bg()
+  grad(0, 400, { 74, 150, 228 }, { 206, 236, 255 }, 20)
+  local t = time()
+  cloud((120 + t * 8) % (width() + 300) - 150, 90, 1.1)
+  cloud((620 + t * 5) % (width() + 300) - 150, 60, 0.8)
+  cloud((960 + t * 10) % (width() + 300) - 150, 140, 0.7)
+  hills(330, 150, 1.3, "#9CC3E0")      -- 遠い山 (空にとける色)
+  hills(372, 90, 4.1, "#6FA88A")       -- 近い丘
+  -- 森の並び
+  for i = 0, 26 do
+    local x = i * 50 - 10 + (i * 37 % 3) * 6
+    local r = 22 + (i * 53 % 4) * 4
+    circle(x, 392 - r * 0.6, r, "#3F8A52")
+    circle(x - 6, 392 - r * 0.9, r * 0.5, "#4E9C5E")
+  end
+  -- 地面: 奥ほど細い横じまで、遠近を出す
+  grad(392, height(), { 98, 172, 80 }, { 76, 146, 64 }, 8)
+  rect(0, 392, width(), 4, "#8ACF6E")
+  for i, y in ipairs({ 420, 452, 500, 566, 650 }) do
+    set_alpha(0.18); rect(0, y, width(), 3 + i, "#3E7A3A")
+  end
+  set_alpha(1)
+  -- 戦う場所: 少し明るい土の楕円
+  set_alpha(0.3); ellipse(width() / 2, 418, 440, 26, "#C9B57A"); set_alpha(1)
+  -- 草の株
+  for i = 0, 30 do
+    local x = (i * 131) % width()
+    local y = 420 + (i * 71 % 280)
+    local s = 0.6 + (y - 420) / 280
+    triangle(x - 6 * s, y, x - 2 * s, y - 14 * s, x + 1 * s, y, "#3E8A3E")
+    triangle(x, y, x + 3 * s, y - 18 * s, x + 6 * s, y, "#4E9C48")
+    triangle(x + 4 * s, y, x + 9 * s, y - 12 * s, x + 10 * s, y, "#3E8A3E")
+  end
+end
+
+local function cave_bg()
+  grad(0, 400, { 16, 12, 26 }, { 46, 36, 64 }, 20)
+  -- 奥の岩かべ
+  hills(340, 180, 2.2, "#2A2238")
+  hills(380, 90, 5.7, "#352B48")
+  -- つらら
+  for i = 0, 18 do
+    local x = i * 72 + (i * 29 % 5) * 8
+    local h = 40 + (i * 47 % 5) * 22
+    triangle(x - 16, 0, x + 16, 0, x, h, "#251D33")
+    triangle(x - 6, 0, x + 4, 0, x - 1, h * 0.8, "#3A3050")
+  end
+  -- 光る水晶
+  for _, c in ipairs({ { 150, 360 }, { 1040, 350 }, { 1180, 372 } }) do
+    for k = 1, 16 do set_alpha(0.022); circle(c[1], c[2] - 30, 10 + k * 4, "#7FE0FF") end
+    set_alpha(1)
+    local x, y = c[1], c[2]
+    polygon({ x - 22, y - 50, x - 12, y - 32, x - 18, y, x - 28, y - 30 }, "#5CC4E8")
+    polygon({ x, y - 80, x + 18, y - 40, x, y, x - 18, y - 40 }, "#9EEBFF")
+    polygon({ x, y - 80, x + 18, y - 40, x, y }, "#5CC4E8")
+    polygon({ x - 4, y - 66, x + 2, y - 50, x - 6, y - 40 }, "#E8FBFF")
+  end
+  grad(392, height(), { 64, 54, 84 }, { 38, 32, 54 }, 8)
+  rect(0, 392, width(), 4, "#5A4C74")
+  for i = 0, 22 do
+    local x = (i * 149) % width(); local y = 420 + (i * 83 % 270)
+    set_alpha(0.5); ellipse(x, y, 10 + i % 3 * 6, 4 + i % 2 * 2, "#2A2238"); set_alpha(1)
+  end
+end
+
+function draw()
+  if rpg.map == "cave" then cave_bg() else field_bg() end
   set_alpha(0.25)
   for _, f in ipairs(foes or {}) do if f.hp > 0 then ellipse(f.x + f.w / 2, 392, f.w * 0.4, 18, "black") end end
   set_alpha(1)

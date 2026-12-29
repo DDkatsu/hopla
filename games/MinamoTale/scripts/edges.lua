@@ -1,0 +1,63 @@
+-- 地図のさかい目: 川岸のかげと白い波、道のふち、草むらのふち (タイルの上、人の下に描く)
+function start()
+  self.z = -999
+end
+
+local WATER = { ["~"] = true }
+local PATH = { [":"] = true, ["E"] = true, ["C"] = true }
+local GRASS = { ["."] = true, ["f"] = true }
+
+function draw()
+  local map = _G.mt_map
+  if not map then return end
+  local T = 48
+  local cx, cy = camera.x or width() / 2, camera.y or height() / 2
+  local c0 = math.max(1, math.floor((cx - width() / 2) / T))
+  local c1 = math.min(map.cols, math.ceil((cx + width() / 2) / T) + 1)
+  local r0 = math.max(1, math.floor((cy - height() / 2) / T))
+  local r1 = math.min(map.rows, math.ceil((cy + height() / 2) / T) + 1)
+  local t = time()
+  local function g(c, r) return map:get(c, r) end
+  for r = r0, r1 do
+    for c = c0, c1 do
+      local ch = g(c, r)
+      local x, y = (c - 1) * T, (r - 1) * T
+      if WATER[ch] then
+        -- 岸: 上と左右の岸にかげ、その内側に白い波
+        local up = g(c, r - 1); local lf = g(c - 1, r); local rt = g(c + 1, r); local dn = g(c, r + 1)
+        local function land(v) return v and not WATER[v] and v ~= "=" end
+        if land(up) then rect(x, y, T, 10, "#245A9C"); rect(x, y, T, 3, "#3E7A3A"); set_alpha(0.8); rect(x, y + 10, T, 3, "#CFEFFF"); set_alpha(1) end
+        if land(lf) then rect(x, y, 9, T, "#245A9C"); rect(x, y, 3, T, "#3E7A3A"); set_alpha(0.8); rect(x + 9, y, 3, T, "#CFEFFF"); set_alpha(1) end
+        if land(rt) then rect(x + T - 9, y, 9, T, "#245A9C"); rect(x + T - 3, y, 3, T, "#3E7A3A"); set_alpha(0.8); rect(x + T - 12, y, 3, T, "#CFEFFF"); set_alpha(1) end
+        if land(dn) then set_alpha(0.7); rect(x, y + T - 3, T, 3, "#CFEFFF"); set_alpha(1) end
+        -- 水面のきらめき
+        local k = (c * 7 + r * 13) % 5
+        local a = math.sin(t * 2 + c * 1.7 + r * 2.3)
+        if k == 0 and a > 0.3 then set_alpha(a - 0.3); rect(x + 14, y + 20, 10, 2, "white"); rect(x + 18, y + 18, 2, 2, "white"); set_alpha(1) end
+      elseif PATH[ch] then
+        -- 道のふち: 草とのさかいを少し暗く
+        set_alpha(0.55)
+        if GRASS[g(c, r - 1)] or g(c, r - 1) == "," then rect(x, y, T, 3, "#B8975C") end
+        if GRASS[g(c, r + 1)] or g(c, r + 1) == "," then rect(x, y + T - 3, T, 3, "#B8975C") end
+        if GRASS[g(c - 1, r)] or g(c - 1, r) == "," then rect(x, y, 3, T, "#B8975C") end
+        if GRASS[g(c + 1, r)] or g(c + 1, r) == "," then rect(x + T - 3, y, 3, T, "#B8975C") end
+        set_alpha(1)
+      elseif ch == "R" then
+        -- 屋根: てっぺんに棟、のき下に かげ、両はしは少し暗く
+        if g(c, r - 1) ~= "R" then rect(x, y, T, 8, "#7A2428"); rect(x, y + 2, T, 2, "#B0443C") end
+        if g(c, r + 1) ~= "R" then set_alpha(0.45); rect(x, y + T, T, 8, "#000000"); set_alpha(1) end
+        if g(c - 1, r) ~= "R" then set_alpha(0.25); rect(x, y, 6, T, "#000000"); set_alpha(1) end
+        if g(c + 1, r) ~= "R" then set_alpha(0.25); rect(x + T - 6, y, 6, T, "#000000"); set_alpha(1) end
+      elseif ch == "," then
+        -- 草むらの上のふちに、草の頭を並べて 境目をやわらかく
+        local up = g(c, r - 1)
+        if up and up ~= "," and up ~= "T" then
+          for i = 0, 5 do
+            local px = x + i * 8 + 2
+            rect(px, y - 4, 2, 6, "#4E9A48"); rect(px + 2, y - 2, 2, 4, "#3E8440"); rect(px, y - 5, 2, 2, "#8CCB6A")
+          end
+        end
+      end
+    end
+  end
+end

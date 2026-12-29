@@ -30,6 +30,7 @@ local score, lines, level, best = 0, 0, 1, 0
 local fall_t, lock_t, lock_moves = 0, 0, 0
 local das_dir, das_t = 0, 0
 local clearing_rows, clear_t, clear_bloom = {}, 0, {}
+local pop_t, pop_n = -9, 0      -- 点数の文字が続けて出た時に重ならないよう、少しずつ下へずらす
 local combo = 0
 local petals_bg = {}
 local over_t = 0
@@ -179,9 +180,12 @@ local function lock_piece()
     score = score + gain
     local midr = rows[math.ceil(#rows / 2)]
     local _, y = cell_xy(1, midr)
+    if time() - pop_t < 1 then pop_n = (pop_n + 1) % 3 else pop_n = 0 end
+    pop_t = time()
+    local py = math.min(y - 14, FY + 120 + pop_n * 96)
     if blooms > 0 then
       sound("sounds/bloom.wav", 0.8)
-      float_text("満開! +" .. gain, FX + COLS * CELL / 2, y - 10, "#FFE4F2", 40)
+      float_text("満開! +" .. gain, FX + COLS * CELL / 2, py, "#FFE4F2", 44)
       for _, r in ipairs(rows) do
         if bloom[r] then
           local _, ry = cell_xy(1, r)
@@ -192,9 +196,9 @@ local function lock_piece()
       flash("#FFE4F2", 0.3)
     else
       sound("sounds/clear.wav", 0.6)
-      float_text("+" .. gain, FX + COLS * CELL / 2, y - 10, "white", 34)
+      float_text("+" .. gain, FX + COLS * CELL / 2, py, "#FFF3B0", 44)
     end
-    if combo > 1 then float_text(combo .. " れんさ", FX + COLS * CELL / 2, y + 30, "#FFC93D", 26) end
+    if combo > 1 then float_text(combo .. " れんさ!", FX + COLS * CELL / 2, py + 48, "#FFFFFF", 34) end
     if #rows >= 3 then shake(6, 0.25) end
     for _, r in ipairs(rows) do
       for c = 1, COLS do
@@ -239,7 +243,7 @@ local function hard_drop()
   cur.y = gy
   score = score + d * 2
   local x = FX + (cur.x - 1) * CELL + cur.shape.n * CELL / 2
-  particles(x, FY + (gy + 1) * CELL, "dust", "#CDBFE6", 10)
+  particles(x, FY + (gy + 1) * CELL, "sparks", PETALS[cur.color].light, 8)
   shake(3, 0.12)
   lock_piece()
 end
@@ -333,13 +337,35 @@ function update(dt)
 end
 
 -- ===== 描く =====
-local function draw_cell(x, y, color, alpha)
+-- 小さな5枚の花 (ブロックの模様)
+local function flower(cx, cy, r, petal, heart)
+  for k = 0, 4 do
+    local a = -math.pi / 2 + k * math.pi * 2 / 5
+    circle(cx + math.cos(a) * r, cy + math.sin(a) * r, r * 0.72, petal)
+  end
+  circle(cx, cy, r * 0.55, heart)
+end
+
+-- 角を丸めた四角 (中を塗る)
+local function round_box(x, y, w, h, r, color)
+  rect(x + r, y, w - r * 2, h, color)
+  rect(x, y + r, w, h - r * 2, color)
+  circle(x + r, y + r, r, color); circle(x + w - r, y + r, r, color)
+  circle(x + r, y + h - r, r, color); circle(x + w - r, y + h - r, r, color)
+end
+
+local function draw_block(x, y, size, color)
   local p = PETALS[color]
+  local r = math.max(2, size * 0.18)
+  round_box(x + 1, y + 1, size - 2, size - 2, r, p.dark)
+  round_box(x + 2, y + 2, size - 4, size - 6, r - 1, p.base)
+  rect(x + r + 1, y + 3, size - r * 2 - 2, math.max(1, size * 0.08), p.light)   -- 上のつや
+  flower(x + size / 2, y + size / 2 - size * 0.02, size * 0.17, p.light, "#FFFFFF")
+end
+
+local function draw_cell(x, y, color, alpha)
   set_alpha(alpha or 1)
-  rect(x + 1, y + 1, CELL - 2, CELL - 2, p.dark)
-  rect(x + 2, y + 2, CELL - 5, CELL - 5, p.base)
-  rect(x + 5, y + 4, CELL - 14, 5, p.light)
-  circle(x + CELL / 2 + 1, y + CELL / 2 + 2, 4, p.light)
+  draw_block(x, y, CELL, color)
   set_alpha(1)
 end
 
@@ -351,18 +377,13 @@ local function draw_mini(piece, x, y, size)
     maxx, maxy = math.max(maxx, q[1]), math.max(maxy, q[2])
   end
   local bw, bh = (maxx - minx + 1) * size, (maxy - miny + 1) * size
-  local p = PETALS[piece.color]
   for _, q in ipairs(s.cells) do
-    local cx = x - bw / 2 + (q[1] - minx) * size
-    local cy = y - bh / 2 + (q[2] - miny) * size
-    rect(cx + 1, cy + 1, size - 2, size - 2, p.dark)
-    rect(cx + 2, cy + 2, size - 4, size - 4, p.base)
-    circle(cx + size / 2, cy + size / 2, size / 7, p.light)
+    draw_block(x - bw / 2 + (q[1] - minx) * size, y - bh / 2 + (q[2] - miny) * size, size, piece.color)
   end
 end
 
 local function panel(x, y, w, h)
-  set_alpha(0.55)
+  set_alpha(0.92)   -- 後ろの花びらが盤や文字の上に重なって見えないように
   rect(x, y, w, h, "#0E0A18")
   set_alpha(1)
   rect_line(x, y, w, h, "#4B3A6E", 2)
@@ -374,11 +395,38 @@ end
 
 function draw()
   -- 背景の花びら
+  -- くるくる回りながら舞う、先のとがった花びらの形
   for _, p in ipairs(petals_bg) do
-    set_alpha(0.35)
-    circle(p.x, p.y, p.s, PETALS[p.c].light)
+    local a = time() * (0.6 + p.v / 60) + p.ph
+    local ca, sa = math.cos(a), math.sin(a)
+    local len, wid = p.s * 2.2, p.s * 0.9 * (0.55 + 0.45 * math.abs(math.sin(time() * 1.3 + p.ph)))
+    local pts = {}
+    for k = 0, 11 do
+      local t = k / 11
+      local along, side = (t - 0.5) * len, math.sin(t * math.pi) ^ 0.8 * wid
+      pts[#pts + 1] = p.x + along * ca - side * sa
+      pts[#pts + 1] = p.y + along * sa + side * ca
+    end
+    for k = 11, 0, -1 do
+      local t = k / 11
+      local along, side = (t - 0.5) * len, -math.sin(t * math.pi) ^ 0.8 * wid * 0.7
+      pts[#pts + 1] = p.x + along * ca - side * sa
+      pts[#pts + 1] = p.y + along * sa + side * ca
+    end
+    set_alpha(0.4)
+    polygon(pts, PETALS[p.c].light)
   end
   set_alpha(1)
+
+  -- 左の欄: 題の下の飾りと、操作の説明のカード
+  for k = 0, 2 do flower(78 + k * 34, 120, 8, PETALS[k + 1].base, "#FFFFFF") end
+  text("花びらを積んで 列をそろえよう", 176, 111, 18, "#CDBFE6")
+  panel(44, 410, 384, 236)
+  rect(44, 410, 6, 236, "#FF6FAE")
+  -- 「満開」の見本: 同じ色の列
+  text("「満開」= 同じ色だけの1列", 60, 176, 18, "#9C8CC0")
+  for c = 0, 9 do draw_block(60 + c * 34, 202, 30, 1) end
+  text("スコア 3倍!", 60, 240, 20, "#FFB3D4")
 
   -- 盤面
   panel(FX - 8, FY - 8, COLS * CELL + 16, ROWS * CELL + 16)
@@ -396,11 +444,13 @@ function draw()
         if v ~= 0 then
           local x, y = cell_xy(c, r)
           if flashing then
+            -- 消える列: ブロックがふくらみながら、その花の色に光って消える (白く塗りつぶさない)
             local k = clear_t / 0.35
-            draw_cell(x, y, v, 1 - k)
-            set_alpha(1 - k)
-            rect(x, y, CELL, CELL, clear_bloom[r] and "#FFE4F2" or "white")
+            local grow = k * 6
+            set_alpha((1 - k) * 0.55)
+            round_box(x + 1 - grow, y + 1 - grow, CELL - 2 + grow * 2, CELL - 2 + grow * 2, 8, PETALS[v].light)
             set_alpha(1)
+            draw_cell(x, y, v, 1 - k)
           else
             draw_cell(x, y, v)
           end
@@ -416,8 +466,13 @@ function draw()
       local r = gy + p[2]
       if r >= 1 then
         local x, y = cell_xy(cur.x + p[1], r)
-        set_alpha(0.3)
-        rect_line(x + 2, y + 2, CELL - 4, CELL - 4, PETALS[cur.color].light, 2)
+        local gc = PETALS[cur.color].base
+        set_alpha(0.32)
+        rect(x + 7, y + 2, CELL - 14, CELL - 4, gc)   -- 角の丸い形 (重なりで濃くならないよう3枚に分けて塗る)
+        rect(x + 2, y + 7, 5, CELL - 14, gc)
+        rect(x + CELL - 7, y + 7, 5, CELL - 14, gc)
+        set_alpha(0.5)
+        circle(x + CELL / 2, y + CELL / 2, 4, PETALS[cur.color].light)
         set_alpha(1)
       end
     end
@@ -453,22 +508,35 @@ function draw()
   row("レベル", level, "#A9DBFF")
   row("ベスト", best, "#FFB3D4")
 
-  -- 状態ごとの表示
+  -- 状態ごとの表示 (盤の上にカードを出す)
   local cx = FX + COLS * CELL / 2
+  local function card(y, h, edge)
+    local x, w = FX + 14, COLS * CELL - 28
+    set_alpha(0.5); round_box(x + 4, y + 6, w, h, 12, "#05030A"); set_alpha(1)
+    round_box(x, y, w, h, 12, edge)
+    round_box(x + 3, y + 3, w - 6, h - 6, 10, "#1A1230")
+  end
+  local function button(label, y)
+    local w = text_width(label, 20) + 44
+    local on = math.floor(time() * 2) % 2 == 0
+    round_box(cx - w / 2, y, w, 40, 20, on and "#FF8FC0" or "#E0609A")
+    text(label, cx - text_width(label, 20) / 2, y + 9, 20, "#2A0E1E")
+  end
   if state == "title" then
-    set_alpha(0.75); rect(FX, FY + 210, COLS * CELL, 200, "#140E22"); set_alpha(1)
-    centered("ペタルドロップ", cx, FY + 236, 40, "#FFD6EC")
-    centered("花びらを積んで 列をそろえよう", cx, FY + 296, 20, "#CDBFE6")
-    if math.floor(time() * 2) % 2 == 0 then centered("Enter / スペースで はじめる", cx, FY + 346, 22, "white") end
+    card(FY + 186, 240, "#FF6FAE")
+    for k = 0, 2 do flower(cx - 40 + k * 40, FY + 216, 10, PETALS[k + 1].base, "#FFFFFF") end
+    centered("ペタルドロップ", cx, FY + 244, 36, "#FFD6EC")
+    centered("花びらを積んで 列をそろえよう", cx, FY + 298, 18, "#CDBFE6")
+    button("Enter で はじめる", FY + 350)
   elseif state == "pause" then
-    set_alpha(0.7); rect(FX, FY + 260, COLS * CELL, 110, "#140E22"); set_alpha(1)
-    centered("ひとやすみ", cx, FY + 280, 38, "white")
-    centered("P でつづける", cx, FY + 330, 20, "#CDBFE6")
+    card(FY + 250, 130, "#A9DBFF")
+    centered("ひとやすみ", cx, FY + 272, 38, "white")
+    centered("P でつづける", cx, FY + 326, 20, "#CDBFE6")
   elseif state == "over" then
-    set_alpha(0.8); rect(FX, FY + 190, COLS * CELL, 250, "#140E22"); set_alpha(1)
-    centered("おしまい", cx, FY + 214, 42, "#FFB3D4")
-    centered("スコア " .. score, cx, FY + 276, 30, "#FFE69A")
-    if score >= best and score > 0 then centered("ベスト更新!", cx, FY + 318, 24, "#FFC93D") end
-    if math.floor(time() * 2) % 2 == 0 then centered("Enter でもう一度", cx, FY + 376, 22, "white") end
+    card(FY + 170, 290, "#FFB3D4")
+    centered("おしまい", cx, FY + 192, 42, "#FFB3D4")
+    centered("スコア " .. score, cx, FY + 256, 30, "#FFE69A")
+    if score >= best and score > 0 then centered("ベスト更新!", cx, FY + 300, 24, "#FFC93D") end
+    if over_t > 1 then button("Enter で もう一度", FY + 390) end
   end
 end

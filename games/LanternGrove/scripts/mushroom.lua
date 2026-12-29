@@ -15,6 +15,7 @@ function update(dt)
   if not active or dying then return end
   local run = _G.run
   if run.over or run.cleared then return end
+  self.light = _G.lg_near(self) and 58 or 0   -- どくきのこは自分でぼんやり光る
   vy = math.min(vy + 2300 * dt, 900)
   local hx, hy = move(self, dir * 70 * dt, vy * dt)
   if hy then vy = 0 end
@@ -27,6 +28,7 @@ function update(dt)
   if hit(p.x, p.y, 30, 44, self.x + 6, self.y + 14, self.w - 12, self.h - 14) then
     if send(p, "stomp_check", self) then
       dying = true
+      self.light = 0
       sound("sounds/stomp.wav", 0.5)
       particles(self.x + 24, self.y + 30, "smoke")
       stop_animate(self)
