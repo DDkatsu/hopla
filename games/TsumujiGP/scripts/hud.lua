@@ -5,9 +5,18 @@ local function ctext(s, y, size, col, out)
   text(s, width() / 2 - text_width(s, size) / 2, y, size, col, out or "#1A1A2E")
 end
 
-local function panel(x, y, w, h)
-  rect(x, y, w, h, "#10142AC0")
-  rect_line(x, y, w, h, "#FFFFFF40", 2)
+-- 角の丸い札 (不透明。後ろの木や道が透けて読みにくくならないように)
+local function rbox(x, y, w, h, r, col)
+  rect(x + r, y, w - r * 2, h, col)
+  rect(x, y + r, r, h - r * 2, col); rect(x + w - r, y + r, r, h - r * 2, col)
+  circle(x + r, y + r, r, col); circle(x + w - r, y + r, r, col)
+  circle(x + r, y + h - r, r, col); circle(x + w - r, y + h - r, r, col)
+end
+
+local function panel(x, y, w, h, accent)
+  rbox(x - 3, y - 3, w + 6, h + 6, 14, "#F4F6FA")   -- 白いふち
+  rbox(x, y, w, h, 11, "#161B33")
+  rect(x + 11, y + h - 6, w - 22, 3, accent or "#E53935")   -- 下の色の線
 end
 
 local SUF = { "ばん", "ばん", "ばん", "ばん" }
@@ -17,7 +26,7 @@ local function minimap(R)
   local tr = R.tr
   local W, H = 230, 170
   local x0, y0 = width() - W - 20, 20
-  panel(x0, y0, W, H)
+  panel(x0, y0, W, H, "#4FC3F7")
   local sx = (W - 30) / (tr.maxx - tr.minx)
   local sy = (H - 30) / (tr.maxy - tr.miny)
   local sc = math.min(sx, sy)
@@ -46,11 +55,11 @@ local function speedo(R)
   local p = R.player
   local kmh = math.floor(math.max(0, p.fwd or 0) * 0.42)
   local x, y = 24, height() - 96
-  panel(x, y, 250, 72)
+  panel(x, y, 250, 72, p.boost > 0 and "#FFB300" or "#4FC3F7")
   text(tostring(kmh), x + 18, y + 8, 48, p.boost > 0 and "#FFE45C" or "white")
   text("km/h", x + 18 + text_width(tostring(kmh), 48) + 8, y + 34, 22, "#B0BEC5")
   local f = math.min(1, (p.fwd or 0) / 780)
-  rect(x + 150, y + 22, 84, 14, "#00000080")
+  rect(x + 150, y + 22, 84, 14, "#0A0D1C")
   rect(x + 150, y + 22, 84 * math.max(0, f), 14, p.boost > 0 and "#FFB300" or "#4FC3F7")
   if p.off then text("コース外!", x + 150, y + 42, 20, "#FF8A80") end
 end
@@ -91,12 +100,14 @@ function draw()
   if not R then return end
   local p = R.player
   -- 順位
-  panel(20, 20, 230, 120)
+  panel(20, 20, 230, 120, PCOL[p.place])
   local place = tostring(p.place)
-  text(place, 36, 22, 84, PCOL[p.place] or "white", "#000000")
-  text("位 / " .. #R.cars, 36 + text_width(place, 84) + 6, 76, 28, "white")
+  circle(78, 78, 46, PCOL[p.place] or "white"); circle(78, 78, 40, "#161B33")
+  text(place, 78 - text_width(place, 72) / 2, 36, 72, PCOL[p.place] or "white")
+  text("位", 134, 42, 34, "white")
+  text("/ " .. #R.cars, 134, 86, 24, "#9AA6C8")
   -- 周回とタイム
-  panel(266, 20, 300, 120)
+  panel(266, 20, 300, 120, "#FFE45C")
   local lap = math.min(T.LAPS, math.max(1, p.laps + 1))
   text("ラップ " .. lap .. " / " .. T.LAPS, 284, 30, 30, "white")
   text(T.fmt(p.done and p.time or R.t), 284, 68, 34, "#FFE45C")
