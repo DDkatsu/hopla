@@ -281,9 +281,25 @@ local function dashboard()
   line(W, 0, W - 150, 560, "#14141C", 60)
   rect(0, 0, W, 26, "#14141C")
   -- バックミラー
-  rect(W / 2 - 150, 22, 300, 64, "#14141C")
-  rect(W / 2 - 140, 28, 280, 52, "#6E5E86")
-  rect(W / 2 - 140, 56, 280, 24, "#7A7A82")
+  -- 枠 (角を丸めた黒いふち)
+  local mx0, my0, mw, mh = W / 2 - 140, 28, 280, 52
+  rect(W / 2 - 150, 26, 300, 56, "#14141C"); rect(W / 2 - 146, 20, 292, 68, "#14141C")
+  circle(W / 2 - 142, 28, 8, "#14141C"); circle(W / 2 + 142, 28, 8, "#14141C")
+  circle(W / 2 - 142, 80, 8, "#14141C"); circle(W / 2 + 142, 80, 8, "#14141C")
+  -- うしろの景色: 夕焼けの空・山・道 (自分が走ったぶん、点線が流れる)
+  local hz = my0 + 24
+  local skyc = { { 70, 58, 120 }, { 150, 96, 130 }, { 220, 140, 120 } }
+  for i, c in ipairs(skyc) do rect(mx0, my0 + (i - 1) * 8, mw, 9, c) end
+  polygon({ mx0, hz, mx0 + 40, hz - 12, mx0 + 90, hz - 4, mx0 + 150, hz - 14, mx0 + 210, hz - 5, mx0 + mw, hz - 10, mx0 + mw, hz }, "#5A3E6E")
+  rect(mx0, hz, mw, mh - 24, "#3E7A4A")
+  polygon({ W / 2 - 14, hz, W / 2 + 14, hz, mx0 + mw - 24, my0 + mh, mx0 + 24, my0 + mh }, "#6A6A74")
+  line(W / 2 - 14, hz, mx0 + 24, my0 + mh, "#E8E8EE", 2); line(W / 2 + 14, hz, mx0 + mw - 24, my0 + mh, "#E8E8EE", 2)
+  local ph = (G.pos / 400) % 1
+  for k = 0, 2 do
+    local t1 = ((k + ph) / 3) ^ 1.6
+    local t2 = math.min(1, t1 + 0.08)
+    line(W / 2, hz + (mh - 24) * t1, W / 2, hz + (mh - 24) * t2, "#F0F0F0", 1 + t1 * 3)
+  end
   local myz = (G.pos + PLAYER_Z) % Road.LEN
   for _, c in ipairs(G.cars) do
     local back = (myz - c.z) % Road.LEN
@@ -292,6 +308,8 @@ local function dashboard()
       image(c.img, W / 2 - c.offset * 90 - 32 * s * 0.8, 66 - 40 * s * 0.8, s * 0.8)
     end
   end
+  -- ガラスの光り
+  set_alpha(0.12); polygon({ mx0 + 30, my0, mx0 + 70, my0, mx0 + 30, my0 + mh, mx0, my0 + mh }, "white"); set_alpha(1)
   -- ダッシュボード
   ellipse(W / 2, 760, 820, 240, "#26262E")
   ellipse(W / 2, 770, 800, 222, "#30303A")
