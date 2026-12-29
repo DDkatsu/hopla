@@ -563,24 +563,53 @@ function draw_ui()
   local py = h / 2 + G.pitch * 4
   line(w / 2 - ox, py - oy, w / 2 - ox * 0.45, py - oy * 0.45, "#B2FF5980", 2)
   line(w / 2 + ox * 0.45, py + oy * 0.45, w / 2 + ox, py + oy, "#B2FF5980", 2)
-  -- 操縦席のわく
-  polygon({ 0, h, 0, h - 180, 240, h - 124, w - 240, h - 124, w, h - 180, w, h }, "#22303A")
-  line(240, h - 124, w - 240, h - 124, "#4A5A66", 3)
-  polygon({ 0, 0, 140, 0, 0, 280 }, "#22303A")
-  polygon({ w, 0, w - 140, 0, w, 280 }, "#22303A")
-  line(140, 0, 0, 280, "#4A5A66", 4)
-  line(w - 140, 0, w, 280, "#4A5A66", 4)
+  -- 操縦席のわく (ゆれても空がのぞかないよう、画面の外まで描く)
+  local E = 120
+  -- 窓の柱: 外の影→本体→内側の光る縁
+  polygon({ -E, -E, 160, -E, -E, 330 }, "#141C24")
+  polygon({ -E, -E, 140, -E, -E, 300 }, "#2A3844")
+  polygon({ -E, -E, 112, -E, -E, 250 }, "#22303A")
+  line(140, -E, -E, 300, "#5E7484", 3)
+  line(160, -E, -E, 330, "#0C1218", 3)
+  polygon({ w + E, -E, w - 160, -E, w + E, 330 }, "#141C24")
+  polygon({ w + E, -E, w - 140, -E, w + E, 300 }, "#2A3844")
+  polygon({ w + E, -E, w - 112, -E, w + E, 250 }, "#22303A")
+  line(w - 140, -E, w + E, 300, "#5E7484", 3)
+  line(w - 160, -E, w + E, 330, "#0C1218", 3)
+  -- 計器板: 上のふち→本体の段→下ほど暗く
+  polygon({ -E, h + E, -E, h - 200, 240, h - 136, w - 240, h - 136, w + E, h - 200, w + E, h + E }, "#151E26")
+  polygon({ -E, h + E, -E, h - 190, 244, h - 128, w - 244, h - 128, w + E, h - 190, w + E, h + E }, "#2A3844")
+  polygon({ -E, h + E, -E, h - 172, 250, h - 112, w - 250, h - 112, w + E, h - 172, w + E, h + E }, "#22303A")
+  line(244, h - 128, w - 244, h - 128, "#6E8696", 2)
+  line(-E, h - 190, 244, h - 128, "#6E8696", 2)
+  line(w - 244, h - 128, w + E, h - 190, "#6E8696", 2)
+  -- 計器の窓 (暗いガラスに細い枠)
+  local function pane(x, y, pw, ph)
+    rect(x - 2, y - 2, pw + 4, ph + 4, "#0C1218")
+    rect(x, y, pw, ph, "#0B1A1A")
+    rect(x, y, pw, 2, "#1E3A34")
+  end
+  pane(28, h - 92, 230, 76)
+  pane(278, h - 112, 330, 96)
+  pane(628, h - 112, 330, 96)
+  for _, sx in ipairs({ 22, 264, 614, 964 }) do circle(sx, h - 12, 3, "#4A5A66") end
   -- 計器
-  text("HP", 290, h - 104, 22, "#B2FF59")
+  text("HP", 294, h - 104, 22, "#B2FF59")
   rect(340, h - 102, 220, 20, "#0A1A10")
-  rect(340, h - 102, 220 * G.hp / 100, 20, G.hp > 50 and "#66BB6A" or (G.hp > 25 and "#FFCA28" or "#EF5350"))
-  text(string.format("SPD %3d  ALT %4d", math.floor(G.speed * 3.6), math.floor(G.y)), 290, h - 66, 26, "#B2FF59")
-  text("SCORE " .. G.score, 640, h - 106, 26, "#FFFFFF")
+  local hpc = G.hp > 50 and "#66BB6A" or (G.hp > 25 and "#FFCA28" or "#EF5350")
+  rect(340, h - 102, 220 * G.hp / 100, 20, hpc)
+  rect(340, h - 102, 220 * G.hp / 100, 4, "#FFFFFF50")
+  for i = 1, 9 do rect(340 + i * 22, h - 102, 1, 20, "#0A1A1080") end
+  text(string.format("SPD %3d  ALT %4d", math.floor(G.speed * 3.6), math.floor(G.y)), 294, h - 64, 26, "#B2FF59")
+  text("SCORE " .. G.score, 644, h - 106, 26, "#FFFFFF")
   local mready = G.mcool <= 0
-  text(mready and "MISSILE OK" or "MISSILE ...", 640, h - 66, 24, mready and "#FFEB3B" or "#78909C")
-  text("WAVE " .. math.max(1, G.wave) .. "/3   敵 " .. #G.enemies, 40, h - 70, 22, "#E3F2FD")
-  text(string.format("%d:%04.1f", math.floor(G.t / 60), G.t % 60), 40, h - 40, 20, "#B0BEC5")
-  radar(w - 110, h - 110, 82)
+  rect(644, h - 62, 12, 22, mready and "#FFEB3B" or "#3A4A52")
+  text(mready and "MISSILE OK" or "MISSILE ...", 664, h - 64, 24, mready and "#FFEB3B" or "#78909C")
+  text("WAVE " .. math.max(1, G.wave) .. "/3   敵 " .. #G.enemies, 42, h - 84, 22, "#E3F2FD")
+  text(string.format("%d:%04.1f", math.floor(G.t / 60), G.t % 60), 42, h - 50, 20, "#B0BEC5")
+  circle(w - 112, h - 96, 90, "#0C1218")
+  circle(w - 112, h - 96, 86, "#3A4A56")
+  radar(w - 112, h - 96, 80)
   if G.hurt > 0 then rect(0, 0, w, h, { 255, 30, 30, math.floor(G.hurt * 250) }) end
   if G.msg and G.msg_t > 0 then ctext(G.msg, 70, 32, "white") end
   if G.y < math.max(height_at(G.x, G.z), 0) + 35 and G.state == "play" and math.floor(time() * 4) % 2 == 0 then
