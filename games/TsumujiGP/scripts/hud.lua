@@ -68,16 +68,22 @@ local function result(R)
   local t = math.min(1, R.result_t / 0.4)
   local w, h = 660, 480
   local x, y = width() / 2 - w / 2, height() / 2 - h / 2 + (1 - t) * 60
-  set_alpha(t * 0.55); rect(0, 0, width(), height(), "#0A0D1C"); set_alpha(t)
+  set_alpha(t * 0.7); rect(0, 0, width(), height(), "#0B0F24"); set_alpha(t)
   local me = R.player.place
   local win = me == 1
   -- 優勝なら紙ふぶき
   if win then
-    for i = 1, 40 do
-      local fx = (i * 97 + R.result_t * (40 + i % 5 * 20)) % width()
-      local fy = (i * 53 + R.result_t * (120 + i % 7 * 30)) % height()
-      local cols = { "#FFD54F", "#E53935", "#4FC3F7", "#66BB6A", "#FFFFFF" }
-      rect(fx, fy, 8, 14, cols[i % 5 + 1])
+    local cols = { "#FFD54F", "#E53935", "#4FC3F7", "#66BB6A", "#FFFFFF" }
+    for i = 1, 70 do
+      -- 上から落ちて、ひらひら回る (はじめは上半分に多い)
+      local sp = 90 + (i * 37 % 7) * 25
+      local fx = (i * 97 + math.sin(R.result_t * 2 + i) * 30) % width()
+      local fy = ((i * 53) % 420 - 200 + R.result_t * sp) % (height() + 40) - 20
+      local a = R.result_t * (2 + i % 4) + i
+      local ca, sa = math.cos(a), math.sin(a)
+      local hw, hh = 6, 3 * math.abs(math.cos(R.result_t * 5 + i)) + 1
+      polygon({ fx - ca * hw + sa * hh, fy - sa * hw - ca * hh, fx + ca * hw + sa * hh, fy + sa * hw - ca * hh,
+                fx + ca * hw - sa * hh, fy + sa * hw + ca * hh, fx - ca * hw - sa * hh, fy - sa * hw + ca * hh }, cols[i % 5 + 1])
     end
   end
   rbox(x + 8, y + 12, w, h, 18, "#05070F")
@@ -85,9 +91,18 @@ local function result(R)
   rbox(x, y, w, h, 18, "#161B33")
   -- 見出しのリボン
   local head = win and "優勝!" or (me .. "位でゴール")
-  local hw = text_width(head, 52) + 90
-  rbox(x + w / 2 - hw / 2, y - 30, hw, 74, 16, win and "#E53935" or "#3949AB")
-  text(head, x + w / 2 - text_width(head, 52) / 2, y - 22, 52, win and "#FFE45C" or "white", "#000000")
+  -- リボン: 後ろに折り返し、両はしに V の切れ込み。縦の中心をパネルの上の線に合わせる
+  local hw = text_width(head, 50) + 80
+  local rx, ry, rh = x + w / 2 - hw / 2, y - 34, 68
+  local main, back = win and "#E53935" or "#3949AB", win and "#B71C1C" or "#283593"
+  for _, sd in ipairs({ -1, 1 }) do
+    local ex = sd < 0 and rx - 44 or rx + hw + 44
+    local ix = sd < 0 and rx + 10 or rx + hw - 10
+    polygon({ ix, ry + 12, ex, ry + 12, ex + sd * -16, ry + 12 + rh / 2, ex, ry + 12 + rh, ix, ry + 12 + rh }, back)
+  end
+  rect(rx, ry, hw, rh, main)
+  rect(rx, ry + rh - 4, hw, 4, back)
+  text(head, x + w / 2 - text_width(head, 50) / 2, ry + 8, 50, win and "#FFE14D" or "white", "#7A1010")
   for i, c in ipairs(R.ranking) do
     local yy = y + 74 + (i - 1) * 56
     rbox(x + 28, yy - 6, w - 56, 48, 10, c.player and "#2E3A6E" or "#1D2342")
@@ -119,6 +134,7 @@ function draw()
   local R = _G.race
   if not R then return end
   local p = R.player
+  if R.state == "result" then result(R); return end
   -- 順位
   panel(20, 20, 230, 120, PCOL[p.place])
   local place = tostring(p.place)

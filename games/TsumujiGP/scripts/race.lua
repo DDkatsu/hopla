@@ -331,7 +331,7 @@ local function draw_deco(d)
 end
 
 local function draw_car(c)
-  local sc = 1.5
+  local sc = 1.9
   local deg = math.deg(c.h)
   local w, h = 20 * sc, 34 * sc
   image(c.img, c.x - w / 2 + 4, c.y - h / 2 + 6, sc, deg, "#00000055")
@@ -342,6 +342,12 @@ local function draw_car(c)
     end
   end
   image(c.img, c.x - w / 2, c.y - h / 2, sc, deg)
+  if c.player then
+    -- 自分の車の目印: 上に黄色い ▼
+    local by = c.y - 52 + math.sin(time() * 6) * 3
+    triangle(c.x - 16, by - 18, c.x + 16, by - 18, c.x, by + 4, "#1A1A2E")
+    triangle(c.x - 12, by - 15, c.x + 12, by - 15, c.x, by, "#FFE14D")
+  end
 end
 
 function draw()
@@ -369,28 +375,27 @@ function draw()
   local s, N, W = tr.s, tr.N, tr.W
   local m = W + 40
   local function vis(p) return p.x > vx - m and p.x < vx + vw + m and p.y > vy - m and p.y < vy + vh + m end
-  -- 縁石
+  -- 道
   for k = 1, N do
     local a, b = s[k], s[k % N + 1]
     if vis(a) or vis(b) then
-      local col = (math.floor((k - 1) / 2) % 2 == 0) and "#E53935" or "#FAFAFA"
-      line(a.x, a.y, b.x, b.y, col, W + 22)
-      circle(a.x, a.y, W / 2 + 11, col)
+      line(a.x, a.y, b.x, b.y, "#5C6068", W)
+      circle(a.x, a.y, W / 2, "#5C6068")
     end
   end
-  -- 道 (ふちに白い線を残して、内側をアスファルトに)
-  for k = 1, N do
-    local a, b = s[k], s[k % N + 1]
-    if vis(a) or vis(b) then
-      line(a.x, a.y, b.x, b.y, "#F2F2F2", W)
-      circle(a.x, a.y, W / 2, "#F2F2F2")
-    end
+  -- 縁石: 道の向きに直角な短冊を、中心線にそって赤白交互に (左右とも)
+  local function strip(a, b, o1, o2, col)
+    polygon({ a.x + a.nx * o1, a.y + a.ny * o1, b.x + b.nx * o1, b.y + b.ny * o1,
+              b.x + b.nx * o2, b.y + b.ny * o2, a.x + a.nx * o2, a.y + a.ny * o2 }, col)
   end
   for k = 1, N do
     local a, b = s[k], s[k % N + 1]
     if vis(a) or vis(b) then
-      line(a.x, a.y, b.x, b.y, "#5C6068", W - 12)
-      circle(a.x, a.y, W / 2 - 6, "#5C6068")
+      local col = (math.floor((k - 1) / 2) % 2 == 0) and "#E53935" or "#F5F5F5"
+      for _, sg in ipairs({ 1, -1 }) do
+        strip(a, b, sg * (W / 2 - 6), sg * (W / 2 + 11), col)
+        strip(a, b, sg * (W / 2 - 8), sg * (W / 2 - 6), "#3E4048")   -- 道との段差の線
+      end
     end
   end
   -- 真ん中の点線
