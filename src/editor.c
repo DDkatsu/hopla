@@ -3687,7 +3687,16 @@ static void drawPickerBody(float W, float H) {
             const char *nm = GetFileName(projList[i]);
             float used = fminf(tw(nm, 17), nameW * 0.6f) + 12 * k;
             if (par[0] && nameW - used > 40 * k) { txtFit(TextFormat("(%s)", par), it.x + 42 * k + used, it.y + (it.height - 14 * k) / 2 - 1, 14, SUB, nameW - used); nameW = used - 6 * k; }
-            if (h) { snprintf(hb, sizeof hb, T("ドキュメント/Hopla の外にあるプロジェクト: %s"), projList[i]); hintText = hb; }
+            if (h) {   // 長い場所は、大事な終わりの方 (プロジェクトの名前) が見えるように先頭を「…」で縮める
+                const char *pp = projList[i]; float avail = cw - 80 * k;
+                snprintf(hb, sizeof hb, T("ドキュメント/Hopla の外にあるプロジェクト: %s"), pp);
+                while (tw(hb, 15) > avail && strlen(pp) > 8) {
+                    do pp++; while ((*pp & 0xC0) == 0x80);
+                    char tail[1100]; snprintf(tail, sizeof tail, "…%s", pp);
+                    snprintf(hb, sizeof hb, T("ドキュメント/Hopla の外にあるプロジェクト: %s"), tail);
+                }
+                hintText = hb;
+            }
         }
         txtFit(GetFileName(projList[i]), it.x + 42 * k, it.y + (it.height - 17 * k) / 2 - 1, 17, h ? C_CYAN_DARK : C_TEXT, nameW);
         if (h && mPressed) { mouseUsed = true; char d[2048]; snprintf(d, sizeof d, "%s", projList[i]); openProject(d); ui_clip_end(); return; }

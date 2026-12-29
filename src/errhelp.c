@@ -246,6 +246,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("near '<\\") && (HAS("unexpected symbol") || HAS("expected"))) ID("fullwidth");
     else if (e->code[0] && otherLangOp(m, e->code, nm, sizeof nm)) { ID(otherLangOp(m, e->code, nm, sizeof nm)); snprintf(e->name, sizeof e->name, "%s", nm); }
     else if (HAS("table index is nil")) ID("index_key_nil");
+    else if (HAS("table index is NaN")) ID("index_nan");   // grid[x / 0] など、0/0 になった数を鍵にした
     else if (HAS("attempt to divide by zero") || HAS("attempt to perform 'n%%0'")) ID("div_zero");
     else if (HAS("attempt to call a nil value")) {
         if (quoted(m, "(global", nm, sizeof nm)) { ID("call_nil_global"); snprintf(e->name, sizeof e->name, "%s", nm); }
