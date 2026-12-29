@@ -128,8 +128,8 @@ local function drive(dt)
       gas = true
     else
       left = key("left"); right = key("right")
-      gas = key("up") or key("z")
-      brake = key("down") or key("x")
+      gas = key("up") or key("z") or key("space")       -- space = 画面の A ボタン
+      brake = key("down") or key("x") or key("enter")   -- enter = 画面の B ボタン
     end
   elseif G.state == "title" then
     local ahead = Road.find(G.pos + PLAYER_Z + Road.SEG * 5)
@@ -460,7 +460,7 @@ function draw()
     rect(0, 596, W, 3, "#FF8A50")
     rect(0, 599, W, 1, "#FFD54F80")
     if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 612, 34, "#FFFFFF", "#7A2A1A") end
-    ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル   P 一時停止", 660, 20, "#D8D8EC")
+    ctext("↑ / Z / A アクセル   ↓ / X / B ブレーキ   ← → ハンドル   P 一時停止", 660, 20, "#D8D8EC")
     local s = "ベストラップ " .. fmt(G.best_lap) .. "    ベストタイム " .. fmt(G.best_total)
     ctext(s, 688, 20, "#FFD9A0")
     text("ver 1.1", W - text_width("ver 1.1", 18) - 16, H - 18 - 12, 18, "#9A90B8")   -- このゲームの版 (project.lua の version と同じにする)

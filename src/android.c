@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <android_native_app_glue.h>
+#include <jni.h>
 
 struct android_app *GetAndroidApp(void);   // raylib (rcore_android.c)
 
@@ -99,6 +100,76 @@ const char *android_prepare(void) {
     static char ret[1100];
     snprintf(ret, sizeof ret, "%s", gd);
     return ret;
+}
+
+// 戻る・ホームのボタンの帯 (ナビゲーションバー) や カメラの切り欠き で隠れる幅を調べる。
+//   窓がその下まで広がる端末 (Xperia など) では、画面ボタンを帯の下に置くと押せなかった
+//   Java の View.getRootWindowInsets() を JNI で読む (読むだけなので UI の糸でなくてよい)。1 秒ごとに調べ直す
+static float insL, insT, insR, insB;
+static int insWait = 0;
+
+static int callInt(JNIEnv *env, jobject o, const char *name) {
+    jclass c = (*env)->GetObjectClass(env, o);
+    jmethodID m = (*env)->GetMethodID(env, c, name, "()I");
+    int v = 0;
+    if (m && !(*env)->ExceptionCheck(env)) v = (*env)->CallIntMethod(env, o, m);
+    if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); v = 0; }
+    (*env)->DeleteLocalRef(env, c);
+    return v;
+}
+static jobject callObj(JNIEnv *env, jobject o, const char *name, const char *sig) {
+    if (!o) return NULL;
+    jclass c = (*env)->GetObjectClass(env, o);
+    jmethodID m = (*env)->GetMethodID(env, c, name, sig);
+    jobject r = NULL;
+    if (m && !(*env)->ExceptionCheck(env)) r = (*env)->CallObjectMethod(env, o, m);
+    if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); r = NULL; }
+    (*env)->DeleteLocalRef(env, c);
+    return r;
+}
+static float maxf(float a, float b) { return a > b ? a : b; }
+
+static void queryInsets(void) {
+    struct android_app *app = GetAndroidApp();
+    if (!app || !app->activity || !app->activity->vm) return;
+    JavaVM *vm = app->activity->vm; JNIEnv *env = NULL; int attached = 0;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
+        if ((*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK) return;
+        attached = 1;
+    }
+    jobject win = callObj(env, app->activity->clazz, "getWindow", "()Landroid/view/Window;");
+    jobject decor = callObj(env, win, "getDecorView", "()Landroid/view/View;");
+    jobject ins = callObj(env, decor, "getRootWindowInsets", "()Landroid/view/WindowInsets;");
+    if (ins) {
+        // 帯が出ている時の幅 (System) と、隠れていても出てくる時の幅 (Stable) の大きい方。上は帯を隠しているので System だけ
+        float l = maxf(callInt(env, ins, "getSystemWindowInsetLeft"), callInt(env, ins, "getStableInsetLeft"));
+        float t = callInt(env, ins, "getSystemWindowInsetTop");
+        float r = maxf(callInt(env, ins, "getSystemWindowInsetRight"), callInt(env, ins, "getStableInsetRight"));
+        float b = maxf(callInt(env, ins, "getSystemWindowInsetBottom"), callInt(env, ins, "getStableInsetBottom"));
+        jobject cut = callObj(env, ins, "getDisplayCutout", "()Landroid/view/DisplayCutout;");   // Android 9 から
+        if (cut) {
+            l = maxf(l, callInt(env, cut, "getSafeInsetLeft")); t = maxf(t, callInt(env, cut, "getSafeInsetTop"));
+            r = maxf(r, callInt(env, cut, "getSafeInsetRight")); b = maxf(b, callInt(env, cut, "getSafeInsetBottom"));
+            (*env)->DeleteLocalRef(env, cut);
+        }
+        insL = l; insT = t; insR = r; insB = b;
+        (*env)->DeleteLocalRef(env, ins);
+    }
+    if (decor) (*env)->DeleteLocalRef(env, decor);
+    if (win) (*env)->DeleteLocalRef(env, win);
+    if (attached) (*vm)->DetachCurrentThread(vm);
+}
+
+void android_safe_insets(float sw, float sh, float *l, float *t, float *r, float *b) {
+    if (insWait-- <= 0) { insWait = 60; queryInsets(); }
+    // 窓の画素 → raylib の画面の点 (ふつうは同じ)
+    struct android_app *app = GetAndroidApp();
+    float kx = 1, ky = 1;
+    if (app && app->window) {
+        int ww = ANativeWindow_getWidth(app->window), wh = ANativeWindow_getHeight(app->window);
+        if (ww > 0 && wh > 0) { kx = sw / ww; ky = sh / wh; }
+    }
+    *l = insL * kx; *r = insR * kx; *t = insT * ky; *b = insB * ky;
 }
 
 const char *android_data_dir(void) { return dataDir; }

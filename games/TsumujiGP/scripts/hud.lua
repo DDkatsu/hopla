@@ -158,7 +158,7 @@ function draw()
       ctext(tostring(n), 230 - size / 2, size, "#FFFFFF", "#E53935")
     end
     ctext(R.tr.def.name, height() - 150, 34, "white")
-    ctext("↑ / Z アクセル   ↓ / X ブレーキ   ← → ハンドル", height() - 104, 22, "#E0E0E0")
+    ctext("↑ / Z / A アクセル   ↓ / X / B ブレーキ   ← → ハンドル", height() - 104, 22, "#E0E0E0")
   end
   if R.go_t then
     local size = 150 + (1 - R.go_t) * 60

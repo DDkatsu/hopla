@@ -149,8 +149,8 @@ local function step_car(c, dt)
       throttle, steer = ai_input(c)
       if c.done and c.player then throttle = math.min(throttle, 0.3) end
     else
-      if key("up") or key("z") then throttle = 1 end
-      if key("down") or key("x") then throttle = -1 end
+      if key("up") or key("z") or key("space") then throttle = 1 end   -- space = 画面の A ボタン
+      if key("down") or key("x") or key("enter") then throttle = -1 end   -- enter = 画面の B ボタン
       if key("left") then steer = steer - 1 end
       if key("right") then steer = steer + 1 end
     end
