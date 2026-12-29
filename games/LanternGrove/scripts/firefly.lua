@@ -27,3 +27,22 @@ function update(dt)
     remove(self)
   end
 end
+
+-- まわりのぼんやりした光と、小さな羽
+function draw()
+  if not active then return end
+  local cx, cy = self.x + self.w / 2, self.y + self.h / 2
+  local pulse = 0.75 + math.sin(t * 6) * 0.25
+  for k = 0, 6 do
+    set_alpha(0.05 * pulse)
+    circle(cx, cy, 28 - k * 3, "#D8FF7A")
+  end
+  local flap = math.abs(math.sin(t * 22)) * 5
+  set_alpha(0.55)
+  ellipse(cx - 6, cy - 6, 5, 2 + flap * 0.5, "#E8F4FF")
+  ellipse(cx + 6, cy - 6, 5, 2 + flap * 0.5, "#E8F4FF")
+  set_alpha(pulse)
+  circle(cx, cy + 1, 6, "#F6FF9E")
+  circle(cx, cy + 1, 3, "#FFFFFF")
+  set_alpha(1)
+end
