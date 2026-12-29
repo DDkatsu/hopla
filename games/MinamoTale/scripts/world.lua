@@ -44,6 +44,7 @@ local function load_map(name)
     tiles[ch] = { image = "images/tiles.png", frame = t.frame, frame_w = 16, frame_h = 16 }
   end
   map = tilemap{ map = MAPS[name], tile = T, tiles = tiles }
+  _G.mt_map = map   -- 川岸や道のふちを描く Edges が読む
   -- 人を置く
   for _, def in ipairs(D.NPCS[name] or {}) do
     def.cx, def.cy = def.cx or def.x, def.cy or def.y
