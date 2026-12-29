@@ -424,18 +424,49 @@ end
 local function draw_enemy(e)
   local hit = e.hit > 0
   if e.kind == "drone" then
-    sphere(e.x, e.y, e.z, 4, hit and "#FFFFFF" or "#E8463A")
-    cube(e.x, e.y, e.z, 16, 0.8, 3, "#37474F", math.deg(e.a))
-    sphere(e.x, e.y + 0.5, e.z, 2, "#FFE082")
-    cylinder(e.x, e.y + 4.5, e.z, 0.4, 2.5, "#B0BEC5", 0.4)
+    -- 4本の腕の先でプロペラが回る、まるい偵察機
+    local body = hit and "#FFFFFF" or "#E8463A"
+    sphere(e.x, e.y, e.z, 4, body)
+    cylinder(e.x, e.y, e.z, 4.35, 1.4, "#263238", 4.35)
+    sphere(e.x, e.y + 2.2, e.z, 2.2, hit and "#FFFFFF" or "#FF8A80")
+    local ad = math.deg(e.a)
+    cube(e.x, e.y, e.z, 17, 0.9, 1.4, "#37474F", ad + 45)
+    cube(e.x, e.y, e.z, 17, 0.9, 1.4, "#37474F", ad - 45)
+    for k = 0, 3 do
+      local r = math.rad(ad + 45 + k * 90)
+      local ax, az = e.x + math.cos(r) * 8.5, e.z - math.sin(r) * 8.5
+      cylinder(ax, e.y + 0.4, az, 0.7, 1.6, "#263238")
+      cube(ax, e.y + 1.3, az, 7.5, 0.15, 0.9, "#ECEFF1", time() * 1400 + k * 40)
+    end
+    sphere(e.x, e.y - 3.2, e.z, 1.6, math.floor(time() * 5) % 2 == 0 and "#FFEB3B" or "#FFA000")
   elseif e.kind == "fighter" then
     local yaw = yaw_of(e.vx, e.vz)
     local c = hit and "#FFFFFF" or "#7E57C2"
-    cube(e.x, e.y, e.z, 2.6, 1.8, 10, c, yaw)
-    cube(e.x, e.y, e.z, 14, 0.5, 3.5, hit and "#FFFFFF" or "#4527A0", yaw)
-    cube(e.x, e.y + 1.8, e.z, 0.5, 3, 2, "#4527A0", yaw)
+    local dk = hit and "#FFFFFF" or "#4527A0"
     local fx, fz = math.sin(math.rad(yaw)), -math.cos(math.rad(yaw))
-    sphere(e.x - fx * 5.5, e.y, e.z - fz * 5.5, 1.1, "#FF9800")
+    local rx, rz = -fz, fx
+    local function P(f, u, r) return e.x + fx * f + rx * r, e.y + u, e.z + fz * f + rz * r end
+    local function tri(a1, a2, a3, col)
+      local x1, y1, z1 = P(a1[1], a1[2], a1[3]); local x2, y2, z2 = P(a2[1], a2[2], a2[3]); local x3, y3, z3 = P(a3[1], a3[2], a3[3])
+      triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, col)
+      triangle_3d(x1, y1, z1, x3, y3, z3, x2, y2, z2, col)
+    end
+    cube(e.x, e.y, e.z, 2.4, 1.8, 9, c, yaw)
+    -- 機首 (とがった四角すい)
+    local n = { 8, 0, 0 }
+    tri({ 4.5, 0.9, -1.2 }, { 4.5, 0.9, 1.2 }, n, c)
+    tri({ 4.5, -0.9, -1.2 }, { 4.5, -0.9, 1.2 }, n, dk)
+    tri({ 4.5, 0.9, -1.2 }, { 4.5, -0.9, -1.2 }, n, dk)
+    tri({ 4.5, 0.9, 1.2 }, { 4.5, -0.9, 1.2 }, n, dk)
+    -- 後ろに流れた主翼と尾翼
+    tri({ 2, 0, 0 }, { -3.5, 0, 8 }, { -4.5, 0, 0 }, c)
+    tri({ 2, 0, 0 }, { -3.5, 0, -8 }, { -4.5, 0, 0 }, c)
+    tri({ -1, 0.05, 1.2 }, { -3.5, 0.05, 8 }, { -4, 0.05, 6.5 }, "#FFD54F")
+    tri({ -1, 0.05, -1.2 }, { -3.5, 0.05, -8 }, { -4, 0.05, -6.5 }, "#FFD54F")
+    tri({ -2.5, 0.9, 0 }, { -4.5, 4, 0 }, { -4.6, 0.9, 0 }, dk)
+    tri({ -3, 0, 0 }, { -4.6, 0, 3.4 }, { -4.6, 0, -3.4 }, dk)
+    sphere(e.x + fx * 2.2, e.y + 1, e.z + fz * 2.2, 1.1, "#81D4FA")
+    sphere(e.x - fx * 4.8, e.y, e.z - fz * 4.8, 1.0, math.floor(time() * 10) % 2 == 0 and "#FFB74D" or "#FFF176")
   elseif e.kind == "core" then
     local yaw = math.deg(e.a) + 90
     cube(e.x, e.y + 6, e.z, 120, 8, 26, "#546E7A", yaw)
