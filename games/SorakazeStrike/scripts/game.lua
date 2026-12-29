@@ -495,11 +495,23 @@ local function draw_world()
     billboard("images/cloud" .. c[5] .. ".png", c[1], c[2], c[3], c[4])
   end
   for _, r in ipairs(rings) do
-    local col = r.cool > 0 and "#9E9E9E" or "#FFD54F"
-    local fx, fz = 1, 0
-    for k = 0, 15 do
-      local a = k / 16 * math.pi * 2
-      sphere(r.x + math.cos(a) * r.r * fx, r.y + math.sin(a) * r.r, r.z + math.cos(a) * r.r * fz, 1.6, col)
+    -- 修理リング: すき間のない金の輪に、回る白い光の粒
+    local on = r.cool <= 0
+    local col = on and "#FFC107" or "#8A8A8A"
+    local hi = on and "#FFF59D" or "#B0B0B0"
+    local N = 36
+    local spin = time() * 2
+    for k = 0, N - 1 do
+      local a = k / N * math.pi * 2
+      local x, y = r.x + math.cos(a) * r.r, r.y + math.sin(a) * r.r
+      sphere(x, y, r.z, 2.3, col)
+      sphere(x, y + 0.9, r.z, 1.2, hi)
+    end
+    if on then
+      for k = 0, 2 do
+        local a = spin + k * math.pi * 2 / 3
+        sphere(r.x + math.cos(a) * r.r, r.y + math.sin(a) * r.r, r.z, 3.4, "#FFFFFF")
+      end
     end
   end
   for _, e in ipairs(G.enemies) do draw_enemy(e) end
