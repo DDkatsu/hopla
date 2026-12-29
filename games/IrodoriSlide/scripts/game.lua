@@ -229,15 +229,24 @@ local function draw_select()
     local bx, by = 340 + ((i - 1) % 4) * 160, 210 + math.floor((i - 1) / 4) * 150
     local p = paint_of(i)
     local open = unlocked(i)
-    if i == cursor then rect(bx - 6, by - 6, 142, 132, "#5A4A7A") end
-    rect(bx, by, 130, 120, open and p[2] or "#E4E0DA")
-    rect(bx, by + 96, 130, 24, open and p[1] or "#CFC9C0")
-    centered(tostring(i), bx + 65, by + 14, 48, open and "#3E3358" or "#A8A195")
+    local lift = (i == cursor) and -6 or 0
+    round_box(bx, by + 6, 130, 120, 18, open and "#D6CCE0" or "#E2DDD5")                  -- 影
+    if i == cursor then round_box(bx - 6, by - 6 + lift, 142, 132, 22, "#5A4A7A") end
+    by = by + lift
+    round_box(bx, by, 130, 120, 18, open and p[1] or "#CFC9C0")
+    round_box(bx, by, 130, 96, 18, open and p[2] or "#E4E0DA")
+    rect(bx, by + 78, 130, 18, open and p[2] or "#E4E0DA")
+    if open then circle(bx + 65, by + 46, 32, "#FFFFFF") end
+    centered(tostring(i), bx + 65, by + (open and 20 or 14), open and 44 or 36, open and "#3E3358" or "#A8A195")
     if open then
       local s = progress[i] or 0
       for k = 1, 3 do star(bx + 33 + (k - 1) * 32, by + 108, 10, k <= s) end
     else
-      centered("カギ", bx + 65, by + 70, 20, "#A8A195")
+      -- カギの絵
+      circle(bx + 65, by + 70, 11, "#B5AEA2"); circle(bx + 65, by + 70, 6, "#E4E0DA")
+      rect(bx + 65 - 6, by + 70, 12, 6, "#E4E0DA")
+      round_box(bx + 51, by + 72, 28, 20, 4, "#B5AEA2")
+      circle(bx + 65, by + 81, 3, "#E4E0DA")
     end
   end
   centered("矢印で えらぶ / Enter で はじめる (マウスでも OK)", 640, 680, 22, "#7A6E90")
