@@ -1124,6 +1124,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     op_or = { "\"Or\" is written or", "\"||\" is from other languages and does not work in Lua.", "Change if a || b then to if a or b then." },
     op_not = { "\"Not\" is written not", "\"!\" is from other languages and does not work in Lua.", "Change if !a then to if not a then." },
     index_key_nil = { "The table key is nil", "In table[key] = value, the key is nil (nothing).", "Check that the variable used as the key has a value. A typo in its name also makes it nil." },
+    index_nan = { "The table key is NaN (not a number)", "In table[key] = value, the key is NaN, which comes from a calculation like 0/0. NaN cannot be a key.", "Check the expression that computes the key. Look for a division by 0, such as dividing by a width or size that is still 0 (e.g. size in grid[math.floor(x / size)])." },
     div_zero = { "Dividing by 0", "You tried to divide by 0 with // or %. That is not possible.", "Before dividing, check with if that the number is not 0." },
     then_eq = { "Use == to compare", "You used = inside if. = means \"put into\", == means \"compare\".", "Change if a = 1 then to if a == 1 then." },
     then_missing = { "A then is missing", "if and elseif need then after the condition.", "Check that it looks like if condition then ... end." },

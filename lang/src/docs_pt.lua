@@ -677,6 +677,7 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     op_or = { "\"Ou\" se escreve or", "\"||\" é de outras linguagens e não funciona em Lua.", "Troque if a || b then por if a or b then." },
     op_not = { "\"Não\" se escreve not", "\"!\" é de outras linguagens e não funciona em Lua.", "Troque if !a then por if not a then." },
     index_key_nil = { "A chave da tabela é nil", "Em tabela[chave] = valor, a chave é nil (nada).", "Confira se a variável usada como chave tem um valor. Um erro de digitação no nome também dá nil." },
+    index_nan = { "A chave da tabela é NaN (não é um número)", "Em tabela[chave] = valor, a chave é NaN, que vem de um cálculo como 0/0. NaN não pode ser chave.", "Confira a expressão que calcula a chave. Procure uma divisão por 0, como dividir por uma largura ou tamanho que ainda é 0 (ex.: size em grid[math.floor(x / size)])." },
     div_zero = { "Divisão por 0", "Você tentou dividir por 0 com // ou %. Isso não é possível.", "Antes de dividir, confira com if que o número não é 0." },
     then_eq = { "Use == para comparar", "Você usou = dentro do if. = significa \"guardar em\", == significa \"comparar\".", "Troque if a = 1 then por if a == 1 then." },
     then_missing = { "Falta um then", "if e elseif precisam de then depois da condição.", "Confira se está no formato if condição then ... end." },

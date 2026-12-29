@@ -1124,6 +1124,7 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     op_or = { "「或者」要寫成 or", "「||」是其他語言的寫法，在 Lua 中不能用。", "把 if a || b then 改成 if a or b then。" },
     op_not = { "「不是」要寫成 not", "「!」是其他語言的寫法，在 Lua 中不能用。", "把 if !a then 改成 if not a then。" },
     index_key_nil = { "表的鍵是 nil", "表[鍵] = 值 中的「鍵」是 nil（什麼都沒有）。", "請確認用作鍵的變數裡有值。名字拼錯也會變成 nil。" },
+    index_nan = { "表的鍵是 NaN（不是數字的數）", "表[鍵] = 值 的「鍵」是由 0/0 這類計算產生的 NaN。NaN 不能作為鍵。", "請檢查計算鍵的式子。看看是否除以了 0，例如除以仍為 0 的寬度或大小（如 grid[math.floor(x / size)] 中的 size）。" },
     div_zero = { "除以了 0", "用 // 或 % 除以了 0。不能除以 0。", "除之前，先用 if 確認除數不是 0。" },
     then_eq = { "比較時要用 ==", "在 if 中使用了 =。= 是「放進去」，== 是「比較是否相同」。", "把 if a = 1 then 改成 if a == 1 then。" },
     then_missing = { "缺少 then", "if 和 elseif 的條件後面需要 then。", "確認寫成了 if 條件 then ... end 的形式。" },
