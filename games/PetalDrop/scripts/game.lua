@@ -499,22 +499,35 @@ function draw()
   row("レベル", level, "#A9DBFF")
   row("ベスト", best, "#FFB3D4")
 
-  -- 状態ごとの表示
+  -- 状態ごとの表示 (盤の上にカードを出す)
   local cx = FX + COLS * CELL / 2
+  local function card(y, h, edge)
+    local x, w = FX + 14, COLS * CELL - 28
+    set_alpha(0.5); round_box(x + 4, y + 6, w, h, 12, "#05030A"); set_alpha(1)
+    round_box(x, y, w, h, 12, edge)
+    round_box(x + 3, y + 3, w - 6, h - 6, 10, "#1A1230")
+  end
+  local function button(label, y)
+    local w = text_width(label, 20) + 44
+    local on = math.floor(time() * 2) % 2 == 0
+    round_box(cx - w / 2, y, w, 40, 20, on and "#FF8FC0" or "#E0609A")
+    text(label, cx - text_width(label, 20) / 2, y + 9, 20, "#2A0E1E")
+  end
   if state == "title" then
-    set_alpha(0.75); rect(FX, FY + 210, COLS * CELL, 200, "#140E22"); set_alpha(1)
-    centered("ペタルドロップ", cx, FY + 236, 40, "#FFD6EC")
-    centered("花びらを積んで 列をそろえよう", cx, FY + 296, 20, "#CDBFE6")
-    if math.floor(time() * 2) % 2 == 0 then centered("Enter / スペースで はじめる", cx, FY + 346, 22, "white") end
+    card(FY + 186, 240, "#FF6FAE")
+    for k = 0, 2 do flower(cx - 40 + k * 40, FY + 216, 10, PETALS[k + 1].base, "#FFFFFF") end
+    centered("ペタルドロップ", cx, FY + 244, 36, "#FFD6EC")
+    centered("花びらを積んで 列をそろえよう", cx, FY + 298, 18, "#CDBFE6")
+    button("Enter で はじめる", FY + 350)
   elseif state == "pause" then
-    set_alpha(0.7); rect(FX, FY + 260, COLS * CELL, 110, "#140E22"); set_alpha(1)
-    centered("ひとやすみ", cx, FY + 280, 38, "white")
-    centered("P でつづける", cx, FY + 330, 20, "#CDBFE6")
+    card(FY + 250, 130, "#A9DBFF")
+    centered("ひとやすみ", cx, FY + 272, 38, "white")
+    centered("P でつづける", cx, FY + 326, 20, "#CDBFE6")
   elseif state == "over" then
-    set_alpha(0.8); rect(FX, FY + 190, COLS * CELL, 250, "#140E22"); set_alpha(1)
-    centered("おしまい", cx, FY + 214, 42, "#FFB3D4")
-    centered("スコア " .. score, cx, FY + 276, 30, "#FFE69A")
-    if score >= best and score > 0 then centered("ベスト更新!", cx, FY + 318, 24, "#FFC93D") end
-    if math.floor(time() * 2) % 2 == 0 then centered("Enter でもう一度", cx, FY + 376, 22, "white") end
+    card(FY + 170, 290, "#FFB3D4")
+    centered("おしまい", cx, FY + 192, 42, "#FFB3D4")
+    centered("スコア " .. score, cx, FY + 256, 30, "#FFE69A")
+    if score >= best and score > 0 then centered("ベスト更新!", cx, FY + 300, 24, "#FFC93D") end
+    if over_t > 1 then button("Enter で もう一度", FY + 390) end
   end
 end
