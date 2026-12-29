@@ -1040,6 +1040,8 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["tostring"] = "Transforme un nombre en texte / un texte en nombre.",
     ["ipairs"] = "Parcourt les éléments d'une table dans l'ordre.",
     ["table.insert"] = "Ajoute à une table / retire d'une table.",
+    ["table.sort"] = "Trie une table. La fonction de comparaison renvoie true seulement si a passe en premier (n’utilisez pas <=).",
+    ["table.concat"] = "Joint les textes et nombres d’une table en un seul texte, avec sep entre eux.",
     ["on_click"] = "Appelée quand on clique sur l'objet (appuyer puis relâcher sans bouger). Pratique pour les boutons.",
     ["on_mouse_enter"] = "Appelée quand la souris arrive sur / quitte l'objet.",
     ["on_drag_start"] = "Appelée au début du glisser / à chaque image pendant le glisser. Seulement si draggable = true.",

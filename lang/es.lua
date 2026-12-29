@@ -1040,6 +1040,8 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["tostring"] = "Convierte un número en texto / un texto en número.",
     ["ipairs"] = "Recorre los elementos de una tabla en orden.",
     ["table.insert"] = "Añade a una tabla / quita de una tabla.",
+    ["table.sort"] = "Ordena una tabla. La función de comparación devuelve true solo si a va primero (no uses <=).",
+    ["table.concat"] = "Une los textos y números de una tabla en un solo texto, con sep entre ellos.",
     ["on_click"] = "Se llama al hacer clic en el objeto (pulsar y soltar sin moverlo). Útil para botones.",
     ["on_mouse_enter"] = "Se llama cuando el ratón entra en / sale del objeto.",
     ["on_drag_start"] = "Se llama al empezar a arrastrar / en cada fotograma mientras se arrastra. Solo con draggable = true.",

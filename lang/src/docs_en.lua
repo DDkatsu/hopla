@@ -593,6 +593,8 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["tostring"] = "Turns a number into text / text into a number.",
     ["ipairs"] = "Goes through the items of a table in order.",
     ["table.insert"] = "Adds to a table / removes from a table.",
+    ["table.sort"] = "Sorts a table. The compare function returns true only when a should come first (don't use <=).",
+    ["table.concat"] = "Joins the strings and numbers in a table into one string, with sep between them.",
     ["on_click"] = "Called when the object is clicked (pressed and released without moving). Handy for buttons.",
     ["on_mouse_enter"] = "Called when the mouse moves onto / off the object.",
     ["on_drag_start"] = "Called when a drag starts / every frame while dragging. Only for objects with draggable = true.",

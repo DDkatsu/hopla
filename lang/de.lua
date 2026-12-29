@@ -1040,6 +1040,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["tostring"] = "Macht aus einer Zahl Text / aus Text eine Zahl.",
     ["ipairs"] = "Geht die Einträge einer Tabelle der Reihe nach durch.",
     ["table.insert"] = "Fügt zu einer Tabelle hinzu / entfernt aus einer Tabelle.",
+    ["table.sort"] = "Sortiert eine Tabelle. Die Vergleichsfunktion liefert nur true, wenn a zuerst kommen soll (kein <=).",
+    ["table.concat"] = "Verbindet die Texte und Zahlen einer Tabelle zu einem Text, mit sep dazwischen.",
     ["on_click"] = "Wird aufgerufen, wenn das Objekt angeklickt wird (drücken und loslassen, ohne zu bewegen). Praktisch für Schaltflächen.",
     ["on_mouse_enter"] = "Wird aufgerufen, wenn die Maus auf das Objekt kommt / es verlässt.",
     ["on_drag_start"] = "Wird beim Start des Ziehens / in jedem Frame während des Ziehens aufgerufen. Nur bei draggable = true.",
