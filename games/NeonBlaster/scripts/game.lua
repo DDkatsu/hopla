@@ -658,14 +658,45 @@ function draw()
   draw_view()
   local W = width()
   if S.state == "title" then
-    rect(0, 0, W, height(), "#08061080")
+    local H = height()
+    rect(0, 0, W, H, "#08061060")
+    -- 下の帯: ネオンの床が続くように、手前へ広がる線
+    rect(0, VH, W, H - VH, "#0A0818")
+    for i = -12, 12 do
+      line(W / 2 + i * 40, VH, W / 2 + i * 160, H, "#3A2A7A")
+    end
+    for k = 0, 2 do rect(0, VH + 18 + k * k * 14, W, 1, "#3A2A7A") end
+    rect(0, VH, W, 2, "#50E0FF")
+    -- ロゴ: 光のにじみ + 上下の線
+    local t = time()
+    local lx = W / 2 - text_width("ネオンブラスター", 100) / 2
+    set_alpha(0.10)
+    for _, o in ipairs({ { -5, 0 }, { 5, 0 }, { 0, -5 }, { 0, 5 }, { -4, -4 }, { 4, 4 }, { -4, 4 }, { 4, -4 } }) do
+      text("ネオンブラスター", lx + o[1], 110 + o[2], 100, "#FF40C0")
+    end
+    set_alpha(1)
+    local lw = text_width("ネオンブラスター", 100) + 80
+    rect(W / 2 - lw / 2, 96, lw, 3, "#FF5AD0"); rect(W / 2 - lw / 2 + 40, 90, lw - 80, 2, "#50E0FF")
+    rect(W / 2 - lw / 2, 226, lw, 3, "#50E0FF"); rect(W / 2 - lw / 2 + 40, 233, lw - 80, 2, "#FF5AD0")
+    local sx = W / 2 - lw / 2 + ((t * 260) % lw)
+    rect(sx - 30, 226, 60, 3, "#FFFFFF")
     ctext("ネオンブラスター", 110, 100, "#7FF6FF", "#B0208C")
-    ctext("暴走したロボットの地下施設を、3つのフロアをぬけて脱出しよう", 250, 28, "white")
-    ctext("カギを拾って黄色い扉を開け、緑に光る出口へ", 296, 24, "#E8D8FF")
-    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 400, 34, "#FFFFFF") end
-    ctext("マウス 見回す   左クリック / スペース / Z 撃つ   W S / ↑↓ 前後   A D 横に動く", 470, 22, "#C8D0F0")
-    ctext("← → でも向きを変えられます   Esc / P 一時停止 (マウスがもどります)", 504, 20, "#A8B0D0")
-    if S.best then ctext(string.format("ベストタイム %d:%04.1f", math.floor(S.best / 60), S.best % 60), 548, 24, "#FFD9A0") end
+    -- 説明の板
+    rect(W / 2 - 420, 246, 840, 92, "#0C0A1CD8")
+    rect(W / 2 - 420, 246, 4, 92, "#50E0FF"); rect(W / 2 + 416, 246, 4, 92, "#FF5AD0")
+    ctext("暴走したロボットの地下施設を、3つのフロアをぬけて脱出しよう", 258, 28, "white")
+    ctext("カギを拾って黄色い扉を開け、緑に光る出口へ", 300, 24, "#E8D8FF")
+    -- スタート
+    local pulse = 0.6 + 0.4 * math.abs(math.sin(t * 3))
+    local bw = text_width("Enter / スペース でスタート", 34) + 64
+    rect(W / 2 - bw / 2, 384, bw, 62, "#1A0E3A")
+    set_alpha(pulse); rect(W / 2 - bw / 2, 384, bw, 3, "#FF5AD0"); rect(W / 2 - bw / 2, 443, bw, 3, "#FF5AD0")
+    rect(W / 2 - bw / 2, 384, 3, 62, "#FF5AD0"); rect(W / 2 + bw / 2 - 3, 384, 3, 62, "#FF5AD0"); set_alpha(1)
+    ctext("Enter / スペース でスタート", 396, 34, "#FFFFFF")
+    -- 操作: 下の帯に
+    ctext("マウス 見回す   左クリック / スペース / Z 撃つ   W S / ↑↓ 前後   A D 横に動く", 646, 22, "#C8D0F0")
+    ctext("← → でも向きを変えられます   Esc / P 一時停止 (マウスがもどります)", 682, 20, "#8890B8")
+    if S.best then ctext(string.format("ベストタイム %d:%04.1f", math.floor(S.best / 60), S.best % 60), 486, 26, "#FFD9A0") end
     return
   end
   if S.state == "leaving" and not S.hp then return end
