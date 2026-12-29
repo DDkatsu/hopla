@@ -214,6 +214,8 @@ const ApiDoc API_DOCS[] = {
     { "tostring", "tostring(v) / tonumber(s)", "text(\"Score \" .. tostring(score), 10, 10)", AC_LUA },
     { "ipairs", "for i, v in ipairs(list) do ... end", "for i, e in ipairs(find_all(\"Enemy\")) do\n  print(i, e.x)\nend", AC_LUA },
     { "table.insert", "table.insert(list, v) / table.remove(list, i)", "table.insert(items, \"key\")", AC_LUA },
+    { "table.sort", "table.sort(list, function(a, b) return a < b end)", "table.sort(scores, function(a, b) return a > b end)  -- high first", AC_LUA },
+    { "table.concat", "table.concat(list, sep)", "local s = table.concat({ \"A\", \"B\", \"C\" }, \", \")  -- A, B, C", AC_LUA },
 };
 const int API_DOC_COUNT = sizeof API_DOCS / sizeof API_DOCS[0];
 
