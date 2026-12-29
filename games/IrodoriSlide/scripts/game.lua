@@ -197,6 +197,15 @@ local function centered(s, cx, y, size, color)
   text(s, cx - text_width(s, size) / 2, y, size, color)
 end
 
+-- 角を丸めた四角 (中を塗る)
+local function round_box(x, y, w, h, r, color)
+  r = math.min(r, w / 2, h / 2)
+  rect(x + r, y, w - r * 2, h, color)
+  rect(x, y + r, w, h - r * 2, color)
+  circle(x + r, y + r, r, color); circle(x + w - r, y + r, r, color)
+  circle(x + r, y + h - r, r, color); circle(x + w - r, y + h - r, r, color)
+end
+
 local function star(cx, cy, r, on)
   local pts = {}
   for i = 0, 9 do
@@ -247,9 +256,11 @@ local function draw_board()
         if y > 1 and not is_wall(x, y - 1) then rect(sx, sy, tile, tile * 0.12, "#6A5D8E") end
       else
         if painted[key_of(x, y)] then
+          -- ぬれたペンキ: 下地の色に、ぷっくりした明るい面とつやの点
           rect(sx, sy, tile, tile, p[1])
-          rect(sx + tile * 0.15, sy + tile * 0.15, tile * 0.7, tile * 0.7, p[2])
-          rect(sx + tile * 0.22, sy + tile * 0.22, tile * 0.56, tile * 0.56, p[1])
+          round_box(sx + tile * 0.1, sy + tile * 0.08, tile * 0.8, tile * 0.74, tile * 0.22, p[2])
+          round_box(sx + tile * 0.14, sy + tile * 0.16, tile * 0.72, tile * 0.7, tile * 0.2, p[1])
+          circle(sx + tile * 0.3, sy + tile * 0.3, tile * 0.07, "#FFFFFF")
         else
           rect(sx, sy, tile, tile, "#F7F2E8")
           rect_line(sx, sy, tile, tile, "#E3DCCD", 1)
