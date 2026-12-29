@@ -529,13 +529,44 @@ end
 function draw_ui()
   local w, h = width(), height()
   if G.state == "title" then
-    rect(0, 0, w, h, "#0A1A3040")
+    local t = time()
+    local function rbox(x, y, bw, bh, r, col)
+      rect(x + r, y, bw - r * 2, bh, col); rect(x, y + r, bw, bh - r * 2, col)
+      circle(x + r, y + r, r, col); circle(x + bw - r, y + r, r, col)
+      circle(x + r, y + bh - r, r, col); circle(x + bw - r, y + bh - r, r, col)
+    end
+    -- ロゴの後ろに、ななめの帯と風の線
+    polygon({ 0, 96, w, 60, w, 236, 0, 272 }, "#0E3A78")
+    polygon({ 0, 262, w, 226, w, 236, 0, 272 }, "#FFD54F")
+    polygon({ 0, 96, w, 60, w, 68, 0, 104 }, "#FFFFFF")
+    for i = 0, 5 do
+      local x = (t * 520 + i * 260) % (w + 300) - 300
+      local y = 120 + i * 22
+      line(x, y - (x / w) * 36, x + 160, y - ((x + 160) / w) * 36, "#5FA8FF", 2)
+    end
+    -- 小さな機体が帯をよこぎる
+    local px = (t * 180) % (w + 200) - 100
+    local py = 214 - (px / w) * 36
+    polygon({ px + 26, py, px - 14, py - 6, px - 20, py, px - 14, py + 6 }, "#FFFFFF")
+    polygon({ px + 2, py, px - 10, py - 22, px - 16, py - 22, px - 8, py }, "#E3F2FD")
+    polygon({ px + 2, py, px - 10, py + 22, px - 16, py + 22, px - 8, py }, "#B0C8E0")
+    line(px - 24, py, px - 90, py, "#FFFFFF80", 2)
+    text("そらかぜストライク", w / 2 - text_width("そらかぜストライク", 96) / 2 + 5, 115, 96, "#061A3A")
     ctext("そらかぜストライク", 110, 96, "#FFFFFF", "#1E5AA8")
-    ctext("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう", 240, 28, "white")
-    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース で出撃", 380, 36, "#FFF59D") end
-    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 470, 20, "#E3F2FD")
-    ctext("金色のリングをくぐると修理できます", 506, 20, "#FFE082")
-    if G.best then ctext("ハイスコア " .. G.best, 560, 26, "#FFE082") end
+    rbox(w / 2 - 360, 296, 720, 52, 26, "#14305A")
+    ctext("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう", 306, 28, "white")
+    -- 出撃ボタン
+    local bw = text_width("Enter / スペース で出撃", 36) + 80
+    local up = math.floor(t * 2) % 2 == 0 and 0 or 3
+    rbox(w / 2 - bw / 2, 388 + 6, bw, 64, 32, "#8A5A00")
+    rbox(w / 2 - bw / 2, 388 + up, bw, 64, 32, "#FFC107")
+    rbox(w / 2 - bw / 2 + 6, 392 + up, bw - 12, 26, 13, "#FFE082")
+    ctext("Enter / スペース で出撃", 400 + up, 36, "#3A2400", "#FFE9A0")
+    -- 操作の板
+    rbox(w / 2 - 560, 486, 1120, 96, 18, "#0E2442")
+    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 502, 20, "#E3F2FD")
+    ctext("金色のリングをくぐると修理できます", 540, 20, "#FFE082")
+    if G.best then rbox(w / 2 - 150, 604, 300, 44, 22, "#0E2442"); ctext("ハイスコア " .. G.best, 612, 26, "#FFE082") end
     return
   end
   -- 敵の印
