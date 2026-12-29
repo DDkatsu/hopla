@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hopla Game Engine — a free, beginner-friendly 2D game maker (Lua)</title>
+<meta name="description" content="Hopla is a free 2D game engine for beginners. Build games in an editor with a scene view and Inspector, script them in Lua, and export for Windows, mobile browsers and Android. Open source under the MIT License.">
+<link rel="canonical" href="https://ddkatsu.github.io/hopla/en/">
+<link rel="alternate" hreflang="ja" href="https://ddkatsu.github.io/hopla/">
+<link rel="alternate" hreflang="en" href="https://ddkatsu.github.io/hopla/en/">
+<link rel="alternate" hreflang="x-default" href="https://ddkatsu.github.io/hopla/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hopla">
+<meta property="og:title" content="Hopla Game Engine — a free, beginner-friendly 2D game maker">
+<meta property="og:description" content="A light, free 2D game engine with a scene editor, an Inspector and Lua scripting. Export to Windows, the web and Android.">
+<meta property="og:url" content="https://ddkatsu.github.io/hopla/en/">
+<meta property="og:image" content="https://ddkatsu.github.io/hopla/img/editor.jpg">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="keywords" content="Hopla, game engine, 2D game engine, Lua, free, beginner, game maker, open source, indie games">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Hopla",
+  "alternateName": "Hopla Game Engine",
+  "description": "A free 2D game engine for beginners. Build games in an editor with Lua scripting and export them for Windows, the web and Android.",
+  "applicationCategory": "DeveloperApplication",
+  "applicationSubCategory": "Game engine",
+  "operatingSystem": "Windows",
+  "url": "https://ddkatsu.github.io/hopla/en/",
+  "downloadUrl": "https://github.com/DDkatsu/hopla/releases",
+  "image": "https://ddkatsu.github.io/hopla/img/editor.jpg",
+  "license": "https://opensource.org/licenses/MIT",
+  "inLanguage": ["en", "ja"],
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": ["https://github.com/DDkatsu/hopla", "https://x.com/hopla_engine"]
+}
+</script>
+<link rel="icon" href="../favicon.ico">
+<script>document.documentElement.classList.add("js");</script>
+<style>
+  :root { --cyan: #0092B8; --cyan-dark: #006E8C; --cyan-light: #E3F5FA; --text: #1F2D33; --sub: #52666E; --line: #D5E6EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "BIZ UDPGothic", "Segoe UI", system-ui, "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif; color: var(--text); background: #fff; line-height: 1.75; }
+  a { color: var(--cyan-dark); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  header { background: linear-gradient(180deg, var(--cyan-light), #fff); padding: 56px 0 40px; }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .brand img { width: 72px; height: 72px; image-rendering: pixelated; }
+  .brand h1 { margin: 0; font-size: 56px; letter-spacing: .02em; color: var(--cyan-dark); line-height: 1; }
+  .tag { margin: 18px 0 6px; font-size: 22px; font-weight: bold; }
+  .lead { margin: 0 0 26px; color: var(--sub); max-width: 680px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 10px; font-weight: bold; text-decoration: none; border: 2px solid var(--cyan); }
+  .btn.primary { background: var(--cyan); color: #fff; }
+  .btn.primary:hover { background: var(--cyan-dark); border-color: var(--cyan-dark); }
+  .btn.ghost { background: #fff; color: var(--cyan-dark); }
+  .btn.ghost:hover { background: var(--cyan-light); }
+  .note { font-size: 14px; color: var(--sub); margin-top: 12px; }
+  .shot { width: 100%; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 60, 80, .10); display: block; }
+  section { padding: 44px 0; }
+  h2 { font-size: 28px; margin: 0 0 18px; padding-left: 12px; border-left: 6px solid var(--cyan); line-height: 1.3; }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; background: #fff; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; color: var(--cyan-dark); }
+  .card p { margin: 0; color: var(--sub); font-size: 15px; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+  .game img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .game b { display: block; margin-top: 8px; }
+  .game span { color: var(--sub); font-size: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; }
+  ol.steps { padding-left: 1.3em; margin: 0; }
+  ol.steps li { margin-bottom: 8px; }
+  .alt { background: #F6FBFD; }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--sub); font-size: 14px; }
+  /* 動き: 押すと弾む・ダウンロードの矢印・♡・画像の読み込み・スクロールで出る */
+  .btn { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), background-color .2s, border-color .2s; }
+  .btn:active { transform: scale(.95); transition-duration: .08s; }
+  .btn .ico { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+  .dl .ico { width: 18px; height: 18px; overflow: visible; }
+  .dl .arrow { transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .dl:hover .arrow { transform: translateY(2px); }
+  .dl.go .arrow { animation: dl-drop .45s cubic-bezier(.5, 0, .3, 1); }
+  .dl.go .tray { animation: dl-tray .45s ease-out; transform-origin: 9px 16px; }
+  @keyframes dl-drop { 0% { transform: translateY(0); } 45% { transform: translateY(5px); opacity: 0; } 46% { transform: translateY(-8px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+  @keyframes dl-tray { 0%, 35% { transform: scaleX(1); } 55% { transform: scaleX(1.25); } 100% { transform: scaleX(1); } }
+  .heart { display: inline-block; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .btn:hover .heart { transform: scale(1.18); }
+  .btn.pop .heart { animation: heart-pop .5s cubic-bezier(.34, 1.56, .64, 1); color: #E0457B; }
+  @keyframes heart-pop { 0% { transform: scale(1); } 30% { transform: scale(.7); } 65% { transform: scale(1.4); } 100% { transform: scale(1); } }
+  .js img.fade { opacity: 0; transform: scale(.985); transition: opacity .5s ease, transform .6s ease; }
+  .js img.fade.loaded { opacity: 1; transform: none; }
+  .js .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s cubic-bezier(.2, .7, .3, 1); }
+  .js .reveal.shown { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .btn:active, .dl .arrow, .heart { transition: none; transform: none; }
+    .dl.go .arrow, .dl.go .tray, .btn.pop .heart { animation: none; }
+    .js img.fade, .js .reveal { opacity: 1; transform: none; transition: none; }
+  }
+  .langs { position: absolute; top: 16px; right: 24px; font-size: 14px; }
+  .langs a, .langs b { padding: 4px 10px; border-radius: 999px; text-decoration: none; }
+  .langs b { background: var(--cyan); color: #fff; }
+  .langs a { color: var(--cyan-dark); border: 1px solid var(--line); background: #fff; }
+  .langs a:hover { background: var(--cyan-light); }
+  header { position: relative; }
+  @media (max-width: 760px) { .brand h1 { font-size: 42px; } .two { grid-template-columns: 1fr; } header { padding-top: 56px; } }
+</style>
+</head>
+<body>
+<header>
+  <nav class="langs" aria-label="Language"><a href="../" hreflang="ja" lang="ja">日本語</a> <b aria-current="page">English</b></nav>
+  <div class="wrap">
+    <div class="brand"><img src="../img/logo.png" alt="Hopla logo"><h1>Hopla</h1></div>
+    <p class="tag">An easy, lightweight 2D game engine</p>
+    <p class="lead">Place it, move it, play it. Hopla's editor has a scene view and an Inspector, so even first-timers can make a game. Export what you make for PC, mobile browsers or Android. It's free, and the source is open.</p>
+    <div class="buttons">
+      <a class="btn primary dl" href="https://github.com/DDkatsu/hopla/releases"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><g class="arrow"><path d="M9 2v9"/><path d="M5 7.5l4 4 4-4"/></g><path class="tray" d="M3 16h12"/></svg>Download for Windows</a>
+      <a class="btn ghost" href="https://github.com/DDkatsu/hopla">View on GitHub</a>
+      <a class="btn ghost" href="https://x.com/hopla_engine" rel="noopener" aria-label="Follow on X"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>Follow</a>
+      <a class="btn ghost sponsor" href="https://github.com/sponsors/DDkatsu"><span class="heart" aria-hidden="true">♡</span> Sponsor</a>
+    </div>
+    <p class="note">Hopla is in beta. Unzip it and open <code>hopla.exe</code>. If Windows says "Windows protected your PC", click "More info" → "Run anyway".</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <img class="shot fade" src="../img/editor.jpg" alt="The Hopla editor: scenes and objects on the left, the game view in the middle, the Inspector on the right" loading="lazy">
+    <p class="note">Screenshots show the Japanese interface. The editor, help and error messages are fully available in English — pick it under Options → Language (it starts out matching your Windows language).</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>What you can do</h2>
+    <div class="features">
+      <div class="card reveal"><h3>An editor you can read at a glance</h3><p>Drop in rectangles or images, drag them around, fine-tune them in the Inspector. Write Lua scripts right inside the editor.</p></div>
+      <div class="card reveal"><h3>Errors in plain words</h3><p>Made a typo? Hopla tells you where, why, and how to fix it — with "did you mean…?" suggestions.</p></div>
+      <div class="card reveal"><h3>9 languages</h3><p>日本語, English, 简体中文, 繁體中文, 한국어, Español, Français, Deutsch, Português.</p></div>
+      <div class="card reveal"><h3>The game basics are built in</h3><p>Tilemaps, frame animation, camera, saving, 2D physics, screen effects and particles.</p></div>
+      <div class="card reveal"><h3>3D and first-person, too</h3><p>3D commands let you build cockpit-view racers, FPS games and flight shooters.</p></div>
+      <div class="card reveal"><h3>Online multiplayer</h3><p>Join a room and send messages back and forth, plus a guide to setting up your own relay server.</p></div>
+      <div class="card reveal"><h3>Export</h3><p>A Windows folder, a build that plays in phone and desktop browsers (works on itch.io), and an Android apk (experimental).</p></div>
+      <div class="card reveal"><h3>Lightweight</h3><p>A small engine written in C on raylib. The goal: run smoothly even on older PCs.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>8 sample games, ready to play</h2>
+    <p>Every one of these was made with Hopla, and all of them come in the zip. Open them from "Play sample games" on the start screen — you can read their scripts too. (The in-game text is in Japanese.)</p>
+    <div class="games">
+      <div class="game reveal"><img src="../img/petaldrop.jpg" alt="Petal Drop" loading="lazy" class="fade"><b>Petal Drop</b><span>Falling-block puzzle</span></div>
+      <div class="game reveal"><img src="../img/irodorislide.jpg" alt="Irodori Slide" loading="lazy" class="fade"><b>Irodori Slide</b><span>One-stroke paint puzzle</span></div>
+      <div class="game reveal"><img src="../img/lanterngrove.jpg" alt="Lantern Grove" loading="lazy" class="fade"><b>Lantern Grove</b><span>Side-scrolling action</span></div>
+      <div class="game reveal"><img src="../img/minamotale.jpg" alt="Minamo Tale" loading="lazy" class="fade"><b>Minamo Tale</b><span>RPG</span></div>
+      <div class="game reveal"><img src="../img/tsumujigp.jpg" alt="Tsumuji GP" loading="lazy" class="fade"><b>Tsumuji GP</b><span>Top-down racing</span></div>
+      <div class="game reveal"><img src="../img/hayatedrive.jpg" alt="Hayate Drive" loading="lazy" class="fade"><b>Hayate Drive</b><span>Cockpit-view racing</span></div>
+      <div class="game reveal"><img src="../img/neonblaster.jpg" alt="Neon Blaster" loading="lazy" class="fade"><b>Neon Blaster</b><span>First-person shooter</span></div>
+      <div class="game reveal"><img src="../img/sorakazestrike.jpg" alt="Sorakaze Strike" loading="lazy" class="fade"><b>Sorakaze Strike</b><span>3D flight shooter</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap two">
+    <div>
+      <h2>Getting started</h2>
+      <ol class="steps">
+        <li>Download <code>hopla-…-windows.zip</code> from <a href="https://github.com/DDkatsu/hopla/releases">Releases</a> and unzip it anywhere</li>
+        <li>Double-click <code>hopla.exe</code></li>
+        <li>Type a name and press "Create". You can choose PC or phone</li>
+        <li>Press "▶ Run game" and a sample you can play right away starts</li>
+      </ol>
+      <p>New to this? <a href="https://github.com/DDkatsu/hopla/blob/main/docs/TUTORIAL.en.md">Make your first game (Coin Catch)</a> walks you through a complete game in about 20 minutes.</p>
+      <p class="note">Stuck? Press "Help" at the top right (F1). It covers getting started, script basics, the command list and fixing errors.</p>
+    </div>
+    <img class="shot fade" src="../img/start.jpg" alt="The Hopla start screen" loading="lazy">
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Support and bug reports</h2>
+    <p>Hopla is free (MIT License). If you like it, backing it on <a href="https://github.com/sponsors/DDkatsu">GitHub Sponsors</a> helps keep development going.<br>
+    Found something broken, or want something changed? Open an <a href="https://github.com/DDkatsu/hopla/issues/new/choose">Issue</a> — English is welcome, and just fill in what you know.<br>
+    Follow development on X at <a href="https://x.com/hopla_engine">@hopla_engine</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Hopla — MIT License ・ <a href="https://github.com/DDkatsu/hopla">github.com/DDkatsu/hopla</a> ・ <a href="https://github.com/DDkatsu/hopla/blob/main/README.en.md">README</a> ・ <a href="https://github.com/DDkatsu/hopla/blob/main/CHANGELOG.md">Changelog</a> (Japanese) ・ <a href="https://x.com/hopla_engine">X @hopla_engine</a> ・ <a href="../" hreflang="ja" lang="ja">日本語</a></div>
+</footer>
+<script>
+(function () {
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // one-shot press animation (does not block navigation)
+  function once(el, cls) {
+    el.addEventListener("pointerdown", function () {
+      el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    });
+    el.addEventListener("animationend", function () { el.classList.remove(cls); });
+  }
+  document.querySelectorAll(".dl").forEach(function (el) { once(el, "go"); });
+  document.querySelectorAll(".sponsor").forEach(function (el) { once(el, "pop"); });
+  // fade images in once loaded (never keep them hidden on error)
+  document.querySelectorAll("img.fade").forEach(function (img) {
+    function show() { img.classList.add("loaded"); }
+    if (img.complete) show(); else { img.addEventListener("load", show); img.addEventListener("error", show); }
+  });
+  // reveal items as they scroll into view
+  var items = document.querySelectorAll(".reveal");
+  if (reduce || !("IntersectionObserver" in window)) { items.forEach(function (el) { el.classList.add("shown"); }); return; }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var el = e.target, sib = Array.prototype.indexOf.call(el.parentNode.children, el);
+      el.style.transitionDelay = Math.min(sib, 7) * 50 + "ms";
+      el.classList.add("shown"); io.unobserve(el);
+    });
+  }, { rootMargin: "0px 0px -8% 0px" });
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
