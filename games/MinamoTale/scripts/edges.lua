@@ -42,6 +42,12 @@ function draw()
         if GRASS[g(c - 1, r)] or g(c - 1, r) == "," then rect(x, y, 3, T, "#B8975C") end
         if GRASS[g(c + 1, r)] or g(c + 1, r) == "," then rect(x + T - 3, y, 3, T, "#B8975C") end
         set_alpha(1)
+      elseif ch == "R" then
+        -- 屋根: てっぺんに棟、のき下に かげ、両はしは少し暗く
+        if g(c, r - 1) ~= "R" then rect(x, y, T, 8, "#7A2428"); rect(x, y + 2, T, 2, "#B0443C") end
+        if g(c, r + 1) ~= "R" then set_alpha(0.45); rect(x, y + T, T, 8, "#000000"); set_alpha(1) end
+        if g(c - 1, r) ~= "R" then set_alpha(0.25); rect(x, y, 6, T, "#000000"); set_alpha(1) end
+        if g(c + 1, r) ~= "R" then set_alpha(0.25); rect(x + T - 6, y, 6, T, "#000000"); set_alpha(1) end
       elseif ch == "," then
         -- 草むらの上のふちに、草の頭を並べて 境目をやわらかく
         local up = g(c, r - 1)
