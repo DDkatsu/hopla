@@ -30,6 +30,7 @@ local score, lines, level, best = 0, 0, 1, 0
 local fall_t, lock_t, lock_moves = 0, 0, 0
 local das_dir, das_t = 0, 0
 local clearing_rows, clear_t, clear_bloom = {}, 0, {}
+local pop_t, pop_n = -9, 0      -- 点数の文字が続けて出た時に重ならないよう、少しずつ下へずらす
 local combo = 0
 local petals_bg = {}
 local over_t = 0
@@ -179,9 +180,12 @@ local function lock_piece()
     score = score + gain
     local midr = rows[math.ceil(#rows / 2)]
     local _, y = cell_xy(1, midr)
+    if time() - pop_t < 1 then pop_n = (pop_n + 1) % 3 else pop_n = 0 end
+    pop_t = time()
+    local py = math.min(y - 14, FY + 120 + pop_n * 96)
     if blooms > 0 then
       sound("sounds/bloom.wav", 0.8)
-      float_text("満開! +" .. gain, FX + COLS * CELL / 2, y - 10, "#FFE4F2", 40)
+      float_text("満開! +" .. gain, FX + COLS * CELL / 2, py, "#FFE4F2", 44)
       for _, r in ipairs(rows) do
         if bloom[r] then
           local _, ry = cell_xy(1, r)
@@ -192,9 +196,9 @@ local function lock_piece()
       flash("#FFE4F2", 0.3)
     else
       sound("sounds/clear.wav", 0.6)
-      float_text("+" .. gain, FX + COLS * CELL / 2, y - 14, "#FFE69A", 40)
+      float_text("+" .. gain, FX + COLS * CELL / 2, py, "#FFF3B0", 44)
     end
-    if combo > 1 then float_text(combo .. " れんさ!", FX + COLS * CELL / 2, y + 26, "#FFFFFF", 30) end
+    if combo > 1 then float_text(combo .. " れんさ!", FX + COLS * CELL / 2, py + 48, "#FFFFFF", 34) end
     if #rows >= 3 then shake(6, 0.25) end
     for _, r in ipairs(rows) do
       for c = 1, COLS do
@@ -440,11 +444,13 @@ function draw()
         if v ~= 0 then
           local x, y = cell_xy(c, r)
           if flashing then
+            -- 消える列: ブロックがふくらみながら、その花の色に光って消える (白く塗りつぶさない)
             local k = clear_t / 0.35
-            draw_cell(x, y, v, 1 - k)
-            set_alpha(1 - k)
-            rect(x, y, CELL, CELL, clear_bloom[r] and "#FFE4F2" or "white")
+            local grow = k * 6
+            set_alpha((1 - k) * 0.55)
+            round_box(x + 1 - grow, y + 1 - grow, CELL - 2 + grow * 2, CELL - 2 + grow * 2, 8, PETALS[v].light)
             set_alpha(1)
+            draw_cell(x, y, v, 1 - k)
           else
             draw_cell(x, y, v)
           end
@@ -460,10 +466,13 @@ function draw()
       local r = gy + p[2]
       if r >= 1 then
         local x, y = cell_xy(cur.x + p[1], r)
-        set_alpha(0.22)
-        rect(x + 3, y + 3, CELL - 6, CELL - 6, PETALS[cur.color].base)
-        set_alpha(0.6)
-        rect_line(x + 3, y + 3, CELL - 6, CELL - 6, PETALS[cur.color].light, 2)
+        local gc = PETALS[cur.color].base
+        set_alpha(0.32)
+        rect(x + 7, y + 2, CELL - 14, CELL - 4, gc)   -- 角の丸い形 (重なりで濃くならないよう3枚に分けて塗る)
+        rect(x + 2, y + 7, 5, CELL - 14, gc)
+        rect(x + CELL - 7, y + 7, 5, CELL - 14, gc)
+        set_alpha(0.5)
+        circle(x + CELL / 2, y + CELL / 2, 4, PETALS[cur.color].light)
         set_alpha(1)
       end
     end
