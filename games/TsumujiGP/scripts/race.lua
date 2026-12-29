@@ -296,16 +296,34 @@ local function draw_deco(d)
     circle(x, y, 18 * s, "#9E9E9E")
     circle(x - 5 * s, y - 5 * s, 8 * s, "#BDBDBD")
   elseif d.kind == "palm" then
-    circle(x + 8, y + 12, 30 * s, "#00000025")
+    -- ヤシ: 先のとがった葉を6枚。影→濃い葉→明るい葉の順に重ねる
+    local function leaf(a, len, wd, col, dx, dy)
+      local cx, cy = math.cos(a), math.sin(a)
+      local px, py = -cy, cx
+      polygon({ x + dx, y + dy,
+        x + dx + cx * len * 0.5 + px * wd, y + dy + cy * len * 0.5 + py * wd,
+        x + dx + cx * len, y + dy + cy * len,
+        x + dx + cx * len * 0.5 - px * wd, y + dy + cy * len * 0.5 - py * wd }, col)
+    end
+    for k = 0, 5 do leaf(k * 1.047 + d.c, 46 * s, 11 * s, "#00000022", 10, 14) end
+    for k = 0, 5 do leaf(k * 1.047 + d.c, 46 * s, 11 * s, "#1F7A45", 0, 0) end
     for k = 0, 5 do
       local a = k * 1.047 + d.c
-      line(x, y, x + math.cos(a) * 38 * s, y + math.sin(a) * 38 * s, "#2E8B57", 12 * s)
+      leaf(a + 0.08, 40 * s, 5 * s, "#3FA864", 0, 0)
+      line(x, y, x + math.cos(a) * 42 * s, y + math.sin(a) * 42 * s, "#17603A", 2)
     end
-    circle(x, y, 9 * s, "#8D6E63")
+    circle(x, y, 10 * s, "#8D6E63"); circle(x - 3 * s, y - 3 * s, 4 * s, "#A98B78")
   elseif d.kind == "pool" then
-    circle(x, y, 60 * s, "#4FC3F7")
-    circle(x, y, 48 * s, "#29B6F6")
-    circle(x - 15 * s, y - 15 * s, 10 * s, "#B3E5FC")
+    -- 潮だまり: ぬれた砂のふち → 浅い水 → 深い水。形は丸を3つ重ねて いびつに
+    local B = { { 0, 0, 1 }, { 34, 12, 0.7 }, { -26, 18, 0.62 } }
+    local function blob(r, col) for _, b in ipairs(B) do circle(x + b[1] * s, y + b[2] * s, r * b[3] * s, col) end end
+    blob(66, "#D4BC80")
+    blob(56, "#7FD3F0")
+    blob(42, "#3FB4E6")
+    local w = 0.5 + 0.5 * math.sin(time() * 2 + x * 0.01)
+    set_alpha(0.5 + 0.4 * w)
+    rect(x - 22 * s, y - 20 * s, 18 * s, 3, "#E6F7FF"); rect(x + 16 * s, y + 6 * s, 14 * s, 3, "#E6F7FF")
+    set_alpha(1)
   elseif d.kind == "shell" then
     circle(x, y, 7 * s, d.c == 1 and "#FFCCBC" or "#FFF3E0")
     circle(x, y, 3 * s, "#FFAB91")
