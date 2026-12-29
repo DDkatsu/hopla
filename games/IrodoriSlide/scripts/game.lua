@@ -22,6 +22,11 @@ local clear_t = 0
 local stars_got = 0
 
 local function paint_of(i) return PAINTS[(i - 1) % #PAINTS + 1] end
+-- "#RRGGBB" を k 倍の明るさに (ぺとんの体を床より一段こくする)
+local function shade(hex, k)
+  local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+  return { math.floor(r * k), math.floor(g * k), math.floor(b * k) }
+end
 
 local function is_wall(x, y)
   local r = rows[y]
@@ -207,19 +212,19 @@ local function round_box(x, y, w, h, r, color)
 end
 
 local function star(cx, cy, r, on)
-  local pts = {}
-  for i = 0, 9 do
-    local a = math.rad(-90 + i * 36)
-    local rr = (i % 2 == 0) and r or r * 0.45
-    pts[#pts + 1] = { cx + math.cos(a) * rr, cy + math.sin(a) * rr }
+  -- 先のとがった5角の星 (フチ・中・つや)
+  local function pts(rr, dy)
+    local t = {}
+    for i = 0, 9 do
+      local a = math.rad(-90 + i * 36)
+      local k = (i % 2 == 0) and rr or rr * 0.45
+      t[#t + 1] = cx + math.cos(a) * k; t[#t + 1] = cy + (dy or 0) + math.sin(a) * k
+    end
+    return t
   end
-  local col = on and "#FFC233" or "#D8D2C6"
-  for i = 1, 10 do
-    local a, b = pts[i], pts[i % 10 + 1]
-    line(cx, cy, a[1], a[2], col, r * 0.5)
-    line(a[1], a[2], b[1], b[2], col, 3)
-  end
-  circle(cx, cy, r * 0.45, col)
+  polygon(pts(r + math.max(2, r * 0.18)), on and "#B5741A" or "#FFFFFF")
+  polygon(pts(r), on and "#FFC233" or "#D8D2C6")
+  if on then polygon(pts(r * 0.5, -r * 0.12), "#FFE38A") end
 end
 
 local function draw_select()
@@ -293,7 +298,8 @@ local function draw_board()
     by = py + (c[2] - py) * moving.t
   end
   local cx, cy = ox + (bx - 0.5) * tile, oy + (by - 0.5) * tile
-  local r = tile * 0.38
+  local r = tile * 0.44
+  local body = shade(p[1], 0.78)
   local sq = squash * 1.5
   local rx, ry = r, r
   if moving then
@@ -305,8 +311,9 @@ local function draw_board()
   ellipse(cx, cy, rx + 5, ry + 5, "#3E3358")
   triangle(cx - rx * 0.55, cy - ry * 0.6, cx + rx * 0.55, cy - ry * 0.6, cx, cy - ry * 1.27, "#FFFFFF")
   ellipse(cx, cy, rx + 3, ry + 3, "#FFFFFF")
-  triangle(cx - rx * 0.5, cy - ry * 0.62, cx + rx * 0.5, cy - ry * 0.62, cx, cy - ry * 1.17, p[1])
-  ellipse(cx, cy, rx, ry, p[1])
+  triangle(cx - rx * 0.5, cy - ry * 0.62, cx + rx * 0.5, cy - ry * 0.62, cx, cy - ry * 1.17, body)
+  ellipse(cx, cy, rx, ry, body)
+  set_alpha(0.35); ellipse(cx - rx * 0.15, cy - ry * 0.25, rx * 0.6, ry * 0.45, "#FFFFFF"); set_alpha(1)   -- とろっとしたつや
   circle(cx - rx * 0.6, cy - ry * 0.35, r * 0.12, "white")
   set_alpha(0.55)
   circle(cx - r * 0.55, cy + r * 0.25, r * 0.14, "#FF6F91")
@@ -315,8 +322,8 @@ local function draw_board()
   -- 目 (進む方を見る)
   local ex, ey = face_dx * r * 0.25, face_dy * r * 0.2
   for _, s in ipairs({ -1, 1 }) do
-    circle(cx + s * r * 0.3 + ex, cy - r * 0.05 + ey, r * 0.2, "white")
-    circle(cx + s * r * 0.3 + ex * 1.4, cy - r * 0.05 + ey * 1.4, r * 0.1, "#2A2140")
+    circle(cx + s * r * 0.32 + ex, cy - r * 0.02 + ey, r * 0.26, "white")
+    circle(cx + s * r * 0.32 + ex * 1.5, cy - r * 0.02 + ey * 1.5, r * 0.13, "#2A2140")
   end
 end
 
@@ -343,13 +350,19 @@ function draw()
   end
 
   if state == "clear" then
+    -- 盤の下のほうに、角の丸いカードを出す (ぬり上げた盤が見えるように)
     local k = math.min(1, clear_t / 0.3)
-    set_alpha(k); rect(390, 210, 500, 290, "#FFFDF7")
-    rect_line(390, 210, 500, 290, paint_of(lv)[1], 4)
-    centered("ぬれた!", 640, 236, 56, "#5A4A7A")
-    for i = 1, 3 do star(560 + (i - 1) * 80, 350, 30, i <= stars_got and clear_t > 0.2 + i * 0.15) end
-    centered(moves .. " 手でクリア", 640, 396, 26, "#7A6E90")
-    centered(lv < #LEVELS and "Enter (タップ) つぎへ / R もう一度 / Esc もどる" or "Enter (タップ) で ステージ選びへ", 640, 446, 20, "#8A7FA0")
+    local p = paint_of(lv)
+    local x, w, h = 400, 480, 230
+    local y = 470 - (1 - k) * 40
+    set_alpha(k)
+    round_box(x, y + 8, w, h, 26, "#3A2E52")
+    round_box(x, y, w, h, 26, p[1])
+    round_box(x + 6, y + 6, w - 12, h - 12, 21, "#FFFDF7")
+    text("ぬれた!", 640 - text_width("ぬれた!", 50) / 2, y + 18, 50, p[1], "#3E3358")
+    for i = 1, 3 do star(560 + (i - 1) * 80, y + 112, 26, i <= stars_got and clear_t > 0.2 + i * 0.15) end
+    centered(moves .. " 手でクリア", 640, y + 146, 24, "#5A4A7A")
+    centered(lv < #LEVELS and "Enter (タップ) つぎへ / R もう一度 / Esc もどる" or "Enter (タップ) で ステージ選びへ", 640, y + 186, 18, "#7A6E90")
     set_alpha(1)
   end
 end
