@@ -6,6 +6,9 @@
 <title>Hopla ゲームエンジン — 無料・初心者向けの 2D ゲーム制作ツール(Lua)</title>
 <meta name="description" content="Hopla は初心者向けの無料の 2D ゲームエンジンです。シーン画面とインスペクターのあるエディタと Lua スクリプトで作って、Windows・スマホのブラウザ・Android 向けに書き出せます。MIT ライセンスのオープンソース。">
 <link rel="canonical" href="https://ddkatsu.github.io/hopla/">
+<link rel="alternate" hreflang="ja" href="https://ddkatsu.github.io/hopla/">
+<link rel="alternate" hreflang="en" href="https://ddkatsu.github.io/hopla/en/">
+<link rel="alternate" hreflang="x-default" href="https://ddkatsu.github.io/hopla/en/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hopla">
 <meta property="og:title" content="Hopla ゲームエンジン — 無料・初心者向けの 2D ゲーム制作ツール">
@@ -13,6 +16,7 @@
 <meta property="og:url" content="https://ddkatsu.github.io/hopla/">
 <meta property="og:image" content="https://ddkatsu.github.io/hopla/img/editor.jpg">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="keywords" content="Hopla, ゲームエンジン, 2D ゲームエンジン, Lua, 無料, 初心者, ゲーム制作, game engine, 2D game engine">
 <script type="application/ld+json">
@@ -95,11 +99,18 @@
     .dl.go .arrow, .dl.go .tray, .btn.pop .heart { animation: none; }
     .js img.fade, .js .reveal { opacity: 1; transform: none; transition: none; }
   }
-  @media (max-width: 760px) { .brand h1 { font-size: 42px; } .two { grid-template-columns: 1fr; } header { padding-top: 36px; } }
+  .langs { position: absolute; top: 16px; right: 24px; font-size: 14px; }
+  .langs a, .langs b { padding: 4px 10px; border-radius: 999px; text-decoration: none; }
+  .langs b { background: var(--cyan); color: #fff; }
+  .langs a { color: var(--cyan-dark); border: 1px solid var(--line); background: #fff; }
+  .langs a:hover { background: var(--cyan-light); }
+  header { position: relative; }
+  @media (max-width: 760px) { .brand h1 { font-size: 42px; } .two { grid-template-columns: 1fr; } header { padding-top: 56px; } }
 </style>
 </head>
 <body>
 <header>
+  <nav class="langs" aria-label="言語"><b aria-current="page">日本語</b> <a href="en/" hreflang="en" lang="en">English</a></nav>
   <div class="wrap">
     <div class="brand"><img src="img/logo.png" alt="Hopla のロゴ"><h1>Hopla</h1></div>
     <p class="tag">かんたん・かるい 2D ゲームエンジン</p>
@@ -180,7 +191,7 @@
 </section>
 
 <footer>
-  <div class="wrap">Hopla — MIT License ・ <a href="https://github.com/DDkatsu/hopla">github.com/DDkatsu/hopla</a> ・ <a href="https://github.com/DDkatsu/hopla/blob/main/CHANGELOG.md">変更の記録</a> ・ <a href="https://x.com/hopla_engine">X @hopla_engine</a></div>
+  <div class="wrap">Hopla — MIT License ・ <a href="https://github.com/DDkatsu/hopla">github.com/DDkatsu/hopla</a> ・ <a href="https://github.com/DDkatsu/hopla/blob/main/CHANGELOG.md">変更の記録</a> ・ <a href="https://x.com/hopla_engine">X @hopla_engine</a> ・ <a href="en/" hreflang="en" lang="en">English</a></div>
 </footer>
 <script>
 (function () {
