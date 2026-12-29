@@ -80,19 +80,29 @@ function draw()
   local cx = camera.x or width() / 2
   local left = cx - width() / 2
   local map = run.map
-  for layer = 1, 2 do
-    local k = layer == 1 and 0.3 or 0.6
-    local col = layer == 1 and "#18233A" or "#101A2C"
-    set_alpha(0.9)
-    for i = -1, 12 do
-      local sx = (i * 150 - left * k) % (150 * 12) - 150
+  -- 月 (画面の右上に止まって見える)
+  local top = (camera.y or height() / 2) - height() / 2
+  local mx, my = left + width() * 0.66, top + 150
+  for k = 0, 7 do set_alpha(0.035); circle(mx, my, 90 - k * 8, "#C8D4FF") end
+  set_alpha(0.9); circle(mx, my, 30, "#F2EDD2"); circle(mx + 9, my - 6, 26, "#E6E0C0")
+  set_alpha(1); circle(mx - 4, my + 2, 24, "#F7F3DE")
+  -- 遠くの木のかげ: 3段の三角の針葉樹を、奥ほど明るく小さく、ゆっくり動かす
+  local base = map.height - 3 * 48
+  local LAYERS = { { k = 0.15, col = "#1D2944", s = 0.7 }, { k = 0.3, col = "#16213A", s = 0.85 }, { k = 0.6, col = "#0F182B", s = 1 } }
+  for li, L in ipairs(LAYERS) do
+    set_alpha(0.95)
+    for i = -1, 14 do
+      local sp = 130 * L.s
+      local sx = (i * sp - left * L.k) % (sp * 14) - sp
       local wx = left + sx
-      local h = 140 + ((i * 37) % 5) * 30 + layer * 40
-      local base = map.height - 3 * 48
-      rect(wx + 60, base - h * 0.4, 24, h * 0.4 + 200, col)
-      for t = 0, 3 do
-        local w = 150 - t * 30
-        rect(wx + 72 - w / 2, base - h * 0.4 - t * 40 - 40, w, 44, col)
+      local h = (200 + ((i * 37 + li * 11) % 5) * 40) * L.s
+      local w = (90 + ((i * 53) % 3) * 20) * L.s
+      local tx = wx + sp / 2
+      rect(tx - 6 * L.s, base - h * 0.25, 12 * L.s, h * 0.25 + 300, L.col)
+      for t = 0, 2 do
+        local ty = base - h * 0.2 - t * h * 0.24
+        local tw = w * (1 - t * 0.22)
+        triangle(tx - tw / 2, ty, tx + tw / 2, ty, tx, ty - h * 0.42, L.col)
       end
     end
   end
