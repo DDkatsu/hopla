@@ -27,6 +27,11 @@ local function need_num(fname, i, v, opt)
   if type(v) == "number" or (type(v) == "string" and tonumber(v)) then return end
   error(string.format("bad argument #%d to '%s' (number expected, got %s)", i, fname, v == nil and "no value" or type(v)), 3)
 end
+-- リスト (表) を受け取る命令用。nil のままだと中の行で「長さが取れない」と分かりにくく止まっていた
+local function need_tbl(fname, i, v)
+  if type(v) == "table" then return end
+  error(string.format("bad argument #%d to '%s' (table expected, got %s)", i, fname, v == nil and "no value" or type(v)), 3)
+end
 -- 物理の命令用: 数であることに加えて、0 で割った時などの nan / inf も止める (物理エンジンが落ちるため)
 local function need_fin(fname, i, v, opt)
   if v == nil and opt then return end
@@ -639,18 +644,21 @@ end
 
 -- ===== リストの道具 (カードの山札など) =====
 function shuffle(list)
+  need_tbl("shuffle", 1, list)
   for i = #list, 2, -1 do
     local j = math.random(i)
     list[i], list[j] = list[j], list[i]
   end
   return list
 end
-function pick(list) if #list == 0 then return nil end return list[math.random(#list)] end
+function pick(list) need_tbl("pick", 1, list) if #list == 0 then return nil end return list[math.random(#list)] end
 function remove_from(list, item)
+  need_tbl("remove_from", 1, list)
   for i = #list, 1, -1 do if list[i] == item then table.remove(list, i); return true end end
   return false
 end
 function contains(list, item)
+  need_tbl("contains", 1, list)
   for _, v in ipairs(list) do if v == item then return true end end
   return false
 end
