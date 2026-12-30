@@ -111,13 +111,34 @@ static void rebuildFont(void) {
     GlyphInfo *all = malloc(sizeof(GlyphInfo) * (cpCount + 1));
     int total = 0;
     int *tmp = malloc(sizeof(int) * (cpCount + 1));
+    // フォントは「上下の余白込みの高さ」で大きさが決まるので、余白の大きい予備のフォント (Noto CJK・メイリオなど) の字は
+    // 1番目のフォントより小さく出てしまう (英語の画面で日本語だけ小さい、英字だけの font.ttf で日本語が小さい)。
+    // 予備のフォントは字の高さ (em) が1番目と同じになる大きさで読み、基準線 (ベースライン) もそろえる
+    int f0 = -1; for (int f = 0; f < srcCount; f++) if (srcs[f].state > 0) { f0 = f; break; }
+    float r0 = 1, b0 = 0;
+    if (f0 >= 0) {
+        int a, d, gp; stbtt_GetFontVMetrics(&srcs[f0].info, &a, &d, &gp);
+        float em = stbtt_ScaleForMappingEmToPixels(&srcs[f0].info, 1);
+        if (a - d > 0 && em > 0) { r0 = (float)(a - d) * em; b0 = (float)a * baseSz / (float)(a - d); }
+    }
     for (int f = 0; f < srcCount; f++) {
         if (srcs[f].state <= 0) continue;
         int n = 0;
         for (int i = 0; i < cpCount; i++) if (cpFont[i] == f) tmp[n++] = cps[i];
         if (!n) continue;
-        GlyphInfo *g = LoadFontData(srcs[f].data, srcs[f].size, baseSz, tmp, n, FONT_DEFAULT);
+        int sz = baseSz; float shift = 0;
+        if (f != f0 && f0 >= 0) {
+            int a, d, gp; stbtt_GetFontVMetrics(&srcs[f].info, &a, &d, &gp);
+            float em = stbtt_ScaleForMappingEmToPixels(&srcs[f].info, 1);
+            float rf = (a - d > 0 && em > 0) ? (float)(a - d) * em : 1;   // (上下の高さ) ÷ em
+            sz = (int)roundf(baseSz * rf / r0);
+            if (sz < baseSz / 2) sz = baseSz / 2;
+            if (sz > baseSz * 2) sz = baseSz * 2;
+            shift = (float)a * sz / (float)(a - d > 0 ? a - d : 1) - b0;   // 基準線のずれ
+        }
+        GlyphInfo *g = LoadFontData(srcs[f].data, srcs[f].size, sz, tmp, n, FONT_DEFAULT);
         if (!g) continue;
+        if (shift != 0) for (int i = 0; i < n; i++) g[i].offsetY -= (int)roundf(shift);
         memcpy(all + total, g, sizeof(GlyphInfo) * n);
         total += n;
         free(g);   // 中の画像は all に移したので、配列だけ捨てる
