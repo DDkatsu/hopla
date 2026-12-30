@@ -537,8 +537,11 @@ static int l_line(lua_State *l) {
 }
 
 static int l_text(lua_State *l) {
-    bool outline = lua_gettop(l) >= 6 && !lua_isnil(l, 6);   // luaL_tolstring が積む前に調べる
-    const char *s = luaL_tolstring(l, 1, NULL);
+    bool outline = lua_gettop(l) >= 6 && !lua_isnil(l, 6);
+    // luaL_tolstring は文字を一番上に積むので、1番目と入れかえる (積んだままだと、
+    // 大きさや色を省いた時に、その文字が大きさ・色として読まれてエラーになっていた)
+    luaL_tolstring(l, 1, NULL); lua_replace(l, 1);
+    const char *s = lua_tostring(l, 1);
     float x = num(l,2), y = num(l,3), size = (float)luaL_optnumber(l, 4, 20);
     if (outline) {   // 6番目に色を渡すと縁取りする
         Color oc = getColor(l, 6, BLACK);
@@ -552,7 +555,8 @@ static int l_text(lua_State *l) {
     return 0;
 }
 static int l_text_width(lua_State *l) {
-    const char *s = luaL_tolstring(l, 1, NULL);
+    luaL_tolstring(l, 1, NULL); lua_replace(l, 1);   // l_text と同じ (大きさを省くと文字が大きさとして読まれていた)
+    const char *s = lua_tostring(l, 1);
     lua_pushnumber(l, measureTextU(s, (float)luaL_optnumber(l, 2, 20)).x);
     return 1;
 }
