@@ -167,6 +167,7 @@ function spawn(src, x, y)
 end
 
 function remove(o)
+  if o ~= nil and o ~= false and type(o) ~= "table" then need_obj("remove", o) end   -- remove("Coin") のように名前を渡した時も、ここで分かるように
   if o then o.__removed = true end
 end
 
@@ -261,6 +262,7 @@ end
 
 function mouse_over(o)
   if not o then return false end
+  need_obj("mouse_over", o)
   local mx, my = mouse_x(), mouse_y()
   if not o.ui and to_world then mx, my = to_world(mx, my) end   -- カメラが動いていても、世界の位置で比べる
   local x, y, w, h = box_of(o)
@@ -293,6 +295,7 @@ function ease(name, t)
   if type(name) == "string" and not EASE[name] and EASE[name:lower()] then name = name:lower() end   -- "Bounce" も同じ
   local f = EASE[name or "out"]
   if not f then error(string.format(__T("「%s」という動き方はありません。使えるもの: %s"), tostring(name), EASE_NAMES) .. maybe_name(name, EASE), 2) end
+  need_num("ease", 2, t); t = tonumber(t)
   if t < 0 then t = 0 elseif t > 1 then t = 1 end
   return f(t)
 end
@@ -617,6 +620,7 @@ end
 -- blink(物, 秒, 間隔) : 物を点滅させる (やられた後の無敵時間など)
 function blink(o, seconds, interval)
   if type(o) ~= "table" then return end
+  need_num("blink", 2, seconds, true); need_num("blink", 3, interval, true)
   if o.__blink_timer then o.__blink_timer:stop() end
   local h = every(interval or 0.08, function() o.__blink = not o.__blink end)
   o.__blink_timer = h
@@ -864,6 +868,8 @@ end
 
 -- camera_follow(obj [, なめらかさ 0〜1]) : カメラがオブジェクトを追いかける。nil で止める
 function camera_follow(o, smooth)
+  if o ~= nil then need_obj("camera_follow", o) end   -- nil は「追いかけるのをやめる」
+  need_num("camera_follow", 2, smooth, true)
   cam_follow = o
   cam_smooth = tonumber(smooth) or 0
   if o then
@@ -948,6 +954,7 @@ do
   local raw_light, raw_shock = light, shockwave
   if raw_light then
     function light(x, y, r, ...)
+      need_num("light", 1, x); need_num("light", 2, y); need_num("light", 3, r, true)
       if in_world then x, y = to_screen(x, y); r = (r or 120) * (camera.zoom or 1) end
       return raw_light(x, y, r, ...)
     end
@@ -1467,7 +1474,7 @@ function rope(a, b, len, spring)
   return __ph_rope(body_of(a, "rope"), body_of(b, "rope"), len, spring)
 end
 -- unjoin(つなぎ) : hinge / rope を外す
-function unjoin(j) if j then __ph_unjoin(j) end end
+function unjoin(j) if j then need_num("unjoin", 1, j); __ph_unjoin(j) end end
 -- physics_ray(x1, y1, x2, y2) : 線の先で最初に当たる物 (無ければ nil)。 当たった物, x, y
 function physics_ray(x1, y1, x2, y2)
   need_fin("physics_ray", 1, x1); need_fin("physics_ray", 2, y1); need_fin("physics_ray", 3, x2); need_fin("physics_ray", 4, y2)
@@ -1592,7 +1599,7 @@ local function jdec(s)
   end
   return val()
 end
-json_encode, json_decode = jenc, function(s) local ok, v = pcall(jdec, s); if ok then return v end return nil end
+json_encode, json_decode = function(v) return jenc(v) end, function(s) local ok, v = pcall(jdec, s); if ok then return v end return nil end
 
 local function net_fire(name, ...)
   for _, o in ipairs(objects) do if not o.__removed then call(o, name, ...) end end
