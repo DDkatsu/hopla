@@ -444,6 +444,8 @@ return {
     ["%d 個のファイルを取り込めませんでした。プロジェクトのフォルダに書きこめるか確かめてください"] = "%d Datei(en) konnten nicht importiert werden. Prüfe, ob in den Projektordner geschrieben werden kann",
     ["同じ名前の %d 個を入れかえました。前の中身は %s に残してあります"] = "%d Datei(en) mit gleichem Namen ersetzt. Die vorherige Version liegt in %s",
     ["ドキュメント/Hopla の外にあるプロジェクト: %s"] = "Projekt außerhalb von Dokumente/Hopla: %s",
+    ["大きさを文字に合わせる"] = "Größe an Text anpassen",
+    ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Setzt den Klick- und Trefferbereich (Breite und Höhe) auf die Größe des aktuellen Texts zurück",
   },
   help = {
     start = [==[

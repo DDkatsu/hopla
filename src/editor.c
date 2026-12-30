@@ -2891,6 +2891,18 @@ static void drawInspectorBody(Rectangle P, float *yp) {
         fieldLabel(T("文字サイズ"), x, y);
         numberField(ID(27), (Rectangle){ fx, y, hw, 34 }, &o->size, 1, 6, 400);
         y += 44;
+        {   // 手で広げた当たりの範囲 (w・h) を、文字の大きさに戻す
+            Rectangle fit = { fx, y, fw, 30 };
+            if (button(ID(53), fit, T("大きさを文字に合わせる"), BS_NORMAL)) {
+                font_use_game(1);
+                Vector2 m = font_measure(o->text[0] ? o->text : " ", o->size);
+                font_use_game(0);
+                if (roundf(m.x) != o->w || roundf(m.y) != o->h) { checkpoint(); o->w = roundf(m.x); o->h = roundf(m.y); }
+                o->fitHash = textHash(o->text) | 1; o->fitSize = o->size;
+            }
+            tip(fit, T("クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"));
+            y += 40;
+        }
     }
     if (o->type == OT_IMAGE) {
         fieldLabel(T("画像"), x, y);
