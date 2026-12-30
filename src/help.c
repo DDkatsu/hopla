@@ -330,6 +330,7 @@ void help_draw(float W, float H, Vector2 mouse, bool pressed, bool down, bool re
     if (strcmp(id, "api") == 0) y += renderApi(x, y, w);
     else if (strcmp(id, "errors") == 0) y += renderErrors(x, y, w);
     else {
+        font_prepare(TD("help", id));   // ページの字をまとめて用意 (1 字ずつ字の表を作り直さない)
         y += renderMarkup(TD("help", id), x, y, w);
         if (strcmp(id, "about") == 0) {
             char v[200]; snprintf(v, sizeof v, "Hopla v%s", update_pretty(HOPLA_VERSION));

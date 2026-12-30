@@ -33,6 +33,7 @@ typedef struct {
     int *cps; unsigned char *cpFont; int cpCount, cpCap;
     unsigned char cpSeen[0x110000 / 8];
     int fontDirty, baseSz;
+    GlyphInfo *gCache; int gCap, gDone;   // 字の絵の覚え (cps と同じ順。gDone 個目まで描いてある)
     float emFix, baseFix;   // calcEmFix を参照
 } FontSet;
 static FontSet sets[2] = { { .baseSz = 48, .emFix = 1, .baseFix = 0.88f }, { .baseSz = 48, .emFix = 1, .baseFix = 0.88f } };
@@ -52,7 +53,11 @@ static int gameSetOn = 0;   // 1 の組を読んであるか
 #define baseSz (S->baseSz)
 #define emFix (S->emFix)
 #define baseFix (S->baseFix)
+#define gCache (S->gCache)
+#define gCap (S->gCap)
+#define gDone (S->gDone)
 static void calcEmFix(void);
+static void freeGlyphCache(void);
 
 static bool loadSrc(int i) {
     FSrc *f = &srcs[i];
@@ -105,12 +110,11 @@ static void noteText(const char *s) {
     }
 }
 
-static void rebuildFont(void) {
-    if (!fontIsCustom || !fontDirty) return;
-    fontDirty = 0;
-    GlyphInfo *all = malloc(sizeof(GlyphInfo) * (cpCount + 1));
-    int total = 0;
-    int *tmp = malloc(sizeof(int) * (cpCount + 1));
+// 字の絵 (ラスタライズした結果) は字ごとに覚えておき、新しく出てきた字だけを描く。
+// 前は新しい字が 1 つ出るたびに全部の字を描き直していて、ヘルプを開くだけで 0.5 秒ほど止まっていた
+static void rasterNew(void) {
+    if (gCap < cpCount) { gCap = cpCap; gCache = realloc(gCache, sizeof(GlyphInfo) * gCap); }
+    int *tmp = malloc(sizeof(int) * (cpCount + 1)), *idx = malloc(sizeof(int) * (cpCount + 1));
     // フォントは「上下の余白込みの高さ」で大きさが決まるので、余白の大きい予備のフォント (Noto CJK・メイリオなど) の字は
     // 1番目のフォントより小さく出てしまう (英語の画面で日本語だけ小さい、英字だけの font.ttf で日本語が小さい)。
     // 予備のフォントは字の高さ (em) が1番目と同じになる大きさで読み、基準線 (ベースライン) もそろえる
@@ -121,10 +125,11 @@ static void rebuildFont(void) {
         float em = stbtt_ScaleForMappingEmToPixels(&srcs[f0].info, 1);
         if (a - d > 0 && em > 0) { r0 = (float)(a - d) * em; b0 = (float)a * baseSz / (float)(a - d); }
     }
+    for (int i = gDone; i < cpCount; i++) { memset(&gCache[i], 0, sizeof gCache[i]); gCache[i].value = cps[i]; }   // 描けなかった字は空の絵
     for (int f = 0; f < srcCount; f++) {
         if (srcs[f].state <= 0) continue;
         int n = 0;
-        for (int i = 0; i < cpCount; i++) if (cpFont[i] == f) tmp[n++] = cps[i];
+        for (int i = gDone; i < cpCount; i++) if (cpFont[i] == f) { idx[n] = i; tmp[n++] = cps[i]; }
         if (!n) continue;
         int sz = baseSz; float shift = 0;
         if (f != f0 && f0 >= 0) {
@@ -138,13 +143,21 @@ static void rebuildFont(void) {
         }
         GlyphInfo *g = LoadFontData(srcs[f].data, srcs[f].size, sz, tmp, n, FONT_DEFAULT);
         if (!g) continue;
-        if (shift != 0) for (int i = 0; i < n; i++) g[i].offsetY -= (int)roundf(shift);
-        memcpy(all + total, g, sizeof(GlyphInfo) * n);
-        total += n;
-        free(g);   // 中の画像は all に移したので、配列だけ捨てる
+        for (int i = 0; i < n; i++) { if (shift != 0) g[i].offsetY -= (int)roundf(shift); gCache[idx[i]] = g[i]; }
+        free(g);   // 中の画像は gCache に移したので、配列だけ捨てる
     }
-    free(tmp);
-    if (!total) { free(all); return; }
+    gDone = cpCount;
+    free(tmp); free(idx);
+}
+
+static void rebuildFont(void) {
+    if (!fontIsCustom || !fontDirty) return;
+    fontDirty = 0;
+    rasterNew();
+    int total = cpCount;
+    if (!total) return;
+    GlyphInfo *all = malloc(sizeof(GlyphInfo) * (total + 1));   // フォントが持つ分 (UnloadFont で捨てられる) は写しを渡す
+    for (int i = 0; i < total; i++) { all[i] = gCache[i]; all[i].image = gCache[i].image.data ? ImageCopy(gCache[i].image) : (Image){ 0 }; }
     Rectangle *recs = NULL;
     Image atlas = GenImageFontAtlas(all, &recs, total, baseSz, 4, 0);
     Font nf = { 0 };
@@ -157,6 +170,10 @@ static void rebuildFont(void) {
     SetTextureFilter(nf.texture, TEXTURE_FILTER_TRILINEAR);
     if (fontReady && fontIsCustom) UnloadFont(font);
     font = nf; fontReady = 1;
+}
+static void freeGlyphCache(void) {
+    for (int i = 0; i < gDone; i++) if (gCache[i].image.data) UnloadImage(gCache[i].image);
+    free(gCache); gCache = NULL; gCap = gDone = 0;
 }
 
 static void addSrc(const char *p) {
@@ -183,6 +200,7 @@ static void addList(const char **l) { for (int i = 0; l[i]; i++) addSrc(l[i]); }
 
 void font_init(const char *gameDir, int baseSize, const char *lang) {
     baseSz = baseSize;
+    freeGlyphCache();
     srcCount = 0; cpCount = 0; memset(cpSeen, 0, sizeof cpSeen);
     char p[2048];
     // ゲームのフォルダのフォントが最優先
@@ -255,6 +273,9 @@ void font_draw(const char *s, float x, float y, float size, Color c) {
     if (b > 0) DrawTextEx(font, s, (Vector2){ x + b, y }, sz, sp, c);
 }
 
+// 長い文章を描く前に、使う字をまとめて覚えさせる (字の表を 1 回で作り直せる)
+void font_prepare(const char *s) { if (s) noteText(s); }
+
 Vector2 font_measure(const char *s, float size) {
     noteText(s); rebuildFont();
     Vector2 m = MeasureTextEx(font, s, size * emFix, fontIsCustom ? 0 : size / 10.0f);
@@ -267,6 +288,7 @@ void font_free(void) {
     if (fontIsCustom && fontReady) UnloadFont(font);
     for (int i = 0; i < srcCount; i++) if (srcs[i].data) UnloadFileData(srcs[i].data);
     srcCount = 0; fontReady = 0; fontIsCustom = 0;
+    freeGlyphCache();
     free(cps); free(cpFont); cps = NULL; cpFont = NULL; cpCount = cpCap = 0;
 }
 

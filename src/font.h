@@ -8,6 +8,7 @@ void font_draw(const char *s, float x, float y, float size, Color c);
 void ime_draw(float x, float y, float h, float size);   // 日本語入力の変換中の文字を描く
 void font_set_bold(int on);
 Vector2 font_measure(const char *s, float size);
+void font_prepare(const char *s);   // 長い文章を描く前に、使う字をまとめて覚えさせる (速くなるだけ)
 void font_free(void);
 // エディタ用: シーンの文字をゲームと同じプロジェクトのフォント (font.ttf) で描く・測る
 void font_game_init(const char *gameDir, const char *lang);
