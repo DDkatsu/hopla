@@ -954,6 +954,7 @@ do
   end
   if raw_shock then
     function shockwave(x, y, size, ...)
+      need_num("shockwave", 1, x); need_num("shockwave", 2, y); need_num("shockwave", 3, size, true)
       if cam_active() then x, y = to_screen(x, y); if size then size = size * (camera.zoom or 1) end end
       return raw_shock(x, y, size, ...)
     end

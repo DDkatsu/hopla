@@ -1153,7 +1153,7 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     sort_order = { "table.sort 的比較函式有問題", "比較函式只應在 a 要排在 b 前面時返回 true。使用 <= 或 >=，或總是返回 true，會使順序無法確定而出錯。", "請用 < 或 > 比較，例如 function(a, b) return a.score > b.score end（相等時返回 false）。" },
     insert_args = { "傳給 table.insert 的值的個數不對", "table.insert 只接受 (表, 值) 或 (表, 位置, 值)。一次傳兩個以上的值，或只傳表，就會出錯。", "請一次插入一個（例：table.insert(list, a) table.insert(list, b)）。要把 x 和 y 放在一起，請包成表：table.insert(list, { x = 1, y = 2 })。" },
     pos_bounds = { "{name} 的位置在表外", "table.insert 的位置必須是 1 到「長度+1」，table.remove 是 1 到「長度」。更大的數字或 0 會出錯。", "要加到最後，就不寫位置：table.insert(list, v)。刪除前先用 #list 確認長度。" },
-    bad_arg_nil = { "傳給「{name}」的值不夠", "傳給 {name}(...) 的某個值是 nil 或缺少了。", "在「命令列表」中檢視 {name} 的寫法，傳入所有需要的值。" },
+    bad_arg_nil = { "傳給「{name}」的值不夠", "傳給 {name}(...) 的第 {arg} 個值是 nil（還什麼都沒放）或者漏寫了。常見原因是變數名拼錯，或在賦值之前就用了它。", "在「命令列表」中檢視 {name} 的寫法，傳入所有需要的值。" },
     bad_arg = { "傳給「{name}」的值型別不對", "給 {name}(...) 傳了錯誤型別的值，比如在需要數字的地方傳了文字。", "在「命令列表」中檢視 {name} 的寫法。" },
     for_number = { "for 的數字不正確", "for i = a, b do 中的 a 或 b 不是數字（比如 nil）。", "確認 for 中使用的值是數字。" },
     for_table = { "in 後面直接寫了表", "像 for _, o in find_all(\"Coin\") do 這樣，把表（find_all 或 find_group 的結果等）直接寫在 in 後面，Lua 無法逐個取出內容。", "用 ipairs( ) 包起來：for _, o in ipairs(find_all(\"Coin\")) do。按順序使用表的內容時，總是加上 ipairs。" },

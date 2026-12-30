@@ -704,7 +704,7 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     sort_order = { "table.sort 의 비교 함수가 잘못되었습니다", "비교 함수는 a 를 b 보다 앞에 두고 싶을 때만 true 를 돌려줘야 합니다. <= 나 >= 를 쓰거나 항상 true 를 돌려주면 순서를 정할 수 없어 이 에러가 납니다.", "function(a, b) return a.score > b.score end 처럼 < 나 > 로 비교하세요 (같은 값이면 false)." },
     insert_args = { "table.insert 에 넘긴 값의 개수가 다릅니다", "table.insert 는 (표, 값) 이나 (표, 위치, 값) 형태만 됩니다. 값을 두 개 이상 한 번에 넣거나 표만 넘기면 이 에러가 납니다.", "하나씩 넣으세요 (예: table.insert(list, a) table.insert(list, b)). x 와 y 를 함께 넣으려면 표로 묶습니다: table.insert(list, { x = 1, y = 2 })." },
     pos_bounds = { "{name} 의 위치가 표 밖입니다", "table.insert 의 위치는 1 부터 \"길이+1\" 까지, table.remove 는 1 부터 \"길이\" 까지입니다. 더 큰 번호나 0 을 넘기면 이 에러가 납니다.", "끝에 넣으려면 위치를 빼고 table.insert(list, v) 로 씁니다. 지우기 전에 #list 로 길이를 확인하세요." },
-    bad_arg_nil = { "\"{name}\" 에 값이 부족합니다", "{name}(...)에 넘긴 값 중에 nil이 있거나 값이 부족합니다.", "명령 목록에서 {name} 쓰는 법을 확인하고 필요한 값을 모두 넘기세요." },
+    bad_arg_nil = { "\"{name}\" 에 값이 부족합니다", "{name}(...)에 넘긴 {arg}번째 값이 nil(아직 아무것도 들어 있지 않음)이거나 빠져 있습니다. 변수 이름의 오타나, 값을 넣기 전에 쓰는 것이 흔한 원인입니다.", "명령 목록에서 {name} 쓰는 법을 확인하고 필요한 값을 모두 넘기세요." },
     bad_arg = { "\"{name}\" 에 넘긴 값의 종류가 다릅니다", "{name}(...)에 숫자가 와야 할 곳에 문자가 오는 등 종류가 다른 값이 왔습니다.", "명령 목록에서 {name} 쓰는 법을 확인하세요." },
     for_number = { "for의 숫자가 이상합니다", "for i = a, b do 에서 a나 b가 숫자가 아닙니다(nil 등).", "for에 쓰는 값이 숫자인지 확인하세요." },
     for_table = { "in 뒤에 표를 그대로 썼습니다", "for _, o in find_all(\"Coin\") do 처럼 표 (find_all 이나 find_group 의 결과 등) 를 in 뒤에 그대로 쓰면, Lua 는 내용을 하나씩 꺼낼 수 없습니다.", "ipairs( ) 로 감쌉니다: for _, o in ipairs(find_all(\"Coin\")) do 。표의 내용을 차례로 쓸 때는 항상 ipairs 를 붙입니다." },

@@ -405,7 +405,11 @@ static int l_draw_darkness(lua_State *l) {
     return 0;
 }
 // shockwave(x, y [, size [, strength [, seconds]]])  その場所から波紋が広がる
+// 数の引数を 1 番目から順に確かめる。C では { num(l,1), num(l,2) } や関数の引数の中で、どれが先に
+// 読まれるか決まっていないため、値をいくつも省いた時に「4 番目が nil」のように後ろの番号で知らせていた
+static void needNums(lua_State *l, int from, int to) { for (int i = from; i <= to; i++) luaL_checknumber(l, i); }
 static int l_shockwave(lua_State *l) {
+    needNums(l, 1, 2);
     ShockWave w = { (float)luaL_checknumber(l, 1), (float)luaL_checknumber(l, 2), 0,
                (float)luaL_optnumber(l, 5, 0.6), (float)luaL_optnumber(l, 3, 300), (float)luaL_optnumber(l, 4, 1) };
     if (w.dur <= 0) w.dur = 0.1f;

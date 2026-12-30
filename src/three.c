@@ -135,6 +135,9 @@ static void need3d(lua_State *l, const char *name) {
     if (!in3d) luaL_error(l, T("%s は begin_3d と end_3d の間で使います"), name);
 }
 static float num(lua_State *l, int i) { return (float)luaL_checknumber(l, i); }
+// 数の引数を 1 番目から順に確かめる。C では { num(l,1), num(l,2) } や関数の引数の中で、どれが先に
+// 読まれるか決まっていないため、値をいくつも省いた時に「4 番目が nil」のように後ろの番号で知らせていた
+static void needNums(lua_State *l, int from, int to) { for (int i = from; i <= to; i++) luaL_checknumber(l, i); }
 static float fieldNum(lua_State *l, int t, const char *k, float def) {
     lua_getfield(l, t, k);
     float v = lua_isnumber(l, -1) ? (float)lua_tonumber(l, -1) : def;
@@ -306,6 +309,7 @@ static int l_cube_line(lua_State *l) {
 }
 // sphere(x, y, z, r, color)
 static int l_sphere(lua_State *l) {
+    needNums(l, 1, 4);
     need3d(l, "sphere");
     Vector3 o = { num(l,1), num(l,2), num(l,3) }; float r = num(l,4);
     Color c = g_color(l, 5, WHITE);
@@ -328,6 +332,7 @@ static int l_sphere(lua_State *l) {
 }
 // cylinder(x, y, z, r, h, color [, top_r])  x,y,z は真ん中。top_r = 0 で円すい
 static int l_cylinder(lua_State *l) {
+    needNums(l, 1, 5);
     need3d(l, "cylinder");
     Vector3 o = { num(l,1), num(l,2), num(l,3) }; float r = num(l,4), h = num(l,5) / 2;
     Color c = g_color(l, 6, WHITE);
@@ -378,6 +383,7 @@ static int l_plane(lua_State *l) {
 }
 // line_3d(x1, y1, z1, x2, y2, z2, color)
 static int l_line_3d(lua_State *l) {
+    needNums(l, 1, 6);
     need3d(l, "line_3d");
     Color c = g_color(l, 7, WHITE);
     rlBegin(RL_LINES);
@@ -387,6 +393,7 @@ static int l_line_3d(lua_State *l) {
 }
 // triangle_3d(x1,y1,z1, x2,y2,z2, x3,y3,z3, color)  自由な面 (地形や機体の形に)
 static int l_triangle_3d(lua_State *l) {
+    needNums(l, 1, 9);
     need3d(l, "triangle_3d");
     Vector3 a = { num(l,1), num(l,2), num(l,3) }, b = { num(l,4), num(l,5), num(l,6) }, c3 = { num(l,7), num(l,8), num(l,9) };
     Color c = g_color(l, 10, WHITE);
@@ -398,6 +405,7 @@ static int l_triangle_3d(lua_State *l) {
 }
 // billboard(path, x, y, z, size [, color [, frame, frame_w, frame_h]])  いつもこちらを向く絵。x,y,z は絵の真ん中
 static int l_billboard(lua_State *l) {
+    needNums(l, 2, 5);
     need3d(l, "billboard");
     Texture2D *t = g_tex(l, luaL_checkstring(l, 1));
     Vector3 p = { num(l,2), num(l,3), num(l,4) }; float size = num(l,5);
@@ -530,6 +538,7 @@ static int l_forward_3d(lua_State *l) {
 }
 // angle_3d(x1, y1, z1, x2, y2, z2) → yaw, pitch (1 から 2 を向く角度。forward_3d と同じ向き)
 static int l_angle_3d(lua_State *l) {
+    needNums(l, 1, 6);
     float dx = num(l,4) - num(l,1), dy = num(l,5) - num(l,2), dz = num(l,6) - num(l,3);
     lua_pushnumber(l, atan2f(dx, -dz) * RAD2DEG);
     lua_pushnumber(l, atan2f(dy, sqrtf(dx * dx + dz * dz)) * RAD2DEG);
@@ -537,6 +546,7 @@ static int l_angle_3d(lua_State *l) {
 }
 // distance_3d(x1, y1, z1, x2, y2, z2) → 距離
 static int l_distance_3d(lua_State *l) {
+    needNums(l, 1, 6);
     lua_pushnumber(l, Vector3Distance((Vector3){ num(l,1), num(l,2), num(l,3) }, (Vector3){ num(l,4), num(l,5), num(l,6) }));
     return 1;
 }
@@ -547,6 +557,7 @@ static int l_right_3d(lua_State *l) {
     return 2;
 }
 static Ray rayArgs(lua_State *l) {
+    needNums(l, 1, 6);
     return (Ray){ { num(l,1), num(l,2), num(l,3) }, Vector3Normalize((Vector3){ num(l,4), num(l,5), num(l,6) }) };
 }
 // ray_hit_cube(ox, oy, oz, dx, dy, dz, x, y, z, w, h, d) → 当たった距離 か nil
@@ -559,6 +570,7 @@ static int l_ray_hit_cube(lua_State *l) {
 }
 // ray_hit_sphere(ox, oy, oz, dx, dy, dz, x, y, z, r) → 当たった距離 か nil
 static int l_ray_hit_sphere(lua_State *l) {
+    needNums(l, 1, 10);
     Ray r = rayArgs(l);
     RayCollision rc = GetRayCollisionSphere(r, (Vector3){ num(l,7), num(l,8), num(l,9) }, num(l,10));
     if (rc.hit && rc.distance >= 0) lua_pushnumber(l, rc.distance); else lua_pushnil(l);
@@ -575,6 +587,7 @@ static int l_hit_cube(lua_State *l) {
 }
 // hit_sphere(x1,y1,z1,r1, x2,y2,z2,r2)
 static int l_hit_sphere(lua_State *l) {
+    needNums(l, 1, 8);
     Vector3 a = { num(l,1), num(l,2), num(l,3) }, b = { num(l,5), num(l,6), num(l,7) };
     float r = num(l,4) + num(l,8);
     lua_pushboolean(l, Vector3DistanceSqr(a, b) <= r * r);
@@ -582,6 +595,7 @@ static int l_hit_sphere(lua_State *l) {
 }
 // to_screen_3d(x, y, z) → 画面の x, y (カメラの後ろなら nil)。最後の begin_3d のカメラを使う
 static int l_to_screen_3d(lua_State *l) {
+    needNums(l, 1, 3);
     if (!haveLast) { lua_pushnil(l); return 1; }
     Vector3 p = { num(l,1), num(l,2), num(l,3) };
     Matrix m = MatrixMultiply(lastView, lastProj);

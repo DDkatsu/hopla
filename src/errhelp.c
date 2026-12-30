@@ -388,13 +388,17 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     if (loaded) UnloadFileText(loaded);
 }
 
-// {name} {suggest} {line} を置きかえる
+// {name} {suggest} {arg} を置きかえる ({arg} は「bad argument #2」の 2。無ければ ?)
 static void fill(const char *tmpl, const ErrInfo *e, char *out, size_t n) {
     size_t w = 0;
+    char arg[16] = "?";
+    const char *hp = strstr(e->message, "bad argument #");
+    if (hp) { int k = atoi(hp + 14); if (k > 0) snprintf(arg, sizeof arg, "%d", k); }
     for (const char *p = tmpl; *p && w + 1 < n; ) {
         const char *rep = NULL; size_t skip = 0;
         if (strncmp(p, "{name}", 6) == 0) { rep = e->name; skip = 6; }
         else if (strncmp(p, "{suggest}", 9) == 0) { rep = e->suggest; skip = 9; }
+        else if (strncmp(p, "{arg}", 5) == 0) { rep = arg; skip = 5; }
         if (rep) { size_t L = strlen(rep); if (w + L >= n) L = n - 1 - w; memcpy(out + w, rep, L); w += L; p += skip; }
         else out[w++] = *p++;
     }

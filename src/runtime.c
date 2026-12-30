@@ -388,6 +388,9 @@ static int mouseFromName(lua_State *l, int idx) {
 // Lua API
 // ------------------------------------------------------------
 static float num(lua_State *l, int i) { return (float)luaL_checknumber(l, i); }
+// 数の引数を 1 番目から順に確かめる。C では { num(l,1), num(l,2) } や関数の引数の中で、どれが先に
+// 読まれるか決まっていないため、値をいくつも省いた時に「4 番目が nil」のように後ろの番号で知らせていた
+static void needNums(lua_State *l, int from, int to) { for (int i = from; i <= to; i++) luaL_checknumber(l, i); }
 
 static int l_parse_color(lua_State *l) { bgColor = getColor(l, 1, bgColor); return 0; }
 // __check_color(色) : 色として読めなければエラー (prelude が、あとで描く色をその場で確かめる用)
@@ -402,6 +405,7 @@ static int l_rect(lua_State *l) {
     return 0;
 }
 static int l_ellipse(lua_State *l) {
+    needNums(l, 1, 4);
     DrawEllipse((int)num(l,1), (int)num(l,2), num(l,3), num(l,4), getColor(l, 5, WHITE));
     return 0;
 }
@@ -429,6 +433,7 @@ static int l_image_box(lua_State *l) {
 
 // カメラ: __camera_push(中心x, 中心y, 倍率, 回転) 〜 __camera_pop()
 static int l_camera_push(lua_State *l) {
+    needNums(l, 1, 2);
     Camera2D cam = { 0 };
     cam.offset = (Vector2){ gw / 2.0f, gh / 2.0f };
     cam.target = (Vector2){ num(l,1), num(l,2) };
@@ -522,16 +527,19 @@ static int l_load_chunk(lua_State *l) {
     return 1;
 }
 static int l_rect_line(lua_State *l) {
+    needNums(l, 1, 4);
     DrawRectangleLinesEx((Rectangle){ num(l,1), num(l,2), num(l,3), num(l,4) }, (float)luaL_optnumber(l, 6, 1), getColor(l, 5, WHITE));
     return 0;
 }
-static int l_circle(lua_State *l) { DrawCircleV((Vector2){ num(l,1), num(l,2) }, num(l,3), getColor(l, 4, WHITE)); return 0; }
+static int l_circle(lua_State *l) { needNums(l, 1, 3); DrawCircleV((Vector2){ num(l,1), num(l,2) }, num(l,3), getColor(l, 4, WHITE)); return 0; }
 static int l_circle_line(lua_State *l) {
+    needNums(l, 1, 3);
     float r = num(l,3), t = (float)luaL_optnumber(l, 5, 1);
     DrawRing((Vector2){ num(l,1), num(l,2) }, r - t, r, 0, 360, 48, getColor(l, 4, WHITE));
     return 0;
 }
 static int l_line(lua_State *l) {
+    needNums(l, 1, 4);
     DrawLineEx((Vector2){ num(l,1), num(l,2) }, (Vector2){ num(l,3), num(l,4) }, (float)luaL_optnumber(l, 6, 1), getColor(l, 5, WHITE));
     return 0;
 }
@@ -592,11 +600,13 @@ static int l_image_frame(lua_State *l) {
 }
 // ellipse(x, y, rx, ry, color)  x, y は中心 / ellipse_line は枠だけ
 static int l_ellipse_line(lua_State *l) {
+    needNums(l, 1, 4);
     DrawEllipseLines((int)num(l,1), (int)num(l,2), num(l,3), num(l,4), getColor(l, 5, WHITE));
     return 0;
 }
 // image_part(path, sx, sy, sw, sh, x, y, w, h [, color])  絵の一部 (sx,sy,sw,sh) を 好きな四角 (x,y,w,h) に引きのばして描く
 static int l_image_part(lua_State *l) {
+    needNums(l, 2, 9);
     Texture2D *t = getTexture(l, luaL_checkstring(l, 1));
     Rectangle src = { num(l,2), num(l,3), num(l,4), num(l,5) };
     Rectangle dst = { num(l,6), num(l,7), num(l,8), num(l,9) };
@@ -611,10 +621,12 @@ static void triFill(Vector2 a, Vector2 b, Vector2 c, Color col) {
     if (cr > 0) DrawTriangle(a, c, b, col); else DrawTriangle(a, b, c, col);   // raylib は左回りが表
 }
 static int l_triangle(lua_State *l) {
+    needNums(l, 1, 6);
     triFill((Vector2){ num(l,1), num(l,2) }, (Vector2){ num(l,3), num(l,4) }, (Vector2){ num(l,5), num(l,6) }, getColor(l, 7, WHITE));
     return 0;
 }
 static int l_triangle_line(lua_State *l) {
+    needNums(l, 1, 6);
     float th = (float)luaL_optnumber(l, 8, 1);
     Color c = getColor(l, 7, WHITE);
     Vector2 p[3] = { { num(l,1), num(l,2) }, { num(l,3), num(l,4) }, { num(l,5), num(l,6) } };
@@ -780,12 +792,14 @@ static int l_hit(lua_State *l) {
         lua_pushboolean(l, CheckCollisionRecs(objRect(l, 1), objRect(l, 2)));
         return 1;
     }
+    needNums(l, 1, 8);
     Rectangle a = { num(l,1), num(l,2), num(l,3), num(l,4) };
     Rectangle b = { num(l,5), num(l,6), num(l,7), num(l,8) };
     lua_pushboolean(l, CheckCollisionRecs(a, b));
     return 1;
 }
 static int l_hit_circle(lua_State *l) {
+    needNums(l, 1, 6);
     lua_pushboolean(l, CheckCollisionCircles((Vector2){ num(l,1), num(l,2) }, num(l,3), (Vector2){ num(l,4), num(l,5) }, num(l,6)));
     return 1;
 }

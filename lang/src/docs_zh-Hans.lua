@@ -704,7 +704,7 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     sort_order = { "table.sort 的比较函数有问题", "比较函数只应在 a 要排在 b 前面时返回 true。使用 <= 或 >=，或总是返回 true，会使顺序无法确定而出错。", "请用 < 或 > 比较，例如 function(a, b) return a.score > b.score end（相等时返回 false）。" },
     insert_args = { "传给 table.insert 的值的个数不对", "table.insert 只接受 (表, 值) 或 (表, 位置, 值)。一次传两个以上的值，或只传表，就会出错。", "请一次插入一个（例：table.insert(list, a) table.insert(list, b)）。要把 x 和 y 放在一起，请包成表：table.insert(list, { x = 1, y = 2 })。" },
     pos_bounds = { "{name} 的位置在表外", "table.insert 的位置必须是 1 到「长度+1」，table.remove 是 1 到「长度」。更大的数字或 0 会出错。", "要加到最后，就不写位置：table.insert(list, v)。删除前先用 #list 确认长度。" },
-    bad_arg_nil = { "传给「{name}」的值不够", "传给 {name}(...) 的某个值是 nil 或缺少了。", "在「命令列表」中查看 {name} 的写法，传入所有需要的值。" },
+    bad_arg_nil = { "传给「{name}」的值不够", "传给 {name}(...) 的第 {arg} 个值是 nil（还什么都没放）或者漏写了。常见原因是变量名拼错，或在赋值之前就用了它。", "在「命令列表」中查看 {name} 的写法，传入所有需要的值。" },
     bad_arg = { "传给「{name}」的值类型不对", "给 {name}(...) 传了错误类型的值，比如在需要数字的地方传了文字。", "在「命令列表」中查看 {name} 的写法。" },
     for_number = { "for 的数字不正确", "for i = a, b do 中的 a 或 b 不是数字（比如 nil）。", "确认 for 中使用的值是数字。" },
     for_table = { "in 后面直接写了表", "像 for _, o in find_all(\"Coin\") do 这样，把表（find_all 或 find_group 的结果等）直接写在 in 后面，Lua 无法逐个取出内容。", "用 ipairs( ) 包起来：for _, o in ipairs(find_all(\"Coin\")) do。按顺序使用表的内容时，总是加上 ipairs。" },

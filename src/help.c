@@ -203,11 +203,12 @@ static float renderApi(float x, float y, float w) {
 }
 
 static void fillName(const char *t, char *out, size_t n) {
-    // {name} {suggest} は例の言葉に置きかえる
+    // {name} {suggest} {arg} は例の言葉に置きかえる
     size_t w = 0;
     for (const char *p = t; *p && w + 1 < n; ) {
         if (strncmp(p, "{name}", 6) == 0) { const char *r = "xxx"; size_t L = strlen(r); if (w + L < n) { memcpy(out + w, r, L); w += L; } p += 6; }
         else if (strncmp(p, "{suggest}", 9) == 0) { const char *r = "yyy"; size_t L = strlen(r); if (w + L < n) { memcpy(out + w, r, L); w += L; } p += 9; }
+        else if (strncmp(p, "{arg}", 5) == 0) { if (w + 1 < n) out[w++] = '2'; p += 5; }
         else out[w++] = *p++;
     }
     out[w] = 0;
