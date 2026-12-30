@@ -57,6 +57,12 @@ local function need_obj(fname, v)
   if v == nil then error(string.format(__T("%s の1番目が nil です。find(\"名前\") の名前が、オブジェクトの名前と合っているか確かめてください"), fname), 3) end
   error(string.format(__T("%s の1番目にはオブジェクトを渡します"), fname), 3)
 end
+-- あとで呼ぶ関数 (終わった時の処理など) を受け取る命令用。関数でない値をそのまま覚えると、
+-- 呼ぶ時にエンジンの中の行で「attempt to call a string value」と止まり、どこで渡したか分からなかった
+local function need_opt_fn(fname, i, v)
+  if v == nil or type(v) == "function" then return end
+  error(string.format("bad argument #%d to '%s' (function expected, got %s)", i, fname, type(v)), 3)
+end
 local function need_fn(fname, v)
   if type(v) == "function" then return end
   error(string.format(__T("%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"), fname, fname), 3)
@@ -312,6 +318,7 @@ function tween(target, props, seconds, how, done)
   if type(target) ~= "table" then error(__T("tween の1番目には動かす物 (オブジェクトなど) を渡します"), 2) end
   if type(props) ~= "table" then error(__T("tween の2番目には { x = 100 } のように変えたい値を渡します"), 2) end
   if type(how) == "function" then done, how = how, nil end
+  need_opt_fn("tween", 5, done)
   how = how or "out"
   if type(how) == "string" and not EASE[how] and EASE[how:lower()] then how = how:lower() end
   if not EASE[how] then error(string.format(__T("「%s」という動き方はありません。使えるもの: %s"), tostring(how), EASE_NAMES) .. maybe_name(how, EASE), 2) end
@@ -410,12 +417,12 @@ end
 function flash(color, seconds) need_color(color); need_num("flash", 2, seconds, true); overlay_to(color or "white", 0.8, 0, seconds or 0.25) end
 function fade_out(seconds, color, done)
   if type(color) == "function" then done, color = color, nil end
-  need_num("fade_out", 1, seconds, true); need_color(color)
+  need_num("fade_out", 1, seconds, true); need_color(color); need_opt_fn("fade_out", 3, done)
   overlay_to(color or "black", overlay and overlay.a or 0, 1, seconds or 0.5, done)
 end
 function fade_in(seconds, color, done)
   if type(color) == "function" then done, color = color, nil end
-  need_num("fade_in", 1, seconds, true); need_color(color)
+  need_num("fade_in", 1, seconds, true); need_color(color); need_opt_fn("fade_in", 3, done)
   overlay_to(color or "black", 1, 0, seconds or 0.5, done)
 end
 
@@ -630,6 +637,7 @@ end
 -- dissolve(物, 秒, 終わった時の関数) : 物が溶けるように消える (関数がなければ最後に消す)
 function dissolve(o, seconds, done)
   if type(o) ~= "table" then return end
+  need_num("dissolve", 2, seconds, true); need_opt_fn("dissolve", 3, done)
   o.dissolve = o.dissolve or 0
   tween(o, { dissolve = 1 }, seconds or 0.8, "linear", function()
     if done then done(o) else remove(o) end
@@ -985,6 +993,7 @@ function animate(o, frames, fps, loop, done)
   if type(frames[1]) == "number" and not (o.frame_w and o.frame_h) then
     error(__T("コマを番号で選ぶ時は、先に frame_w と frame_h (1コマの幅と高さ) を決めてください"), 2)
   end
+  need_num("animate", 3, fps, true); need_opt_fn("animate", 5, done)
   local a = anims[o]
   if a and same_frames(a.frames, frames) and a.fps == (fps or 8) then return end   -- 同じアニメなら最初からにしない
   a = { frames = frames, fps = fps or 8, loop = loop ~= false, done = done, t = 0, i = 1 }
@@ -1183,6 +1192,7 @@ local function move_axis(o, d, horiz)
 end
 function move(o, dx, dy)
   if type(o) ~= "table" then error(__T("move の1番目にはオブジェクトを渡します"), 2) end
+  need_num("move", 2, dx, true); need_num("move", 3, dy, true); dx, dy = tonumber(dx), tonumber(dy)
   local hx = move_axis(o, dx or 0, true)
   local hy = move_axis(o, dy or 0, false)
   o.on_ground = hy and (dy or 0) > 0
