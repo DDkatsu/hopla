@@ -254,6 +254,10 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         else ID("call_nil");
     }
     else if (HAS("attempt to call a table value (for iterator")) ID("for_table");   // for _, o in find_all("…") do (ipairs を忘れた)
+    // for _, o in ipairs(enemies) do の enemies が nil (作り忘れ・名前ちがい)。pairs は「bad argument #1 to 'for iterator'」、
+    // ipairs は場所のない「attempt to index a nil value」と traceback の「in for iterator」になる
+    else if ((HAS("to 'for iterator'") && (HAS("got nil") || HAS("got no value"))) ||
+             (strcmp(m, "attempt to index a nil value") == 0 && strstr(msg, "in for iterator"))) ID("for_nil");
     else if (HAS("attempt to call a")) ID("call_value");
     else if (HAS("attempt to index a nil value")) {
         if (quoted(m, "(global", nm, sizeof nm) || quoted(m, "(local", nm, sizeof nm) || quoted(m, "(field", nm, sizeof nm) || quoted(m, "(upvalue", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm);

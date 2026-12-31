@@ -1157,6 +1157,7 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     bad_arg = { "傳給「{name}」的值型別不對", "給 {name}(...) 傳了錯誤型別的值，比如在需要數字的地方傳了文字。", "在「命令列表」中檢視 {name} 的寫法。" },
     for_number = { "for 的數字不正確", "for i = a, b do 中的 a 或 b 不是數字（比如 nil）。", "確認 for 中使用的值是數字。" },
     for_table = { "in 後面直接寫了表", "像 for _, o in find_all(\"Coin\") do 這樣，把表（find_all 或 find_group 的結果等）直接寫在 in 後面，Lua 無法逐個取出內容。", "用 ipairs( ) 包起來：for _, o in ipairs(find_all(\"Coin\")) do。按順序使用表的內容時，總是加上 ipairs。" },
+    for_nil = { "for 的 in 後面的表是 nil", "for _, v in ipairs(list) do（pairs 也一樣）中的 list 還什麼都沒有（nil）。常見原因是忘了建立表，或變數名寫錯了。", "使用前先建立表：local list = {} 。使用 find_all(\"名字\") 的結果時，也請檢查名字的拼寫。" },
     for_count = { "for 的數字處寫了表", "for i = 1, b do 的 b 不是數字，而是表（find_all 的結果等）。", "要用表的個數時加 #：for i = 1, #list do。按順序使用內容的話，for _, o in ipairs(list) do 更簡單。" },
     plus_string = { "對文字使用了 +", "在 Lua 中 + 只用於數字相加。不能像 \"分數: \" + score 這樣用 + 連線文字和數字。", "連線文字用 ..：\"分數: \" .. score。如果是想把數字相加，請確認沒有混入文字（可以用 tonumber 轉成數字）。" },
     random_empty = { "random 的範圍反了", "random(a, b) 的 a 比 b 大（例：random(10, 1)），沒有可選的數字。", "把小的數字寫在前面：random(1, 10)。使用變數時，請確認 a 沒有超過 b。" },
