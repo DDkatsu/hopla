@@ -1220,7 +1220,7 @@ local function ser(v, depth)
   elseif t == "string" then return string.format("%q", v)
   elseif t == "boolean" then return tostring(v)
   elseif t == "table" then
-    if depth > 20 then error(__T("save で保存する表が深すぎます (表の中に自分が入っていませんか?)"), 3) end
+    if depth > 20 then error(__T("save で保存する表が深すぎます (表の中に自分が入っていませんか?)"), 0) end
     local parts = {}
     for k, x in pairs(v) do
       local kt = type(k)
@@ -1268,7 +1268,11 @@ function save(key, value)
   if type(key) ~= "string" and type(key) ~= "number" then error(__T("save の1番目には名前 (文字) を渡します (例: save(\"best\", 100))"), 2) end
   local t = save_load_all()
   if type(value) == "function" or type(value) == "userdata" then error(__T("save で保存できるのは 数・文字・true/false・表 だけです"), 2) end
-  if type(value) == "table" then value = load("return " .. ser(value, 0), "=save", "t", {})() end   -- 今の中身を写して保存
+  if type(value) == "table" then   -- 今の中身を写して保存
+    local ok, str = pcall(ser, value, 0)
+    if not ok then error(str, 2) end   -- 深すぎる表は、エンジンの中ではなく save を呼んだ行で知らせる
+    value = load("return " .. str, "=save", "t", {})()
+  end
   t[key] = value
   save_flush()
 end

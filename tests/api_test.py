@@ -70,6 +70,8 @@ function draw()
     check("remove name", function() remove("Coin") end, "remove")
     check("dissolve fn", function() dissolve(O(), 1, "remove") end, "function expected")
     check("json 2", function() assert(json_encode({ 1, 2 }, {}) == "[1,2]") end)
+    check("save cycle", function() local c = {}; c.me = c; save("cyc", c) end, "main.lua:")
+    check("save load", function() save("v", { 1, { a = "x\n" }, b = 1 / 0 }); local v = load_save("v"); assert(v[2].a == "x\n" and v.b == math.huge) end)
     fuzz()
   elseif frames == 90 then   -- 覚えておいた値で、あとから止まらないか
     put("end")
