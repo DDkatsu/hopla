@@ -3,6 +3,7 @@ name: mcp-test
 # Claude などから操作する MCP サーバー (hopla --mcp) の動作確認。
 # Linux と Windows の両方で、tests/mcp_test.py がツールを一通り呼んで確かめる。
 # Linux では tests/api_test.py が Lua の命令をおかしな値で総当たりして、分かりにくい止まり方がないか確かめる。
+# tests/errhelp_test.py は、よくあるエラーを起こして、エラー解説の見出しが合っているか確かめる。
 on:
   push:
     branches: [main, "claude/**"]
@@ -26,6 +27,8 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/mcp_test.py build/linux/hopla
       - name: Lua の命令の総当たりテスト
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/api_test.py build/linux/hopla
+      - name: エラー解説のテスト
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/errhelp_test.py build/linux/hopla
       - name: Windows 版をビルド
         run: ./build.sh windows
       - uses: actions/upload-artifact@v4
