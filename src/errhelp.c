@@ -332,7 +332,9 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("bad argument") && HAS("position out of bounds")) { if (quoted(m, " to ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm); ID("pos_bounds"); }   // table.insert(t, 10, v) で 10 が長さ+1 より大きい
     else if (HAS("bad argument")) {
         if (quoted(m, " to ", nm, sizeof nm)) snprintf(e->name, sizeof e->name, "%s", nm);
-        ID(HAS("got nil") || HAS("got no value") ? "bad_arg_nil" : "bad_arg");
+        if (HAS("got nil") || HAS("got no value") || HAS("(value expected)")) ID("bad_arg_nil");   // tostring() のように何も渡していない時も
+        else if (HAS("out of range")) ID("bad_arg_range");   // utf8.char(-1)・select(-5, …)・tonumber("12", 99) など、種類は合っていて大きさが外
+        else ID("bad_arg");
     }
     else if ((HAS("'for' limit") || HAS("'for' initial value")) && HAS("got table")) ID("for_count");   // for i = 1, find_all("…") do (# を忘れた)
     else if (HAS("'for' initial value") || HAS("'for' limit") || HAS("'for' step")) ID("for_number");
@@ -457,7 +459,7 @@ void err_text(const ErrInfo *e, int part, char *out, size_t n) {
     if (part == 3) {
         // 命令に渡す値がおかしい時は、その命令の書き方も出す
         const char *sig = NULL; char nm[64] = "";
-        if (strcmp(e->id, "bad_arg") == 0 || strcmp(e->id, "bad_arg_nil") == 0 || strcmp(e->id, "method_global") == 0) { sig = apiSig(e->name, (int)strlen(e->name)); snprintf(nm, sizeof nm, "%s", e->name); }
+        if (strcmp(e->id, "bad_arg") == 0 || strcmp(e->id, "bad_arg_nil") == 0 || strcmp(e->id, "bad_arg_range") == 0 || strcmp(e->id, "method_global") == 0) { sig = apiSig(e->name, (int)strlen(e->name)); snprintf(nm, sizeof nm, "%s", e->name); }
         else if (strcmp(e->id, "engine") == 0) {   // 「tween の2番目には…」のように命令の名前で始まるメッセージ
             int L = 0; while (L < 63 && (isalnum((unsigned char)e->message[L]) || e->message[L] == '_')) L++;
             if (L > 0 && (e->message[L] == ' ' || e->message[L] == '(')) { sig = apiSig(e->message, L); snprintf(nm, sizeof nm, "%.*s", L, e->message); }

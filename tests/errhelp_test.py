@@ -35,6 +35,9 @@ CASES = [
     ('function update() assert(false, "hp below zero") end', "Your script stopped with error"),
     ('function update() change_scene("nope") end', "A game command reported a problem"),
     ("function update() circle(100, py, 5) end", '"circle" is missing a value'),
+    ("function update() local v = utf8.char(-1) end", '"char" is out of range'),
+    ('function update() local n = tonumber("12", 99) end', '"tonumber" is out of range'),
+    ("function update() local x = tostring() end", '"tostring" is missing a value'),
 ]
 
 def main():

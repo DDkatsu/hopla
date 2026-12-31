@@ -1155,6 +1155,7 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     pos_bounds = { "{name} 的位置在表外", "table.insert 的位置必須是 1 到「長度+1」，table.remove 是 1 到「長度」。更大的數字或 0 會出錯。", "要加到最後，就不寫位置：table.insert(list, v)。刪除前先用 #list 確認長度。" },
     bad_arg_nil = { "傳給「{name}」的值不夠", "傳給 {name}(...) 的第 {arg} 個值是 nil（還什麼都沒放）或者漏寫了。常見原因是變數名拼錯，或在賦值之前就用了它。", "在「命令列表」中檢視 {name} 的寫法，傳入所有需要的值。" },
     bad_arg = { "傳給「{name}」的值型別不對", "給 {name}(...) 傳了錯誤型別的值，比如在需要數字的地方傳了文字。", "在「命令列表」中檢視 {name} 的寫法。" },
+    bad_arg_range = { "傳給「{name}」的值超出了範圍", "傳給 {name}(...) 的第 {arg} 個值種類（比如數字）是對的，但超出了能用的範圍（負數或太大的數等）。", "用 print 看一下這個值是多少，讓它落在能用的範圍裡。" },
     for_number = { "for 的數字不正確", "for i = a, b do 中的 a 或 b 不是數字（比如 nil）。", "確認 for 中使用的值是數字。" },
     for_table = { "in 後面直接寫了表", "像 for _, o in find_all(\"Coin\") do 這樣，把表（find_all 或 find_group 的結果等）直接寫在 in 後面，Lua 無法逐個取出內容。", "用 ipairs( ) 包起來：for _, o in ipairs(find_all(\"Coin\")) do。按順序使用表的內容時，總是加上 ipairs。" },
     for_nil = { "for 的 in 後面的表是 nil", "for _, v in ipairs(list) do（pairs 也一樣）中的 list 還什麼都沒有（nil）。常見原因是忘了建立表，或變數名寫錯了。", "使用前先建立表：local list = {} 。使用 find_all(\"名字\") 的結果時，也請檢查名字的拼寫。" },
