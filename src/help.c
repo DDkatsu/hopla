@@ -38,7 +38,7 @@ static const Page PAGES[] = {
 static const char *ERR_IDS[] = {
     "call_nil_global", "index_nil", "index_nil_result", "arith_nil", "concat", "compare", "compare_nil", "end_missing", "end_extra",
     "then_missing", "then_eq", "do_missing", "unfinished_string", "paren_missing", "fullwidth", "eq_expected",
-    "unexpected_symbol", "bad_arg_nil", "bad_arg_range", "call_nil_field", "call_value", "index_value", "arith_string", "length",
+    "unexpected_symbol", "elif", "slash_comment", "square_list", "return_last", "bad_arg_nil", "bad_arg_range", "call_nil_field", "call_value", "index_value", "arith_string", "length",
     "malformed_number", "bad_escape", "unfinished_long", "break_outside", "no_int", "too_many_locals", "const_assign", "concat_list", "sort_order", "insert_args", "pos_bounds", "name_expected", "func_args", "stack_overflow", "for_number", "for_table", "for_nil", "local_fn_self", "for_count", "plus_string", "random_empty", "method_global",
     "op_assign", "op_incr", "op_neq", "op_and", "op_or", "op_not", "index_key_nil", "index_nan", "div_zero", "user_error", "engine", NULL };
 

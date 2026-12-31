@@ -38,6 +38,12 @@ CASES = [
     ("function update() local v = utf8.char(-1) end", '"char" is out of range'),
     ('function update() local n = tonumber("12", 99) end', '"tonumber" is out of range'),
     ("function update() local x = tostring() end", '"tostring" is missing a value'),
+    ("function update() if x then elif y then end end", "Lua has no elif"),
+    ("function update() x = 1 // comment\nend", "// comments do not work"),
+    ("function update() local x = [1, 2] end", "made with { }, not [ ]"),
+    ("function update() return 1 x = 2 end", "written after return"),
+    ("function update() if x > 1 x = 0 end end", "then is missing"),
+    ("function update() x += 1 end", "Lua has no +="),
 ]
 
 def main():

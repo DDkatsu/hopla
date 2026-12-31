@@ -67,6 +67,32 @@ static bool findWide(const char *s, char *out, size_t n) {
 
 // ほかの言語 (C・JavaScript・Python など) の書き方で、Lua に無い演算子を探す。
 // 見つかったら説明の種類を返し、op にその記号を入れる
+// code の中に、ことば w が (前後が名前の文字でない形で) あるか。文字列の中は見ない
+static bool codeHasWord(const char *code, const char *w) {
+    size_t L = strlen(w); bool inStr = false; char q = 0;
+    for (const char *p = code; *p; p++) {
+        if (inStr) { if (*p == '\\' && p[1]) p++; else if (*p == q) inStr = false; continue; }
+        if (*p == '"' || *p == '\'') { inStr = true; q = *p; continue; }
+        if (p[0] == '-' && p[1] == '-') break;   // ここから先はコメント
+        if (strncmp(p, w, L) == 0 && (p == code || !(isalnum((unsigned char)p[-1]) || p[-1] == '_')) && !(isalnum((unsigned char)p[L]) || p[L] == '_')) return true;
+    }
+    return false;
+}
+// 「// 説明」のように、ほかの言語のコメントを書いた (Lua の // は割り算なので、後ろの言葉が変数として読まれる)
+static bool slashComment(const char *code) {
+    bool inStr = false; char q = 0;
+    for (const char *p = code; *p; p++) {
+        if (inStr) { if (*p == '\\' && p[1]) p++; else if (*p == q) inStr = false; continue; }
+        if (*p == '"' || *p == '\'') { inStr = true; q = *p; continue; }
+        if (p[0] == '-' && p[1] == '-') return false;
+        if (p[0] == '/' && p[1] == '/') {
+            const char *r = p + 2; while (*r == ' ' || *r == '\t') r++;
+            return isalpha((unsigned char)*r) || (unsigned char)*r >= 0x80 || *r == 0;
+        }
+    }
+    return false;
+}
+
 static const char *otherLangOp(const char *msg, const char *code, char *op, size_t n) {
     bool syntax = strstr(msg, "syntax error near") || strstr(msg, "unexpected symbol near") || strstr(msg, "expected near");
     if (!syntax) return NULL;
@@ -261,6 +287,10 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     }
     else if (HAS("near '<\\") && (HAS("unexpected symbol") || HAS("expected"))) ID("fullwidth");
     else if (e->code[0] && otherLangOp(m, e->code, nm, sizeof nm)) { ID(otherLangOp(m, e->code, nm, sizeof nm)); snprintf(e->name, sizeof e->name, "%s", nm); }
+    else if (e->code[0] && codeHasWord(e->code, "elif") && (HAS("syntax error") || HAS("expected near") || HAS("unexpected symbol"))) ID("elif");   // Python の elif
+    else if (e->code[0] && slashComment(e->code) && (HAS("attempt to perform arithmetic") || HAS("unexpected symbol") || HAS("syntax error") || HAS("expected near"))) ID("slash_comment");   // // で書いたコメント
+    else if (HAS("unexpected symbol near '['")) ID("square_list");   // [1, 2] のような、ほかの言語のリスト
+    else if (HAS("'end' expected near") && !HAS("(to close") && e->code[0] && codeHasWord(e->code, "return") && !codeHasWord(e->code, "if")) ID("return_last");   // return のあとに文を書いた
     else if (HAS("table index is nil")) ID("index_key_nil");
     else if (HAS("table index is NaN")) ID("index_nan");   // grid[x / 0] など、0/0 になった数を鍵にした
     else if (HAS("attempt to divide by zero") || HAS("attempt to perform 'n%%0'")) ID("div_zero");
@@ -324,7 +354,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if (HAS("function arguments expected")) ID("func_args");
     else if (HAS("<name> expected")) ID("name_expected");
     else if (HAS("malformed number")) ID("malformed_number");
-    else if (HAS("unexpected symbol")) ID("unexpected_symbol");
+    else if (HAS("unexpected symbol") || HAS("syntax error near")) ID("unexpected_symbol");
     else if (HAS("stack overflow")) ID("stack_overflow");
     else if (HAS("bad argument") && HAS("'random'") && HAS("interval is empty")) ID("random_empty");   // random(10, 1)
     else if (HAS("number has no integer representation")) ID("no_int");   // 整数が要る所に 1.5 など
