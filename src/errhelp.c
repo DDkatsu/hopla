@@ -198,6 +198,22 @@ static bool compareOperands(const char *code, char *out, size_t n) {
     return true;
 }
 
+// traceback の一番上が「[C]: in function 'error'」(か assert) で、そのすぐ下がスクリプトの行なら、
+// スクリプトが自分で error を呼んで止めた (エンジンの命令が error を呼んだ時は、すぐ下が hopla:… になる)
+static bool calledErrorFromUser(const char *msg) {
+    const char *tb = strstr(msg, "stack traceback:");
+    if (!tb) return false;
+    const char *p = strchr(tb, '\n');
+    if (!p) return false;
+    p++; while (*p == '\t' || *p == ' ') p++;
+    if (strncmp(p, "[C]: in function 'error'", 24) != 0 && strncmp(p, "[C]: in function 'assert'", 25) != 0) return false;
+    p = strchr(p, '\n');
+    if (!p) return false;
+    p++; while (*p == '\t' || *p == ' ') p++;
+    char f[256]; int ln = 0;
+    return splitLoc(p, f, sizeof f, &ln) && userFile(f);
+}
+
 static void analyze(const char *msg, const char *rootDir, const char *srcText, ErrInfo *e) {
     memset(e, 0, sizeof *e);
     if (!msg) msg = "";
@@ -321,6 +337,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if ((HAS("'for' limit") || HAS("'for' initial value")) && HAS("got table")) ID("for_count");   // for i = 1, find_all("…") do (# を忘れた)
     else if (HAS("'for' initial value") || HAS("'for' limit") || HAS("'for' step")) ID("for_number");
     else if (strstr(msg, "hopla:") == msg || (file[0] && !userFile(file))) ID("engine");
+    else if (calledErrorFromUser(msg)) ID("user_error");   // スクリプトに書いた error("…") / assert(…) で止めた
     else ID("engine");   // エンジンが出す、もともと分かりやすいメッセージ
     // obj:remove() のように、ふつうの命令をオブジェクトの : で呼んだ時 (remove(obj) と書く)
     if (strcmp(e->id, "call_nil_field") == 0 && strstr(e->message, "(method '") && e->name[0]) {
@@ -419,7 +436,7 @@ static const char *apiSig(const char *name, int len) {
 
 void err_text(const ErrInfo *e, int part, char *out, size_t n) {
     const char *t = TE(e->id, part);
-    if (part == 2 && strcmp(e->id, "engine") == 0) { snprintf(out, n, "%s", e->message); return; }
+    if (part == 2 && (strcmp(e->id, "engine") == 0 || strcmp(e->id, "user_error") == 0)) { snprintf(out, n, "%s", e->message); return; }
     if (part == 3) {
         // 命令に渡す値がおかしい時は、その命令の書き方も出す
         const char *sig = NULL; char nm[64] = "";
