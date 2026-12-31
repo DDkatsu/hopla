@@ -446,6 +446,7 @@ return {
     ["ドキュメント/Hopla の外にあるプロジェクト: %s"] = "Proyecto fuera de Documentos/Hopla: %s",
     ["大きさを文字に合わせる"] = "Ajustar tamaño al texto",
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Devuelve el área de clic y de choque (ancho y alto) al tamaño del texto actual",
+    ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Aviso: en %s, \"%s\" nunca se llama. ¿Querías decir \"%s\"?",
   },
   help = {
     start = [==[

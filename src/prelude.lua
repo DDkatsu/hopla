@@ -68,12 +68,48 @@ local function need_fn(fname, v)
   error(string.format(__T("%s の2番目には、あとで動かす処理を function() 〜 end で包んで渡します (例: %s(1, function() change_scene(\"title\") end))"), fname, fname), 3)
 end
 
+-- エンジンが呼ぶ関数の名前。Update・on_Click・onclick・updat のように少し違う名前で書くと、
+-- 何も言われずに呼ばれないままになるので、近い名前を見つけたら print で知らせる
+local CALLBACKS = { "start", "update", "draw", "draw_ui", "on_click", "on_drag_start", "on_drag", "on_drop",
+  "on_mouse_enter", "on_mouse_exit", "on_hit", "on_net_connect", "on_net_join", "on_net_leave", "on_net_message", "on_net_error" }
+local CALLBACK_SET = {}
+for _, n in ipairs(CALLBACKS) do CALLBACK_SET[n] = true end
+local function one_char_off(a, b)   -- a が b から1文字 抜けた形か (updat・on_clik。updater のような長い名前は自分の関数とみなす)
+  if #a + 1 ~= #b then return false end
+  for i = 1, #b do if b:sub(1, i - 1) .. b:sub(i + 1) == a then return true end end
+  return false
+end
+local function near_callback(name)
+  if CALLBACK_SET[name] or type(name) ~= "string" then return nil end
+  local low = name:lower()
+  local flat = low:gsub("_", "")
+  for _, n in ipairs(CALLBACKS) do
+    if low == n or flat == n:gsub("_", "") then return n end   -- Update・ON_CLICK・onclick・onClick
+    if #n >= 6 and one_char_off(low, n) then return n end
+  end
+  return nil
+end
+local warned_names = {}
+local function warn_callback_names(env, where)
+  for k, v in pairs(env) do
+    if type(v) == "function" then
+      local n = near_callback(k)
+      local key = where .. ":" .. tostring(k)
+      if n and not warned_names[key] and rawget(env, n) == nil then
+        warned_names[key] = true
+        print(string.format(__T("注意: %s の「%s」は呼ばれません。「%s」のことですか?"), where, k, n))
+      end
+    end
+  end
+end
+
 local function attach_script(o)
   if o.script and o.script ~= "" then
     local env = setmetatable({ self = o }, { __index = _G })
     local chunk = __load_chunk(o.script, env)
     chunk()
     rawset(o, "__env", env)
+    warn_callback_names(env, o.script)
   end
 end
 
@@ -1740,7 +1776,18 @@ local function draw_obj(o, ghost)
   end
 end
 
+local engine_globals = nil   -- エンジンが用意した名前 (main.lua を読む前に覚える)
+function __hopla_remember_globals()
+  engine_globals = {}
+  for k in pairs(_G) do engine_globals[k] = true end
+end
 function __hopla_start()
+  if engine_globals then   -- main.lua で書いた関数だけを見る
+    local mine = {}
+    for k, v in pairs(_G) do if not engine_globals[k] and type(v) == "function" then mine[k] = v end end
+    for k in pairs(CALLBACK_SET) do if rawget(_G, k) ~= nil then mine[k] = rawget(_G, k) end end
+    warn_callback_names(mine, "main.lua")
+  end
   if __project and __project.start then build_scene(__project.start) end
   if start then start() end
 end
@@ -1914,3 +1961,6 @@ function __hopla_draw()
     set_alpha(1)
   end
 end
+
+-- ここまでがエンジンの名前 (このあと読む main.lua の関数と分けるため)
+__hopla_remember_globals()
