@@ -714,6 +714,7 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     for_number = { "for の数が正しくありません", "for i = a, b do の a や b が数ではありません (nil など)。", "for に使う値に数が入っているか確かめてください。" },
     for_table = { "for の in の後ろに表をそのまま書きました", "for _, o in find_all(\"コイン\") do のように、表 (find_all や find_group の結果など) を in の後ろにそのまま書くと、Lua は中身を1つずつ取り出せません。", "ipairs( ) で囲みます: for _, o in ipairs(find_all(\"コイン\")) do 。表の中身を順に使う時は、いつも ipairs を付けます。" },
     for_nil = { "for の in の後ろの表が nil です", "for _, v in ipairs(list) do の list (pairs でも同じ) に、まだ何も入っていません (nil)。表を作り忘れたか、変数の名前がちがうことがよくある原因です。", "使う前に表を作っておきます: local list = {} 。find_all(\"名前\") の結果を使う時は、名前のつづりも確かめてください。" },
+    local_fn_self = { "local の関数が自分を呼べません", "local {name} = function() ... end と書くと、{name} という名前は end のあとから使えるようになります。そのため関数の中で {name}() を呼ぶと、まだ何も入っていない (nil) {name} を呼んでしまいます。", "local function {name}() ... end と書きかえてください。こう書くと、関数の中からも {name} を呼べます。" },
     for_count = { "for の数のところに表を書きました", "for i = 1, b do の b に、数ではなく表 (find_all の結果など) が入っています。", "表の数を使う時は # を付けます: for i = 1, #list do 。中身を順に使うなら for _, o in ipairs(list) do のほうが簡単です。" },
     plus_string = { "文字に + を使いました", "Lua では + は数の足し算だけです。\"スコア: \" + score のように、文字と数を + でつなぐことはできません。", "文字をつなぐ時は .. を使います: \"スコア: \" .. score 。数どうしを足すつもりなら、文字が入っていないか確かめてください (tonumber で数に変えられます)。" },
     random_empty = { "random の範囲が逆です", "random(a, b) の a が b より大きくなっています (例: random(10, 1))。この時は選べる数がありません。", "小さい数を先に書きます: random(1, 10) 。変数を使っている時は、a が b を超えていないか確かめてください。" },

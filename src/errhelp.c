@@ -368,6 +368,23 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         }
         free(names);
     }
+    // local f = function() … f() … end のように、自分の中で自分を呼んだ時。local の名前は = の右が終わってから
+    // 使えるので、中の f はまだ global の f (= nil) になる。local function f() と書けば中でも使える
+    if (strcmp(e->id, "call_nil_global") == 0 && e->name[0] && srcText && e->line > 0) {
+        char want[96], ln[256];
+        snprintf(want, sizeof want, "local %s", e->name);
+        for (int L = e->line; L >= 1 && L >= e->line - 300; L--) {
+            lineOf(srcText, L, ln, sizeof ln);
+            const char *p = strstr(ln, want);
+            if (!p || (p > ln && (isalnum((unsigned char)p[-1]) || p[-1] == '_'))) continue;
+            const char *q = p + strlen(want);
+            while (*q == ' ' || *q == '\t') q++;
+            if (*q != '=' || q[1] == '=') continue;
+            q++; while (*q == ' ' || *q == '\t') q++;
+            if (strncmp(q, "function", 8) == 0 && !(isalnum((unsigned char)q[8]) || q[8] == '_')) { ID("local_fn_self"); e->suggest[0] = 0; }
+            break;
+        }
+    }
     // local c = find("名前") … c.x = 1 のように、前の行で find した変数が nil だった時も、その名前を出す
     if (strcmp(e->id, "index_nil") == 0 && e->name[0] && srcText && e->line > 1) {
         int vl = (int)strlen(e->name);

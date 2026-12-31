@@ -1158,6 +1158,7 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     for_number = { "for의 숫자가 이상합니다", "for i = a, b do 에서 a나 b가 숫자가 아닙니다(nil 등).", "for에 쓰는 값이 숫자인지 확인하세요." },
     for_table = { "in 뒤에 표를 그대로 썼습니다", "for _, o in find_all(\"Coin\") do 처럼 표 (find_all 이나 find_group 의 결과 등) 를 in 뒤에 그대로 쓰면, Lua 는 내용을 하나씩 꺼낼 수 없습니다.", "ipairs( ) 로 감쌉니다: for _, o in ipairs(find_all(\"Coin\")) do 。표의 내용을 차례로 쓸 때는 항상 ipairs 를 붙입니다." },
     for_nil = { "for 의 in 뒤의 표가 nil 입니다", "for _, v in ipairs(list) do (pairs 도 같음) 의 list 에 아직 아무것도 없습니다 (nil). 표를 만드는 것을 잊었거나 변수 이름이 다른 경우가 많습니다.", "쓰기 전에 표를 만들어 두세요: local list = {} . find_all(\"이름\") 의 결과를 쓸 때는 이름의 철자도 확인하세요." },
+    local_fn_self = { "local 함수가 자기 자신을 부를 수 없습니다", "local {name} = function() ... end 라고 쓰면 {name} 이라는 이름은 end 뒤부터 쓸 수 있습니다. 그래서 함수 안에서 {name}() 을 부르면 아직 아무것도 없는 (nil) {name} 을 부르게 됩니다.", "local function {name}() ... end 로 바꿔 쓰세요. 이렇게 쓰면 함수 안에서도 {name} 을 부를 수 있습니다." },
     for_count = { "for 의 숫자 자리에 표를 썼습니다", "for i = 1, b do 의 b 에 숫자가 아니라 표 (find_all 의 결과 등) 가 들어 있습니다.", "표의 개수를 쓸 때는 # 을 붙입니다: for i = 1, #list do 。내용을 차례로 쓴다면 for _, o in ipairs(list) do 가 더 쉽습니다." },
     plus_string = { "문자에 + 를 썼습니다", "Lua 에서 + 는 숫자 더하기에만 씁니다. \"점수: \" + score 처럼 문자와 숫자를 + 로 이을 수 없습니다.", "문자를 이을 때는 .. 를 씁니다: \"점수: \" .. score 。숫자끼리 더하려던 거라면 문자가 섞이지 않았는지 확인하세요 (tonumber 로 숫자로 바꿀 수 있습니다)." },
     random_empty = { "random 의 범위가 거꾸로입니다", "random(a, b) 의 a 가 b 보다 큽니다 (예: random(10, 1)). 이러면 고를 수 있는 숫자가 없습니다.", "작은 숫자를 먼저 씁니다: random(1, 10) 。변수를 쓴다면 a 가 b 를 넘지 않는지 확인하세요." },
