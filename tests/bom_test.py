@@ -69,6 +69,10 @@ def main():
             fails.append("sjis: 「UTF-8 でない」の知らせが出ない: " + so[:300])
         else:
             fails.append(run(g4, tmp, "sjis", "sjis run"))
+            # Claude などから動かした時 (MCP の run_game) に見える log.txt にも、知らせが残る
+            lg = open(os.path.join(tmp, "out_sjis", "log.txt"), encoding="utf-8", errors="replace").read()
+            if "UTF-8" not in lg:
+                fails.append("sjis: log.txt に「UTF-8 でない」の知らせが無い: " + lg[:300])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     fails = [f for f in fails if f]

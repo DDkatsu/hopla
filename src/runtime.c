@@ -84,7 +84,9 @@ static const char *gamePath(const char *rel) {
     return buf;
 }
 
+// 画面の下に出す知らせ。自動テスト (--test・MCP の run_game) では log.txt にも書く
 static void addLog(const char *s) {
+    tk_log(s);
     if (logCount == MAX_LOG) {
         memmove(logLines[0], logLines[1], sizeof(logLines[0]) * (MAX_LOG - 1));
         memmove(&logTime[0], &logTime[1], sizeof(double) * (MAX_LOG - 1));
@@ -840,7 +842,6 @@ static int l_print(lua_State *l) {
     const char *msg = lua_tostring(l, -1);
     printf("%s\n", msg); fflush(stdout);
     addLog(msg);
-    tk_log(msg);
     return 0;
 }
 
