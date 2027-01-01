@@ -124,7 +124,8 @@ static int l_check(lua_State *l) {
     size_t n; const char *s = luaL_checklstring(l, 1, &n);
     const char *name = luaL_optstring(l, 2, "=?");
     lua_State *t = luaL_newstate();
-    int st = luaL_loadbufferx(t, s, n, name, "t");
+    size_t bom = plat_bom_len((const unsigned char *)s, (int)n);
+    int st = luaL_loadbufferx(t, s + bom, n - bom, name, "t");
     if (st == LUA_OK) lua_pushnil(l); else lua_pushstring(l, lua_tostring(t, -1));
     lua_close(t);
     return 1;

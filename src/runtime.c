@@ -450,7 +450,7 @@ static const char *gamePath(const char *rel);
 static int l_read_text(lua_State *l) {
     const char *full = gamePath(luaL_checkstring(l, 1));
     if (!FileExists(full)) { lua_pushnil(l); return 1; }
-    char *t = LoadFileText(full);
+    char *t = plat_nobom(LoadFileText(full));
     if (!t) { lua_pushnil(l); return 1; }
     lua_pushstring(l, t); UnloadFileText(t);
     return 1;
@@ -479,7 +479,7 @@ static const char *savePath(const char *name) {
 static int l_save_read(lua_State *l) {
     const char *p = savePath(luaL_checkstring(l, 1));
     if (!FileExists(p)) { lua_pushnil(l); return 1; }
-    char *t = LoadFileText(p);
+    char *t = plat_nobom(LoadFileText(p));
     if (!t) { lua_pushnil(l); return 1; }
     lua_pushstring(l, t); UnloadFileText(t);
     return 1;
@@ -517,7 +517,8 @@ static int l_load_chunk(lua_State *l) {
     if (!FileExists(full)) return luaL_error(l, T("ファイル \"%s\" が見つかりません"), rel);
     int size = 0; unsigned char *src = LoadFileData(full, &size);
     char name[1100]; snprintf(name, sizeof name, "@%s", rel);
-    int st = luaL_loadbufferx(l, src ? (const char *)src : "", (size_t)size, name, "t");
+    size_t bom = plat_bom_len(src, size);
+    int st = luaL_loadbufferx(l, src ? (const char *)src + bom : "", (size_t)size - bom, name, "t");
     if (src) UnloadFileData(src);
     if (st != LUA_OK) return lua_error(l);
     if (!lua_isnoneornil(l, 2)) {
@@ -946,7 +947,7 @@ static const char *readGameFile(const char *rel) {
     if (last) { UnloadFileText(last); last = NULL; }
     const char *full = gamePath(rel);
     if (!FileExists(full)) return NULL;
-    last = LoadFileText(full);
+    last = plat_nobom(LoadFileText(full));
     return last;
 }
 
@@ -1047,7 +1048,8 @@ static void loadGame(int firstTime) {
     if (!hasError && FileExists(mainPath)) {
         lua_pushcfunction(L, traceback);
         int size = 0; unsigned char *src = LoadFileData(mainPath, &size);
-        int st = luaL_loadbufferx(L, src ? (const char *)src : "", (size_t)size, "@main.lua", "t");
+        size_t bom = plat_bom_len(src, size);
+        int st = luaL_loadbufferx(L, src ? (const char *)src + bom : "", (size_t)size - bom, "@main.lua", "t");
         if (src) UnloadFileData(src);
         if (st != LUA_OK || lua_pcall(L, 0, 0, 1) != LUA_OK) setError(lua_tostring(L, -1));
         lua_settop(L, 0);
