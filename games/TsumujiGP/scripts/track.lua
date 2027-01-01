@@ -108,17 +108,27 @@ function M.build(i)
     tries = tries + 1
     local x = minx - 500 + rnd() * (maxx - minx + 1000)
     local y = miny - 500 + rnd() * (maxy - miny + 1000)
+    local r = rnd()
+    local kind
+    if c.deco == "field" then kind = r < 0.45 and "tree" or (r < 0.85 and "flower" or "rock")
+    else kind = r < 0.35 and "palm" or (r < 0.6 and "pool" or (r < 0.85 and "shell" or "rock")) end
+    local sz = 0.7 + rnd() * 0.6
+    -- 飾りの大きさに合わせて道から離す (大きな潮だまりやヤシの葉が縁石にかからないように)
+    local reach = ({ pool = 130, palm = 60, tree = 44, rock = 24 })[kind] or 14
+    local clear = W / 2 + 30 + reach * sz
     local ok = true
-    for k = 1, N, 2 do
+    for k = 1, N do
       local p = s[k]
-      if (p.x - x) ^ 2 + (p.y - y) ^ 2 < (W / 2 + 70) ^ 2 then ok = false; break end
+      if (p.x - x) ^ 2 + (p.y - y) ^ 2 < clear ^ 2 then ok = false; break end
+    end
+    -- 木と岩が重ならないよう、大きな飾りどうしも離す
+    if ok and kind ~= "flower" and kind ~= "shell" then
+      for _, d in ipairs(deco) do
+        if d.kind ~= "flower" and d.kind ~= "shell" and (d.x - x) ^ 2 + (d.y - y) ^ 2 < (60 * (sz + d.s)) ^ 2 then ok = false; break end
+      end
     end
     if ok then
-      local r = rnd()
-      local kind
-      if c.deco == "field" then kind = r < 0.45 and "tree" or (r < 0.85 and "flower" or "rock")
-      else kind = r < 0.35 and "palm" or (r < 0.6 and "pool" or (r < 0.85 and "shell" or "rock")) end
-      deco[#deco + 1] = { x = x, y = y, kind = kind, s = 0.7 + rnd() * 0.6, c = math.floor(rnd() * 3) + 1 }
+      deco[#deco + 1] = { x = x, y = y, kind = kind, s = sz, c = math.floor(rnd() * 3) + 1 }
     end
   end
   table.sort(deco, function(a, b) return a.y < b.y end)

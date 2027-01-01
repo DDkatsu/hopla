@@ -63,6 +63,8 @@ local function speedo(R)
   text("km/h", x + 18 + text_width(tostring(kmh), 48) + 8, y + 34, 22, "#B0BEC5")
   local f = math.min(1, (p.fwd or 0) / 780)
   rect(rc, y + 22, rw, 14, "#0A0D1C")
+  rect_line(rc - 1, y + 21, rw + 2, 16, "#3A4466", 1)   -- 0 km/h でも空の枠だと分かるように
+  for q = 1, 3 do rect(rc + rw * q / 4, y + 22, 1, 14, "#2A3256") end
   rect(rc, y + 22, rw * math.max(0, f), 14, p.boost > 0 and "#FFB300" or "#4FC3F7")
   if p.off then text("コース外!", rc, y + 42, 20, "#FF8A80") end
 end
@@ -123,6 +125,20 @@ local function result(R)
   local bt = "ベストタイム  " .. T.fmt(R.best_total)
   text(bt, x + 52, yy + 40, 26, R.new_total and "#FFE45C" or "#B0BEC5")
   if R.new_total then rbox(x + 64 + text_width(bt, 26), yy + 40, 70, 30, 15, "#E53935"); text("NEW", x + 76 + text_width(bt, 26), yy + 43, 22, "white") end
+  -- 記録の右の空きに、順位のトロフィー (優勝は金、ほかは銀・銅・灰)
+  do
+    local tx, ty = x + w - 110, y + 372
+    local tc = ({ "#FFC107", "#CFD8DC", "#FFAB76", "#90A4AE" })[me] or "#90A4AE"
+    local td = ({ "#B8860B", "#8E9AA2", "#C0703C", "#5C6B73" })[me] or "#5C6B73"
+    local bob = math.sin(R.result_t * 3) * 3
+    rect(tx - 34, ty + 34, 68, 14, "#3E2723"); rect(tx - 26, ty + 26, 52, 10, "#5D4037")
+    rect(tx - 6, ty + 8 + bob, 12, 20, td)
+    circle(tx - 34, ty - 20 + bob, 14, td); circle(tx - 34, ty - 20 + bob, 8, "#161B33")
+    circle(tx + 34, ty - 20 + bob, 14, td); circle(tx + 34, ty - 20 + bob, 8, "#161B33")
+    polygon({ tx - 36, ty - 44 + bob, tx + 36, ty - 44 + bob, tx + 26, ty - 4 + bob, tx + 12, ty + 10 + bob, tx - 12, ty + 10 + bob, tx - 26, ty - 4 + bob }, tc)
+    polygon({ tx - 28, ty - 40 + bob, tx - 16, ty - 40 + bob, tx - 10, ty - 2 + bob, tx - 20, ty - 6 + bob }, "#FFFFFF80")
+    text(tostring(me), tx - text_width(tostring(me), 26) / 2, ty - 38 + bob, 26, td)
+  end
   if R.result_t > 0.8 then
     local s1, s2 = "Enter タイトルへ", "R もう一度"
     local bw1, bw2 = text_width(s1, 24) + 40, text_width(s2, 24) + 40
@@ -157,11 +173,28 @@ function draw()
     local n = math.ceil(R.count)
     if n <= 3 and n >= 1 then
       local f = R.count - math.floor(R.count)
-      local size = 120 + f * 80
-      ctext(tostring(n), 230 - size / 2, size, "#FFFFFF", "#E53935")
+      -- 数字は赤い丸の札に乗せ、白いふちと、残りの時間で減っていく輪
+      -- スタートラインと車を隠さないよう、上の空いた所に小さめに
+      local cx, cy = width() / 2, 150
+      local pop = 1 + (f - 0.75) * 0.5 * (f > 0.75 and 1 or 0)
+      local rr = 64 * pop
+      circle(cx + 4, cy + 8, rr, "#00000060")
+      circle(cx, cy, rr, "#F4F6FA"); circle(cx, cy, rr - 8, "#E53935"); circle(cx, cy, rr - 20, "#C62828")
+      for k = 0, 23 do
+        if k / 24 < f then
+          local a = -math.pi / 2 + k / 24 * math.pi * 2
+          circle(cx + math.cos(a) * (rr - 14), cy + math.sin(a) * (rr - 14), 4, "#FFE45C")
+        end
+      end
+      local size = 84 * pop
+      text(tostring(n), cx - text_width(tostring(n), size) / 2, cy - size / 2 - 4, size, "#FFFFFF", "#7A1010")
     end
-    ctext(R.tr.def.name, height() - 150, 34, "white")
-    ctext("↑ / Z / A アクセル   ↓ / X / B ブレーキ   ← → ハンドル", height() - 104, 22, "#E0E0E0")
+    -- コース名と操作は札に乗せる (草や車の上に文字だけが浮かないように)
+    local s2 = "↑ / Z / A アクセル   ↓ / X / B ブレーキ   ← → ハンドル"
+    local pw = math.max(text_width(R.tr.def.name, 34), text_width(s2, 22)) + 60
+    panel(width() / 2 - pw / 2, height() - 92, pw, 76, "#FFE45C")
+    ctext(R.tr.def.name, height() - 88, 28, "white")
+    ctext(s2, height() - 50, 20, "#CFD8DC")
   end
   if R.go_t then
     local size = 150 + (1 - R.go_t) * 60
@@ -170,7 +203,25 @@ function draw()
     set_alpha(1)
   end
   if R.state == "finish" then
-    ctext("FINISH!", 170, 110, "white", "#1E88E5")
+    -- チェッカーの帯の上に FINISH!
+    local W2 = width()
+    local sq = 20
+    -- 上の計器やミニマップにかからない高さに置く
+    local by = 250
+    rect(0, by, W2, 140, "#161B33E8")
+    for row = 0, 1 do
+      for k = 0, math.floor(W2 / sq) do
+        local col = (k + row) % 2 == 0 and "#111111" or "#FFFFFF"
+        rect(k * sq, by + row * sq / 2, sq, sq / 2, col)
+        rect(k * sq, by + 120 + row * sq / 2, sq, sq / 2, col)
+      end
+    end
+    local fs = "FINISH!"
+    local fx = width() / 2 - text_width(fs, 110) / 2
+    for _, o in ipairs({ { -4, 0 }, { 4, 0 }, { 0, -4 }, { 0, 4 }, { -3, -3 }, { 3, -3 }, { -3, 3 }, { 3, 3 } }) do
+      text(fs, fx + o[1], by + 12 + o[2], 110, "#1A1A2E")
+    end
+    text(fs, fx, by + 12, 110, "#FFD23F", "#7A4A00")
   end
   if R.state == "pause" then
     rect(0, 0, width(), height(), "#00000090")

@@ -322,7 +322,7 @@ local function draw_deco(d)
     blob(42, "#3FB4E6")
     local w = 0.5 + 0.5 * math.sin(time() * 2 + x * 0.01)
     set_alpha(0.5 + 0.4 * w)
-    rect(x - 22 * s, y - 20 * s, 18 * s, 3, "#E6F7FF"); rect(x + 16 * s, y + 6 * s, 14 * s, 3, "#E6F7FF")
+    circle(x - 16 * s, y - 16 * s, 9 * s, "#BFEAFA"); circle(x - 12 * s, y - 12 * s, 9 * s, "#3FB4E6")   -- 水面の光 (細い三日月)
     set_alpha(1)
   elseif d.kind == "shell" then
     circle(x, y, 7 * s, d.c == 1 and "#FFCCBC" or "#FFF3E0")
@@ -375,12 +375,36 @@ function draw()
   local s, N, W = tr.s, tr.N, tr.W
   local m = W + 40
   local function vis(p) return p.x > vx - m and p.x < vx + vw + m and p.y > vy - m and p.y < vy + vh + m end
+  -- 道のまわりの地面のかげ (道が地面から浮いて見えないように)
+  for k = 1, N do
+    local a, b = s[k], s[k % N + 1]
+    if vis(a) or vis(b) then
+      line(a.x, a.y, b.x, b.y, "#00000022", W + 46)
+    end
+  end
   -- 道
   for k = 1, N do
     local a, b = s[k], s[k % N + 1]
     if vis(a) or vis(b) then
       line(a.x, a.y, b.x, b.y, "#5C6068", W)
       circle(a.x, a.y, W / 2, "#5C6068")
+    end
+  end
+  -- 舗装の模様: まんなかは少し明るく、走る線にうすいタイヤの跡、ところどころに小石の粒
+  for k = 1, N do
+    local a, b = s[k], s[k % N + 1]
+    if vis(a) or vis(b) then
+      line(a.x, a.y, b.x, b.y, "#62666E", W * 0.5)
+      for _, o in ipairs({ -0.16, 0.16 }) do
+        line(a.x + a.nx * W * o, a.y + a.ny * W * o, b.x + b.nx * W * o, b.y + b.ny * W * o, "#53575E", 4)
+      end
+      local hs = (k * 2654435761) % 97
+      for q = 0, 2 do
+        local o = ((hs * (q + 3)) % 80) / 100 - 0.4
+        local t2 = ((hs * (q + 7)) % 100) / 100
+        local px, py = a.x + (b.x - a.x) * t2 + a.nx * W * o, a.y + (b.y - a.y) * t2 + a.ny * W * o
+        circle(px, py, 2, q == 0 and "#73777F" or "#52565D")
+      end
     end
   end
   -- 縁石: 道の向きに直角な短冊を、中心線にそって赤白交互に (左右とも)

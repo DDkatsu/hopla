@@ -119,5 +119,5 @@ function draw()
     end
   end
   ctext("← → コースをえらぶ   Enter / スペース 決定", 654, 22, "#8C98BE")
-  text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#8C98BE")   -- このゲームの版 (project.lua の version と同じにする)
+  text("ver 1.2", width() - text_width("ver 1.2", 18) - 16, height() - 18 - 12, 18, "#8C98BE")   -- このゲームの版 (project.lua の version と同じにする)
 end
