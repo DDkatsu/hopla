@@ -475,6 +475,12 @@ local function draw_view()
     line(sa, half + ha, sb, half + hb, { cf[1] * k + 14 * (1 - k), cf[2] * k + 12 * (1 - k), cf[3] * k + 30 * (1 - k) }, 1 + k * 2)
     line(sa, half - ha, sb, half - hb, { cc[1] * k + 20 * (1 - k), cc[2] * k + 14 * (1 - k), cc[3] * k + 36 * (1 - k) }, 1 + k)
   end
+  -- 地平線のもや: 遠くがかすんで奥行きが出るよう、まんなかに淡い帯を重ねる
+  for i = 1, 4 do
+    set_alpha(0.07)
+    rect(0, half - i * 10, W, i * 20, { 120, 90, 200 })
+  end
+  set_alpha(1)
   local gx0, gy0 = math.floor(S.px), math.floor(S.py)
   local CF, CC = { 70, 54, 150 }, { 48, 40, 96 }
   for k = -8, 9 do
@@ -502,7 +508,7 @@ local function draw_view()
     local base = { b[1] * shade, b[2] * shade, b[3] * shade }
     local x = c * COLW
     -- 模様: 扉はしま、出口は明るく光る
-    if ch == "D" and math.floor(wx * 6) % 2 == 1 then base = { 50 * shade, 40 * shade, 20 * shade } end
+    if ch == "D" then base = { 70 * shade, 60 * shade, 40 * shade } end
     if ch == "E" then base = { b[1] * pulse, b[2] * pulse * 1.2, b[3] * pulse } end
     rect(x, top, COLW, h, mixc(base, fog))
     if ch == "#" or ch == "%" or ch == "=" then
@@ -512,14 +518,57 @@ local function draw_view()
       rect(x, top + h * 0.84, COLW, h * 0.16, k(0.6))
       local u = (wx % 0.5) / 0.5
       if u > 0.1 and u < 0.9 then
-        local inset = k(0.8)
+        local inset = k(0.74)
         rect(x, top + h * 0.19, COLW, h * 0.26, inset)
         rect(x, top + h * 0.53, COLW, h * 0.26, inset)
+        -- パネルのふち: 上はへこんだかげ、下は光の当たる角 (近くでも一色の板に見えないように)
         local edge = math.max(1, h * 0.008)
-        rect(x, top + h * 0.45 - edge, COLW, edge, k(1.25))
-        rect(x, top + h * 0.79 - edge, COLW, edge, k(1.25))
+        rect(x, top + h * 0.19, COLW, edge * 2, k(0.5))
+        rect(x, top + h * 0.53, COLW, edge * 2, k(0.5))
+        rect(x, top + h * 0.45 - edge, COLW, edge, k(1.4))
+        rect(x, top + h * 0.79 - edge, COLW, edge, k(1.4))
+        -- はしのパネルの左右のふち
+        if u < 0.14 or u > 0.86 then rect(x, top + h * 0.19, COLW, h * 0.6, k(u < 0.5 and 0.55 or 1.15)) end
+        -- 小さなびょう
+        if math.abs(u - 0.2) < 0.02 or math.abs(u - 0.8) < 0.02 then
+          rect(x, top + h * 0.215, COLW, math.max(1, h * 0.012), k(1.5))
+          rect(x, top + h * 0.755, COLW, math.max(1, h * 0.012), k(1.5))
+        end
         if u > 0.42 and u < 0.58 then
           rect(x, top + h * 0.27, COLW, math.max(1, h * 0.025), mixc({ w.trim[1] * 0.7, w.trim[2] * 0.7, w.trim[3] * 0.7 }, math.min(1, fog * 0.7)))
+        end
+      end
+    end
+    if ch == "D" then
+      -- 扉: まんなかは横板のシャッター、上下は斜めの黄色と黒の帯、中央にカギの灯り
+      local function k(c, m) return mixc({ c[1] * m * shade, c[2] * m * shade, c[3] * m * shade }, fog) end
+      local slat = h * 0.62 / 9
+      for i = 0, 8 do
+        local yy = top + h * 0.19 + i * slat
+        rect(x, yy, COLW, slat, k({ 80, 76, 64 }, 1))
+        rect(x, yy, COLW, math.max(1, slat * 0.18), k({ 130, 124, 104 }, 1))
+        rect(x, yy + slat * 0.82, COLW, math.max(1, slat * 0.18), k({ 30, 28, 22 }, 1))
+      end
+      for _, band in ipairs({ 0.07, 0.81 }) do
+        local seg = 6
+        for j = 0, seg - 1 do
+          local v = (j + 0.5) / seg
+          local yel = math.floor(wx * 8 + v * 1.2) % 2 == 0
+          rect(x, top + h * (band + 0.12 * j / seg), COLW, h * 0.12 / seg + 1,
+            yel and k({ 240, 190, 40 }, 1) or k({ 24, 20, 14 }, 1))
+        end
+      end
+      if wx < 0.05 or wx > 0.95 then rect(x, top, COLW, h, k({ 30, 30, 36 }, 1)) end
+      -- 中央のカギ穴の板: 黄色い枠に黒い穴。灯りは持っていないと赤、持つと緑
+      local dx5 = math.abs(wx - 0.5)
+      if dx5 < 0.075 then
+        rect(x, top + h * 0.40, COLW, h * 0.2, k({ 240, 190, 40 }, 1))
+        if dx5 < 0.06 then rect(x, top + h * 0.41, COLW, h * 0.18, k({ 20, 18, 14 }, 1)) end
+        if dx5 < 0.022 then rect(x, top + h * (0.445 + dx5), COLW, h * (0.03 - dx5), k({ 0, 0, 0 }, 1)) end
+        if dx5 < 0.01 then rect(x, top + h * 0.47, COLW, h * 0.07, k({ 0, 0, 0 }, 1)) end
+        if dx5 > 0.03 and dx5 < 0.05 then
+          local lc = S.key and { 80, 255, 140 } or { 255, 70, 70 }
+          rect(x, top + h * 0.425, COLW, h * 0.025, mixc(lc, math.min(1, fog * 0.5)))
         end
       end
     end
@@ -736,7 +785,7 @@ function draw()
     ctext("マウス 見回す   左クリック / スペース / Z 撃つ   W S / ↑↓ 前後   A D 横に動く", 646, 22, "#C8D0F0")
     ctext("← → でも向きを変えられます   Esc / P 一時停止 (マウスがもどります)", 682, 20, "#8890B8")
     if S.best then ctext(string.format("ベストタイム %d:%04.1f", math.floor(S.best / 60), S.best % 60), 486, 26, "#FFD9A0") end
-    text("ver 1.1", W - text_width("ver 1.1", 18) - 16, H - 18 - 12, 18, "#8890B8")   -- このゲームの版 (project.lua の version と同じにする)
+    text("ver 1.2", W - text_width("ver 1.2", 18) - 16, H - 18 - 12, 18, "#8890B8")   -- このゲームの版 (project.lua の version と同じにする)
     return
   end
   if S.state == "leaving" and not S.hp then return end
@@ -747,12 +796,41 @@ function draw()
     ctext("P / クリック: つづける    Esc: タイトルへ", 320, 28, "#E0E0E0")
   elseif S.state == "dead" then
     rect(0, 0, W, VH, "#40000090")
-    ctext("やられた…", 200, 80, "#FF8080")
+    -- 画面が乱れたような赤いノイズの線と、文字の後ろの暗い帯
+    for i = 0, 14 do
+      local yy = (i * 53 + math.floor(time() * 30) * 37) % VH
+      set_alpha(0.25); rect(((i * 97 + math.floor(time() * 20) * 13) % 200) - 100, yy, W, 2 + i % 3, "#FF3050")
+    end
+    set_alpha(0.7); rect(0, 180, W, 210, "#12040A"); set_alpha(1)
+    rect(0, 180, W, 2, "#FF3050"); rect(0, 388, W, 2, "#FF3050")
+    local jit = math.sin(time() * 40) > 0.6 and 4 or 0
+    ctext("やられた…", 200 + jit, 80, "#FF8080")
     if S.dead_t > 1 then ctext("Enter: このフロアをやり直す", 330, 30, "white") end
   elseif S.state == "clear" then
-    ctext(S.floor_name .. " 突破!", 200, 64, "#80FFB0", "#104020")
+    -- 緑の帯が横から伸び、下の線が次の階までの時間を示す
+    local e = math.min(1, S.clear_t / 0.25)
+    local bw2 = W * (1 - (1 - e) ^ 3)
+    set_alpha(0.78); rect(W / 2 - bw2 / 2, 178, bw2, 120, "#04140C"); set_alpha(1)
+    rect(W / 2 - bw2 / 2, 178, bw2, 3, "#40FF90"); rect(W / 2 - bw2 / 2, 295, bw2, 3, "#40FF90")
+    set_alpha(0.35); rect(W / 2 - bw2 / 2, 184, bw2, 2, "#40FF90"); rect(W / 2 - bw2 / 2, 290, bw2, 2, "#40FF90"); set_alpha(1)
+    if e >= 1 then
+      ctext(S.floor_name .. " 突破!", 200, 64, "#80FFB0", "#104020")
+      local p = math.min(1, S.clear_t / 2)
+      rect(W / 2 - 160, 276, 320, 4, "#103020"); rect(W / 2 - 160, 276, 320 * p, 4, "#80FFB0")
+    end
   elseif S.state == "win" then
     rect(0, 0, W, height(), "#000000B0")
+    -- 結果の板: 暗い板にシアンとピンクのネオン枠、上に走査線 (文字だけが浮かないように)
+    local bx, by, bw, bh = W / 2 - 340, 110, 680, 440
+    rect(bx + 8, by + 10, bw, bh, "#00000080")
+    rect(bx, by, bw, bh, "#0C0A1E")
+    for yy = by, by + bh, 4 do set_alpha(0.08); rect(bx, yy, bw, 1, "#7FF6FF") end
+    set_alpha(1)
+    local gl = 0.6 + 0.4 * math.sin(time() * 3)
+    rect_line(bx, by, bw, bh, "#7FF6FF", 3)
+    set_alpha(0.35 * gl); rect_line(bx - 4, by - 4, bw + 8, bh + 8, "#7FF6FF", 3); set_alpha(1)
+    rect_line(bx + 10, by + 10, bw - 20, bh - 20, "#B0208C", 1)
+    rect(bx + 60, by + 150, bw - 120, 2, "#3A2A6A")
     ctext("脱出成功!", 140, 90, "#7FF6FF", "#B0208C")
     ctext(string.format("タイム %d:%04.1f", math.floor(S.time / 60), S.time % 60), 290, 40, "white")
     ctext("たおしたロボット " .. (S.kills or 0), 350, 30, "#FFB0E0")
