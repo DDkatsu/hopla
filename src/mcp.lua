@@ -329,6 +329,7 @@ The user's language is "%s". Talk to the user in that language and use it for in
 
 ## Tips
 - Keep logic deterministic and test it with run_game + input + probe (e.g. probe = "return _G.score").
+- For a whole playthrough, give run_game a `bot` (Lua run every frame, e.g. "if find('Player').x < 900 then bot_key('right') end"), a long `seconds` (up to 1800) and `speed` = 8 so it finishes quickly.
 - For grid games (puzzle, tetromino-style, match-3...), keep the grid in a Lua table in a manager script and draw it in draw() with rect().
 - Use the effect helpers (tween, particles, shake, flash, float_text, screen_effect) to make the game feel good.
 - Text supports Japanese and other languages.
@@ -583,8 +584,10 @@ tool({
   description = "Run the game headlessly (no window) for a few seconds of game time at a fixed 60 fps and report what happened: print() output, the first runtime error with a beginner-friendly explanation, the final state of all objects, an optional probe value, and screenshots. Use `input` to simulate key presses and mouse clicks to test controls.",
   inputSchema = { type = "object", required = json.array({ "project" }), properties = {
     project = P_PROJECT,
-    seconds = { type = "number", description = "Game time to run, 0.1–60 seconds (default 3)" },
-    input = { type = "array", description = "Simulated input. Key: {at=1.0, key=\"left\", hold=0.1}. Mouse click (game coordinates): {at=2.0, x=640, y=360, button=\"left\", hold=0.1}. hold defaults to 0.1 s.",
+    seconds = { type = "number", description = "Game time to run, 0.1–1800 seconds (default 3). For long runs, also set speed." },
+    speed = { type = "integer", description = "Fast-forward: draw only 1 of every N frames (1–64, default 1). Game time, dt and update() are unchanged; screenshot frames and the last frame are always drawn." },
+    bot = { type = "string", description = "Lua code run inside the game every frame before update(), with locals t (seconds) and frame. Use bot_key(\"right\") to hold a key for this frame and bot_mouse(x, y, true) to move/press the mouse. It can read the game's globals and find(...). e.g. \"local p = find('Player') if p and p.x < 600 then bot_key('right') end\"" },
+    input = { type = "array", description = "Simulated input (up to 4096 events). Key: {at=1.0, key=\"left\", hold=0.1}. Mouse click (game coordinates): {at=2.0, x=640, y=360, button=\"left\", hold=0.1}. hold defaults to 0.1 s.",
       items = { type = "object", properties = {
         at = { type = "number" }, key = { type = "string" }, hold = { type = "number" },
         x = { type = "number" }, y = { type = "number" }, button = { type = "string", enum = { "left", "right", "middle" } } } } },
@@ -596,11 +599,16 @@ tool({
   local dir = project_dir(a.project)
   local seconds = tonumber(nonnull(a.seconds)) or 3
   if seconds < 0.1 then seconds = 0.1 end
-  if seconds > 60 then seconds = 60 end
+  if seconds > 1800 then seconds = 1800 end
+  local speed = math.floor(tonumber(nonnull(a.speed)) or 1)
+  if speed < 1 then speed = 1 end
+  if speed > 64 then speed = 64 end
   local out = join(__tmp(), "hopla-mcp-test")
   __mkdir(out)
   local spec = { "return {", "  seconds = " .. seconds .. ",", "  out = " .. lua_quote(out) .. "," }
   if nonnull(a.probe) then spec[#spec + 1] = "  probe = " .. lua_quote(a.probe) .. "," end
+  spec[#spec + 1] = "  speed = " .. speed .. ","
+  if type(nonnull(a.bot)) == "string" then spec[#spec + 1] = "  bot = " .. lua_quote(a.bot) .. "," end
   spec[#spec + 1] = "  input = {"
   for _, e in ipairs(nonnull(a.input) or {}) do
     local parts = {}
@@ -617,7 +625,7 @@ tool({
   write_file(specPath, table.concat(spec, "\n"))
   __remove(join(out, "done.txt"))
 
-  local code = __test(dir, specPath, 10 + seconds * 3)
+  local code = __test(dir, specPath, 20 + seconds * (0.4 + 2.6 / speed))
   local lines = {}
   local done = read_file(join(out, "done.txt"))
   if code == -2 then

@@ -449,6 +449,7 @@ return {
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "주의: %s 의 \"%s\" 는 불리지 않습니다. \"%s\" 를 말한 건가요?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "주의: %s 는 UTF-8 이 아닌 문자 코드 (EUC-KR, Shift-JIS 등) 로 저장된 것 같습니다. 한글 등이 \"?\" 로 깨집니다. 메모장이라면 \"다른 이름으로 저장\" 에서 인코딩을 \"UTF-8\" 로 바꿔 다시 저장하세요.",
     ["ループが終わらず、ゲームが止まっています"] = "루프가 끝나지 않아 게임이 멈춰 있습니다",
+    ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "begin_3d 의 light 에는 빛이 오는 방향을 { x, y, z } 로 씁니다 (예: light = { 1, 1, 0 })",
   },
   help = {
     start = [==[
@@ -786,6 +787,15 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! ray_hit_ 로 시작하는 명령은 직선 (총알이나 시선) 이 닿는 거리를 돌려줍니다 (빗나가면 nil). 점수와 조준은 draw_ui 에 그리면 3D 위에 나옵니다.
+## 클릭・빛・연출
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen 과 ground_at 은 to_screen_3d 의 반대로, 화면의 점에서 3D 위치를 구합니다 (클릭으로 고르기・걸어가기).
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light 는 빛이 오는 방향, ambient 는 어두운 면의 밝기입니다. glow_3d(true) 뒤에는 빛나는 것으로 원래 색 그대로 그립니다. cube 는 pitch 와 roll 로도 기울일 수 있습니다.
 ## 2D 모양
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -981,9 +991,9 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     ["net_players"] = "방에 있는 사람의 번호 목록을 작은 순서로 돌려줍니다. 나도 포함됩니다.",
     ["net_is_host"] = "방에서 내 번호가 가장 작으면 true. 적을 움직이는 등 한 사람만 하는 처리에 씁니다.",
     ["json_encode"] = "표를 JSON 문자로 바꿉니다. json_decode는 그 반대이며, 읽을 수 없으면 nil을 돌려줍니다.",
-    ["begin_3d"] = "여기서부터 3D 세계를 그립니다. x, y, z 는 카메라 위치, yaw 는 좌우 방향 (0 은 앞, 늘리면 오른쪽), pitch 는 위아래, roll 은 기울기 (도). sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리}, fov 는 보이는 넓이, far 는 보이는 거리입니다.",
+    ["begin_3d"] = "여기서부터 3D 세계를 그립니다. x, y, z 는 카메라 위치, yaw 는 좌우 방향 (0 은 앞, 늘리면 오른쪽), pitch 는 위아래, roll 은 기울기 (도). sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리}, fov 는 보이는 넓이, far 는 보이는 거리입니다. light 는 빛이 오는 방향 {x, y, z} (해가 있는 쪽), ambient 는 빛이 닿지 않는 면의 밝기 (0~1, 보통 0.58), light_color 는 빛의 색입니다. 밤이나 노을에 씁니다.",
     ["end_3d"] = "3D 세계 그리기를 끝냅니다. begin_3d 와 짝으로 씁니다.",
-    ["cube"] = "상자를 그립니다. x, y, z 는 가운데, w, h, d 는 너비・높이・깊이. yaw 로 옆으로 돌릴 수 있습니다. 면마다 밝기가 달라 입체로 보입니다.",
+    ["cube"] = "상자를 그립니다. x, y, z 는 가운데, w, h, d 는 너비・높이・깊이. yaw 로 옆으로 돌릴 수 있습니다. 면마다 밝기가 달라 입체로 보입니다. pitch 로 앞뒤로, roll 로 좌우로 기울일 수 있습니다 (지붕의 경사・쓰러지는 움직임). 돌리는 순서는 model 과 같습니다.",
     ["cube_line"] = "상자의 테두리를 그립니다.",
     ["sphere"] = "공을 그립니다. x, y, z 는 가운데입니다.",
     ["cylinder"] = "원기둥을 그립니다. x, y, z 는 가운데, h 는 높이. top_r (위 반지름) 을 0 으로 하면 원뿔이 됩니다.",
@@ -1001,6 +1011,12 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     ["hit_cube"] = "두 상자 (가운데와 너비・높이・깊이) 가 겹치면 true 를 돌려줍니다.",
     ["hit_sphere"] = "두 공이 겹치면 true 를 돌려줍니다.",
     ["to_screen_3d"] = "3D 위치가 화면의 어디에 보이는지 sx, sy 로 돌려줍니다 (카메라 뒤면 nil). 마지막 begin_3d 의 카메라를 쓰므로 draw_ui 안에서 씁니다.",
+    ["ray_from_screen"] = "화면의 점 (sx, sy) 을 지나는 3D 선을 ox, oy, oz (시작) 와 dx, dy, dz (방향, 길이 1) 로 돌려줍니다. to_screen_3d 의 반대입니다. ray_hit_cube 등에 그대로 넘기면 클릭한 물체를 고를 수 있습니다. 마지막 begin_3d 의 카메라를 씁니다.",
+    ["ground_at"] = "화면의 점 (sx, sy) 아래 땅의 위치를 x, z 로 돌려줍니다. height 는 땅의 높이 (생략하면 0). 하늘을 가리키면 nil. 클릭한 곳으로 걸어가게 할 때 씁니다.",
+    ["particles_3d"] = "3D 위치에 파티클을 냅니다. 종류는 particles 와 같습니다 (\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"). 색과 개수는 생략할 수 있습니다. 알갱이는 다음 end_3d 때 그 3D 그림 안에 그려집니다.",
+    ["float_text_3d"] = "3D 위치에서 위로 둥실 떠올라 사라지는 글자를 냅니다 (점수・대미지 등). 글자는 3D 그림 위에 겹칩니다.",
+    ["glow_3d"] = "glow_3d(true) 뒤에 그린 것은 빛의 방향이나 어두움에 어두워지지 않고 원래 색으로 그려집니다 (빛나는 것・네온・램프). glow_3d(false) 로 되돌립니다. begin_3d 마다 false 로 돌아갑니다.",
+    ["shadow_3d"] = "땅에 떨어지는 둥근 그림자를 그립니다. size 는 지름, darkness 는 진하기 (0~1, 생략하면 0.5), y 는 땅의 높이 (생략하면 0). 물체보다 먼저 (땅 바로 뒤에) 그립니다.",
     ["mouse_lock"] = "true 로 마우스를 숨기고 창 밖으로 나가지 않게 합니다 (FPS 에서 둘러볼 때). false 로 되돌립니다.",
     ["mouse_move"] = "앞 프레임부터 마우스가 움직인 양 mx, my 를 돌려줍니다. mouse_lock 중에도 쓸 수 있습니다.",
     ["image_size"] = "이미지의 너비와 높이를 돌려줍니다.",
@@ -1026,7 +1042,7 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     ["hit_circle"] = "두 원이 겹치면 true입니다.",
     ["change_scene"] = "다른 씬으로 바꿉니다.",
     ["current_scene"] = "지금 씬의 이름을 돌려줍니다.",
-    ["sound"] = "효과음을 재생합니다. volume은 0~1(생략하면 1).",
+    ["sound"] = "효과음을 재생합니다. volume은 0~1(생략하면 1). pitch 는 음의 높이 (1 이 보통, 2 면 한 옥타브 위, 0.5 면 아래). 같은 소리를 연달아 내도 앞의 소리가 끊기지 않고 겹칩니다 (9 개까지).",
     ["music"] = "음악을 반복 재생합니다.",
     ["stop_music"] = "음악을 멈춥니다.",
     ["width"] = "게임 화면의 너비와 높이를 돌려줍니다.",

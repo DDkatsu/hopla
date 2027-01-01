@@ -334,6 +334,15 @@ Dans draw, tout ce qui est entre begin_3d et end_3d est le monde 3D. y est vers 
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! Les commandes qui commencent par ray_hit_ renvoient à quelle distance une ligne droite (une balle ou un regard) touche, ou nil si elle rate. Dessinez le score et le viseur dans draw_ui pour qu'ils passent devant la 3D.
+## Clic, lumière et effets
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen et ground_at sont l'inverse de to_screen_3d : ils changent un point de l'écran en lieu 3D (choisir, marcher là où l'on clique).
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light est la direction d'où vient la lumière, ambient la luminosité des faces sombres. Après glow_3d(true), les objets brillent dans leur couleur. cube s'incline aussi avec pitch et roll.
 ## Formes 2D
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -529,9 +538,9 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["net_players"] = "Renvoie les numéros de tous les joueurs du salon, du plus petit au plus grand. Vous compris.",
     ["net_is_host"] = "true si votre numéro est le plus petit du salon. Pour ce qu'un seul joueur doit faire, comme déplacer les ennemis.",
     ["json_encode"] = "Transforme une table en texte JSON. json_decode fait l'inverse et renvoie nil si le texte est illisible.",
-    ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue.",
+    ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue. light est la direction d'où vient la lumière {x, y, z} (où est le soleil), ambient la luminosité des faces dans l'ombre (0 à 1, normalement 0.58), light_color la couleur de la lumière. Pour la nuit ou un coucher de soleil.",
     ["end_3d"] = "Termine le dessin du monde 3D. S'utilise avec begin_3d.",
-    ["cube"] = "Dessine une boîte. x, y, z est le centre ; w, h, d sont largeur, hauteur et profondeur. yaw la tourne. Chaque face a sa propre luminosité pour paraître solide.",
+    ["cube"] = "Dessine une boîte. x, y, z est le centre ; w, h, d sont largeur, hauteur et profondeur. yaw la tourne. Chaque face a sa propre luminosité pour paraître solide. pitch l'incline vers l'avant/l'arrière et roll sur le côté (pentes de toit, chutes). L'ordre est le même que model.",
     ["cube_line"] = "Dessine le contour d'une boîte.",
     ["sphere"] = "Dessine une boule. x, y, z est le centre.",
     ["cylinder"] = "Dessine un cylindre. x, y, z est le centre, h la hauteur. Avec top_r (rayon du haut) à 0, c'est un cône.",
@@ -549,6 +558,12 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["hit_cube"] = "Renvoie true si deux boîtes (centre plus largeur, hauteur, profondeur) se touchent.",
     ["hit_sphere"] = "Renvoie true si deux boules se touchent.",
     ["to_screen_3d"] = "Renvoie où un point 3D apparaît à l'écran en sx, sy (nil s'il est derrière la caméra). Utilise la caméra du dernier begin_3d, donc à utiliser dans draw_ui.",
+    ["ray_from_screen"] = "Renvoie la ligne 3D qui passe par un point de l'écran (sx, sy) : ox, oy, oz (départ) et dx, dy, dz (direction, longueur 1). C'est l'inverse de to_screen_3d. Passez-la à ray_hit_cube et autres pour choisir ce qui a été cliqué. Utilise la caméra du dernier begin_3d.",
+    ["ground_at"] = "Renvoie où se trouve le sol sous un point de l'écran (sx, sy), en x, z. height est la hauteur du sol (0 si omis). nil si l'on vise le ciel. Pour marcher jusqu'à l'endroit cliqué.",
+    ["particles_3d"] = "Fait jaillir des particules à un point 3D. Mêmes types que particles (\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"). Couleur et nombre facultatifs. Elles sont dessinées dans la scène 3D au prochain end_3d.",
+    ["float_text_3d"] = "Affiche un texte qui monte depuis un point 3D et s'efface (points, dégâts). Il est dessiné par-dessus la scène 3D.",
+    ["glow_3d"] = "Après glow_3d(true), les objets sont dessinés dans leur propre couleur sans être assombris par la lumière (objets lumineux, néons, lampes). glow_3d(false) l'arrête. Chaque begin_3d le remet à false.",
+    ["shadow_3d"] = "Dessine une ombre ronde au sol. size est le diamètre, darkness de 0 à 1 (0.5 si omis), y la hauteur du sol (0 si omis). À dessiner avant l'objet (juste après le sol).",
     ["mouse_lock"] = "true cache la souris et la garde dans la fenêtre (pour regarder autour dans un FPS). false la rend.",
     ["mouse_move"] = "Renvoie le déplacement de la souris depuis l'image précédente en mx, my. Marche aussi avec mouse_lock.",
     ["image_size"] = "Renvoie la largeur et la hauteur d'une image.",
@@ -574,7 +589,7 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["hit_circle"] = "true si deux cercles se chevauchent.",
     ["change_scene"] = "Passe à une autre scène.",
     ["current_scene"] = "Renvoie le nom de la scène actuelle.",
-    ["sound"] = "Joue un effet sonore. volume va de 0 à 1 (1 par défaut).",
+    ["sound"] = "Joue un effet sonore. volume va de 0 à 1 (1 par défaut). pitch est la hauteur (1 normal, 2 une octave au-dessus, 0.5 en dessous). Rejouer le même son ne coupe pas le précédent : ils se superposent (jusqu'à 9).",
     ["music"] = "Joue une musique en boucle.",
     ["stop_music"] = "Arrête la musique.",
     ["width"] = "Renvoie la largeur et la hauteur de l'écran du jeu.",

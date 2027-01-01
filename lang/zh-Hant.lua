@@ -449,6 +449,7 @@ return {
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "注意：%s 中的「%s」不會被呼叫。你是想寫「%s」嗎？",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "注意：%s 似乎不是以 UTF-8 編碼儲存的（例如 GBK 或 Shift-JIS），中文等文字會顯示成「?」。在記事本中請用「另存為」，把編碼改為「UTF-8」後重新儲存。",
     ["ループが終わらず、ゲームが止まっています"] = "迴圈一直沒有結束，遊戲卡住了",
+    ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "begin_3d 的 light 要用 { x, y, z } 寫出光照來的方向（例：light = { 1, 1, 0 }）",
   },
   help = {
     start = [==[
@@ -786,6 +787,15 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! 以 ray_hit_ 開頭的命令返回直線 (子彈或視線) 碰到的距離 (沒碰到則 nil)。分數和準星畫在 draw_ui 裡就會顯示在 3D 上面。
+## 點選・光照・演出
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen 和 ground_at 是 to_screen_3d 的反向，從畫面點求出 3D 位置（點選選擇、走過去）。
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light 是光照來的方向，ambient 是暗面的亮度。glow_3d(true) 之後會作為發光物按原色繪製。cube 也可以用 pitch 和 roll 傾斜。
 ## 2D 形狀
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -981,9 +991,9 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     ["net_players"] = "按從小到大返回房間裡所有人的編號，包括自己。",
     ["net_is_host"] = "自己的編號在房間裡最小時為 true。用於移動敵人等只需一個人做的處理。",
     ["json_encode"] = "把表變成 JSON 文字。json_decode 相反，無法讀取時返回 nil。",
-    ["begin_3d"] = "從這裡開始繪製 3D 世界。x, y, z 是鏡頭位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是傾斜 (度)。sky 是天空顏色 {上, 地平線, 地面}，fog 是霧 {顏色, 開始距離, 結束距離}，fov 是視野寬度，far 是可見距離。",
+    ["begin_3d"] = "從這裡開始繪製 3D 世界。x, y, z 是鏡頭位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是傾斜 (度)。sky 是天空顏色 {上, 地平線, 地面}，fog 是霧 {顏色, 開始距離, 結束距離}，fov 是視野寬度，far 是可見距離。 light 是光照來的方向 {x, y, z}（太陽所在方向），ambient 是背光面的亮度（0～1，通常 0.58），light_color 是光的顏色。可用於夜晚或朝霞。",
     ["end_3d"] = "結束繪製 3D 世界。與 begin_3d 成對使用。",
-    ["cube"] = "繪製方塊。x, y, z 是中心，w, h, d 是寬、高、深。yaw 可以水平旋轉。每個面亮度不同，看起來更立體。",
+    ["cube"] = "繪製方塊。x, y, z 是中心，w, h, d 是寬、高、深。yaw 可以水平旋轉。每個面亮度不同，看起來更立體。 pitch 讓它前後傾斜，roll 讓它左右傾斜（屋頂斜面、倒下的動作）。旋轉順序與 model 相同。",
     ["cube_line"] = "繪製方塊的邊框。",
     ["sphere"] = "繪製球。x, y, z 是中心。",
     ["cylinder"] = "繪製圓柱。x, y, z 是中心，h 是高度。top_r (上半徑) 為 0 時是圓錐。",
@@ -1001,6 +1011,12 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     ["hit_cube"] = "兩個方塊 (中心與寬、高、深) 重疊時返回 true。",
     ["hit_sphere"] = "兩個球重疊時返回 true。",
     ["to_screen_3d"] = "以 sx, sy 返回 3D 位置在畫面上的位置 (在鏡頭後方則為 nil)。使用最後一次 begin_3d 的鏡頭，所以在 draw_ui 中使用。",
+    ["ray_from_screen"] = "返回穿過畫面點 (sx, sy) 的 3D 直線：ox, oy, oz（起點）和 dx, dy, dz（方向，長度 1）。是 to_screen_3d 的反向。直接傳給 ray_hit_cube 等，就能選中點選的物體。使用最後一次 begin_3d 的攝像機。",
+    ["ground_at"] = "以 x, z 返回畫面點 (sx, sy) 下方的地面位置。height 為地面高度（省略時為 0）。指向天空時返回 nil。用於走到點選的位置。",
+    ["particles_3d"] = "在 3D 位置噴出粒子。種類與 particles 相同（\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"）。顏色和數量可省略。粒子會在下一次 end_3d 時畫在該 3D 畫面中。",
+    ["float_text_3d"] = "顯示從 3D 位置向上飄起並消失的文字（得分、傷害等）。文字畫在 3D 畫面之上。",
+    ["glow_3d"] = "glow_3d(true) 之後畫的物體不受光的方向和暗度影響，以原本顏色繪製（發光物、霓虹、燈）。glow_3d(false) 恢復。每次 begin_3d 都會恢復為 false。",
+    ["shadow_3d"] = "在地面上畫圓形陰影。size 為直徑，darkness 為濃度（0～1，省略時 0.5），y 為地面高度（省略時 0）。在物體之前（畫完地面之後）繪製。",
     ["mouse_lock"] = "true 時隱藏滑鼠並讓它不離開視窗 (FPS 環視時用)。false 時恢復。",
     ["mouse_move"] = "返回從上一幀起滑鼠移動的量 mx, my。mouse_lock 時也能用。",
     ["image_size"] = "返回圖片的寬度和高度。",
@@ -1026,7 +1042,7 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     ["hit_circle"] = "兩個圓重疊時為 true。",
     ["change_scene"] = "切換到另一個場景。",
     ["current_scene"] = "返回當前場景的名稱。",
-    ["sound"] = "播放音效。volume 為 0～1（省略時為 1）。",
+    ["sound"] = "播放音效。volume 為 0～1（省略時為 1）。 pitch 為音高（1 為正常，2 高一個八度，0.5 低一個八度）。連續播放同一個音，前面的聲音不會被切斷，而是重疊（最多 9 個）。",
     ["music"] = "迴圈播放音樂。",
     ["stop_music"] = "停止音樂。",
     ["width"] = "返回遊戲畫面的寬度和高度。",

@@ -334,6 +334,15 @@ In draw ist alles zwischen begin_3d und end_3d die 3D-Welt. y zeigt nach oben un
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! Befehle mit ray_hit_ geben zurück, in welcher Entfernung eine gerade Linie (ein Schuss oder ein Blick) trifft, sonst nil. Zeichne Punkte und Fadenkreuz in draw_ui, dann liegen sie über dem 3D.
+## Klicken, Licht und Effekte
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen und ground_at sind das Gegenstück zu to_screen_3d: Sie machen aus einem Bildschirmpunkt einen 3D-Ort (auswählen, hinlaufen).
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light ist die Richtung, aus der das Licht kommt, ambient die Helligkeit der dunklen Seiten. Nach glow_3d(true) leuchten Dinge in ihrer eigenen Farbe. cube lässt sich auch mit pitch und roll kippen.
 ## 2D-Formen
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -529,9 +538,9 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["net_players"] = "Gibt die Nummern aller im Raum zurück, die kleinste zuerst. Du bist dabei.",
     ["net_is_host"] = "true, wenn deine Nummer im Raum die kleinste ist. Für Dinge, die nur einer tun soll, etwa Gegner bewegen.",
     ["json_encode"] = "Macht aus einer Tabelle JSON-Text. json_decode macht das Umgekehrte und gibt nil zurück, wenn der Text nicht lesbar ist.",
-    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite.",
+    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite. light ist die Richtung, aus der das Licht kommt {x, y, z} (wo die Sonne steht), ambient die Helligkeit der unbeleuchteten Seiten (0 bis 1, normal 0.58), light_color die Lichtfarbe. Für Nacht oder Sonnenuntergang.",
     ["end_3d"] = "Beendet das Zeichnen der 3D-Welt. Immer zusammen mit begin_3d.",
-    ["cube"] = "Zeichnet eine Kiste. x, y, z ist die Mitte; w, h, d sind Breite, Höhe und Tiefe. yaw dreht sie. Jede Seite hat eine eigene Helligkeit und wirkt dadurch räumlich.",
+    ["cube"] = "Zeichnet eine Kiste. x, y, z ist die Mitte; w, h, d sind Breite, Höhe und Tiefe. yaw dreht sie. Jede Seite hat eine eigene Helligkeit und wirkt dadurch räumlich. pitch kippt sie nach vorn/hinten, roll zur Seite (Dachschrägen, Umfallen). Die Reihenfolge ist wie bei model.",
     ["cube_line"] = "Zeichnet den Umriss einer Kiste.",
     ["sphere"] = "Zeichnet eine Kugel. x, y, z ist die Mitte.",
     ["cylinder"] = "Zeichnet einen Zylinder. x, y, z ist die Mitte, h die Höhe. Mit top_r (oberer Radius) 0 wird es ein Kegel.",
@@ -549,6 +558,12 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["hit_cube"] = "Gibt true zurück, wenn sich zwei Kisten (Mitte plus Breite, Höhe, Tiefe) überlappen.",
     ["hit_sphere"] = "Gibt true zurück, wenn sich zwei Kugeln überlappen.",
     ["to_screen_3d"] = "Gibt zurück, wo ein 3D-Punkt auf dem Bildschirm erscheint, als sx, sy (nil, wenn er hinter der Kamera liegt). Nutzt die Kamera des letzten begin_3d, also in draw_ui verwenden.",
+    ["ray_from_screen"] = "Gibt die 3D-Linie durch einen Bildschirmpunkt (sx, sy) zurück: ox, oy, oz (Start) und dx, dy, dz (Richtung, Länge 1). Das Gegenstück zu to_screen_3d. Direkt an ray_hit_cube usw. geben, um Angeklicktes auszuwählen. Nutzt die Kamera des letzten begin_3d.",
+    ["ground_at"] = "Gibt zurück, wo der Boden unter einem Bildschirmpunkt (sx, sy) liegt, als x, z. height ist die Bodenhöhe (0, wenn weggelassen). nil, wenn man in den Himmel zeigt. Zum Hinlaufen an die angeklickte Stelle.",
+    ["particles_3d"] = "Lässt Partikel an einem 3D-Punkt entstehen. Dieselben Arten wie particles (\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"). Farbe und Anzahl sind optional. Sie werden beim nächsten end_3d in der 3D-Szene gezeichnet.",
+    ["float_text_3d"] = "Zeigt Text, der von einem 3D-Punkt nach oben schwebt und verblasst (Punkte, Schaden). Er liegt über der 3D-Szene.",
+    ["glow_3d"] = "Nach glow_3d(true) wird alles in seiner eigenen Farbe gezeichnet, ohne durch Licht dunkler zu werden (leuchtende Dinge, Neon, Lampen). glow_3d(false) schaltet es aus. Jedes begin_3d schaltet es wieder aus.",
+    ["shadow_3d"] = "Zeichnet einen runden Schatten auf den Boden. size ist der Durchmesser, darkness 0 bis 1 (0.5, wenn weggelassen), y die Bodenhöhe (0, wenn weggelassen). Vor dem Objekt zeichnen (direkt nach dem Boden).",
     ["mouse_lock"] = "true versteckt die Maus und hält sie im Fenster (zum Umsehen in einem FPS). false gibt sie zurück.",
     ["mouse_move"] = "Gibt zurück, wie weit sich die Maus seit dem letzten Bild bewegt hat, als mx, my. Geht auch mit mouse_lock.",
     ["image_size"] = "Gibt Breite und Höhe eines Bildes zurück.",
@@ -574,7 +589,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["hit_circle"] = "true, wenn sich zwei Kreise überlappen.",
     ["change_scene"] = "Wechselt zu einer anderen Szene.",
     ["current_scene"] = "Gibt den Namen der aktuellen Szene zurück.",
-    ["sound"] = "Spielt einen Soundeffekt ab. volume geht von 0 bis 1 (ohne Angabe 1).",
+    ["sound"] = "Spielt einen Soundeffekt ab. volume geht von 0 bis 1 (ohne Angabe 1). pitch ist die Tonhöhe (1 normal, 2 eine Oktave höher, 0.5 tiefer). Spielt man denselben Sound erneut, bricht der vorige nicht ab, sie überlagern sich (bis zu 9).",
     ["music"] = "Spielt Musik in Schleife ab.",
     ["stop_music"] = "Stoppt die Musik.",
     ["width"] = "Gibt Breite und Höhe des Spielbildschirms zurück.",

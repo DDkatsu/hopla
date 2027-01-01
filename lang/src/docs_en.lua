@@ -334,6 +334,15 @@ Inside draw, everything between begin_3d and end_3d is the 3D world. y is up and
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! Commands starting with ray_hit_ return how far a straight line (a bullet or a look) hits, or nil if it misses. Draw the score and crosshair in draw_ui so they show on top of the 3D.
+## Clicking, light and effects
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen and ground_at are the reverse of to_screen_3d: they turn a screen point into a 3D place (pick things, walk where you click).
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light is the direction the light comes from, ambient is how bright the dark sides are. After glow_3d(true), things glow in their own color. cube can also tilt with pitch and roll.
 ## 2D shapes
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -529,9 +538,9 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["net_players"] = "Returns the numbers of everyone in the room, smallest first. You are included.",
     ["net_is_host"] = "true if your number is the smallest in the room. Use it for things only one player should do, like moving enemies.",
     ["json_encode"] = "Turns a table into JSON text. json_decode does the reverse and returns nil if the text can't be read.",
-    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see.",
+    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see. light is the direction the light comes from {x, y, z} (where the sun is), ambient is how bright the unlit sides are (0 to 1, normally 0.58), light_color is the light's color. Use them for night or sunsets.",
     ["end_3d"] = "Finishes drawing the 3D world. Use it as a pair with begin_3d.",
-    ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid.",
+    ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid. pitch tilts it forward/back and roll tilts it sideways (roof slopes, falling over). The order is the same as model.",
     ["cube_line"] = "Draws the outline of a box.",
     ["sphere"] = "Draws a ball. x, y, z is the center.",
     ["cylinder"] = "Draws a cylinder. x, y, z is the center, h is the height. A top_r (top radius) of 0 makes a cone.",
@@ -549,6 +558,12 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["hit_cube"] = "Returns true if two boxes (center plus width, height, depth) overlap.",
     ["hit_sphere"] = "Returns true if two balls overlap.",
     ["to_screen_3d"] = "Returns where a 3D point shows up on the screen as sx, sy (nil if it is behind the camera). It uses the last begin_3d camera, so use it in draw_ui.",
+    ["ray_from_screen"] = "Returns the 3D line through a screen point (sx, sy) as ox, oy, oz (start) and dx, dy, dz (direction, length 1). It is the reverse of to_screen_3d. Pass it straight to ray_hit_cube and friends to pick what was clicked. Uses the last begin_3d camera.",
+    ["ground_at"] = "Returns where the ground under a screen point (sx, sy) is, as x, z. height is the ground height (0 if omitted). nil when pointing at the sky. Use it to walk to where the player clicked.",
+    ["particles_3d"] = "Bursts particles at a 3D spot. Same kinds as particles (\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"). Color and count are optional. The bits are drawn inside the 3D scene at the next end_3d.",
+    ["float_text_3d"] = "Shows text that floats up from a 3D spot and fades away (points, damage). It is drawn on top of the 3D scene.",
+    ["glow_3d"] = "After glow_3d(true), things are drawn in their own color without getting darker from the light direction or ambient (glowing things, neon, lamps). glow_3d(false) turns it off. Every begin_3d turns it off again.",
+    ["shadow_3d"] = "Draws a round shadow on the ground. size is the diameter, darkness is 0 to 1 (0.5 if omitted), y is the ground height (0 if omitted). Draw it before the object (right after the ground).",
     ["mouse_lock"] = "true hides the mouse and keeps it in the window (for looking around in an FPS). false gives it back.",
     ["mouse_move"] = "Returns how far the mouse moved since the last frame as mx, my. Works while mouse_lock is on.",
     ["image_size"] = "Returns the width and height of an image.",
@@ -574,7 +589,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["hit_circle"] = "true if two circles overlap.",
     ["change_scene"] = "Switches to another scene.",
     ["current_scene"] = "Returns the name of the current scene.",
-    ["sound"] = "Plays a sound effect. volume is 0 to 1 (1 if omitted).",
+    ["sound"] = "Plays a sound effect. volume is 0 to 1 (1 if omitted). pitch is how high it sounds (1 is normal, 2 is an octave up, 0.5 down). Playing the same sound again does not cut the earlier one; they overlap (up to 9).",
     ["music"] = "Plays music on a loop.",
     ["stop_music"] = "Stops the music.",
     ["width"] = "Returns the width and height of the game screen.",

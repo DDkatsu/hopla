@@ -334,6 +334,15 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! ray_hit_ で始まる命令は、まっすぐな線 (弾や視線) が当たる距離を返します (外れたら nil)。スコアや照準は draw_ui に描くと 3D の上に出ます。
+## クリック・光・演出
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen と ground_at は to_screen_3d の逆で、画面の点から 3D の場所を求めます (クリックで選ぶ・歩かせる)。
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light は光が来る向き、ambient は暗い面の明るさです。glow_3d(true) のあとは光る物として色そのままで描きます。cube は pitch と roll でも傾けられます。
 ## 2D の形
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -529,9 +538,9 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     ["net_players"] = "部屋にいる人の番号の一覧を、小さい順に返します。自分も入ります。",
     ["net_is_host"] = "部屋の中で自分の番号が一番小さければ true。敵を動かすなど、1人だけがやる処理に使います。",
     ["json_encode"] = "表を JSON の文字にします。json_decode はその逆で、読めない時は nil を返します。",
-    ["begin_3d"] = "ここから 3D の世界を描きます。x, y, z はカメラの場所、yaw は左右の向き (0 で奥、増やすと右)、pitch は上下、roll はかたむき (度)。sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離}、fov は見える広さ、far は見える遠さです。",
+    ["begin_3d"] = "ここから 3D の世界を描きます。x, y, z はカメラの場所、yaw は左右の向き (0 で奥、増やすと右)、pitch は上下、roll はかたむき (度)。sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離}、fov は見える広さ、far は見える遠さです。 light は光が来る向き {x, y, z} (太陽のある方)、ambient は光の当たらない面の明るさ (0〜1、ふつうは 0.58)、light_color は光の色です。夜や朝焼けに使います。",
     ["end_3d"] = "3D の世界を描き終わります。begin_3d と組で使います。",
-    ["cube"] = "箱を描きます。x, y, z は真ん中、w, h, d は幅・高さ・奥行き。yaw で横に回せます。面ごとに明るさが変わるので立体に見えます。",
+    ["cube"] = "箱を描きます。x, y, z は真ん中、w, h, d は幅・高さ・奥行き。yaw で横に回せます。面ごとに明るさが変わるので立体に見えます。 pitch で前後に、roll で左右に傾けられます (屋根の斜面・倒れる動き)。回す順は model と同じです。",
     ["cube_line"] = "箱の枠を描きます。",
     ["sphere"] = "球を描きます。x, y, z は真ん中です。",
     ["cylinder"] = "円柱を描きます。x, y, z は真ん中、h は高さ。top_r (上の半径) を 0 にすると円すいになります。",
@@ -549,6 +558,12 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     ["hit_cube"] = "2つの箱 (真ん中と 幅・高さ・奥行き) が重なっていれば true を返します。",
     ["hit_sphere"] = "2つの球が重なっていれば true を返します。",
     ["to_screen_3d"] = "3D の場所が 画面のどこに映るかを sx, sy で返します (カメラの後ろなら nil)。最後の begin_3d のカメラを使うので、draw_ui の中で使います。",
+    ["ray_from_screen"] = "画面の点 (sx, sy) を通る 3D の線を ox, oy, oz (始まり) と dx, dy, dz (向き、長さ 1) で返します。to_screen_3d の逆です。ray_hit_cube などにそのまま渡すと、クリックした物を選べます。最後の begin_3d のカメラを使います。",
+    ["ground_at"] = "画面の点 (sx, sy) の下にある地面の場所を x, z で返します。height は地面の高さ (省くと 0)。空を指している時は nil。クリックした所へ歩かせる時に使います。",
+    ["particles_3d"] = "3D の場所にパーティクルを出します。種類は particles と同じ (\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\")。色と数は省けます。粒は次の end_3d の時に、その 3D の絵の中に描かれます。",
+    ["float_text_3d"] = "3D の場所から上にふわっと浮かんで消える文字を出します (得点・ダメージなど)。文字は 3D の絵の上に重なります。",
+    ["glow_3d"] = "glow_3d(true) のあとに描いた物は、光の向きや暗さで暗くならず、色そのままで描かれます (光る物・ネオン・ランプ)。glow_3d(false) で戻します。begin_3d のたびに false に戻ります。",
+    ["shadow_3d"] = "地面に落ちる丸い影を描きます。size は直径、darkness は濃さ (0〜1、省くと 0.5)、y は地面の高さ (省くと 0)。物より先 (地面のすぐあと) に描きます。",
     ["mouse_lock"] = "true でマウスを隠して 画面から出ないようにします (FPS で見回す時)。false で元に戻します。",
     ["mouse_move"] = "前のフレームから マウスが動いた量 mx, my を返します。mouse_lock 中でも使えます。",
     ["image_size"] = "画像の幅と高さを返します。",
@@ -574,7 +589,7 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     ["hit_circle"] = "2つの丸が重なっていれば true になります。",
     ["change_scene"] = "別のシーンに切りかえます。",
     ["current_scene"] = "今のシーンの名前を返します。",
-    ["sound"] = "効果音を鳴らします。volume は 0〜1 (省略すると 1)。",
+    ["sound"] = "効果音を鳴らします。volume は 0〜1 (省略すると 1)。 pitch は音の高さ (1 がふつう、2 で 1 オクターブ上、0.5 で下)。同じ音を続けて鳴らしても、前の音は切れずに重なります (9 つまで)。",
     ["music"] = "音楽をくり返し流します。",
     ["stop_music"] = "音楽を止めます。",
     ["width"] = "ゲーム画面の幅と高さを返します。",
