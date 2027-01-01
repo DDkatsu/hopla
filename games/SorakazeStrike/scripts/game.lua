@@ -469,8 +469,21 @@ local function draw_enemy(e)
     sphere(e.x - fx * 4.8, e.y, e.z - fz * 4.8, 1.0, math.floor(time() * 10) % 2 == 0 and "#FFB74D" or "#FFF176")
   elseif e.kind == "core" then
     local yaw = math.deg(e.a) + 90
-    cube(e.x, e.y + 6, e.z, 120, 8, 26, "#546E7A", yaw)
-    cube(e.x, e.y + 14, e.z, 50, 10, 20, "#607D8B", yaw)
+    -- 要塞: 暗い下腹と明るい甲板の2段、ふちに黄色の帯、甲板の上に艦橋とアンテナ
+    cube(e.x, e.y + 3, e.z, 116, 4, 24, "#2E3A42", yaw)
+    cube(e.x, e.y + 7, e.z, 120, 4, 26, "#6A7C88", yaw)
+    local fx0, fz0 = math.sin(math.rad(yaw)), -math.cos(math.rad(yaw))
+    local sx0, sz0 = -fz0, fx0
+    for s = -1, 1, 2 do
+      cube(e.x + sx0 * 13.2 * s, e.y + 9.2, e.z + sz0 * 13.2 * s, 120, 0.6, 0.8, "#FFD54F", yaw)
+      cube(e.x + fx0 * 60.5 * s, e.y + 7, e.z + fz0 * 60.5 * s, 1.2, 3, 22, "#FFD54F", yaw)
+    end
+    cube(e.x, e.y + 14, e.z, 50, 10, 20, "#546E7A", yaw)
+    cube(e.x, e.y + 19.2, e.z, 50, 0.6, 20, "#8FA3AF", yaw)
+    cube(e.x - fx0 * 8, e.y + 22, e.z - fz0 * 8, 14, 6, 10, "#37474F", yaw)
+    cube(e.x - fx0 * 8 + sx0 * 5.1, e.y + 23, e.z - fz0 * 8 + sz0 * 5.1, 8, 1.6, 0.3, "#4FC3F7", yaw)
+    cylinder(e.x + fx0 * 16, e.y + 19, e.z + fz0 * 16, 0.5, 12, "#B0BEC5")
+    sphere(e.x + fx0 * 16, e.y + 31, e.z + fz0 * 16, 1.2, math.floor(time() * 3) % 2 == 0 and "#FF5252" or "#5C1010")
     cylinder(e.x, e.y - 6, e.z, 30, 10, "#455A64", 18)
     sphere(e.x, e.y - 8, e.z, 14, e.locked and "#5C6BC0" or (hit and "#FFFFFF" or (math.floor(time() * 6) % 2 == 0 and "#FF1744" or "#FF8A80")))
     for s = -1, 1, 2 do
@@ -552,6 +565,15 @@ local function radar(cx, cy, r)
     local big = e.kind == "core"
     circle(px, py, big and 6 or 3.5, e.kind == "turret" and "#FFB300" or "#FF5252")
   end
+  -- 回る走査線と、その後ろに消えていく光
+  local sa = time() * 2.2
+  for k = 0, 7 do
+    local a1 = sa - k * 0.07
+    set_alpha(0.5 * (1 - k / 8))
+    line(cx, cy, cx + math.sin(a1) * (r - 3), cy - math.cos(a1) * (r - 3), "#7CFFB0", 3)
+  end
+  set_alpha(1)
+  rect(cx - 1, cy - r + 2, 2, 8, "#7CFFB0")   -- 上が機首の向き
   triangle(cx, cy - 7, cx - 5, cy + 5, cx + 5, cy + 5, "#FFFFFF")
 end
 
@@ -596,11 +618,12 @@ function draw_ui()
     ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 502, 20, "#E3F2FD")
     ctext("金色のリングをくぐると修理できます", 540, 20, "#FFE082")
     if G.best then rbox(w / 2 - 150, 604, 300, 44, 22, "#0E2442"); ctext("ハイスコア " .. G.best, 612, 26, "#FFE082") end
-    text("ver 1.1", w - text_width("ver 1.1", 18) - 16, h - 18 - 12, 18, "#E3F2FD")   -- このゲームの版 (project.lua の version と同じにする)
+    text("ver 1.2", w - text_width("ver 1.2", 18) - 16, h - 18 - 12, 18, "#E3F2FD")   -- このゲームの版 (project.lua の version と同じにする)
     return
   end
-  -- 敵の印
-  for _, e in ipairs(G.enemies) do
+  -- 敵の印 (撃墜・完了の画面では、印・修理の札・照準を描かない)
+  local playing = G.state == "play" or G.state == "pause"
+  for _, e in ipairs(playing and G.enemies or {}) do
     local sx, sy = to_screen_3d(e.x, e.y, e.z)
     if sx and sx > 0 and sx < w and sy > 0 and sy < h then
       local s = e.kind == "core" and 40 or 18
@@ -626,18 +649,25 @@ function draw_ui()
       local sx, sy = to_screen_3d(r.x, r.y, r.z)
       local near = len3(r.x - G.x, r.y - G.y, r.z - G.z) < 700
       local far_c = sx and math.abs(sx - w / 2) + math.abs(sy - h / 2) > 90
-      if near and far_c and sx > 0 and sx < w and sy > 0 and sy < h - 150 then
-        rect(sx - 32, sy - 16, 64, 30, "#14305A"); circle(sx - 32, sy - 1, 15, "#14305A"); circle(sx + 32, sy - 1, 15, "#14305A")
-        text("修理", sx - 20, sy - 13, 20, "#FFE082")
+      if G.state == "play" and near and far_c and sx > 0 and sx < w and sy > 0 and sy < h - 150 then
+        -- リングの上に、金のふちの札と下向きの小さな三角 (どのリングの印か分かるように)
+        local ty = sy - 58
+        local tw = text_width("+ 修理", 20) + 24
+        rect(sx - tw / 2 - 2, ty - 2, tw + 4, 32, "#FFC107")
+        rect(sx - tw / 2, ty, tw, 28, "#14305A")
+        triangle(sx - 8, ty + 30, sx + 8, ty + 30, sx, ty + 40, "#FFC107")
+        text("+ 修理", sx - tw / 2 + 12, ty + 3, 20, "#FFE082")
       end
     end
   end
   -- 照準
-  circle_line(w / 2, h / 2, 24, "#B2FF59", 2)
-  rect(w / 2 - 2, h / 2 - 2, 4, 4, "#B2FF59")
-  line(w / 2 - 40, h / 2, w / 2 - 28, h / 2, "#B2FF59", 2)
-  line(w / 2 + 28, h / 2, w / 2 + 40, h / 2, "#B2FF59", 2)
-  if G.lock and G.mcool <= 0 and G.lock_t > 0.6 then
+  if playing then
+    circle_line(w / 2, h / 2, 24, "#B2FF59", 2)
+    rect(w / 2 - 2, h / 2 - 2, 4, 4, "#B2FF59")
+    line(w / 2 - 40, h / 2, w / 2 - 28, h / 2, "#B2FF59", 2)
+    line(w / 2 + 28, h / 2, w / 2 + 40, h / 2, "#B2FF59", 2)
+  end
+  if playing and G.lock and G.mcool <= 0 and G.lock_t > 0.6 then
     local mw = text_width("X でミサイル発射!", 24) + 40
     rect(w / 2 - mw / 2, h - 186, mw, 36, "#3A2A00"); rect(w / 2 - mw / 2, h - 186, mw, 2, "#FFEB3B")
     ctext("X でミサイル発射!", h - 182, 24, "#FFEB3B", "#000000")
@@ -696,7 +726,18 @@ function draw_ui()
   circle(w - 112, h - 96, 86, "#3A4A56")
   radar(w - 112, h - 96, 80)
   if G.hurt > 0 then rect(0, 0, w, h, { 255, 30, 30, math.floor(G.hurt * 250) }) end
-  if G.msg and G.msg_t > 0 then ctext(G.msg, 70, 32, "white") end
+  if G.msg and G.msg_t > 0 then
+    -- 知らせは紺の札に乗せ、左右に黄色の印 (空の上で文字だけが浮かないように)
+    local mw = text_width(G.msg, 32) + 64
+    local a = math.min(1, G.msg_t * 3)
+    set_alpha(a)
+    rect(w / 2 - mw / 2, 62, mw, 50, "#0E3A78E0")
+    rect(w / 2 - mw / 2, 62, mw, 3, "#FFFFFF")
+    rect(w / 2 - mw / 2, 109, mw, 3, "#FFD54F")
+    rect(w / 2 - mw / 2 + 12, 78, 8, 18, "#FFD54F"); rect(w / 2 + mw / 2 - 20, 78, 8, 18, "#FFD54F")
+    ctext(G.msg, 68, 32, "white")
+    set_alpha(1)
+  end
   if G.y < math.max(height_at(G.x, G.z), 0) + 35 and G.state == "play" and math.floor(time() * 4) % 2 == 0 then
     ctext("PULL UP!", h / 2 + 60, 34, "#FF5252", "#000000")
   end
@@ -705,12 +746,33 @@ function draw_ui()
     ctext("一時停止", 260, 64, "white")
     ctext("P: つづける    Esc: タイトルへ", 350, 28, "#E0E0E0")
   elseif G.state == "over" then
-    rect(0, h / 2 - 110, w, 220, "#000000B0")
+    -- 赤く暗い帯に警告のしま、画面のまわりを暗く (黒い帯だけにしない)
+    for k = 1, 16 do rect(-60, -60, w + 120, 60 + k * 9, { 40, 0, 0, 14 }); rect(-60, h - k * 9, w + 120, 60 + k * 9, { 40, 0, 0, 14 }) end
+    local y0, y1 = h / 2 - 120, h / 2 + 110
+    rect(-60, y0, w + 120, y1 - y0, "#1A0E12")
+    local pl = 0.5 + 0.5 * math.sin(time() * 5)
+    rect(-60, y0, w + 120, 3, "#FF5252"); rect(-60, y1 - 3, w + 120, 3, "#FF5252")
+    rect(-60, y0 + 8, w + 120, 1, { 255, 82, 82, math.floor(80 + 120 * pl) })
+    rect(-60, y1 - 9, w + 120, 1, { 255, 82, 82, math.floor(80 + 120 * pl) })
     ctext("撃墜された…", h / 2 - 90, 64, "#FF8A80")
     ctext("スコア " .. G.score, h / 2 - 6, 30, "white")
     if G.over_t > 1.5 then ctext("R: もう一度    Enter: タイトルへ", h / 2 + 46, 26, "#E0E0E0") end
   elseif G.state == "clear" then
-    rect(0, h / 2 - 150, w, 300, "#0A1A30C0")
+    -- タイトルと同じななめの帯に、金の線と勲章 (黒い帯だけにしない)
+    local e = math.min(1, G.clear_t / 0.35)
+    local sl = 36
+    local y0, y1 = h / 2 - 160, h / 2 + 140
+    local xr = -60 + (w + 120) * (1 - (1 - e) ^ 3)
+    polygon({ -60, y0 + sl, xr, y0, xr, y1 - sl, -60, y1 }, "#0E3A78E8")
+    polygon({ -60, y0 + sl, xr, y0, xr, y0 + 8, -60, y0 + sl + 8 }, "#FFFFFF")
+    polygon({ -60, y1 - 10, xr, y1 - sl - 10, xr, y1 - sl, -60, y1 }, "#FFD54F")
+    if e >= 1 then
+      local mx, my = w / 2 - text_width("ミッション完了!", 70) / 2 - 64, h / 2 - 86
+      polygon({ mx - 14, my - 40, mx - 4, my - 40, mx + 6, my - 12, mx - 4, my - 12 }, "#E53935")
+      polygon({ mx + 14, my - 40, mx + 4, my - 40, mx - 6, my - 12, mx + 4, my - 12 }, "#1E88E5")
+      circle(mx, my, 26, "#8A5A00"); circle(mx, my, 23, "#FFC107"); circle(mx, my, 15, "#FFE082")
+      polygon({ mx, my - 11, mx + 4, my - 3, mx + 11, my - 3, mx + 5, my + 3, mx + 7, my + 11, mx, my + 6, mx - 7, my + 11, mx - 5, my + 3, mx - 11, my - 3, mx - 4, my - 3 }, "#8A5A00")
+    end
     ctext("ミッション完了!", h / 2 - 130, 70, "#FFE082", "#1E5AA8")
     ctext(string.format("タイム %d:%04.1f", math.floor(G.t / 60), G.t % 60), h / 2 - 30, 30, "white")
     ctext("スコア " .. G.score .. (G.new_best and "  ハイスコア!" or ""), h / 2 + 14, 34, G.new_best and "#FFE45C" or "white")
