@@ -20,6 +20,7 @@ local face_dx, face_dy = 0, 1
 local squash = 0
 local clear_t = 0
 local stars_got = 0
+local total = 1                -- その面の床の数 (ぬった割合の帯に使う)
 
 local function paint_of(i) return PAINTS[(i - 1) % #PAINTS + 1] end
 -- "#RRGGBB" を k 倍の明るさに (ぺとんの体を床より一段こくする)
@@ -51,6 +52,7 @@ local function load_level(i)
       if ch == "S" then px, py = x, y end
     end
   end
+  total = todo
   painted[key_of(px, py)] = true
   todo = todo - 1
   moves, history, moving = 0, {}, nil
@@ -108,9 +110,9 @@ end
 
 -- 画面のボタン (タッチやマウスでも もどす・やりなおし・ステージ選び ができる)
 local BUTTONS = {
-  { id = "undo",  label = "もどす",       x = 760,  y = 80, w = 150, h = 46 },
-  { id = "retry", label = "やりなおし",   x = 922,  y = 80, w = 150, h = 46 },
-  { id = "back",  label = "ステージ選び", x = 1084, y = 80, w = 160, h = 46 },
+  { id = "undo",  label = "もどす",       x = 760,  y = 70, w = 150, h = 46 },
+  { id = "retry", label = "やりなおし",   x = 922,  y = 70, w = 150, h = 46 },
+  { id = "back",  label = "ステージ選び", x = 1084, y = 70, w = 160, h = 46 },
 }
 local function button_at(mx, my)
   for _, b in ipairs(BUTTONS) do
@@ -227,9 +229,58 @@ local function star(cx, cy, r, on)
   if on then polygon(pts(r * 0.5, -r * 0.12), "#FFE38A") end
 end
 
+-- 背景のペンキのはね: 画面のすみに、うすい色の大きなしみと小さなしずく (位置は決まった場所)
+local SPLATS = {
+  { 70, 640, 120, 1 }, { 1210, 600, 100, 2 }, { 1180, 150, 80, 4 }, { 110, 190, 70, 5 },
+  { 250, 560, 40, 3 }, { 1050, 660, 50, 6 }, { 1250, 380, 44, 1 }, { 30, 420, 36, 4 },
+}
+-- 背景の色 (クリーム) とまぜた色を、重ねても濃くならないよう不透明で描く
+local function soft(hex, k)
+  local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+  return { math.floor(255 + (r - 255) * k), math.floor(246 + (g - 246) * k), math.floor(236 + (b - 236) * k) }
+end
+local function splat(x, y, r, col)
+  circle(x, y, r, col)
+  for k = 0, 5 do
+    local ang = k * 1.05 + r * 0.02
+    circle(x + math.cos(ang) * r * 0.78, y + math.sin(ang) * r * 0.78, r * (0.34 + (k % 2) * 0.1), col)
+    local d = r * (1.35 + (k % 3) * 0.22)
+    circle(x + math.cos(ang + 0.5) * d, y + math.sin(ang + 0.5) * d, r * (0.07 + (k % 2) * 0.05), col)
+  end
+end
+local function draw_bg(single)
+  for i, s in ipairs(SPLATS) do
+    local p = single or paint_of(s[4])
+    splat(s[1], s[2], s[3], soft(p[1], 0.22))
+    circle(s[1] - s[3] * 0.3, s[2] - s[3] * 0.3, s[3] * 0.16, soft(p[1], 0.1))   -- つや
+  end
+end
+
 local function draw_select()
-  centered("いろどりスライド", 640, 50, 56, "#5A4A7A")
-  centered("ぺとんを すべらせて 床を ぜんぶ ぬろう", 640, 126, 24, "#7A6E90")
+  draw_bg()
+  -- ロゴ: 1字ずつペンキの色で、白いふちと濃い影。ところどころ下にしずくがたれる
+  local title, size = "いろどりスライド", 64
+  local chars = {}
+  for _, c in utf8.codes(title) do chars[#chars + 1] = utf8.char(c) end
+  local tw = 0
+  for _, ch in ipairs(chars) do tw = tw + text_width(ch, size) + 4 end
+  local x = 640 - tw / 2
+  for i, ch in ipairs(chars) do
+    local p = paint_of(i)
+    local bob = math.sin(time() * 2 + i * 0.7) * 3
+    local y = 40 + bob
+    local cw = text_width(ch, size)
+    text(ch, x + 3, y + 6, size, "#3E3358")
+    for dx = -3, 3, 3 do for dy = -3, 3, 3 do if dx ~= 0 or dy ~= 0 then text(ch, x + dx, y + dy, size, "#FFFFFF") end end end
+    text(ch, x, y, size, shade(p[1], 0.92))
+    if i % 3 == 1 then
+      local dx = x + cw * 0.55
+      rect(dx - 4, y + size * 0.78, 8, 12 + (i % 2) * 6, shade(p[1], 0.92))
+      circle(dx, y + size * 0.78 + 12 + (i % 2) * 6, 6, shade(p[1], 0.92))
+    end
+    x = x + cw + 4
+  end
+  centered("ぺとんを すべらせて 床を ぜんぶ ぬろう", 640, 136, 24, "#7A6E90")
   for i = 1, #LEVELS do
     local bx, by = 340 + ((i - 1) % 4) * 160, 210 + math.floor((i - 1) / 4) * 150
     local p = paint_of(i)
@@ -255,13 +306,19 @@ local function draw_select()
     end
   end
   centered("矢印で えらぶ / Enter で はじめる (マウスでも OK)", 640, 680, 22, "#7A6E90")
-  text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#9A8EB0")   -- このゲームの版 (project.lua の version と同じにする)
+  text("ver 1.2", width() - text_width("ver 1.2", 18) - 16, height() - 18 - 12, 18, "#9A8EB0")   -- このゲームの版 (project.lua の version と同じにする)
 end
 
 local function draw_board()
   local p = paint_of(lv)
+  draw_bg(p)
   -- 盤面の影
-  set_alpha(0.15); rect(ox + 8, oy + 10, W * tile, H * tile, "#3E3358"); set_alpha(1)
+  -- 盤の額: 角を丸めた濃い紫のふち (上のふちに光)、下に丸い影
+  local fw, fh = W * tile, H * tile
+  set_alpha(0.18); round_box(ox - 10 + 6, oy - 10 + 12, fw + 20, fh + 22, 18, "#3E3358"); set_alpha(1)
+  round_box(ox - 10, oy - 10, fw + 20, fh + 22, 18, "#342A4C")
+  round_box(ox - 10, oy - 10, fw + 20, fh + 14, 18, "#6A5D8E")
+  round_box(ox - 7, oy - 5, fw + 14, fh + 10, 14, "#3A3052")
   for y = 1, H do
     for x = 1, W do
       local sx, sy = ox + (x - 1) * tile, oy + (y - 1) * tile
@@ -280,13 +337,26 @@ local function draw_board()
       else
         if painted[key_of(x, y)] then
           -- ぬれたペンキ: 下地の色に、ぷっくりした明るい面とつやの点
+          -- ぬれたペンキ: となりのぬったマスとは境目なしの一続きの面。
+          -- 上がぬっていない所だけ明るいふち、下が壁の所は少し暗いふち。つやは数マスに1つ
           rect(sx, sy, tile, tile, p[1])
-          round_box(sx + tile * 0.1, sy + tile * 0.08, tile * 0.8, tile * 0.74, tile * 0.22, p[2])
-          round_box(sx + tile * 0.14, sy + tile * 0.16, tile * 0.72, tile * 0.7, tile * 0.2, p[1])
-          circle(sx + tile * 0.3, sy + tile * 0.3, tile * 0.07, "#FFFFFF")
+          if not painted[key_of(x, y - 1)] then rect(sx, sy, tile, tile * 0.1, p[2]) end
+          if is_wall(x, y + 1) then rect(sx, sy + tile * 0.9, tile, tile * 0.1, shade(p[1], 0.88)) end
+          local h = (x * 7 + y * 13) % 5
+          if h == 0 then
+            set_alpha(0.32); ellipse(sx + tile * 0.42, sy + tile * 0.4, tile * 0.22, tile * 0.11, "#FFFFFF"); set_alpha(1)
+          elseif h == 3 then
+            set_alpha(0.26); ellipse(sx + tile * 0.62, sy + tile * 0.6, tile * 0.12, tile * 0.07, "#FFFFFF"); set_alpha(1)
+          end
         else
-          rect(sx, sy, tile, tile, "#F7F2E8")
-          rect_line(sx, sy, tile, tile, "#E3DCCD", 1)
+          -- まだぬっていない床: 少しふくらんだタイル (上と左が明るく、下と右にかげ)
+          rect(sx, sy, tile, tile, "#E6DECF")
+          rect(sx + 2, sy + 2, tile - 4, tile - 4, "#F8F3EA")
+          rect(sx + 2, sy + 2, tile - 4, 3, "#FFFFFF")
+          rect(sx + 2, sy + 2, 3, tile - 4, "#FFFDF8")
+          rect(sx + 2, sy + tile - 6, tile - 4, 4, "#ECE4D6")
+          rect(sx + tile - 6, sy + 2, 4, tile - 4, "#F0E9DC")
+          circle(sx + tile / 2, sy + tile / 2, 2, "#E9E1D2")
         end
       end
     end
@@ -300,13 +370,13 @@ local function draw_board()
   end
   local cx, cy = ox + (bx - 0.5) * tile, oy + (by - 0.5) * tile
   local r = tile * 0.44
-  local body = shade(p[1], 0.78)
+  local body = shade(p[1], 0.64)   -- 床の色より はっきり こく (ぬった床にとけないように)
   local sq = squash * 1.5
   local rx, ry = r, r
   if moving then
     if moving.dx ~= 0 then rx, ry = r * 1.2, r * 0.85 else rx, ry = r * 0.85, r * 1.2 end
   elseif sq > 0 then rx, ry = r * (1 + sq), r * (1 - sq * 0.8) end
-  set_alpha(0.2); circle(cx + 3, cy + r * 0.8, r * 0.9, "#3E3358"); set_alpha(1)
+  set_alpha(0.3); ellipse(cx, cy + r * 0.85, rx * 0.9, r * 0.28, "#1E1830"); set_alpha(1)   -- 足元の影
   -- しずくの形 (上がとがる)。白いふちで、ぬった床の上でも見分けられるように
   triangle(cx - rx * 0.6 - 4, cy - ry * 0.5, cx + rx * 0.6 + 4, cy - ry * 0.5, cx, cy - ry * 1.3 - 5, "#3E3358")
   ellipse(cx, cy, rx + 5, ry + 5, "#3E3358")
@@ -332,12 +402,20 @@ function draw()
   if state == "select" then draw_select(); return end
   draw_board()
   -- 上の表示
-  text("ステージ " .. lv, 40, 28, 36, "#5A4A7A")
+  -- 左上の札: ステージの色のふち、手数、ぬった割合の帯
+  local p = paint_of(lv)
+  round_box(24, 20, 300, 104, 20, "#D6CCE0")
+  round_box(24, 14, 300, 104, 20, p[1])
+  round_box(30, 20, 288, 92, 16, "#FFFDF7")
+  text("ステージ " .. lv, 48, 26, 34, "#5A4A7A")
   local mv = "手数 " .. moves .. "  (めやす " .. LEVELS[lv].best .. ")"
-  text(mv, 40, 76, 24, "#7A6E90")
+  text(mv, 48, 66, 20, "#7A6E90")
+  local fr = (total - todo) / math.max(1, total)
+  round_box(48, 94, 252, 12, 6, "#ECE4D6")
+  if fr > 0 then round_box(48, 94, math.max(12, 252 * fr), 12, 6, p[1]) end
   local left = "のこり " .. todo .. " マス"
   text(left, 1240 - text_width(left, 30), 32, 30, "#5A4A7A")
-  centered("矢印 すべる / Z もどす / R やりなおし / Esc ステージ選び", 640, 682, 20, "#8A7FA0")
+  if state ~= "clear" then centered("矢印 すべる / Z もどす / R やりなおし / Esc ステージ選び", 640, 682, 20, "#8A7FA0") end
   if state == "play" then
     local hover = button_at(mouse_x(), mouse_y())
     for _, b in ipairs(BUTTONS) do
@@ -352,11 +430,12 @@ function draw()
 
   if state == "clear" then
     -- 盤の下のほうに、角の丸いカードを出す (ぬり上げた盤が見えるように)
+    -- カードは不透明で描く (半透明だと角の丸の重なりが白く浮き、下の文字が透けた)
     local k = math.min(1, clear_t / 0.3)
     local p = paint_of(lv)
     local x, w, h = 400, 480, 230
-    local y = 470 - (1 - k) * 40
-    set_alpha(k)
+    local y = 470 + (1 - k) ^ 2 * 260
+    set_alpha(0.25 * k); rect(0, 0, width(), height(), "#1E1830"); set_alpha(1)
     round_box(x, y + 8, w, h, 26, "#3A2E52")
     round_box(x, y, w, h, 26, p[1])
     round_box(x + 6, y + 6, w - 12, h - 12, 21, "#FFFDF7")
