@@ -21,6 +21,7 @@ function start()
   print("START", language(), table.concat(languages(), ","), language_name())
   print("TR", tr("はじめる"), tr("スコア {1} / {2}", 12, 30), tr("ないもの"), tr("ないもの"))
   print("OBJ", __tr_obj("はじめる"))
+  print("EMPTY[" .. tr("") .. "][" .. tr("  ") .. "]")
   local ok, e = pcall(function() set_language("zz") end)
   print("BAD", ok, e)
 end
@@ -56,7 +57,7 @@ def main():
         open(os.path.join(g, "lang", "en.lua"), "w", encoding="utf-8").write(EN)
         checks = [
             ("en", "en-US", "{}", ["START en ja,en English", "TR Start Score 12 of 30 ないもの ないもの", "OBJ Start",
-                                  "BAD false", "lang/zz.lua", "AFTER en false"]),
+                                  "BAD false", "lang/zz.lua", "AFTER en false", "EMPTY[][  ]"]),
             ("ja", "ja-JP", "{}", ["START ja ja,en 日本語", "TR はじめる スコア 12 / 30 ないもの", "OBJ はじめる"]),
             ("unknown", "xx", "{}", ["START en "]),
             ("button", "en", "{ { at = 0.3, x = 30, y = 20 } }", ["AFTER ja true"]),
@@ -69,6 +70,8 @@ def main():
             notes = [l for l in log.splitlines() if "ないもの" in l and "TR " not in l]   # エンジンの知らせは OS の言語で出る
             if name == "en" and len(notes) != 1:
                 fails.append("en: 訳の抜けの知らせが1回ではない: %s" % log[:400])
+            if name == "en" and any(("\"\"" in l or "「」" in l or "\"  \"" in l) and "EMPTY" not in l for l in log.splitlines()):
+                fails.append("en: 空の文で訳の抜けを知らせた: %s" % log[:400])
             if name == "ja" and any("ないもの" in l and "TR " not in l for l in log.splitlines()):
                 fails.append("ja: 元の言語なのに訳の抜けを知らせた")
         # project.lua の language で元の言語を変えられる

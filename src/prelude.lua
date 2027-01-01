@@ -1497,7 +1497,7 @@ function tr(s, ...)
   if s == nil then return "" end
   if type(s) ~= "string" then s = tostring(s) end
   lang_init()
-  if lang_dict then
+  if lang_dict and s:find("%S") then   -- 空や空白だけの文は訳さない (知らせも出さない)
     local v = lang_dict[s]
     if type(v) == "string" then return lang_fill(v, ...) end
     if not lang_missing[s] then   -- 訳の抜けは1回だけ知らせる (ゲームは元の文のまま続く)
