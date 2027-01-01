@@ -235,6 +235,10 @@ static int l_begin_3d(lua_State *l) {
     int w = 0, h = 0; g_size(&w, &h);
     float aspect = h > 0 ? (float)w / h : 1;
     rlDrawRenderBatchActive();
+    // 2D の変換 (shake・camera の rlPushMatrix 中の transform) を 3D の頂点にかけない。
+    // 前は揺れの移動 (画面の点の数) が 3D の世界にもかかり数メートル飛び、rlPopMatrix の戻し先も変わって
+    // 揺れが終わっても 2D も 3D もずれたままだった。いったん積んで identity にし、end3d で戻す
+    rlPushMatrix(); rlLoadIdentity();
     rlMatrixMode(RL_PROJECTION); rlPushMatrix(); rlLoadIdentity();
     lastProj = MatrixPerspective(camFov * DEG2RAD, aspect, camNear, camFar);
     rlMultMatrixf(MatrixToFloat(lastProj));
@@ -264,6 +268,8 @@ static void end3d(void) {
     rlDrawRenderBatchActive();
     rlMatrixMode(RL_PROJECTION); rlPopMatrix();
     rlMatrixMode(RL_MODELVIEW); rlLoadIdentity(); rlMultMatrixf(MatrixToFloat(savedModelview));
+    rlPushMatrix(); rlPopMatrix();   // 向き先を transform に戻す (rlMatrixMode で modelview に変わっている)
+    rlPopMatrix();                   // begin_3d で積んだ 2D の変換を戻す
     rlDisableDepthTest();
     rlEnableBackfaceCulling();
     in3d = false;
