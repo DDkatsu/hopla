@@ -186,6 +186,17 @@ static void rasterPixel(int f, const int *idx, const int *cpList, int n) {
 static void rebuildFont(void) {
     if (!fontIsCustom || !fontDirty) return;
     fontDirty = 0;
+    // font_base で大きな字の絵にした組は、字が増えると文字の絵 (アトラス) が 8192 四方などになり、
+    // 作るのが遅く (ゲームが止まる) スマホでは読めない。4096 四方に収まるよう、字の絵を小さくして作り直す (いつもの 48 まで)
+    if (pixelPx == 0 && baseSz > 48) {
+        bool shrink = false;
+        for (;;) {
+            long cell = baseSz + baseSz / 4 + 8;
+            if (baseSz <= 48 || (long)cpCount * cell * cell <= 4096L * 4096L / 2) break;
+            baseSz = baseSz * 4 / 5 < 48 ? 48 : baseSz * 4 / 5; shrink = true;
+        }
+        if (shrink) { for (int i = 0; i < gDone; i++) if (gCache[i].image.data) UnloadImage(gCache[i].image); gDone = 0; }
+    }
     rasterNew();
     int total = cpCount;
     if (!total) return;

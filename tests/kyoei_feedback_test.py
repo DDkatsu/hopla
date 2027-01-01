@@ -116,6 +116,18 @@ end
         if not (m1 < m0 * 0.75): fails.append("font_base = 160 でも大きい字のふちがくっきりしない (%d → %d)" % (m0, m1))
         if abs(f1 - f0) > f0 * 0.2: fails.append("font_base で字の太さ・大きさが大きく変わった (%d → %d)" % (f0, f1))
 
+        # font_base のフォントで字をたくさん (漢字 1500 字) 描いても、文字の絵が大きくなりすぎて止まらない
+        # (前は 8192 四方の絵を作り直し続けて「ループが終わりません」で止まっていた。今は 4096 四方に収まるよう字の絵を小さくする)
+        many = "".join(chr(c) for c in range(0x4E00, 0x4E00 + 1500))
+        lines = [many[i:i + 25] for i in range(0, 1500, 25)]   # 1 行 25 字の文を 60 行 (説明文やセリフの多いゲーム)
+        main_lua = HEAD % ', font_base = { ["fonts/m.ttf"] = 160 }' + 'local L = { %s }\nfunction draw() for i, s in ipairs(L) do text(s, 0, i * 5, 4, "white", nil, "fonts/m.ttf") end end\n' % ", ".join('"%s"' % l for l in lines)
+        # 速さで決まるテスト (この環境で 前 5.6 秒で止まる / 今 1.8 秒) なので、遅い CI の機械では飛ばす
+        if os.environ.get("CI"): print("font_base で漢字 1500 字: CI では飛ばしました (速さで決まるため)")
+        else:
+            _, err, _, _ = run(tmp, "many", main_lua, [("fonts/m.ttf", SMOOTH)], 'seconds = 0.5, shots = { 0.4 }')
+            print("font_base で漢字 1500 字: %s" % ("OK" if not err else err.splitlines()[0]))
+            if err: fails.append("font_base のフォントで字をたくさん描くと止まる: " + err[:200])
+
         # ---- 3. model の軸ごとの大きさ ----
         def model_box(arg, rot, extra=""):
             main_lua = HEAD % "" + '''function draw()
