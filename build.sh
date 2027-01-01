@@ -45,7 +45,11 @@ fi
 CFLAGS="-Os -std=gnu99 -ffunction-sections -fdata-sections"
 [ "$TARGET" = android ] && CFLAGS="$CFLAGS -fPIC"
 for f in $LUASRC; do [ $OUT/obj/$f.o -nt $DEPS/lua/$f.c ] || $CC $CFLAGS -c $DEPS/lua/$f.c -o $OUT/obj/$f.o; done
-for f in $RLSRC; do [ $OUT/obj/rl_$f.o -nt $DEPS/raylib/src/$f.c ] || $CC $CFLAGS $RLDEF -I$DEPS/raylib/src -I$DEPS/raylib/src/external/glfw/include -w -c $DEPS/raylib/src/$f.c -o $OUT/obj/rl_$f.o; done
+# raylib への小さな変更 (cmake/patch_raylib.cmake) を毎回当てる。何度当てても同じ。
+#   deps を前に取ってきたままだと、あとで足した変更が入らない (Web の画素の倍率・窓の大きさを変えた後のマウスの位置がそうだった)
+command -v cmake >/dev/null && (cd $DEPS/raylib && cmake -P $ROOT/cmake/patch_raylib.cmake)
+# rcore.c は platforms/rcore_*.c を中に読み込むので、そちらが新しくても作り直す
+for f in $RLSRC; do [ $OUT/obj/rl_$f.o -nt $DEPS/raylib/src/$f.c ] && { [ $f != rcore ] || [ -z "$(find $DEPS/raylib/src/platforms -name 'rcore_*.c' -newer $OUT/obj/rl_$f.o)" ]; } || $CC $CFLAGS $RLDEF -I$DEPS/raylib/src -I$DEPS/raylib/src/external/glfw/include -w -c $DEPS/raylib/src/$f.c -o $OUT/obj/rl_$f.o; done
 # 2D 物理 (Box2D v3.1)。Web では SSE が無いので SIMD を使わない
 B2DEF=""; [ "$TARGET" = web ] && B2DEF="-DBOX2D_DISABLE_SIMD"; [ "$TARGET" = android ] && B2DEF="-fPIC"
 for c in $DEPS/box2d/src/*.c; do f=b2_$(basename $c .c); [ $OUT/obj/$f.o -nt $c ] || $CC -O2 -std=gnu17 $B2DEF -ffunction-sections -fdata-sections -I$DEPS/box2d/include -I$DEPS/box2d/src -w -c $c -o $OUT/obj/$f.o; done

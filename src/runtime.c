@@ -1597,8 +1597,15 @@ void game_end(void) {
 EM_JS(void, webSetup, (void), {
     var dpr = function () { return Math.min(Math.max(window.devicePixelRatio || 1, 1), 3); };
     Module.hoplaDpr = dpr();
-    window.addEventListener("resize", function () { Module.hoplaDpr = dpr(); });
     var c = Module.canvas, now = {}, fresh = {};
+    // マウスの位置は GLFW.active の大きさで計算される。窓の大きさを変えた後に古いままだと、
+    //   クリックが左上へずれてボタンが押せない。キャンバスの画素の大きさとそろえる (resize の時と 0.25 秒ごと)
+    var syncSize = function () {
+        if (typeof GLFW === "undefined" || !GLFW.active || !c.width || !c.height) return;
+        if (GLFW.active.width !== c.width || GLFW.active.height !== c.height) { GLFW.active.width = c.width; GLFW.active.height = c.height; }
+    };
+    window.addEventListener("resize", function () { Module.hoplaDpr = dpr(); setTimeout(syncSize, 0); });
+    setInterval(syncSize, 250);
     Module.hoplaLastInput = 0;
     var onTouch = function (e) {
         Module.hoplaLastInput = 1;
