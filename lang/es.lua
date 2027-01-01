@@ -455,6 +455,8 @@ return {
     ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "No hay traducción para «%s». Crea lang/%s.lua en la carpeta del juego (idiomas actuales: %s)",
     ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua no tiene traducción para «%s»",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "En begin_3d, escribe light como la dirección de donde viene la luz, { x, y, z } (p. ej. light = { 1, 1, 0 })",
+    ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "No se encuentra el archivo de fuente: %s (escríbelo como ruta desde la carpeta del juego, p. ej. \"fonts/title.ttf\")",
+    ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "No se pudo leer la fuente: %s (comprueba que sea un archivo .ttf u .otf)",
   },
   help = {
     start = [==[
@@ -809,6 +811,8 @@ Dentro de draw, todo lo que va entre begin_3d y end_3d es el mundo 3D. y es arri
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light es la dirección de donde viene la luz, ambient el brillo de las caras oscuras. Tras glow_3d(true), las cosas brillan con su propio color. cube también se inclina con pitch y roll.
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho da una vista ortográfica (para puzles y simuladores vistos desde arriba; lo lejano no se achica). flat pinta los colores sin sombreado de luz y outline dibuja líneas del mismo grosor en el contorno y en las aristas de las cajas.
 ## Formas 2D
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -905,6 +909,10 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Comprueba que cambias self.x y demás dentro de update. Multiplicar por dt, como en speed * dt, mantiene la misma velocidad en cualquier ordenador
 ## El texto sale como "?" o cuadros
 - Puede que tu ordenador no tenga una fuente para ese idioma. Pon una fuente llamada font.ttf en la carpeta del proyecto y el juego la usará para el texto
+## Las fuentes de píxeles se ven borrosas / quiero otra fuente para los títulos
+- Si font.ttf es una fuente de píxeles, escribe font_pixel = 32 (la altura de una letra en puntos) en project.lua. Con tamaños 32, 64, 96… (sus múltiplos) se amplía nítida, sin desenfoque. Las letras que la fuente no tiene (como el japonés) se dibujan suaves
+- Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, escribe font = "fonts/Tile.ttf" en el archivo de la escena
+- Si fonts/Tile.ttf también es de píxeles, escríbelo por archivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## El editor es demasiado pequeño o grande
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"
 ## Quiero dar mi juego a alguien
@@ -972,8 +980,8 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["ellipse"] = "Dibuja una elipse. x, y es el centro; rx es el radio horizontal y ry el vertical. Útil para sombras.",
     ["ellipse_line"] = "Dibuja el contorno de una elipse.",
     ["line"] = "Dibuja una línea.",
-    ["text"] = "Dibuja texto. size y color son opcionales. Pasa un 6.º color para añadir contorno.",
-    ["text_width"] = "Devuelve el ancho que tendrá el texto. Útil para centrar.",
+    ["text"] = "Dibuja texto. size y color son opcionales. Pasa un 6.º color para añadir contorno. Pasa un archivo de fuente en 7.º lugar para dibujar con esa fuente (p. ej. text(\"Templo\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Devuelve el ancho que tendrá el texto. Útil para centrar. Pasa un archivo de fuente en 3.er lugar para medir con esa fuente.",
     ["image"] = "Dibuja una imagen. x, y es la esquina superior izquierda. Una escala de -1 la voltea.",
     ["image_frame"] = "Divide una imagen en cuadros de frame_w × frame_h y dibuja solo el cuadro número frame (desde 1, contando de izquierda a derecha desde arriba a la izquierda). Una escala de -1 la voltea.",
     ["triangle"] = "Dibuja un triángulo relleno. Los puntos pueden ir en cualquier sentido.",
@@ -1009,7 +1017,7 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["net_players"] = "Devuelve los números de todos en la sala, de menor a mayor. Tú incluido.",
     ["net_is_host"] = "true si tu número es el más pequeño de la sala. Úsalo para lo que solo uno debe hacer, como mover enemigos.",
     ["json_encode"] = "Convierte una tabla en texto JSON. json_decode hace lo contrario y devuelve nil si no puede leerlo.",
-    ["begin_3d"] = "Empieza a dibujar el mundo 3D. x, y, z es la posición de la cámara, yaw es izquierda/derecha (0 mira al frente, más gira a la derecha), pitch es arriba/abajo, roll es la inclinación (grados). sky son los colores del cielo {arriba, horizonte, suelo}, fog es la niebla {color, distancia de inicio, distancia final}, fov es lo ancho que se ve y far lo lejos que se ve. light es la dirección de donde viene la luz {x, y, z} (donde está el sol), ambient el brillo de las caras sin luz (0 a 1, normalmente 0.58), light_color el color de la luz. Para la noche o el atardecer.",
+    ["begin_3d"] = "Empieza a dibujar el mundo 3D. x, y, z es la posición de la cámara, yaw es izquierda/derecha (0 mira al frente, más gira a la derecha), pitch es arriba/abajo, roll es la inclinación (grados). sky son los colores del cielo {arriba, horizonte, suelo}, fog es la niebla {color, distancia de inicio, distancia final}, fov es lo ancho que se ve y far lo lejos que se ve. light es la dirección de donde viene la luz {x, y, z} (donde está el sol), ambient el brillo de las caras sin luz (0 a 1, normalmente 0.58), light_color el color de la luz. Para la noche o el atardecer. ortho = 38 usa proyección ortográfica (lo lejano no se achica; el número son los metros que caben en el alto de la pantalla). flat = true pinta los colores tal cual, sin sombreado de luz, y outline = 3 dibuja líneas del mismo grosor (puntos de pantalla) en el contorno de los objetos y las aristas de las cajas (color outline_color, \"#161616\" por defecto).",
     ["end_3d"] = "Termina de dibujar el mundo 3D. Se usa en pareja con begin_3d.",
     ["cube"] = "Dibuja una caja. x, y, z es el centro; w, h, d son ancho, alto y fondo. yaw la gira. Cada cara tiene su propio brillo, así parece sólida. pitch la inclina hacia delante o atrás y roll hacia los lados (tejados, caídas). El orden es el mismo que model.",
     ["cube_line"] = "Dibuja el contorno de una caja.",

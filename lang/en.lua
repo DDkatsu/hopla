@@ -455,6 +455,8 @@ return {
     ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "There is no translation for \"%s\". Make lang/%s.lua in the game folder (languages now: %s)",
     ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua has no translation for \"%s\"",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "In begin_3d, write light as the direction the light comes from, { x, y, z } (e.g. light = { 1, 1, 0 })",
+    ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "Font file not found: %s (write it as a path from the game folder, e.g. \"fonts/title.ttf\")",
+    ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "Could not read the font: %s (check that it is a .ttf or .otf file)",
   },
   help = {
     start = [==[
@@ -809,6 +811,8 @@ Inside draw, everything between begin_3d and end_3d is the 3D world. y is up and
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light is the direction the light comes from, ambient is how bright the dark sides are. After glow_3d(true), things glow in their own color. cube can also tilt with pitch and roll.
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho gives an orthographic view (good for top-down puzzles and sims; far things don't shrink). flat paints colors with no light shading, and outline draws lines of the same width around objects and on box corners.
 ## 2D shapes
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -905,6 +909,10 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Check that you change self.x and so on inside update. Multiplying by dt, as in speed * dt, keeps the speed the same on every computer
 ## Text shows as "?" or boxes
 - Your computer may not have a font for that language. Put a font named font.ttf in the project folder and the game will use it for text
+## Pixel fonts look blurry / I want a different font for titles
+- If font.ttf is a pixel font, write font_pixel = 32 (the height of one letter in dots) in project.lua. Sizes of 32, 64, 96… (its multiples) are scaled up sharply with no blur. Letters the font lacks (such as Japanese) are drawn smooth
+- Put other fonts in a folder such as fonts and pass them 7th to text, like "fonts/Tile.ttf". For text objects in a scene, write font = "fonts/Tile.ttf" in the scene file
+- If fonts/Tile.ttf is a pixel font too, write it per file: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"
 ## I want to give my game to someone
@@ -972,8 +980,8 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["ellipse"] = "Draws an ellipse. x, y is the center; rx is the horizontal radius and ry the vertical one. Handy for shadows.",
     ["ellipse_line"] = "Draws the outline of an ellipse.",
     ["line"] = "Draws a line.",
-    ["text"] = "Draws text. size and color are optional. Pass a 6th color to add an outline.",
-    ["text_width"] = "Returns how wide the text will be. Useful for centering.",
+    ["text"] = "Draws text. size and color are optional. Pass a 6th color to add an outline. Pass a font file 7th to draw with that font (e.g. text(\"Shrine\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Returns how wide the text will be. Useful for centering. Pass a font file 3rd to measure with that font.",
     ["image"] = "Draws an image. x, y is the top-left corner. A scale of -1 flips it.",
     ["image_frame"] = "Cuts one image into frame_w × frame_h frames and draws only frame number frame (from 1, counting left to right from the top-left). A scale of -1 flips it.",
     ["triangle"] = "Draws a filled triangle. The points can go either way around.",
@@ -1009,7 +1017,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["net_players"] = "Returns the numbers of everyone in the room, smallest first. You are included.",
     ["net_is_host"] = "true if your number is the smallest in the room. Use it for things only one player should do, like moving enemies.",
     ["json_encode"] = "Turns a table into JSON text. json_decode does the reverse and returns nil if the text can't be read.",
-    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see. light is the direction the light comes from {x, y, z} (where the sun is), ambient is how bright the unlit sides are (0 to 1, normally 0.58), light_color is the light's color. Use them for night or sunsets.",
+    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see. light is the direction the light comes from {x, y, z} (where the sun is), ambient is how bright the unlit sides are (0 to 1, normally 0.58), light_color is the light's color. Use them for night or sunsets. ortho = 38 switches to orthographic view (far things stay the same size; the number is how many meters fit the screen height). flat = true paints colors as they are with no light shading, and outline = 3 draws lines of the same width (screen pixels) around objects and on box corners (color outline_color, \"#161616\" by default).",
     ["end_3d"] = "Finishes drawing the 3D world. Use it as a pair with begin_3d.",
     ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid. pitch tilts it forward/back and roll tilts it sideways (roof slopes, falling over). The order is the same as model.",
     ["cube_line"] = "Draws the outline of a box.",

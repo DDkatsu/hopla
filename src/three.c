@@ -40,6 +40,17 @@ static float AMBIENT = 0.58f;
 static Vector3 LIGHT_COL = { 1, 1, 1 };
 static bool lightCustom = false;   // 光を変えた時だけ 下の面の暗さも光で決める (変えない時は今までと同じ絵)
 static bool glowOn = false;        // glow_3d(true): 光や向きで暗くしない (光る物)
+// begin_3d{ ortho = 38 }: 平行投影 (遠くの物も同じ大きさ)。数は画面の縦に入る広さ (メートル)
+static bool orthoOn = false; static float orthoH = 10;
+// begin_3d{ flat = true }: 光で暗くしない (色そのままの塗り)
+static bool flatOn = false;
+// begin_3d{ outline = 3, outline_color = "#161616" }: 物のふちに同じ太さ (ゲーム画面の点の数) の線。
+//   3D を別の描き先 (色と奥行き) に描き、end_3d で奥行きの変わり目を線にして元の描き先へ重ねる
+static float outlinePx = 0; static Color outlineCol = { 22, 22, 22, 255 };
+static unsigned olFbo = 0, olColor = 0, olDepth = 0; static int olW = 0, olH = 0, olState = 0; static bool olActive = false;
+static Shader olSh; static int olShState = 0; static int olLoc[7];   // depthTex texel radius lineColor nfo radius2 persp
+static int olBits = 24;   // 奥行きの細かさ (ビット)。細かい時だけ 面の折れ目にも線を出せる
+extern unsigned int hopla_draw_target(void);   // runtime.c: 今ゲームの絵を描いている先
 
 // ---- 3D モデル と 透明を切り抜くシェーダー ----
 typedef struct { char *path; Model m; } ModelEntry;
@@ -55,6 +66,10 @@ void three_reset(void) {
     cutState = 0;
     if (litState == 1) UnloadShader(litSh);
     litState = 0;
+    if (olFbo) { rlUnloadTexture(olColor); rlUnloadFramebuffer(olFbo); }   // 奥行きは rlUnloadFramebuffer が消す
+    olFbo = olColor = olDepth = 0; olW = olH = 0; olState = 0; olActive = false;
+    if (olShState == 1) UnloadShader(olSh);
+    olShState = 0;
     in3d = false; haveLast = false;
 }
 
@@ -118,7 +133,7 @@ static bool useLit(void) {
 
 // ---- 色の計算 ----
 static Color shade(Color c, float k) {
-    if (glowOn) return c;
+    if (glowOn || flatOn) return c;
     if (k > 1) k = 1;
     float r = c.r * k * LIGHT_COL.x, g = c.g * k * LIGHT_COL.y, b = c.b * k * LIGHT_COL.z;
     return (Color){ (unsigned char)(r > 255 ? 255 : r), (unsigned char)(g > 255 ? 255 : g), (unsigned char)(b > 255 ? 255 : b), c.a };
@@ -195,6 +210,123 @@ static bool readColorField(lua_State *l, int t, int i, Color *out) {
     return ok;
 }
 
+// ---- 輪郭線 (outline) ----
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+#include <GLES2/gl2.h>
+// ブラウザ (WebGL2 のことが多い)・Android では、raylib が奥行きの絵を使えると気づかず、奥行きが付かない。
+// 自分で作る: 形の決まっていない形式 → 24 ビット → だめなら作れない (輪郭線なしで描く)
+static unsigned olMakeDepth(unsigned fbo, int w, int h) {
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    GLuint t = 0; glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    const GLint fmts[2] = { 0x81A6 /* GL_DEPTH_COMPONENT24 (WebGL2・ES3) */, GL_DEPTH_COMPONENT /* WebGL1・ES2 の拡張 */ };
+    bool ok = false;
+    for (int i = 0; i < 2 && !ok; i++) {
+        olBits = i == 0 ? 24 : 16;
+        while (glGetError() != GL_NO_ERROR) { }
+        glTexImage2D(GL_TEXTURE_2D, 0, fmts[i], w, h, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, NULL);
+        if (glGetError() != GL_NO_ERROR) continue;
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t, 0);
+        ok = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    }
+    glBindTexture(GL_TEXTURE_2D, 0);
+    if (!ok) { glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0); glDeleteTextures(1, &t); t = 0; }
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    return t;
+}
+#endif
+static bool olEnsure(int w, int h) {
+    if (olState < 0) return false;   // この PC・ブラウザでは作れなかった (奥行きを絵として読めない等)
+    if (olFbo && olW == w && olH == h) return true;
+    rlDrawRenderBatchActive();
+    if (olFbo) { rlUnloadTexture(olColor); rlUnloadFramebuffer(olFbo); olFbo = 0; }
+    olFbo = rlLoadFramebuffer();
+    olColor = rlLoadTexture(NULL, w, h, RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1);
+    bool ok = olFbo && olColor;
+    if (ok) rlFramebufferAttach(olFbo, olColor, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+    olDepth = ok ? olMakeDepth(olFbo, w, h) : 0;
+#else
+    olDepth = ok ? rlLoadTextureDepth(w, h, false) : 0;
+    if (olDepth) rlFramebufferAttach(olFbo, olDepth, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0);
+#endif
+    ok = ok && olDepth && rlFramebufferComplete(olFbo);
+    if (ok && olShState == 0) {
+        bool es2 = rlGetVersion() == RL_OPENGL_ES_20;
+        const char *head = es2 ?
+            "#version 100\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n"
+            "varying vec2 fragTexCoord;\nvarying vec4 fragColor;\n#define TEX texture2D\n#define OUT gl_FragColor\n" :
+            "#version 330\nin vec2 fragTexCoord;\nin vec4 fragColor;\nout vec4 finalColor;\n#define TEX texture\n#define OUT finalColor\n";
+        // 奥行きを「平らな面では画面の上でまっすぐ変わる量」(平行投影は距離、ふつうは 1/距離) に直し、
+        // 上下・左右・斜めの両隣との曲がり具合が大きい所 (物のふち・折れ目) を線にする
+        const char *body =
+            "uniform sampler2D texture0;\nuniform sampler2D depthTex;\nuniform vec4 colDiffuse;\n"
+            "uniform vec2 texel;\nuniform float radius;\nuniform float radius2;\nuniform vec4 lineColor;\nuniform vec4 nfo;\nuniform vec2 persp;\n"
+            "float q(vec2 uv){ float d = TEX(depthTex, uv).r;\n"
+            " if (nfo.z > 0.5) return nfo.x + d * (nfo.y - nfo.x);\n"
+            " float z = d * 2.0 - 1.0; return (nfo.y + nfo.x - z * (nfo.y - nfo.x)) / (2.0 * nfo.x * nfo.y); }\n"
+            // 奥行きは近い点で読むので、ずらす量は点の数ちょうど (前 ra、後ろ rb)。平らな面では rb*a + ra*b - (ra+rb)*c = 0
+            "float lap(vec2 uv, float c, vec2 o){ float ra = radius, rb = radius2; vec2 s = o * texel; float a = q(uv + s * ra), b = q(uv - s * rb);\n"
+            " float e = abs(rb * a + ra * b - (ra + rb) * c) / rb; float m = max(max(a, b), c);\n"
+            " if (nfo.z > 0.5) return e / ra / nfo.w;\n"
+            " return e / ra / max(m * persp.x, persp.y); }\n"
+            "void main(){ vec2 uv = fragTexCoord; vec4 col = TEX(texture0, uv) * colDiffuse * fragColor;\n"
+            " float c = q(uv);\n"
+            " float e = max(max(lap(uv, c, vec2(1.0, 0.0)), lap(uv, c, vec2(0.0, 1.0))), max(lap(uv, c, vec2(1.0, 1.0)), lap(uv, c, vec2(1.0, -1.0))));\n"
+            " OUT = e > 1.0 ? vec4(lineColor.rgb, lineColor.a) : col; }\n";
+        char f[3072]; snprintf(f, sizeof f, "%s%s", head, body);
+        olSh = LoadShaderFromMemory(NULL, f);
+        olShState = (olSh.id != 0 && olSh.id != rlGetShaderIdDefault()) ? 1 : -1;
+        if (olShState == 1) {
+            olLoc[0] = GetShaderLocation(olSh, "depthTex"); olLoc[1] = GetShaderLocation(olSh, "texel");
+            olLoc[2] = GetShaderLocation(olSh, "radius"); olLoc[3] = GetShaderLocation(olSh, "lineColor");
+            olLoc[4] = GetShaderLocation(olSh, "nfo"); olLoc[5] = GetShaderLocation(olSh, "radius2"); olLoc[6] = GetShaderLocation(olSh, "persp");
+        }
+    }
+    if (!ok || olShState != 1) {
+        if (olFbo) { rlUnloadTexture(olColor); rlUnloadFramebuffer(olFbo); }
+        olFbo = olColor = olDepth = 0; olState = -1;
+        rlEnableFramebuffer(hopla_draw_target());   // 作る途中で描き先が外れるので戻す
+        TraceLog(LOG_WARNING, "3D: outline is not available on this device");
+        return false;
+    }
+    olW = w; olH = h; olState = 1;
+    return true;
+}
+static void olComposite(void) {
+    olActive = false;
+    rlDrawRenderBatchActive();
+    rlEnableFramebuffer(hopla_draw_target());
+    rlViewport(0, 0, olW, olH);
+    // 線の太さ = ra + rb (3 なら前に 2 点・後ろに 1 点)。斜めは 1 点ずつ
+    float texel[2] = { 1.0f / olW, 1.0f / olH }, r = ceilf(outlinePx / 2), r2 = floorf(outlinePx / 2);
+    if (r < 1) r = 1; if (r2 < 1) r2 = 1;
+    float lc[4] = { outlineCol.r / 255.0f, outlineCol.g / 255.0f, outlineCol.b / 255.0f, outlineCol.a / 255.0f };
+    // w: 平行投影で線にする「面の傾きの変わり方」(1 点あたり何 m)。箱の角 (大きく折れる所) は線、
+    //   球・円柱の細かい面の境目 (少しだけ折れる所) は線にしない。奥行きの細かさより小さい差も見ない
+    //   (ふつうは 24 ビット。古いスマホ・ブラウザは 16 ビットで粗い)
+    bool es2 = olBits < 24;
+    float pxm = orthoH / (olH > 0 ? olH : 1), qz = (camFar - camNear) * (es2 ? 6e-5f : 5e-7f);
+    float nfo[4] = { camNear, camFar, orthoOn ? 1.0f : 0.0f, fmaxf(0.8f * pxm, qz) };
+    // ふつうの投影は 1/距離 で同じ見方: 距離 z で 1 点 = z*K m なので、しきいは 0.8*K*(1/z)
+    float K = 2.0f * tanf(camFov * DEG2RAD / 2) / (olH > 0 ? olH : 1);
+    float persp[2] = { 0.8f * K, (es2 ? 6e-5f : 5e-7f) * 4.0f / camNear };
+    SetShaderValue(olSh, olLoc[6], persp, SHADER_UNIFORM_VEC2);
+    SetShaderValue(olSh, olLoc[1], texel, SHADER_UNIFORM_VEC2);
+    SetShaderValue(olSh, olLoc[2], &r, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(olSh, olLoc[5], &r2, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(olSh, olLoc[3], lc, SHADER_UNIFORM_VEC4);
+    SetShaderValue(olSh, olLoc[4], nfo, SHADER_UNIFORM_VEC4);
+    rlPushMatrix(); rlLoadIdentity();   // 画面にそのまま重ねる (2D の camera・揺れはかけない。3D のカメラで済んでいる)
+    BeginShaderMode(olSh);
+    SetShaderValueTexture(olSh, olLoc[0], (Texture2D){ olDepth, olW, olH, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE });
+    DrawTextureRec((Texture2D){ olColor, olW, olH, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 }, (Rectangle){ 0, 0, (float)olW, (float)-olH }, (Vector2){ 0, 0 }, WHITE);
+    EndShaderMode();
+    rlPopMatrix();
+}
+
 static int l_begin_3d(lua_State *l) {
     if (in3d) luaL_error(l, T("begin_3d が2回続けて呼ばれました (先に end_3d を呼んでください)"));
     if (lua_isnoneornil(l, 1)) { lua_settop(l, 0); lua_newtable(l); }   // begin_3d() だけでも動く (カメラは原点で奥向き)
@@ -225,14 +357,23 @@ static int l_begin_3d(lua_State *l) {
         float sx, sy; fx_shake_offset(&sx, &sy);
         if (sx != 0 || sy != 0) {
             int w = 0, h = 0; g_size(&w, &h);
-            float k = h > 0 ? 2.0f * tanf(fieldNum(l, 1, "fov", 70) * DEG2RAD / 2) / h : 0.002f;   // 1m 先の 1点ぶんの長さ
+            float oh = fieldNum(l, 1, "ortho", 0);
+            float k = h <= 0 ? 0.002f : oh > 0 ? oh / h : 2.0f * tanf(fieldNum(l, 1, "fov", 70) * DEG2RAD / 2) / h;   // 1m 先の 1点ぶんの長さ
             Vector3 off = Vector3Add(Vector3Scale(right, -sx * k), Vector3Scale(camUp, sy * k));
             camTarget = Vector3Add(camTarget, off);   // 見る向きを少し振る (画面全体がずれて見える)
+            if (oh > 0) camPos = Vector3Add(camPos, off);   // 平行投影は向きを振っても動かないので、カメラごとずらす
         }
     }
     camFov = fieldNum(l, 1, "fov", 70); if (camFov < 5) camFov = 5; if (camFov > 170) camFov = 170;
     camNear = fieldNum(l, 1, "near", 0.1f); if (camNear < 0.001f) camNear = 0.001f;
     camFar = fieldNum(l, 1, "far", 1000); if (camFar < camNear * 2) camFar = camNear * 2;
+    orthoH = fieldNum(l, 1, "ortho", 0); orthoOn = orthoH > 0;
+    lua_getfield(l, 1, "flat"); flatOn = lua_toboolean(l, -1); lua_pop(l, 1);
+    outlinePx = fieldNum(l, 1, "outline", 0); if (outlinePx > 64) outlinePx = 64; if (outlinePx < 0) outlinePx = 0;
+    outlineCol = (Color){ 22, 22, 22, 255 };
+    lua_getfield(l, 1, "outline_color");
+    if (!lua_isnil(l, -1)) outlineCol = g_color(l, lua_gettop(l), outlineCol);
+    lua_pop(l, 1);
 
     fogOn = false;
     lua_getfield(l, 1, "fog");
@@ -275,7 +416,8 @@ static int l_begin_3d(lua_State *l) {
     // 揺れが終わっても 2D も 3D もずれたままだった。いったん積んで identity にし、end3d で戻す
     rlPushMatrix(); rlLoadIdentity();
     rlMatrixMode(RL_PROJECTION); rlPushMatrix(); rlLoadIdentity();
-    lastProj = MatrixPerspective(camFov * DEG2RAD, aspect, camNear, camFar);
+    if (orthoOn) { float hh = orthoH / 2, hw = hh * aspect; lastProj = MatrixOrtho(-hw, hw, -hh, hh, camNear, camFar); }
+    else lastProj = MatrixPerspective(camFov * DEG2RAD, aspect, camNear, camFar);
     rlMultMatrixf(MatrixToFloat(lastProj));
     rlMatrixMode(RL_MODELVIEW);
     savedModelview = rlGetMatrixModelview();
@@ -285,6 +427,14 @@ static int l_begin_3d(lua_State *l) {
     haveLast = true;
     in3d = true;
     rlDisableBackfaceCulling();
+    olActive = false;
+    if (outlinePx > 0 && olEnsure(w, h)) {   // 輪郭線: 3D は別の描き先へ (空いた所は透明のまま、あとで重ねる)
+        rlEnableFramebuffer(olFbo);
+        rlViewport(0, 0, w, h);
+        rlClearColor(0, 0, 0, 0);
+        rlClearScreenBuffers();
+        olActive = true;
+    }
 
     lua_getfield(l, 1, "sky");
     if (lua_istable(l, -1)) {
@@ -308,6 +458,7 @@ static void end3d(void) {
     rlDisableDepthTest();
     rlEnableBackfaceCulling();
     in3d = false;
+    if (olActive) olComposite();
 }
 static int l_end_3d(lua_State *l) {
     if (in3d) {   // particles_3d の粒を、この 3D の絵の中に描く (prelude)
@@ -580,7 +731,7 @@ static int l_model(lua_State *l) {
         SetShaderValue(litSh, litLoc[1], &camPos, SHADER_UNIFORM_VEC3);
         SetShaderValue(litSh, litLoc[2], &fc, SHADER_UNIFORM_VEC4);
         SetShaderValue(litSh, litLoc[3], fr, SHADER_UNIFORM_VEC2);
-        float li[4] = { LIGHT_COL.x, LIGHT_COL.y, LIGHT_COL.z, glowOn ? 2.0f : AMBIENT };
+        float li[4] = { LIGHT_COL.x, LIGHT_COL.y, LIGHT_COL.z, (glowOn || flatOn) ? 2.0f : AMBIENT };
         SetShaderValue(litSh, litLoc[4], li, SHADER_UNIFORM_VEC4);
         for (int i = 0; i < m->materialCount; i++) m->materials[i].shader = litSh;
         DrawModel(*m, p, s, c);

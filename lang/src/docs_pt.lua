@@ -351,6 +351,8 @@ Dentro de draw, tudo entre begin_3d e end_3d é o mundo 3D. y é para cima e 1 �
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light é a direção de onde vem a luz, ambient é o brilho das faces escuras. Depois de glow_3d(true), as coisas brilham na própria cor. cube também inclina com pitch e roll.
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho dá uma vista ortográfica (para quebra-cabeças e simulações vistos de cima; o que está longe não diminui). flat pinta as cores sem sombreamento de luz e outline desenha linhas da mesma grossura no contorno e nas arestas das caixas.
 ## Formas 2D
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -447,6 +449,10 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Confira se você muda self.x etc. dentro de update. Multiplicar por dt, como em speed * dt, mantém a mesma velocidade em qualquer computador
 ## O texto aparece como "?" ou quadradinhos
 - Talvez o seu computador não tenha uma fonte para esse idioma. Coloque uma fonte chamada font.ttf na pasta do projeto e o jogo vai usá-la no texto
+## Fontes de pixel ficam borradas / quero outra fonte para os títulos
+- Se font.ttf for uma fonte de pixel, escreva font_pixel = 32 (a altura de uma letra em pontos) no project.lua. Nos tamanhos 32, 64, 96… (seus múltiplos) ela é ampliada nítida, sem borrar. Letras que a fonte não tem (como japonês) são desenhadas suaves
+- Coloque outras fontes numa pasta como fonts e passe-as em 7.º para text, como "fonts/Tile.ttf". Para objetos de texto de uma cena, escreva font = "fonts/Tile.ttf" no arquivo da cena
+- Se fonts/Tile.ttf também for de pixel, escreva por arquivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## O editor está pequeno ou grande demais
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"
 ## Quero dar meu jogo para alguém
@@ -514,8 +520,8 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["ellipse"] = "Desenha uma elipse. x, y é o centro; rx é o raio horizontal e ry o vertical. Útil para sombras.",
     ["ellipse_line"] = "Desenha o contorno de uma elipse.",
     ["line"] = "Desenha uma linha.",
-    ["text"] = "Desenha texto. size e color são opcionais. Passe uma 6ª cor para adicionar contorno.",
-    ["text_width"] = "Devolve a largura que o texto terá. Útil para centralizar.",
+    ["text"] = "Desenha texto. size e color são opcionais. Passe uma 6ª cor para adicionar contorno. Passe um arquivo de fonte em 7.º para desenhar com essa fonte (ex.: text(\"Santuário\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Devolve a largura que o texto terá. Útil para centralizar. Passe um arquivo de fonte em 3.º para medir com essa fonte.",
     ["image"] = "Desenha uma imagem. x, y é o canto superior esquerdo. Uma escala de -1 a espelha.",
     ["image_frame"] = "Divide uma imagem em quadros de frame_w × frame_h e desenha só o quadro número frame (a partir de 1, da esquerda para a direita a partir do canto superior esquerdo). Uma escala de -1 a espelha.",
     ["triangle"] = "Desenha um triângulo preenchido. Os pontos podem ir em qualquer sentido.",
@@ -551,7 +557,7 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["net_players"] = "Devolve os números de todos na sala, do menor ao maior. Você incluído.",
     ["net_is_host"] = "true se o seu número for o menor da sala. Use para o que só um deve fazer, como mover inimigos.",
     ["json_encode"] = "Transforma uma tabela em texto JSON. json_decode faz o contrário e devolve nil se não conseguir ler.",
-    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão. light é a direção de onde vem a luz {x, y, z} (onde está o sol), ambient é o brilho das faces sem luz (0 a 1, normalmente 0.58), light_color é a cor da luz. Para noite ou pôr do sol.",
+    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão. light é a direção de onde vem a luz {x, y, z} (onde está o sol), ambient é o brilho das faces sem luz (0 a 1, normalmente 0.58), light_color é a cor da luz. Para noite ou pôr do sol. ortho = 38 usa projeção ortográfica (o que está longe não diminui; o número é quantos metros cabem na altura da tela). flat = true pinta as cores como são, sem sombreamento de luz, e outline = 3 desenha linhas da mesma grossura (pontos da tela) no contorno dos objetos e nas arestas das caixas (cor outline_color, \"#161616\" por padrão).",
     ["end_3d"] = "Termina de desenhar o mundo 3D. Use junto com begin_3d.",
     ["cube"] = "Desenha uma caixa. x, y, z é o centro; w, h, d são largura, altura e profundidade. yaw a gira. Cada face tem seu próprio brilho, então parece sólida. pitch inclina para frente/trás e roll para os lados (telhados, quedas). A ordem é a mesma de model.",
     ["cube_line"] = "Desenha o contorno de uma caixa.",

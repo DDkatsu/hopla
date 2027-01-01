@@ -39,3 +39,14 @@ string(REPLACE "    emscripten_set_canvas_element_size(\"#canvas\", width, heigh
 if(NOT W STREQUAL W_0)   # 変わった時だけ書く (毎回書くと raylib を毎回作り直すことになる)
   file(WRITE src/platforms/rcore_web.c "${W}")
 endif()
+# VAO の無いブラウザ (WebGL1 で OES_vertex_array_object が無い時) に、シェーダーに無い頂点の項目 (法線など、場所 -1) を
+#   毎回つなごうとして WebGL のエラーを出し続けていた。場所が -1 の時はつながない
+file(READ src/rlgl.h G)
+set(G_0 "${G}")
+foreach(K TEXCOORD01 NORMAL COLOR)
+  string(REGEX REPLACE "\n                glVertexAttribPointer\\(RLGL\\.State\\.currentShaderLocs\\[RL_SHADER_LOC_VERTEX_${K}\\], ([^;]*)\\);\n                glEnableVertexAttribArray\\(RLGL\\.State\\.currentShaderLocs\\[RL_SHADER_LOC_VERTEX_${K}\\]\\);"
+    "\n                if (RLGL.State.currentShaderLocs[RL_SHADER_LOC_VERTEX_${K}] != -1) { glVertexAttribPointer(RLGL.State.currentShaderLocs[RL_SHADER_LOC_VERTEX_${K}], \\1); glEnableVertexAttribArray(RLGL.State.currentShaderLocs[RL_SHADER_LOC_VERTEX_${K}]); }" G "${G}")
+endforeach()
+if(NOT G STREQUAL G_0)
+  file(WRITE src/rlgl.h "${G}")
+endif()

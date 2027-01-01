@@ -351,6 +351,8 @@ In draw ist alles zwischen begin_3d und end_3d die 3D-Welt. y zeigt nach oben un
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light ist die Richtung, aus der das Licht kommt, ambient die Helligkeit der dunklen Seiten. Nach glow_3d(true) leuchten Dinge in ihrer eigenen Farbe. cube lässt sich auch mit pitch und roll kippen.
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho ergibt eine Parallelansicht (für Puzzles und Simulationen von oben; Fernes schrumpft nicht). flat malt Farben ohne Lichtschattierung, outline zieht gleich dicke Linien um Objekte und an Kisten-Kanten.
 ## 2D-Formen
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -447,6 +449,10 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Prüfe, ob du self.x usw. in update änderst. Mit dt multiplizieren wie in speed * dt hält die Geschwindigkeit auf jedem Computer gleich
 ## Text erscheint als "?" oder Kästchen
 - Vielleicht hat dein Computer keine Schrift für diese Sprache. Lege eine Schrift mit dem Namen font.ttf in den Projektordner, dann nutzt das Spiel sie für Text
+## Pixelschriften sind verschwommen / Titel sollen eine andere Schrift haben
+- Ist font.ttf eine Pixelschrift, schreibe font_pixel = 32 (die Höhe eines Buchstabens in Punkten) in project.lua. Bei Größen 32, 64, 96… (Vielfachen) wird scharf ohne Verwischen vergrößert. Zeichen, die der Schrift fehlen (z. B. Japanisch), werden glatt gezeichnet
+- Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene schreibe font = "fonts/Tile.ttf" in die Szenendatei
+- Ist fonts/Tile.ttf auch eine Pixelschrift, schreibe es pro Datei: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"
 ## Ich möchte mein Spiel weitergeben
@@ -514,8 +520,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["ellipse"] = "Zeichnet eine Ellipse. x, y ist die Mitte; rx ist der waagerechte und ry der senkrechte Radius. Praktisch für Schatten.",
     ["ellipse_line"] = "Zeichnet den Umriss einer Ellipse.",
     ["line"] = "Zeichnet eine Linie.",
-    ["text"] = "Zeichnet Text. size und color sind optional. Eine 6. Farbe zeichnet einen Umriss.",
-    ["text_width"] = "Gibt zurück, wie breit der Text wird. Praktisch zum Zentrieren.",
+    ["text"] = "Zeichnet Text. size und color sind optional. Eine 6. Farbe zeichnet einen Umriss. Eine Schriftdatei als 7. Wert zeichnet mit dieser Schrift (z. B. text(\"Schrein\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Gibt zurück, wie breit der Text wird. Praktisch zum Zentrieren. Eine Schriftdatei als 3. Wert misst mit dieser Schrift.",
     ["image"] = "Zeichnet ein Bild. x, y ist die linke obere Ecke. Ein Maßstab von -1 spiegelt es.",
     ["image_frame"] = "Teilt ein Bild in Felder von frame_w × frame_h und zeichnet nur Feld Nummer frame (ab 1, von links nach rechts ab oben links). Ein Maßstab von -1 spiegelt es.",
     ["triangle"] = "Zeichnet ein gefülltes Dreieck. Die Punkte dürfen in beide Richtungen laufen.",
@@ -551,7 +557,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["net_players"] = "Gibt die Nummern aller im Raum zurück, die kleinste zuerst. Du bist dabei.",
     ["net_is_host"] = "true, wenn deine Nummer im Raum die kleinste ist. Für Dinge, die nur einer tun soll, etwa Gegner bewegen.",
     ["json_encode"] = "Macht aus einer Tabelle JSON-Text. json_decode macht das Umgekehrte und gibt nil zurück, wenn der Text nicht lesbar ist.",
-    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite. light ist die Richtung, aus der das Licht kommt {x, y, z} (wo die Sonne steht), ambient die Helligkeit der unbeleuchteten Seiten (0 bis 1, normal 0.58), light_color die Lichtfarbe. Für Nacht oder Sonnenuntergang.",
+    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite. light ist die Richtung, aus der das Licht kommt {x, y, z} (wo die Sonne steht), ambient die Helligkeit der unbeleuchteten Seiten (0 bis 1, normal 0.58), light_color die Lichtfarbe. Für Nacht oder Sonnenuntergang. ortho = 38 schaltet auf Parallelprojektion (Fernes bleibt gleich groß; die Zahl ist, wie viele Meter in die Bildschirmhöhe passen). flat = true malt die Farben ohne Lichtschattierung, und outline = 3 zieht gleich dicke Linien (Bildschirmpunkte) um Objekte und an Kisten-Kanten (Farbe outline_color, standardmäßig \"#161616\").",
     ["end_3d"] = "Beendet das Zeichnen der 3D-Welt. Immer zusammen mit begin_3d.",
     ["cube"] = "Zeichnet eine Kiste. x, y, z ist die Mitte; w, h, d sind Breite, Höhe und Tiefe. yaw dreht sie. Jede Seite hat eine eigene Helligkeit und wirkt dadurch räumlich. pitch kippt sie nach vorn/hinten, roll zur Seite (Dachschrägen, Umfallen). Die Reihenfolge ist wie bei model.",
     ["cube_line"] = "Zeichnet den Umriss einer Kiste.",

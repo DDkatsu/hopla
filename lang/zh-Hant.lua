@@ -455,6 +455,8 @@ return {
     ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "沒有語言「%s」的譯文。請在遊戲資料夾裡建立 lang/%s.lua（現有語言：%s）",
     ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua 裡沒有「%s」的譯文",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "begin_3d 的 light 要用 { x, y, z } 寫出光照來的方向（例：light = { 1, 1, 0 }）",
+    ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "找不到字型檔案：%s（請寫從遊戲資料夾開始的路徑，例如 \"fonts/title.ttf\"）",
+    ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "無法讀取字型：%s（請確認是 .ttf 或 .otf 檔案）",
   },
   help = {
     start = [==[
@@ -809,6 +811,8 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light 是光照來的方向，ambient 是暗面的亮度。glow_3d(true) 之後會作為發光物按原色繪製。cube 也可以用 pitch 和 roll 傾斜。
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho 為平行投影（適合俯視解謎和模擬，遠處物體不會變小）。flat 不加光照陰影、按原色填充，outline 在物體邊緣和方塊稜角畫同樣粗細的線。
 ## 2D 形狀
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -905,6 +909,10 @@ ui = true 的物件和在 draw_ui 中畫的東西，不受鏡頭影響，固定�
 - 檢查是否在 update 中修改了 self.x 等。像 speed * dt 這樣乘上 dt，在任何電腦上速度都一樣
 ## 文字顯示成「?」或方塊
 - 電腦上可能沒有該語言的字型。把名為 font.ttf 的字型放進專案資料夾，遊戲中的文字就會使用它
+## 畫素字型發虛 / 想讓標題用別的字型
+- font.ttf 是畫素字型時，在 project.lua 寫 font_pixel = 32（一個字高几個點）。大小為 32、64、96…（它的倍數）時會清晰放大、不發虛。字型裡沒有的字（如日文）會用平滑的字繪製
+- 其他字型放進 fonts 等資料夾，作為 text 的第 7 個引數傳入，如 "fonts/Tile.ttf"。場景裡的文字物件，在場景檔案裡寫 font = "fonts/Tile.ttf"
+- 如果 fonts/Tile.ttf 也是畫素字型，按檔案寫：font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## 編輯器的文字或介面太小 / 太大
 - 可以在「選項」的「介面大小」和「文字大小」中調整
 ## 想把做好的遊戲給別人
@@ -972,8 +980,8 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     ["ellipse"] = "繪製橢圓。x, y 是中心，rx 是橫向半徑，ry 是縱向半徑。可用來畫影子等。",
     ["ellipse_line"] = "繪製橢圓的邊框。",
     ["line"] = "繪製線條。",
-    ["text"] = "繪製文字。size 和 color 可以省略。傳入第 6 個顏色可以描邊。",
-    ["text_width"] = "返回文字繪製後的寬度。居中對齊時很有用。",
+    ["text"] = "繪製文字。size 和 color 可以省略。傳入第 6 個顏色可以描邊。 第 7 個引數傳入字型檔案，就用該字型繪製（例：text(\"神社\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")）。",
+    ["text_width"] = "返回文字繪製後的寬度。居中對齊時很有用。 第 3 個引數傳入字型檔案，就按該字型計算寬度。",
     ["image"] = "繪製圖片。x, y 是左上角。scale 為 -1 時左右翻轉。",
     ["image_frame"] = "把一張圖片按 frame_w × frame_h 切成格子，只繪製從左上開始橫向數的第 frame 格 (從1開始)。scale 為 -1 時左右翻轉。",
     ["triangle"] = "繪製填充的三角形。點的順序可以是任意方向。",
@@ -1009,7 +1017,7 @@ Hopla 是一個輕量的遊戲引擎，目標是讓初學者也能輕鬆製作 2
     ["net_players"] = "按從小到大返回房間裡所有人的編號，包括自己。",
     ["net_is_host"] = "自己的編號在房間裡最小時為 true。用於移動敵人等只需一個人做的處理。",
     ["json_encode"] = "把表變成 JSON 文字。json_decode 相反，無法讀取時返回 nil。",
-    ["begin_3d"] = "從這裡開始繪製 3D 世界。x, y, z 是鏡頭位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是傾斜 (度)。sky 是天空顏色 {上, 地平線, 地面}，fog 是霧 {顏色, 開始距離, 結束距離}，fov 是視野寬度，far 是可見距離。 light 是光照來的方向 {x, y, z}（太陽所在方向），ambient 是背光面的亮度（0～1，通常 0.58），light_color 是光的顏色。可用於夜晚或朝霞。",
+    ["begin_3d"] = "從這裡開始繪製 3D 世界。x, y, z 是鏡頭位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是傾斜 (度)。sky 是天空顏色 {上, 地平線, 地面}，fog 是霧 {顏色, 開始距離, 結束距離}，fov 是視野寬度，far 是可見距離。 light 是光照來的方向 {x, y, z}（太陽所在方向），ambient 是背光面的亮度（0～1，通常 0.58），light_color 是光的顏色。可用於夜晚或朝霞。 ortho = 38 為平行投影（遠處物體大小不變，數值為畫面縱向容納的米數）。flat = true 不加光照陰影、按原色填充，outline = 3 在物體邊緣和方塊稜角畫同樣粗細（畫面畫素）的線（顏色 outline_color，預設 \"#161616\"）。",
     ["end_3d"] = "結束繪製 3D 世界。與 begin_3d 成對使用。",
     ["cube"] = "繪製方塊。x, y, z 是中心，w, h, d 是寬、高、深。yaw 可以水平旋轉。每個面亮度不同，看起來更立體。 pitch 讓它前後傾斜，roll 讓它左右傾斜（屋頂斜面、倒下的動作）。旋轉順序與 model 相同。",
     ["cube_line"] = "繪製方塊的邊框。",
