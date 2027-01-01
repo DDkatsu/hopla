@@ -1989,7 +1989,48 @@ function __hopla_remember_globals()
   engine_globals = {}
   for k in pairs(_G) do engine_globals[k] = true end
 end
+-- config・project.lua の設定の名前。font_pixcel・Width・touchpad のように少し違う名前で書くと、
+-- 何も言われずに効かないままになるので、近い名前を見つけたら print で知らせる (手書きの自分の項目は近くなければ黙る)
+local SETTINGS = { "width", "height", "title", "background", "fps", "touch_pad", "antialias", "font_pixel", "font_base",
+  "online_server", "start", "language", "version" }
+local SETTING_SET = {}
+for _, n in ipairs(SETTINGS) do SETTING_SET[n] = true end
+local function edit_distance(a, b)   -- 入れかえ (widht) も 1 と数える
+  local d = {}
+  for i = 0, #a do d[i] = { [0] = i } end
+  for j = 0, #b do d[0][j] = j end
+  for i = 1, #a do
+    for j = 1, #b do
+      local c = a:sub(i, i) == b:sub(j, j) and 0 or 1
+      d[i][j] = math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c)
+      if i > 1 and j > 1 and a:sub(i, i) == b:sub(j - 1, j - 1) and a:sub(i - 1, i - 1) == b:sub(j, j) then d[i][j] = math.min(d[i][j], d[i - 2][j - 2] + 1) end
+    end
+  end
+  return d[#a][#b]
+end
+local function near_setting(name)
+  if type(name) ~= "string" or SETTING_SET[name] then return nil end
+  local low = name:lower()
+  local flat = low:gsub("[_%-]", "")
+  for _, n in ipairs(SETTINGS) do
+    if low == n or flat == n:gsub("_", "") then return n end   -- Width・touchpad・FontPixel
+  end
+  if #low < 4 then return nil end
+  for _, n in ipairs(SETTINGS) do
+    if edit_distance(low, n) <= (#n >= 8 and 2 or 1) then return n end
+  end
+  return nil
+end
+local function warn_setting_names(t, where)
+  if type(t) ~= "table" then return end
+  for k in pairs(t) do
+    local n = near_setting(k)
+    if n and rawget(t, n) == nil then print(string.format(__T("注意: %s の「%s」は使われません。「%s」のことですか?"), where, k, n)) end
+  end
+end
+
 function __hopla_start()
+  if __project then warn_setting_names(__project, "project.lua") elseif type(config) == "table" then warn_setting_names(config, "config") end
   if engine_globals then   -- main.lua で書いた関数だけを見る
     local mine = {}
     for k, v in pairs(_G) do if not engine_globals[k] and type(v) == "function" then mine[k] = v end end

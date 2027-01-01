@@ -464,6 +464,7 @@ return {
     ["プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"] = "Make a fonts folder in the project and put .ttf / .otf files in it to choose them here",
     ["フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"] = "Up to %d fonts can be used: %s (one per file and font_pixel / font_base size. The same one can be reused any number of times)",
     ["model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"] = "The 5th value of model as a table is {width, height, depth} numbers (e.g. {1, 4, 1})",
+    ["注意: %s の「%s」は使われません。「%s」のことですか?"] = "Note: in %s, \"%s\" is not used. Did you mean \"%s\"?",
   },
   help = {
     start = [==[
