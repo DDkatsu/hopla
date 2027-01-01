@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
@@ -54,7 +55,9 @@ static int embedded = 0;                // エディタの中で動かしてい�
 static int stopRequested = 0;
 
 typedef struct { char *path; Texture2D tex; } TexEntry;
-typedef struct { char *path; Sound snd; } SndEntry;
+// 同じ効果音を続けて鳴らしても前の音が切れないよう、音の中身を分けあう「声」(LoadSoundAlias) を持つ
+#define SND_VOICES 8
+typedef struct { char *path; Sound snd; Sound voice[SND_VOICES]; int voices, next; } SndEntry;
 static TexEntry *texs = NULL; static int texCount = 0, texCap = 0;
 static SndEntry *snds = NULL; static int sndCount = 0, sndCap = 0;
 static Music curMusic; static int musicLoaded = 0; static char musicPath[1024] = "";
@@ -66,6 +69,7 @@ static char tkOut[1024];                       // テストの結果を書くフ
 static bool tk_key(int k, int which);          // which 0: 押している 1: 押した瞬間 2: 離した瞬間
 static bool tk_mouse(int button, int which, float *mx, float *my);
 static void tk_log(const char *s);
+static bool tkSkipDraw = false;   // 自動テストの speed で、このフレームを描かない
 static void tk_error(const char *msg);
 
 // print() のログ
@@ -310,6 +314,7 @@ static Sound *getSound(lua_State *l, const char *path) {
     if (s.frameCount == 0) luaL_error(l, T("音 \"%s\" を読み込めません (wav / ogg / mp3 を使ってください)"), path);
     if (sndCount == sndCap) { sndCap = sndCap ? sndCap * 2 : 32; snds = realloc(snds, sizeof(SndEntry) * sndCap); }
     snds[sndCount].path = strdup(path); snds[sndCount].snd = s;
+    snds[sndCount].voices = 0; snds[sndCount].next = 0;
     return &snds[sndCount++].snd;
 }
 
@@ -320,7 +325,10 @@ static void stopMusicInternal(void) {
 static void unloadAssets(void) {
     for (int i = 0; i < texCount; i++) { UnloadTexture(texs[i].tex); free(texs[i].path); }
     texCount = 0;
-    for (int i = 0; i < sndCount; i++) { UnloadSound(snds[i].snd); free(snds[i].path); }
+    for (int i = 0; i < sndCount; i++) {
+        for (int v = 0; v < snds[i].voices; v++) UnloadSoundAlias(snds[i].voice[v]);   // 声を先に
+        UnloadSound(snds[i].snd); free(snds[i].path);
+    }
     sndCount = 0;
     stopMusicInternal();
 }
@@ -764,8 +772,19 @@ static int l_mouse_pressed(lua_State *l) { int b = mouseFromName(l, 1); lua_push
 static int l_sound(lua_State *l) {
     // 音を出す装置が無いPC (スピーカー無しなど) では、止めずに何もしない
     if (!IsAudioDeviceReady()) { const char *p = luaL_checkstring(l, 1); assetCheck(l, T("音"), p); if (!FileExists(gamePath(p))) missingAsset(l, T("音 \"%s\" が見つかりません"), p, "sounds", SND_EXTS); return 0; }
-    Sound *s = getSound(l, luaL_checkstring(l, 1));
-    SetSoundVolume(*s, (float)luaL_optnumber(l, 2, 1));
+    float vol = (float)luaL_optnumber(l, 2, 1), pitch = (float)luaL_optnumber(l, 3, 1);
+    if (!(vol >= 0)) vol = 0;   // NaN も 0 に
+    if (!(pitch > 0.1f)) pitch = 0.1f; if (pitch > 4) pitch = 4;
+    Sound *base = getSound(l, luaL_checkstring(l, 1));
+    SndEntry *e = (SndEntry *)((char *)base - offsetof(SndEntry, snd));
+    // 鳴っていない声を探す。無ければ声を足す (8 つまで)。それも一杯なら一番古い声を鳴らし直す
+    Sound *s = NULL;
+    if (!IsSoundPlaying(e->snd)) s = &e->snd;
+    for (int v = 0; !s && v < e->voices; v++) if (!IsSoundPlaying(e->voice[v])) s = &e->voice[v];
+    if (!s && e->voices < SND_VOICES) { e->voice[e->voices] = LoadSoundAlias(e->snd); s = &e->voice[e->voices++]; }
+    if (!s) { s = e->next == 0 ? &e->snd : &e->voice[e->next - 1]; e->next = (e->next + 1) % (e->voices + 1); }
+    SetSoundVolume(*s, vol);
+    SetSoundPitch(*s, pitch);
     PlaySound(*s);
     return 0;
 }
@@ -968,6 +987,82 @@ static int callGlobal(const char *name, int nargs) {
     return 1;
 }
 
+// ---- ギザギザを減らす (config.antialias = true) ----
+// ゲームの絵は gameRT (RenderTexture) に描くので、窓の MSAA は効かない。パソコン版 (OpenGL 3.3) では
+// 多重サンプルの描き先 (FBO) に描いて、フレームの終わりに gameRT へ写す。ブラウザ・Android (ES2) では何もしない
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__) && !defined(HOPLA_IOS)
+#if defined(_WIN32)
+#define MS_API __stdcall
+#define MS_WEAK
+#else
+#define MS_API
+#define MS_WEAK __attribute__((weak))
+#endif
+// raylib の中の glad が持つ OpenGL の関数 (GL 3.3 で作った時だけある。無い時は NULL)
+extern MS_WEAK void (MS_API *glad_glGenFramebuffers)(int, unsigned *);
+extern MS_WEAK void (MS_API *glad_glDeleteFramebuffers)(int, const unsigned *);
+extern MS_WEAK void (MS_API *glad_glBindFramebuffer)(unsigned, unsigned);
+extern MS_WEAK void (MS_API *glad_glGenRenderbuffers)(int, unsigned *);
+extern MS_WEAK void (MS_API *glad_glDeleteRenderbuffers)(int, const unsigned *);
+extern MS_WEAK void (MS_API *glad_glBindRenderbuffer)(unsigned, unsigned);
+extern MS_WEAK void (MS_API *glad_glRenderbufferStorageMultisample)(unsigned, int, unsigned, int, int);
+extern MS_WEAK void (MS_API *glad_glFramebufferRenderbuffer)(unsigned, unsigned, unsigned, unsigned);
+extern MS_WEAK unsigned (MS_API *glad_glCheckFramebufferStatus)(unsigned);
+extern MS_WEAK void (MS_API *glad_glBlitFramebuffer)(int, int, int, int, int, int, int, int, unsigned, unsigned);
+extern MS_WEAK void (MS_API *glad_glGetIntegerv)(unsigned, int *);
+static unsigned msFbo = 0, msColor = 0, msDepth = 0; static int msW = 0, msH = 0;
+static void msaaFree(void) {
+    if (msFbo) glad_glDeleteFramebuffers(1, &msFbo);
+    if (msColor) glad_glDeleteRenderbuffers(1, &msColor);
+    if (msDepth) glad_glDeleteRenderbuffers(1, &msDepth);
+    msFbo = msColor = msDepth = 0; msW = msH = 0;
+}
+static void msaaSetup(int on, int w, int h) {
+    if (!on) { msaaFree(); return; }
+    if (msFbo && msW == w && msH == h) return;
+    msaaFree();
+    if (rlGetVersion() < RL_OPENGL_33 || rlGetVersion() == RL_OPENGL_ES_20) return;
+#if !defined(_WIN32)
+    if (!&glad_glBlitFramebuffer || !&glad_glRenderbufferStorageMultisample || !&glad_glGetIntegerv) return;   // GL 3.3 でない raylib
+#endif
+    if (!glad_glBlitFramebuffer || !glad_glRenderbufferStorageMultisample || !glad_glGetIntegerv) return;
+    int maxS = 0; glad_glGetIntegerv(0x8D57 /* GL_MAX_SAMPLES */, &maxS);
+    int samples = maxS < 4 ? maxS : 4;
+    if (samples < 2) return;
+    glad_glGenFramebuffers(1, &msFbo);
+    glad_glBindFramebuffer(0x8D40, msFbo);
+    glad_glGenRenderbuffers(1, &msColor);
+    glad_glBindRenderbuffer(0x8D41, msColor);
+    glad_glRenderbufferStorageMultisample(0x8D41, samples, 0x8058 /* RGBA8 */, w, h);
+    glad_glFramebufferRenderbuffer(0x8D40, 0x8CE0, 0x8D41, msColor);
+    glad_glGenRenderbuffers(1, &msDepth);
+    glad_glBindRenderbuffer(0x8D41, msDepth);
+    glad_glRenderbufferStorageMultisample(0x8D41, samples, 0x88F0 /* DEPTH24_STENCIL8 */, w, h);
+    glad_glFramebufferRenderbuffer(0x8D40, 0x821A, 0x8D41, msDepth);
+    int ok = glad_glCheckFramebufferStatus(0x8D40) == 0x8CD5;
+    glad_glBindRenderbuffer(0x8D41, 0);
+    glad_glBindFramebuffer(0x8D40, 0);
+    if (!ok) { msaaFree(); return; }
+    msW = w; msH = h;
+}
+// BeginTextureMode(gameRT) のすぐあと: 描き先を多重サンプルの方へ
+static void msaaBegin(void) { if (msFbo) glad_glBindFramebuffer(0x8D40, msFbo); }
+// EndTextureMode() の前: 描いた絵を gameRT へ写す
+static void msaaEnd(unsigned rtId) {
+    if (!msFbo) return;
+    rlDrawRenderBatchActive();
+    glad_glBindFramebuffer(0x8CA8 /* READ */, msFbo);
+    glad_glBindFramebuffer(0x8CA9 /* DRAW */, rtId);
+    glad_glBlitFramebuffer(0, 0, msW, msH, 0, 0, msW, msH, 0x4000 /* COLOR */, 0x2600 /* NEAREST */);
+    glad_glBindFramebuffer(0x8D40, rtId);
+}
+#else
+static void msaaSetup(int on, int w, int h) { (void)on; (void)w; (void)h; }
+static void msaaBegin(void) { }
+static void msaaEnd(unsigned rtId) { (void)rtId; }
+static void msaaFree(void) { }
+#endif
+
 // ------------------------------------------------------------
 // ゲームの読み込み
 // ------------------------------------------------------------
@@ -1105,6 +1200,7 @@ static void loadGame(int firstTime) {
 
     // config = { width, height, title, background, fps }
     int w = 800, h = 600, fps = 60; char title[256] = "Hopla Game";
+    int wantAA = 0;
     bgColor = (Color){ 20, 20, 30, 255 };
     lua_getglobal(L, "config");
     if (lua_istable(L, -1)) {
@@ -1114,6 +1210,9 @@ static void loadGame(int firstTime) {
             const char *tp = lua_tostring(L, -1);
             padMode = strcmp(tp, "on") == 0 ? 1 : strcmp(tp, "off") == 0 ? 2 : 0;
         } else padMode = 0;
+        lua_pop(L, 1);
+        lua_getfield(L, -1, "antialias");
+        wantAA = lua_toboolean(L, -1);
         lua_pop(L, 1);
         lua_getfield(L, -1, "title");
         if (lua_isstring(L, -1)) snprintf(title, sizeof title, "%s", lua_tostring(L, -1));
@@ -1136,6 +1235,7 @@ static void loadGame(int firstTime) {
         rtReady = 1;
     }
     gw = w; gh = h;
+    msaaSetup(wantAA, w, h);
 #if defined(__EMSCRIPTEN__)
     EM_ASM({ document.title = UTF8ToString($0); }, title);
     if (0) {
@@ -1430,7 +1530,9 @@ int game_frame(void) {
     }
 
     if (hasError && IsCursorHidden()) EnableCursor();   // mouse_lock 中にエラーになってもマウスを戻す
+    if (tkSkipDraw && !hasError) return 1;   // 自動テストの speed: このフレームは描かない
     BeginTextureMode(gameRT);
+    if (!hasError) msaaBegin();
     if (hasError) drawErrorScreen();
     else {
         ClearBackground(bgColor);
@@ -1441,6 +1543,7 @@ int game_frame(void) {
         fx_end_shake();
         fx_end_frame();
         fx_alpha = 1;
+        msaaEnd(gameRT.id);
     }
     drawLog();
     EndTextureMode();
@@ -1466,6 +1569,7 @@ int game_frame(void) {
 void game_end(void) {
     if (splashOn) { splashOn = 0; if (splashIcon.id) { UnloadTexture(splashIcon); splashIcon.id = 0; } }
     if (L) { lua_close(L); L = NULL; }
+    msaaFree();
     fx_reset();
     three_reset();
     physics_reset();
@@ -1608,10 +1712,15 @@ int run_game(const char *dir) {
 //   spec.lua の例:
 //     return { seconds = 3, out = "C:/tmp/hopla-test",
 //              input = { { at = 0.5, key = "left", hold = 0.2 }, { at = 1, x = 300, y = 200 } },
-//              shots = { 1, 2.5 }, probe = "return find('Player').x" }
+//              shots = { 1, 2.5 }, probe = "return find('Player').x",
+//              speed = 8,   -- 8 フレームに 1 回だけ描いて速く進める (ゲームの時間と update はそのまま)
+//              bot = function(t, frame) if t > 1 then bot_key("right") end end }   -- 毎フレーム update の前に呼ぶ
+//   bot はゲームの中で動くので、find や自分のグローバル変数が使える (spec の local 変数は使えない)。
+//   文字 (Lua のコード) でも書ける: bot = "bot_key('space')"。中では bot_key(名前) と bot_mouse(x, y [, 押す]) が使える
 //   out のフォルダに log.txt (print) / error.txt / state.txt (オブジェクト) / probe.txt / shot1.png... / done.txt
 // ------------------------------------------------------------
-#define TK_MAX 128
+#define TK_MAX 4096   // input の数の上限 (前は 128)
+#define TK_MAX_SECONDS 1800   // 動かす長さの上限 (前は 120 秒)
 typedef struct { double t0, t1; int key; int button; float x, y; } TkEvent;
 static TkEvent tkEv[TK_MAX]; static int tkCount = 0;
 static bool tkNow[512], tkPrev[512];
@@ -1659,6 +1768,60 @@ static void tkInputUpdate(void) {
 }
 
 static double tkShots[16]; static int tkShotCount = 0;
+static int tkSpeed = 1;
+static char *tkBot = NULL; static size_t tkBotLen = 0; static int tkBotIsCode = 0;   // bot (バイトコードか Lua の文字)
+static int tkBotWriter(lua_State *l, const void *p, size_t sz, void *ud) {
+    (void)l; (void)ud;
+    char *b = realloc(tkBot, tkBotLen + sz + 1);
+    if (!b) return 1;
+    memcpy(b + tkBotLen, p, sz); tkBot = b; tkBotLen += sz; tkBot[tkBotLen] = 0;
+    return 0;
+}
+static int tkDumpBot(lua_State *l) {
+    free(tkBot); tkBot = NULL; tkBotLen = 0; tkBotIsCode = 0;
+    lua_dump(l, tkBotWriter, NULL, 0);
+    return 0;
+}
+// bot_key("left") : このフレームだけ そのキーを押している
+static int l_bot_key(lua_State *l) {
+    int k = keyFromName(l, luaL_checkstring(l, 1));
+    if (k >= 0 && k < 512) tkNow[k] = true;
+    return 0;
+}
+// bot_mouse(x, y [, 押す]) : マウスをその場所へ (押す が true なら左ボタンを押している)
+static int l_bot_mouse(lua_State *l) {
+    tmX = (float)luaL_checknumber(l, 1); tmY = (float)luaL_checknumber(l, 2); tmUsed = true;
+    if (lua_toboolean(l, 3)) tmNow[0] = true;
+    return 0;
+}
+// 毎フレーム update の前に bot を呼ぶ (エラーはゲームのエラーと同じに扱う)
+static void tkRunBot(double t, int frame) {
+    if (!tkBot || !L || hasError) return;
+    lua_getglobal(L, "__tk_bot");
+    if (!lua_isfunction(L, -1)) {
+        lua_pop(L, 1);
+        lua_register(L, "bot_key", l_bot_key); lua_register(L, "bot_mouse", l_bot_mouse);
+        int st;
+        if (tkBotIsCode) {   // 文字のコード: function(t, frame) ... end として包む
+            size_t n = tkBotLen + 64; char *w = malloc(n);
+            snprintf(w, n, "local t, frame = ...\n%s", tkBot);
+            st = luaL_loadbufferx(L, w, strlen(w), "=bot", "t");
+            free(w);
+        } else st = luaL_loadbufferx(L, tkBot, tkBotLen, "=bot", "b");
+        if (st != LUA_OK) { setError(lua_tostring(L, -1)); lua_settop(L, 0); return; }
+        lua_pushglobaltable(L);
+        if (!lua_setupvalue(L, -2, 1)) lua_pop(L, 1);   // _ENV をゲームのグローバルに
+        lua_pushvalue(L, -1); lua_setglobal(L, "__tk_bot");
+    }
+    lua_pushnumber(L, t); lua_pushinteger(L, frame);
+    lua_pushcfunction(L, traceback); lua_insert(L, -4);
+    int base = lua_gettop(L) - 3;
+    watchBegin(5);
+    int st = lua_pcall(L, 2, 0, base);
+    watchEnd();
+    if (st != LUA_OK) setError(lua_tostring(L, -1));
+    lua_settop(L, 0);
+}
 static double tkSeconds = 3;
 static char tkProbe[8192];
 
@@ -1670,7 +1833,18 @@ static double tkNum(lua_State *l, int idx, const char *k, double def) {
 static int tkParse(lua_State *l) {
     luaL_checktype(l, 1, LUA_TTABLE);
     tkSeconds = tkNum(l, 1, "seconds", 3);
-    if (tkSeconds < 0.05) tkSeconds = 0.05; if (tkSeconds > 120) tkSeconds = 120;
+    if (tkSeconds < 0.05) tkSeconds = 0.05; if (tkSeconds > TK_MAX_SECONDS) tkSeconds = TK_MAX_SECONDS;
+    tkSpeed = (int)tkNum(l, 1, "speed", 1); if (tkSpeed < 1) tkSpeed = 1; if (tkSpeed > 64) tkSpeed = 64;
+    tkBotLen = 0;
+    lua_getfield(l, 1, "bot");
+    if (lua_isfunction(l, -1)) {   // 関数はバイトコードにしてゲームの中で読み直す (upvalue は _ENV だけ使える)
+        lua_pushcfunction(l, tkDumpBot); lua_insert(l, -2); lua_call(l, 1, 0);
+    } else if (lua_isstring(l, -1)) {
+        size_t n; const char *src = lua_tolstring(l, -1, &n);
+        char *b = malloc(n + 1); memcpy(b, src, n + 1); free(tkBot); tkBot = b; tkBotLen = n; tkBotIsCode = 1;
+        lua_pop(l, 1);
+    } else if (!lua_isnil(l, -1)) luaL_error(l, "bot must be a function or Lua code (a string)");
+    else lua_pop(l, 1);
     lua_getfield(l, 1, "out"); snprintf(tkOut, sizeof tkOut, "%s", luaL_checkstring(l, -1)); lua_pop(l, 1);
     lua_getfield(l, 1, "probe"); snprintf(tkProbe, sizeof tkProbe, "%s", lua_isstring(l, -1) ? lua_tostring(l, -1) : ""); lua_pop(l, 1);
     lua_getfield(l, 1, "input");
@@ -1793,6 +1967,11 @@ int run_game_test(const char *dir, const char *specPath) {
     for (int f = 0; f < frames; f++) {
         testClock = f / 60.0;
         tkInputUpdate();
+        tkRunBot(testClock, f);
+        // speed: N フレームに 1 回だけ描く (画面写真を撮るフレームと最後のフレームは必ず描く)
+        bool shotSoon = f == frames - 1;
+        for (int s2 = 0; s2 < tkShotCount; s2++) if (!shotDone[s2] && testClock + 1.0 / 60 >= tkShots[s2] - 1e-6) shotSoon = true;
+        tkSkipDraw = tkSpeed > 1 && !shotSoon && (f % tkSpeed) != 0;
         if (!game_frame()) { quitEarly = 1; break; }
         for (int s = 0; s < tkShotCount; s++)
             if (!shotDone[s] && testClock + 1.0 / 60 >= tkShots[s] - 1e-6) { shotDone[s] = true; tkShot(++shotN); }
@@ -1817,6 +1996,8 @@ int run_game_test(const char *dir, const char *specPath) {
     }
     tkWrite("done.txt", TextFormat("frames=%d seconds=%.2f shots=%d quit=%d error=%d", (int)(testClock * 60 + 0.5), testClock, shotN, quitEarly, hasError));
     if (tkLogFile) { fclose(tkLogFile); tkLogFile = NULL; }
+    tkSkipDraw = false;
+    free(tkBot); tkBot = NULL; tkBotLen = 0;
     game_end();
     font_free();
     CloseWindow();
