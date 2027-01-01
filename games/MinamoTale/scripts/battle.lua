@@ -152,10 +152,12 @@ local function hit_foe(f, d, color)
   f.hp = math.max(0, f.hp - d)
   shake_foe[f] = 0.3
   hit_flash(f, color or "white", 0.15)
-  float_text(tostring(d), f.x + f.w / 2, f.y + f.h / 2 - 40, "#FFE066", 44)
+  float_text(tostring(d), f.x + f.w / 2, f.y - 24, "#FFE066", 44)   -- 数字は敵の絵の上に (顔に重ならないように)
   if f.hp <= 0 then
-    particles(f.x + f.w / 2, f.y + f.h / 2, "smoke")
-    tween(f, { alpha = 0 }, 0.4)
+    -- 倒れた敵は白く光って、光の粒になって消える (前の灰色の煙は灰色の円のかたまりに見えた)
+    particles(f.x + f.w / 2, f.y + f.h / 2, "hit")
+    particles(f.x + f.w / 2, f.y + f.h / 2, "magic", { "#FFFFFF", "#FFF3B0", "#BFEFFF" }, 20)
+    dissolve(f, 0.5)
   end
 end
 
