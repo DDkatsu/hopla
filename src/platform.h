@@ -29,4 +29,6 @@ void plat_copy_text(const char *text);                        // クリップボ
 #include <stddef.h>
 int plat_write_file(const char *path, const void *data, size_t len);
 int plat_write_text(const char *path, const char *text);
+// 別スレッドで ms ごとに fn を呼ぶ (1 回だけ呼ぶ)。作れない環境 (ブラウザ) では 0
+int plat_ticker(void (*fn)(void), int ms);
 #endif

@@ -448,6 +448,7 @@ return {
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Setzt den Klick- und Trefferbereich (Breite und Höhe) auf die Größe des aktuellen Texts zurück",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Hinweis: In %s wird \"%s\" nie aufgerufen. Meintest du \"%s\"?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Hinweis: %s scheint nicht als UTF-8 gespeichert zu sein (z. B. ANSI oder Shift-JIS), daher werden Umlaute als \"?\" angezeigt. Im Editor (Notepad) mit \"Speichern unter\" die Codierung \"UTF-8\" wählen.",
+    ["ループが終わらず、ゲームが止まっています"] = "Die Schleife endet nie, daher hängt das Spiel",
   },
   help = {
     start = [==[
@@ -1170,6 +1171,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     plus_string = { "+ wurde mit Text verwendet", "In Lua addiert + nur Zahlen. Text und Zahl lassen sich nicht mit + verbinden, wie in \"Punkte: \" + score.", "Text verbindest du mit ..: \"Punkte: \" .. score. Wolltest du Zahlen addieren, prüfe, ob sich Text eingeschlichen hat (tonumber wandelt Text in eine Zahl um)." },
     random_empty = { "Der Bereich von random ist vertauscht", "In random(a, b) ist a größer als b (z. B. random(10, 1)), also gibt es keine Zahl zur Auswahl.", "Schreibe die kleinere Zahl zuerst: random(1, 10). Bei Variablen prüfe, dass a nicht größer als b wird." },
     method_global = { "{name} wird nicht mit : aufgerufen", "Du hast obj:{name}(...) geschrieben, aber {name} ist ein normaler Befehl, keine Funktion im Objekt.", "Übergib das Objekt als ersten Wert: {name}(obj) statt obj:{name}()." },
+    endless_loop = { "Diese Schleife endet nie", "Eine while- oder repeat-Schleife lief 5 Sekunden lang weiter, daher wurde das Spiel angehalten (sonst würde das Fenster einfrieren).", "Prüfe, ob sich die Variable der Bedingung in der Schleife ändert (z. B. x = x + 1 in while x < 10 do). Bewegungen, die jedes Bild ein Stück weitergehen sollen, gehören in update(dt) statt in eine Schleife." },
     user_error = { "Dein Skript hat mit error angehalten", "", "Ein error(\"...\") (oder assert) aus deinem Skript wurde aufgerufen. Der Text oben ist die Meldung, die du selbst geschrieben hast. Wenn du hier nicht anhalten wolltest, prüfe die Bedingung und die Werte direkt vor dieser Zeile." },
     engine = { "Ein Spielbefehl hat ein Problem gemeldet", "", "Lies die Meldung und prüfe den Dateinamen oder den Wert. Pfade zu Bildern und Sounds schreibst du vom Projektordner aus (z. B. images/player.png)." },
   },

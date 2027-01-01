@@ -448,6 +448,7 @@ return {
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Volta a área de clique e de colisão (largura e altura) ao tamanho do texto atual",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Aviso: em %s, \"%s\" nunca é chamada. Você quis dizer \"%s\"?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Aviso: %s parece estar salvo em uma codificação diferente de UTF-8 (como ANSI ou Shift-JIS), então letras como ç ou ã aparecem como \"?\". No Bloco de Notas, use \"Salvar como\" e escolha a codificação \"UTF-8\".",
+    ["ループが終わらず、ゲームが止まっています"] = "O laço nunca termina, então o jogo está travado",
   },
   help = {
     start = [==[
@@ -1170,6 +1171,7 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     plus_string = { "+ foi usado com texto", "Em Lua, + só soma números. Não dá para juntar texto e número com +, como em \"Pontos: \" + score.", "Use .. para juntar texto: \"Pontos: \" .. score. Se a ideia era somar números, veja se não entrou texto (tonumber converte texto em número)." },
     random_empty = { "O intervalo de random está invertido", "Em random(a, b), a é maior que b (ex.: random(10, 1)), então não há número para escolher.", "Coloque o número menor primeiro: random(1, 10). Se usa variáveis, confira se a não passa de b." },
     method_global = { "{name} não é chamado com :", "Você escreveu obj:{name}(...), mas {name} é um comando normal, não uma função dentro do objeto.", "Passe o objeto como primeiro valor: {name}(obj) em vez de obj:{name}()." },
+    endless_loop = { "Este laço nunca termina", "Um laço while ou repeat continuou rodando por 5 segundos, então o jogo foi parado (senão a janela travaria).", "Verifique se a variável da condição muda dentro do laço (por exemplo x = x + 1 dentro de while x < 10 do). Para um movimento que avança um pouco a cada quadro, escreva em update(dt) em vez de um laço." },
     user_error = { "Seu script parou com error", "", "Um error(\"...\") (ou assert) escrito no seu script foi chamado. O texto acima é a mensagem que você escreveu. Se não queria parar aqui, confira a condição e os valores logo antes dessa linha." },
     engine = { "Um comando do jogo informou um problema", "", "Leia a mensagem e confira o nome do arquivo ou o valor. Escreva os caminhos de imagens e sons a partir da pasta do projeto (ex.: images/player.png)." },
   },

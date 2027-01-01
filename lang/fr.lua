@@ -448,6 +448,7 @@ return {
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Remet la zone de clic et de collision (largeur et hauteur) à la taille du texte actuel",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Attention : dans %s, « %s » n'est jamais appelée. Vouliez-vous dire « %s » ?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Attention : %s semble enregistré dans un encodage autre que UTF-8 (ANSI, Shift-JIS…), donc les lettres accentuées s'affichent en « ? ». Dans le Bloc-notes, utilisez « Enregistrer sous » et choisissez l'encodage « UTF-8 ».",
+    ["ループが終わらず、ゲームが止まっています"] = "La boucle ne se termine jamais, le jeu est donc figé",
   },
   help = {
     start = [==[
@@ -1170,6 +1171,7 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     plus_string = { "+ a été utilisé avec du texte", "En Lua, + additionne seulement des nombres. On ne peut pas joindre du texte et un nombre avec +, comme dans \"Score : \" + score.", "Utilisez .. pour joindre du texte : \"Score : \" .. score. Si vous vouliez additionner des nombres, vérifiez qu'aucun texte ne s'est glissé (tonumber convertit le texte en nombre)." },
     random_empty = { "L'intervalle de random est inversé", "Dans random(a, b), a est plus grand que b (ex. random(10, 1)) : il n'y a aucun nombre à choisir.", "Mettez le plus petit nombre en premier : random(1, 10). Avec des variables, vérifiez que a ne dépasse pas b." },
     method_global = { "{name} ne s'appelle pas avec :", "Vous avez écrit obj:{name}(...), mais {name} est une commande normale, pas une fonction de l'objet.", "Passez l'objet en premier : {name}(obj) au lieu de obj:{name}()." },
+    endless_loop = { "Cette boucle ne se termine jamais", "Une boucle while ou repeat a tourné pendant 5 secondes, le jeu a donc été arrêté (sinon la fenêtre se figerait).", "Vérifiez que la variable de la condition change dans la boucle (par exemple x = x + 1 dans while x < 10 do). Pour un mouvement qui avance un peu à chaque image, écrivez-le dans update(dt) plutôt que dans une boucle." },
     user_error = { "Votre script s'est arrêté avec error", "", "Un error(\"...\") (ou assert) écrit dans votre script a été appelé. Le texte ci-dessus est le message que vous avez écrit. Si vous ne vouliez pas vous arrêter ici, vérifiez la condition et les valeurs juste avant cette ligne." },
     engine = { "Une commande du jeu a signalé un problème", "", "Lisez le message et vérifiez le nom du fichier ou la valeur. Écrivez les chemins des images et des sons depuis le dossier du projet (ex. images/player.png)." },
   },

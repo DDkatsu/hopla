@@ -394,3 +394,34 @@ int plat_write_file(const char *path, const void *data, size_t len) {
 }
 
 int plat_write_text(const char *path, const char *text) { return plat_write_file(path, text, text ? strlen(text) : 0); }
+
+// ---- 見張り用の小さなスレッド: ms ごとに fn を呼ぶ (終わらないループの見張り) ----
+static void (*tickFn)(void); static int tickMs;
+#if defined(_WIN32)
+static DWORD WINAPI tickMain(LPVOID a) { (void)a; for (;;) { Sleep((DWORD)tickMs); tickFn(); } return 0; }
+int plat_ticker(void (*fn)(void), int ms) {
+    tickFn = fn; tickMs = ms;
+    HANDLE h = CreateThread(NULL, 0, tickMain, NULL, 0, NULL);
+    if (!h) return 0;
+    CloseHandle(h);
+    return 1;
+}
+#elif defined(__EMSCRIPTEN__)
+int plat_ticker(void (*fn)(void), int ms) { (void)fn; (void)ms; return 0; }   // ブラウザは別スレッドなし
+#else
+#include <pthread.h>
+#include <time.h>
+static void *tickMain(void *a) {
+    (void)a;
+    struct timespec ts = { tickMs / 1000, (long)(tickMs % 1000) * 1000000L };
+    for (;;) { nanosleep(&ts, NULL); tickFn(); }
+    return NULL;
+}
+int plat_ticker(void (*fn)(void), int ms) {
+    tickFn = fn; tickMs = ms;
+    pthread_t t;
+    if (pthread_create(&t, NULL, tickMain, NULL) != 0) return 0;
+    pthread_detach(t);
+    return 1;
+}
+#endif

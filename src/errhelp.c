@@ -282,7 +282,8 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     #define ID(x) snprintf(e->id, sizeof e->id, "%s", x)
     #define HAS(x) (strstr(m, x) != NULL)
     char wide[8];
-    if (e->code[0] && findWide(e->code, wide, sizeof wide) && (HAS("unexpected symbol") || HAS("expected near") || HAS("malformed"))) {
+    if (HAS(T("ループが終わらず、ゲームが止まっています")) || HAS("loop never ends")) ID("endless_loop");
+    else if (e->code[0] && findWide(e->code, wide, sizeof wide) && (HAS("unexpected symbol") || HAS("expected near") || HAS("malformed"))) {
         ID("fullwidth");
         if (strcmp(wide, "\xE3\x80\x80") == 0) snprintf(e->name, sizeof e->name, "%s", T("全角スペース"));
         else snprintf(e->name, sizeof e->name, "%s", wide);

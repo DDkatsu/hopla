@@ -44,6 +44,7 @@ CASES = [
     ("function update() return 1 x = 2 end", "written after return"),
     ("function update() if x > 1 x = 0 end end", "then is missing"),
     ("function update() x += 1 end", "Lua has no +="),
+    ("x = 0\nfunction update() while x < 10 do end end", "This loop never ends"),
 ]
 
 def main():

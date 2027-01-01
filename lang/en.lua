@@ -448,6 +448,7 @@ return {
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Resets the click and hit area (width and height) to the size of the current text",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Note: in %s, \"%s\" is never called. Did you mean \"%s\"?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Note: %s seems to be saved in an encoding other than UTF-8 (such as Shift-JIS), so non-English letters show as \"?\". In Notepad, use \"Save As\" and set Encoding to \"UTF-8\".",
+    ["ループが終わらず、ゲームが止まっています"] = "The loop never ends, so the game is frozen",
   },
   help = {
     start = [==[
@@ -1170,6 +1171,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     plus_string = { "+ was used with text", "In Lua, + only adds numbers. You cannot join text and a number with +, as in \"Score: \" + score.", "Use .. to join text: \"Score: \" .. score. If you meant to add numbers, check that no text got in (tonumber converts text to a number)." },
     random_empty = { "The random range is reversed", "In random(a, b), a is larger than b (e.g. random(10, 1)), so there is no number to pick.", "Put the smaller number first: random(1, 10). If you use variables, check that a does not go over b." },
     method_global = { "{name} is not called with :", "You wrote obj:{name}(...), but {name} is a regular command, not a function inside the object.", "Pass the object as the first value: {name}(obj) instead of obj:{name}()." },
+    endless_loop = { "This loop never ends", "A while or repeat loop kept running for 5 seconds, so the game was stopped (otherwise the window would freeze).", "Check that the variable in the loop condition changes inside the loop (for example x = x + 1 inside while x < 10 do). For movement that should advance a little each frame, write it in update(dt) instead of a loop." },
     user_error = { "Your script stopped with error", "", "An error(\"...\") (or assert) written in your script was called. The text above is the message you wrote. If you did not mean to stop here, check the condition and the values just before that line." },
     engine = { "A game command reported a problem", "", "Read the message and check the file name or value. Write image and sound paths from the project folder (e.g. images/player.png)." },
   },

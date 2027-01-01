@@ -448,6 +448,7 @@ return {
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Devuelve el área de clic y de choque (ancho y alto) al tamaño del texto actual",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Aviso: en %s, \"%s\" nunca se llama. ¿Querías decir \"%s\"?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Aviso: %s parece estar guardado con una codificación distinta de UTF-8 (como ANSI o Shift-JIS), así que letras como ñ o á se ven como \"?\". En el Bloc de notas, usa \"Guardar como\" y elige la codificación \"UTF-8\".",
+    ["ループが終わらず、ゲームが止まっています"] = "El bucle nunca termina, así que el juego está congelado",
   },
   help = {
     start = [==[
@@ -1170,6 +1171,7 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     plus_string = { "Se usó + con texto", "En Lua, + solo suma números. No se puede unir texto y un número con +, como en \"Puntos: \" + score.", "Usa .. para unir texto: \"Puntos: \" .. score. Si querías sumar números, comprueba que no se haya colado texto (tonumber convierte texto en número)." },
     random_empty = { "El rango de random está al revés", "En random(a, b), a es mayor que b (p. ej. random(10, 1)), así que no hay ningún número que elegir.", "Pon primero el número menor: random(1, 10). Si usas variables, comprueba que a no supere a b." },
     method_global = { "{name} no se llama con :", "Escribiste obj:{name}(...), pero {name} es un comando normal, no una función dentro del objeto.", "Pasa el objeto como primer valor: {name}(obj) en lugar de obj:{name}()." },
+    endless_loop = { "Este bucle nunca termina", "Un bucle while o repeat siguió ejecutándose durante 5 segundos, así que el juego se detuvo (si no, la ventana se congelaría).", "Comprueba que la variable de la condición cambie dentro del bucle (por ejemplo x = x + 1 dentro de while x < 10 do). Para un movimiento que avanza un poco en cada fotograma, escríbelo en update(dt) en lugar de un bucle." },
     user_error = { "Tu script se detuvo con error", "", "Se llamó a un error(\"...\") (o assert) escrito en tu script. El texto de arriba es el mensaje que escribiste. Si no querías detenerte aquí, revisa la condición y los valores justo antes de esa línea." },
     engine = { "Una orden del juego informó de un problema", "", "Lee el mensaje y revisa el nombre del archivo o el valor. Escribe las rutas de imágenes y sonidos desde la carpeta del proyecto (p. ej. images/player.png)." },
   },

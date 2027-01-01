@@ -920,6 +920,36 @@ static int traceback(lua_State *l) {
     return 1;
 }
 
+// 終わらないループの見張り: スクリプトが 1 回の呼び出し (update・draw・start など) の中で
+// 長く動き続けたら、その行でエラーにして止める (前はゲームの窓が固まり、閉じるしかなかった)。
+// ふだんはフックを付けない (付けると Lua が 2〜3 倍遅くなる)。別スレッドが時間を見て、
+// 長すぎた時だけ lua_sethook で付ける (lua_sethook は別のところから呼んでよい作り)。
+// 注意: 付けるのは L (いつもの流れ) だけなので、自分で作った coroutine の中のループは止められない
+static volatile int watchDepth = 0, watchArmed = 0; static volatile double watchT0 = 0, watchLimit = 5;
+static void watchHook(lua_State *l, lua_Debug *ar) {
+    (void)ar;
+    lua_sethook(l, NULL, 0, 0);
+    watchArmed = 0;
+    if (watchDepth > 0 && GetTime() - watchT0 > watchLimit) {
+        luaL_where(l, 0);   // フックの中では 0 が今動いている関数 (ループのある行)
+        lua_pushstring(l, T("ループが終わらず、ゲームが止まっています"));
+        lua_concat(l, 2);
+        lua_error(l);
+    }
+}
+static void watchTick(void) {   // 別スレッドから 0.25 秒ごと
+    lua_State *l = L;
+    if (l && watchDepth > 0 && !watchArmed && GetTime() - watchT0 > watchLimit) {
+        watchArmed = 1;
+        lua_sethook(l, watchHook, LUA_MASKCOUNT, 1);
+    }
+}
+static void watchBegin(double limit) {
+    static int started = 0;
+    if (!started) { started = 1; plat_ticker(watchTick, 250); }
+    if (watchDepth++ == 0) { watchT0 = GetTime(); watchLimit = limit; }
+}
+static void watchEnd(void) { if (watchDepth > 0) watchDepth--; }
 static int callGlobal(const char *name, int nargs) {
     // スタック: 引数 nargs 個
     if (hasError || !L) { lua_settop(L, 0); return 0; }
@@ -929,7 +959,10 @@ static int callGlobal(const char *name, int nargs) {
     lua_pushcfunction(L, traceback);
     lua_insert(L, -(nargs + 2));
     int base = lua_gettop(L) - nargs - 1;
-    if (lua_pcall(L, nargs, 0, base) != LUA_OK) { setError(lua_tostring(L, -1)); lua_settop(L, 0); return 0; }
+    watchBegin(strcmp(name, "__hopla_start") == 0 ? 10 : 5);   // 始めは画像などの読み込みもあるので長めに
+    int st = lua_pcall(L, nargs, 0, base);
+    watchEnd();
+    if (st != LUA_OK) { setError(lua_tostring(L, -1)); lua_settop(L, 0); return 0; }
     lua_remove(L, base);
     return 1;
 }
@@ -1026,6 +1059,7 @@ static void loadGame(int firstTime) {
     hasError = 0; errMsg[0] = 0; quitRequested = 0;
 
     L = luaL_newstate();
+    watchDepth = 0; watchArmed = 0;
     luaL_openlibs(L);
     for (const luaL_Reg *r = api; r->name; r++) { lua_pushcfunction(L, r->func); lua_setglobal(L, r->name); }
     fx_reset();
@@ -1063,7 +1097,8 @@ static void loadGame(int firstTime) {
         encodingCheck("main.lua", src);
         int st = luaL_loadbufferx(L, src ? src : "", src ? strlen(src) : 0, "@main.lua", "t");
         if (src) UnloadFileText(src);
-        if (st != LUA_OK || lua_pcall(L, 0, 0, 1) != LUA_OK) setError(lua_tostring(L, -1));
+        if (st == LUA_OK) { watchBegin(10); st = lua_pcall(L, 0, 0, 1); watchEnd(); }
+        if (st != LUA_OK) setError(lua_tostring(L, -1));
         lua_settop(L, 0);
     }
 
