@@ -796,6 +796,8 @@ In draw ist alles zwischen begin_3d und end_3d die 3D-Welt. y zeigt nach oben un
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light ist die Richtung, aus der das Licht kommt, ambient die Helligkeit der dunklen Seiten. Nach glow_3d(true) leuchten Dinge in ihrer eigenen Farbe. cube lässt sich auch mit pitch und roll kippen.
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho ergibt eine Parallelansicht (für Puzzles und Simulationen von oben; Fernes schrumpft nicht). flat malt Farben ohne Lichtschattierung, outline zieht gleich dicke Linien um Objekte und an Kisten-Kanten.
 ## 2D-Formen
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -991,7 +993,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["net_players"] = "Gibt die Nummern aller im Raum zurück, die kleinste zuerst. Du bist dabei.",
     ["net_is_host"] = "true, wenn deine Nummer im Raum die kleinste ist. Für Dinge, die nur einer tun soll, etwa Gegner bewegen.",
     ["json_encode"] = "Macht aus einer Tabelle JSON-Text. json_decode macht das Umgekehrte und gibt nil zurück, wenn der Text nicht lesbar ist.",
-    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite. light ist die Richtung, aus der das Licht kommt {x, y, z} (wo die Sonne steht), ambient die Helligkeit der unbeleuchteten Seiten (0 bis 1, normal 0.58), light_color die Lichtfarbe. Für Nacht oder Sonnenuntergang.",
+    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite. light ist die Richtung, aus der das Licht kommt {x, y, z} (wo die Sonne steht), ambient die Helligkeit der unbeleuchteten Seiten (0 bis 1, normal 0.58), light_color die Lichtfarbe. Für Nacht oder Sonnenuntergang. ortho = 38 schaltet auf Parallelprojektion (Fernes bleibt gleich groß; die Zahl ist, wie viele Meter in die Bildschirmhöhe passen). flat = true malt die Farben ohne Lichtschattierung, und outline = 3 zieht gleich dicke Linien (Bildschirmpunkte) um Objekte und an Kisten-Kanten (Farbe outline_color, standardmäßig \"#161616\").",
     ["end_3d"] = "Beendet das Zeichnen der 3D-Welt. Immer zusammen mit begin_3d.",
     ["cube"] = "Zeichnet eine Kiste. x, y, z ist die Mitte; w, h, d sind Breite, Höhe und Tiefe. yaw dreht sie. Jede Seite hat eine eigene Helligkeit und wirkt dadurch räumlich. pitch kippt sie nach vorn/hinten, roll zur Seite (Dachschrägen, Umfallen). Die Reihenfolge ist wie bei model.",
     ["cube_line"] = "Zeichnet den Umriss einer Kiste.",

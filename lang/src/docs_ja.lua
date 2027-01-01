@@ -343,6 +343,8 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light は光が来る向き、ambient は暗い面の明るさです。glow_3d(true) のあとは光る物として色そのままで描きます。cube は pitch と roll でも傾けられます。
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho で平行投影になります (見下ろしのパズル・シミュレーションに。遠くの物も小さくならない)。flat は光の陰を付けない色そのままの塗り、outline は物のふちと箱の角に同じ太さの線です。
 ## 2D の形
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -538,7 +540,7 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     ["net_players"] = "部屋にいる人の番号の一覧を、小さい順に返します。自分も入ります。",
     ["net_is_host"] = "部屋の中で自分の番号が一番小さければ true。敵を動かすなど、1人だけがやる処理に使います。",
     ["json_encode"] = "表を JSON の文字にします。json_decode はその逆で、読めない時は nil を返します。",
-    ["begin_3d"] = "ここから 3D の世界を描きます。x, y, z はカメラの場所、yaw は左右の向き (0 で奥、増やすと右)、pitch は上下、roll はかたむき (度)。sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離}、fov は見える広さ、far は見える遠さです。 light は光が来る向き {x, y, z} (太陽のある方)、ambient は光の当たらない面の明るさ (0〜1、ふつうは 0.58)、light_color は光の色です。夜や朝焼けに使います。",
+    ["begin_3d"] = "ここから 3D の世界を描きます。x, y, z はカメラの場所、yaw は左右の向き (0 で奥、増やすと右)、pitch は上下、roll はかたむき (度)。sky は空の色 {上, 地平線, 地面}、fog は霧 {色, 始まる距離, 終わる距離}、fov は見える広さ、far は見える遠さです。 light は光が来る向き {x, y, z} (太陽のある方)、ambient は光の当たらない面の明るさ (0〜1、ふつうは 0.58)、light_color は光の色です。夜や朝焼けに使います。 ortho = 38 で平行投影 (遠くの物も同じ大きさ。数は画面の縦に入る広さ m)。flat = true で光による陰を付けず色そのままで塗り、outline = 3 で物のふちと箱の角に同じ太さ (画面の点) の線を引きます (色は outline_color、ふだんは \"#161616\")。",
     ["end_3d"] = "3D の世界を描き終わります。begin_3d と組で使います。",
     ["cube"] = "箱を描きます。x, y, z は真ん中、w, h, d は幅・高さ・奥行き。yaw で横に回せます。面ごとに明るさが変わるので立体に見えます。 pitch で前後に、roll で左右に傾けられます (屋根の斜面・倒れる動き)。回す順は model と同じです。",
     ["cube_line"] = "箱の枠を描きます。",

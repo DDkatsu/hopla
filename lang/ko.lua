@@ -796,6 +796,8 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light 는 빛이 오는 방향, ambient 는 어두운 면의 밝기입니다. glow_3d(true) 뒤에는 빛나는 것으로 원래 색 그대로 그립니다. cube 는 pitch 와 roll 로도 기울일 수 있습니다.
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho 로 평행 투영이 됩니다 (내려다보는 퍼즐·시뮬레이션에. 멀리 있어도 작아지지 않음). flat 은 빛의 음영 없이 색 그대로 칠하기, outline 은 물체 가장자리와 상자 모서리에 같은 굵기의 선입니다.
 ## 2D 모양
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -991,7 +993,7 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     ["net_players"] = "방에 있는 사람의 번호 목록을 작은 순서로 돌려줍니다. 나도 포함됩니다.",
     ["net_is_host"] = "방에서 내 번호가 가장 작으면 true. 적을 움직이는 등 한 사람만 하는 처리에 씁니다.",
     ["json_encode"] = "표를 JSON 문자로 바꿉니다. json_decode는 그 반대이며, 읽을 수 없으면 nil을 돌려줍니다.",
-    ["begin_3d"] = "여기서부터 3D 세계를 그립니다. x, y, z 는 카메라 위치, yaw 는 좌우 방향 (0 은 앞, 늘리면 오른쪽), pitch 는 위아래, roll 은 기울기 (도). sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리}, fov 는 보이는 넓이, far 는 보이는 거리입니다. light 는 빛이 오는 방향 {x, y, z} (해가 있는 쪽), ambient 는 빛이 닿지 않는 면의 밝기 (0~1, 보통 0.58), light_color 는 빛의 색입니다. 밤이나 노을에 씁니다.",
+    ["begin_3d"] = "여기서부터 3D 세계를 그립니다. x, y, z 는 카메라 위치, yaw 는 좌우 방향 (0 은 앞, 늘리면 오른쪽), pitch 는 위아래, roll 은 기울기 (도). sky 는 하늘색 {위, 지평선, 땅}, fog 는 안개 {색, 시작 거리, 끝 거리}, fov 는 보이는 넓이, far 는 보이는 거리입니다. light 는 빛이 오는 방향 {x, y, z} (해가 있는 쪽), ambient 는 빛이 닿지 않는 면의 밝기 (0~1, 보통 0.58), light_color 는 빛의 색입니다. 밤이나 노을에 씁니다. ortho = 38 로 평행 투영 (멀리 있는 것도 같은 크기. 숫자는 화면 세로에 들어가는 넓이 m). flat = true 면 빛에 의한 음영 없이 색 그대로 칠하고, outline = 3 이면 물체 가장자리와 상자 모서리에 같은 굵기 (화면 점) 의 선을 긋습니다 (색은 outline_color, 기본 \"#161616\").",
     ["end_3d"] = "3D 세계 그리기를 끝냅니다. begin_3d 와 짝으로 씁니다.",
     ["cube"] = "상자를 그립니다. x, y, z 는 가운데, w, h, d 는 너비・높이・깊이. yaw 로 옆으로 돌릴 수 있습니다. 면마다 밝기가 달라 입체로 보입니다. pitch 로 앞뒤로, roll 로 좌우로 기울일 수 있습니다 (지붕의 경사・쓰러지는 움직임). 돌리는 순서는 model 과 같습니다.",
     ["cube_line"] = "상자의 테두리를 그립니다.",

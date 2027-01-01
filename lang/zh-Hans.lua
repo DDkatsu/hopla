@@ -796,6 +796,8 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light 是光照来的方向，ambient 是暗面的亮度。glow_3d(true) 之后会作为发光物按原色绘制。cube 也可以用 pitch 和 roll 倾斜。
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho 为平行投影（适合俯视解谜和模拟，远处物体不会变小）。flat 不加光照阴影、按原色填充，outline 在物体边缘和方块棱角画同样粗细的线。
 ## 2D 形状
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -991,7 +993,7 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["net_players"] = "按从小到大返回房间里所有人的编号，包括自己。",
     ["net_is_host"] = "自己的编号在房间里最小时为 true。用于移动敌人等只需一个人做的处理。",
     ["json_encode"] = "把表变成 JSON 文字。json_decode 相反，无法读取时返回 nil。",
-    ["begin_3d"] = "从这里开始绘制 3D 世界。x, y, z 是镜头位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是倾斜 (度)。sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}，fov 是视野宽度，far 是可见距离。 light 是光照来的方向 {x, y, z}（太阳所在方向），ambient 是背光面的亮度（0～1，通常 0.58），light_color 是光的颜色。可用于夜晚或朝霞。",
+    ["begin_3d"] = "从这里开始绘制 3D 世界。x, y, z 是镜头位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是倾斜 (度)。sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}，fov 是视野宽度，far 是可见距离。 light 是光照来的方向 {x, y, z}（太阳所在方向），ambient 是背光面的亮度（0～1，通常 0.58），light_color 是光的颜色。可用于夜晚或朝霞。 ortho = 38 为平行投影（远处物体大小不变，数值为画面纵向容纳的米数）。flat = true 不加光照阴影、按原色填充，outline = 3 在物体边缘和方块棱角画同样粗细（画面像素）的线（颜色 outline_color，默认 \"#161616\"）。",
     ["end_3d"] = "结束绘制 3D 世界。与 begin_3d 成对使用。",
     ["cube"] = "绘制方块。x, y, z 是中心，w, h, d 是宽、高、深。yaw 可以水平旋转。每个面亮度不同，看起来更立体。 pitch 让它前后倾斜，roll 让它左右倾斜（屋顶斜面、倒下的动作）。旋转顺序与 model 相同。",
     ["cube_line"] = "绘制方块的边框。",

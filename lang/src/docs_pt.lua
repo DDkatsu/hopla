@@ -343,6 +343,8 @@ Dentro de draw, tudo entre begin_3d e end_3d é o mundo 3D. y é para cima e 1 �
 > particles_3d(ex, ey, ez, "explosion")
 > float_text_3d("+100", ex, ey + 1, ez, "yellow")
 ! light é a direção de onde vem a luz, ambient é o brilho das faces escuras. Depois de glow_3d(true), as coisas brilham na própria cor. cube também inclina com pitch e roll.
+> begin_3d{ x = 20, y = 20, z = 20, look_x = 0, look_y = 0, look_z = 0, ortho = 38, flat = true, outline = 3 }
+! ortho dá uma vista ortográfica (para quebra-cabeças e simulações vistos de cima; o que está longe não diminui). flat pinta as cores sem sombreamento de luz e outline desenha linhas da mesma grossura no contorno e nas arestas das caixas.
 ## Formas 2D
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -538,7 +540,7 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["net_players"] = "Devolve os números de todos na sala, do menor ao maior. Você incluído.",
     ["net_is_host"] = "true se o seu número for o menor da sala. Use para o que só um deve fazer, como mover inimigos.",
     ["json_encode"] = "Transforma uma tabela em texto JSON. json_decode faz o contrário e devolve nil se não conseguir ler.",
-    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão. light é a direção de onde vem a luz {x, y, z} (onde está o sol), ambient é o brilho das faces sem luz (0 a 1, normalmente 0.58), light_color é a cor da luz. Para noite ou pôr do sol.",
+    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão. light é a direção de onde vem a luz {x, y, z} (onde está o sol), ambient é o brilho das faces sem luz (0 a 1, normalmente 0.58), light_color é a cor da luz. Para noite ou pôr do sol. ortho = 38 usa projeção ortográfica (o que está longe não diminui; o número é quantos metros cabem na altura da tela). flat = true pinta as cores como são, sem sombreamento de luz, e outline = 3 desenha linhas da mesma grossura (pontos da tela) no contorno dos objetos e nas arestas das caixas (cor outline_color, \"#161616\" por padrão).",
     ["end_3d"] = "Termina de desenhar o mundo 3D. Use junto com begin_3d.",
     ["cube"] = "Desenha uma caixa. x, y, z é o centro; w, h, d são largura, altura e profundidade. yaw a gira. Cada face tem seu próprio brilho, então parece sólida. pitch inclina para frente/trás e roll para os lados (telhados, quedas). A ordem é a mesma de model.",
     ["cube_line"] = "Desenha o contorno de uma caixa.",

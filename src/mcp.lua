@@ -591,7 +591,7 @@ tool({
       items = { type = "object", properties = {
         at = { type = "number" }, key = { type = "string" }, hold = { type = "number" },
         x = { type = "number" }, y = { type = "number" }, button = { type = "string", enum = { "left", "right", "middle" } } } } },
-    screenshots = { type = "array", items = { type = "number" }, description = "Extra screenshot times in seconds (max 8). A screenshot of the last frame is always included." },
+    screenshots = { type = "array", items = { type = "number" }, description = "Extra screenshot times in seconds (max 8). A screenshot of the last frame is always included. Screenshots show the final picture, after screen_effect and shockwave." },
     probe = { type = "string", description = "Lua code run inside the game at the end; its return value is reported. e.g. \"return _G.score\" or \"return find('Player').x\"" },
     include_screenshots = { type = "boolean", description = "Return screenshots as images (default true)" },
   } },

@@ -1056,7 +1056,15 @@ static void msaaEnd(unsigned rtId) {
     glad_glBlitFramebuffer(0, 0, msW, msH, 0, 0, msW, msH, 0x4000 /* COLOR */, 0x2600 /* NEAREST */);
     glad_glBindFramebuffer(0x8D40, rtId);
 }
-#else
+#endif
+// 今ゲームの絵を描いている先 (three.c の輪郭線で、3D を別に描いたあと戻る所)
+unsigned int hopla_draw_target(void) {
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__) && !defined(HOPLA_IOS)
+    if (msFbo) return msFbo;
+#endif
+    return gameRT.id;
+}
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__) || defined(HOPLA_IOS)
 static void msaaSetup(int on, int w, int h) { (void)on; (void)w; (void)h; }
 static void msaaBegin(void) { }
 static void msaaEnd(unsigned rtId) { (void)rtId; }
@@ -1724,7 +1732,7 @@ int run_game(const char *dir) {
 //              bot = function(t, frame) if t > 1 then bot_key("right") end end }   -- 毎フレーム update の前に呼ぶ
 //   bot はゲームの中で動くので、find や自分のグローバル変数が使える (spec の local 変数は使えない)。
 //   文字 (Lua のコード) でも書ける: bot = "bot_key('space')"。中では bot_key(名前) と bot_mouse(x, y [, 押す]) が使える
-//   out のフォルダに log.txt (print) / error.txt / state.txt (オブジェクト) / probe.txt / shot1.png... / done.txt
+//   out のフォルダに log.txt (print) / error.txt / state.txt (オブジェクト) / probe.txt / shot1.png... (screen_effect をかけたあとの画面) / done.txt
 // ------------------------------------------------------------
 #define TK_MAX 4096   // input の数の上限 (前は 128)
 #define TK_MAX_SECONDS 1800   // 動かす長さの上限 (前は 120 秒)
@@ -1894,7 +1902,20 @@ static void tkWrite(const char *name, const char *text) {
 }
 
 static void tkShot(int n) {
-    Image img = LoadImageFromTexture(gameRT.texture);
+    // 画面に出るのと同じ絵を撮る: shockwave の歪みと screen_effect (crt・ぼかしなど) をかけたあと
+    Image img;
+    Texture2D shown = hasError ? gameRT.texture : fx_apply_waves(gameRT.texture, gw, gh);
+    RenderTexture2D rt = LoadRenderTexture(gw, gh);
+    if (rt.id) {
+        BeginTextureMode(rt);
+        ClearBackground(BLACK);
+        bool post = !hasError && fx_post_begin(gw, gh);
+        DrawTexturePro(shown, (Rectangle){ 0, 0, (float)gw, (float)-gh }, (Rectangle){ 0, 0, (float)gw, (float)gh }, (Vector2){ 0, 0 }, 0, WHITE);
+        if (post) fx_post_end();
+        EndTextureMode();
+        img = LoadImageFromTexture(rt.texture);
+        UnloadRenderTexture(rt);
+    } else img = LoadImageFromTexture(gameRT.texture);
     ImageFlipVertical(&img);
     char name[32]; snprintf(name, sizeof name, "shot%d.png", n);
     ExportImage(img, tkPath(name));

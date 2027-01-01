@@ -134,7 +134,7 @@ const ApiDoc API_DOCS[] = {
     { "physics_ray", "physics_ray(x1, y1, x2, y2)", "local o, hx, hy = physics_ray(px, py, px + 400, py)\nif o then line(px, py, hx, hy, \"red\", 2) end", AC_PHYS },
     { "physics_at", "physics_at(x, y)", "local o = physics_at(mouse_world())\nif o and mouse_pressed() then remove(o) end", AC_PHYS },
     // 3D・一人称視点 (three.c)
-    { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, fov, far, sky, fog, light, ambient, light_color }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
+    { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, fov, ortho, far, sky, fog, light, ambient, light_color, flat, outline, outline_color }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
     { "end_3d", "end_3d()", "end_3d()", AC_3D },
     { "cube", "cube(x, y, z, w, h, d, color, yaw, pitch, roll)", "cube(0, 1, -10, 2, 2, 2, \"#0092B8\")\ncube(5, 0.5, -8, 2, 1, 4, \"red\", 45)\n-- roof slope\ncube(0, 3, -10, 4, 0.2, 3, \"#C04040\", 0, 0, 30)", AC_3D },
     { "cube_line", "cube_line(x, y, z, w, h, d, color, yaw)", "cube_line(0, 1, -10, 2, 2, 2, \"white\")", AC_3D },
