@@ -932,6 +932,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Haz doble clic en index.html de esa carpeta para probarlo en el navegador del PC
 - Sube el zip a un sitio como itch.io como juego HTML y abre esa página en el móvil. Los botones en pantalla (◀ ▶ A B) aparecen al tocar
 ! Un toque en el móvil llega como clic izquierdo, así que on_click y mouse_pressed() funcionan igual
+- Para dos o más dedos (moverse con la izquierda, saltar con la derecha, etc.): touch_count() da el número de dedos, touch_x(i) / touch_y(i) la posición, touch_id(i) el número del dedo (igual hasta levantarlo), touch_pressed(i) cuándo empezó a tocar y touch_released(número) cuándo se levantó
 ## Recuperar algo que borraste o sobrescribiste
 - Si Deshacer (Ctrl+Z) no lo recupera, mira la carpeta Documentos/Hopla/rescue. Guarda escenas borradas, imágenes y sonidos reemplazados al arrastrar, archivos de antes de que Claude (MCP) los cambiara y lo que no se pudo guardar
 - Cada nombre de archivo empieza con el nombre del proyecto. Copia el archivo que quieras a su lugar original en la carpeta del proyecto

@@ -464,6 +464,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Double-cliquez sur index.html dans ce dossier pour l'essayer dans le navigateur du PC
 - Envoyez le zip sur un site comme itch.io en tant que jeu HTML, puis ouvrez la page sur le téléphone. Les boutons à l'écran (◀ ▶ A B) apparaissent au toucher
 ! Un appui sur le téléphone arrive comme un clic gauche : on_click et mouse_pressed() marchent tels quels
+- Pour deux doigts ou plus (bouger à gauche, sauter à droite, etc.) : touch_count() donne le nombre de doigts, touch_x(i) / touch_y(i) la position, touch_id(i) le numéro du doigt (le même jusqu'à ce qu'il soit levé), touch_pressed(i) le début du toucher et touch_released(numéro) le moment où il est levé
 ## Récupérer ce que vous avez supprimé ou écrasé
 - Si Annuler (Ctrl+Z) ne suffit pas, regardez le dossier Documents/Hopla/rescue. Il garde les scènes supprimées, les images et sons remplacés par glisser-déposer, les fichiers d’avant les modifications de Claude (MCP) et ce qui n’a pas pu être enregistré
 - Chaque nom de fichier commence par le nom du projet. Copiez le fichier voulu à sa place d’origine dans le dossier du projet

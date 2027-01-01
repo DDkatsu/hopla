@@ -464,6 +464,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Clique duas vezes em index.html dessa pasta para testar no navegador do PC
 - Envie o zip para um site como o itch.io como jogo HTML e abra essa página no celular. Os botões na tela (◀ ▶ A B) aparecem ao tocar
 ! Um toque no celular chega como clique esquerdo, então on_click e mouse_pressed() funcionam do mesmo jeito
+- Para dois ou mais dedos (mover com a esquerda, pular com a direita etc.): touch_count() dá o número de dedos, touch_x(i) / touch_y(i) a posição, touch_id(i) o número do dedo (igual até levantar), touch_pressed(i) quando começou a tocar e touch_released(número) quando foi levantado
 ## Recuperar algo que você apagou ou sobrescreveu
 - Se Desfazer (Ctrl+Z) não resolver, veja a pasta Documentos/Hopla/rescue. Ela guarda cenas apagadas, imagens e sons substituídos ao arrastar, arquivos de antes de o Claude (MCP) mudá-los e o que não pôde ser salvo
 - Cada nome de arquivo começa com o nome do projeto. Copie o arquivo desejado para o lugar original na pasta do projeto
