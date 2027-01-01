@@ -4,6 +4,7 @@
 - font_pixel = 8 で、em 8 ドットのフォントを 64 (8 の倍数) で描くと、にじまず 2 色だけ・ドットが 8×8 の四角になる
 - font_pixel が無いと、なめらかに伸び縮みするので にじむ (前と同じ)
 - text(s, x, y, size, color, nil, "fonts/other.ttf") と text_width(s, size, "fonts/other.ttf") で別のフォントになる
+- font_pixel = { ["fonts/dot.ttf"] = 8 } (表) で、そのファイルだけドットの字になる
 - 無いフォントを渡すと、分かる言葉のエラーになる
 
 使い方: python3 tests/font_test.py [hopla の実行ファイル]   (Linux は xvfb-run などで画面を用意する)
@@ -21,6 +22,7 @@ def run(tmp, name, main, pixel_font=True):
     game = os.path.join(tmp, name); os.makedirs(os.path.join(game, "fonts"))
     if pixel_font: shutil.copy(os.path.join(HERE, "data", "pixel-test.ttf"), os.path.join(game, "font.ttf"))
     shutil.copy(OTHER, os.path.join(game, "fonts", "other.ttf"))
+    shutil.copy(os.path.join(HERE, "data", "pixel-test.ttf"), os.path.join(game, "fonts", "dot.ttf"))
     open(os.path.join(game, "main.lua"), "w", encoding="utf-8").write(main)
     out = os.path.join(tmp, "out_" + name).replace("\\", "/")
     spec = os.path.join(tmp, "spec_" + name + ".lua")
@@ -71,6 +73,13 @@ end
         if len(cs) <= 2: fails.append("text の 7 番目のフォント (ドットでない) がなめらかに描かれていない")
         ws = [l.split("] ", 1)[-1] for l in log.splitlines() if "] w " in l or l.startswith("w ")]
         if not ws or ws[0].split()[1] != "168.0" or ws[0].split()[1] == ws[0].split()[2]: fails.append("text_width の 3 番目でフォントの幅が変わらない: %s" % ws)
+
+        # 表で書くと、font.ttf 以外のファイルもドットの字になる (エディタのシーンの表示も同じ読み方)
+        out, err, _ = run(tmp, "table", HEAD % ', font_pixel = { ["fonts/dot.ttf"] = 8 }' + 'function draw() text("H", 16, 16, 64, "#FFFFFF", nil, "fonts/dot.ttf") end\n', pixel_font=False)
+        if err: fails.append("font_pixel の表でエラー: " + err[:200])
+        cs, _ = colors_in(os.path.join(out, "shot1.png"), 10, 10, 100, 100)
+        print("font_pixel の表 (fonts/dot.ttf): 色 %d 種類" % len(cs))
+        if len(cs) != 2: fails.append("font_pixel の表で fonts/dot.ttf がにじんでいる (色が %d 種類)" % len(cs))
 
         out, err, _ = run(tmp, "missing", HEAD % "" + 'function draw() text("A", 0, 0, 20, "white", nil, "fonts/nai.ttf") end\n')
         print("無いフォント: %s" % err.strip().splitlines()[:1])
