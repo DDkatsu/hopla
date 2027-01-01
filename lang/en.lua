@@ -447,6 +447,7 @@ return {
     ["大きさを文字に合わせる"] = "Fit size to text",
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Resets the click and hit area (width and height) to the size of the current text",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Note: in %s, \"%s\" is never called. Did you mean \"%s\"?",
+    ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Note: %s seems to be saved in an encoding other than UTF-8 (such as Shift-JIS), so non-English letters show as \"?\". In Notepad, use \"Save As\" and set Encoding to \"UTF-8\".",
   },
   help = {
     start = [==[

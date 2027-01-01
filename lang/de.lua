@@ -447,6 +447,7 @@ return {
     ["大きさを文字に合わせる"] = "Größe an Text anpassen",
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Setzt den Klick- und Trefferbereich (Breite und Höhe) auf die Größe des aktuellen Texts zurück",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Hinweis: In %s wird \"%s\" nie aufgerufen. Meintest du \"%s\"?",
+    ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Hinweis: %s scheint nicht als UTF-8 gespeichert zu sein (z. B. ANSI oder Shift-JIS), daher werden Umlaute als \"?\" angezeigt. Im Editor (Notepad) mit \"Speichern unter\" die Codierung \"UTF-8\" wählen.",
   },
   help = {
     start = [==[

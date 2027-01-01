@@ -11,6 +11,7 @@
 #include <stdbool.h>
 
 #include "raylib.h"
+#include "textfile.h"
 #include "rlgl.h"
 #include "raymath.h"
 #include "lua.h"
@@ -68,7 +69,7 @@ static void tk_log(const char *s);
 static void tk_error(const char *msg);
 
 // print() のログ
-static char logLines[MAX_LOG][256]; static double logTime[MAX_LOG]; static int logCount = 0;
+static char logLines[MAX_LOG][512]; static double logTime[MAX_LOG]; static int logCount = 0;
 
 // 自動リロード用
 static long lastScanStamp = 0; static double lastScan = 0;
@@ -450,7 +451,7 @@ static const char *gamePath(const char *rel);
 static int l_read_text(lua_State *l) {
     const char *full = gamePath(luaL_checkstring(l, 1));
     if (!FileExists(full)) { lua_pushnil(l); return 1; }
-    char *t = plat_nobom(LoadFileText(full));
+    char *t = hopla_load_text(full);
     if (!t) { lua_pushnil(l); return 1; }
     lua_pushstring(l, t); UnloadFileText(t);
     return 1;
@@ -479,7 +480,7 @@ static const char *savePath(const char *name) {
 static int l_save_read(lua_State *l) {
     const char *p = savePath(luaL_checkstring(l, 1));
     if (!FileExists(p)) { lua_pushnil(l); return 1; }
-    char *t = plat_nobom(LoadFileText(p));
+    char *t = hopla_load_text(p);
     if (!t) { lua_pushnil(l); return 1; }
     lua_pushstring(l, t); UnloadFileText(t);
     return 1;
@@ -510,16 +511,27 @@ static int l_scene_names(lua_State *l) {
     return 1;
 }
 static int l_file_exists(lua_State *l) { lua_pushboolean(l, FileExists(gamePath(luaL_checkstring(l, 1)))); return 1; }
+// Shift-JIS など UTF-8 でない文字コードで保存したファイルを知らせる (日本語が「?」に化けるので)。1 ファイル 1 回
+static void encodingCheck(const char *rel, const char *src) {
+    if (!src || hopla_is_utf8(src)) return;
+    static char warned[16][256]; static int nw = 0;
+    for (int i = 0; i < nw; i++) if (strcmp(warned[i], rel) == 0) return;
+    if (nw < 16) snprintf(warned[nw++], sizeof warned[0], "%s", rel);
+    char m[1400];
+    snprintf(m, sizeof m, T("注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"), rel);
+    printf("%s\n", m); fflush(stdout);
+    addLog(m);
+}
 // __load_chunk(relpath [, env]) : ゲームフォルダのファイルを "@relpath" という名前で読み込む
 static int l_load_chunk(lua_State *l) {
     const char *rel = luaL_checkstring(l, 1);
     const char *full = gamePath(rel);
     if (!FileExists(full)) return luaL_error(l, T("ファイル \"%s\" が見つかりません"), rel);
-    int size = 0; unsigned char *src = LoadFileData(full, &size);
+    char *src = hopla_load_text(full);
     char name[1100]; snprintf(name, sizeof name, "@%s", rel);
-    size_t bom = plat_bom_len(src, size);
-    int st = luaL_loadbufferx(l, src ? (const char *)src + bom : "", (size_t)size - bom, name, "t");
-    if (src) UnloadFileData(src);
+    encodingCheck(rel, src);
+    int st = luaL_loadbufferx(l, src ? src : "", src ? strlen(src) : 0, name, "t");
+    if (src) UnloadFileText(src);
     if (st != LUA_OK) return lua_error(l);
     if (!lua_isnoneornil(l, 2)) {
         lua_pushvalue(l, 2);
@@ -947,7 +959,7 @@ static const char *readGameFile(const char *rel) {
     if (last) { UnloadFileText(last); last = NULL; }
     const char *full = gamePath(rel);
     if (!FileExists(full)) return NULL;
-    last = plat_nobom(LoadFileText(full));
+    last = hopla_load_text(full);
     return last;
 }
 
@@ -1047,10 +1059,10 @@ static void loadGame(int firstTime) {
     }
     if (!hasError && FileExists(mainPath)) {
         lua_pushcfunction(L, traceback);
-        int size = 0; unsigned char *src = LoadFileData(mainPath, &size);
-        size_t bom = plat_bom_len(src, size);
-        int st = luaL_loadbufferx(L, src ? (const char *)src + bom : "", (size_t)size - bom, "@main.lua", "t");
-        if (src) UnloadFileData(src);
+        char *src = hopla_load_text(mainPath);
+        encodingCheck("main.lua", src);
+        int st = luaL_loadbufferx(L, src ? src : "", src ? strlen(src) : 0, "@main.lua", "t");
+        if (src) UnloadFileText(src);
         if (st != LUA_OK || lua_pcall(L, 0, 0, 1) != LUA_OK) setError(lua_tostring(L, -1));
         lua_settop(L, 0);
     }
@@ -1165,17 +1177,40 @@ static void drawErrorScreen(void) {
     drawTextU(foot, x, (float)gh - 30 * k, 14 * k, sub);
 }
 
+// 長い知らせは画面の幅で折り返す。s の先頭から 1 行に入るバイト数を返す (UTF-8 の文字の途中では切らない)
+static int logFit(const char *s, float maxw) {
+    char buf[512]; int n = (int)strlen(s), best = 0;
+    if (measureTextU(s, 16).x <= maxw) return n;   // ふつうは 1 行に入る
+    for (int i = 1; i <= n; i++) {
+        if (i < n && ((unsigned char)s[i] & 0xC0) == 0x80) continue;
+        memcpy(buf, s, (size_t)i); buf[i] = 0;
+        if (measureTextU(buf, 16).x > maxw && best > 0) break;
+        best = i;
+    }
+    return best > 0 ? best : n;
+}
 static void drawLog(void) {
     double now = GetTime();
-    int shown = 0;
-    for (int i = 0; i < logCount; i++) if (now - logTime[i] <= LOG_SHOW_SEC) shown++;
-    float y = (float)gh - 24 - (hasError ? 32 : 0) - 20 * (shown - 1);
+    float maxw = (float)gw - 24;
+    int rows = 0;
     for (int i = 0; i < logCount; i++) {
         if (now - logTime[i] > LOG_SHOW_SEC) continue;
-        Vector2 sz = measureTextU(logLines[i], 16);
-        DrawRectangle(4, (int)y - 2, (int)sz.x + 8, 20, (Color){ 0, 0, 0, 160 });
-        drawTextU(logLines[i], 8, y, 16, (Color){ 220, 255, 220, 255 });
-        y += 20;
+        for (const char *p = logLines[i]; *p; ) { p += logFit(p, maxw); while (*p == ' ') p++; rows++; }
+        if (!logLines[i][0]) rows++;
+    }
+    float y = (float)gh - 24 - (hasError ? 32 : 0) - 20 * (rows - 1);
+    for (int i = 0; i < logCount; i++) {
+        if (now - logTime[i] > LOG_SHOW_SEC) continue;
+        const char *p = logLines[i];
+        do {
+            char part[512]; int k = logFit(p, maxw);
+            memcpy(part, p, (size_t)k); part[k] = 0;
+            Vector2 sz = measureTextU(part, 16);
+            DrawRectangle(4, (int)y - 2, (int)sz.x + 8, 20, (Color){ 0, 0, 0, 160 });
+            drawTextU(part, 8, y, 16, (Color){ 220, 255, 220, 255 });
+            y += 20;
+            p += k; while (*p == ' ') p++;
+        } while (*p);
     }
 }
 

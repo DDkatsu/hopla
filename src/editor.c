@@ -15,6 +15,7 @@
 #endif
 
 #include "raylib.h"
+#include "textfile.h"
 #include "lua.h"
 #include "lauxlib.h"
 #include "lualib.h"
@@ -713,7 +714,7 @@ static void loadProjectFile(void) {
     snprintf(proj.title, sizeof proj.title, "%s", GetFileName(projDir));
     proj.width = 800; proj.height = 600; proj.bg = (Color){ 0xF0, 0xF8, 0xFB, 255 };
     snprintf(proj.start, sizeof proj.start, "main");
-    char *text = plat_nobom(LoadFileText(pj("project.lua")));
+    char *text = hopla_load_text(pj("project.lua"));
     if (!text) return;
     lua_State *l = luaL_newstate();
     if (!loadLuaTable(l, text, "=project.lua")) { projBroken = true; projBrokenT = GetFileModTime(pj("project.lua")); showLoadError(l, "project.lua"); }
@@ -746,7 +747,7 @@ static int pollProjectFile(bool force) {
     projDiskT = GetTime();
     long m = GetFileModTime(pj("project.lua"));
     if (m == 0 || m == projDiskM) return 0;
-    char *t = plat_nobom(LoadFileText(pj("project.lua")));
+    char *t = hopla_load_text(pj("project.lua"));
     if (!t) return 0;
     if (textHash(t) == projDiskH) { projDiskM = m; UnloadFileText(t); return 0; }
     lua_State *l = luaL_newstate();
@@ -809,7 +810,7 @@ static int pollSceneFile(bool force) {
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
     long m = GetFileModTime(pj(rel));
     if (m == 0 || m == sceneDiskM) return 0;
-    char *t = plat_nobom(LoadFileText(pj(rel)));
+    char *t = hopla_load_text(pj(rel));
     if (!t) return 0;
     if (textHash(t) == sceneDiskH) { sceneDiskM = m; UnloadFileText(t); return 0; }
     lua_State *l = luaL_newstate();
@@ -873,7 +874,7 @@ static void clearUndo(void) {
 static void loadScene(const char *name) {
     snprintf(sceneName, sizeof sceneName, "%s", name);
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", name);
-    char *t = plat_nobom(LoadFileText(pj(rel)));
+    char *t = hopla_load_text(pj(rel));
     objCount = 0; sceneBroken = false;
     if (t) {
         // 先に読めるか確かめる。読めない時は空のシーンで上書きしないよう印を付ける
@@ -1648,7 +1649,7 @@ static void pollErrorFile(void) {
         long t = GetFileModTime(p);
         if (t != errFileTime) {
             errFileTime = t;
-            char *tx = plat_nobom(LoadFileText(p));
+            char *tx = hopla_load_text(p);
             if (tx) { showError(tx, true, false); UnloadFileText(tx); }
         }
     } else if (errFileTime) {
@@ -1665,7 +1666,7 @@ static bool checkScripts(void) {
     if (FileExists(pj("main.lua"))) files[n++] = "main.lua";
     for (int i = 0; i < scriptCount && n < 260; i++) files[n++] = scriptList[i];
     for (int i = 0; i < n && !bad; i++) {
-        char *t = plat_nobom(LoadFileText(pj(files[i])));
+        char *t = hopla_load_text(pj(files[i]));
         if (!t) continue;
         char name[300]; snprintf(name, sizeof name, "@%s", files[i]);
         if (luaL_loadbufferx(l, t, strlen(t), name, "t") != LUA_OK) { showError(lua_tostring(l, -1), false, true); bad = true; }
@@ -1757,7 +1758,7 @@ static void exportSafeName(char *safe, size_t cap) {
 // 今回のプロジェクトに無いもの (消した画像やシーン) だけを消す。自分で足したファイルには さわらない
 static void exportPrune(const char *out, char **keep, int nkeep) {
     char mf[2200]; snprintf(mf, sizeof mf, "%s/.hopla_export", out);
-    char *old = plat_nobom(LoadFileText(mf));
+    char *old = hopla_load_text(mf);
     if (old) {
         char *save = NULL;
         for (char *line = strtok_r(old, "\r\n", &save); line; line = strtok_r(NULL, "\r\n", &save)) {
@@ -1915,7 +1916,7 @@ static void exportWeb(void) {
     char p[2300], d[2300];
     // 1) ページ: <title> にゲームの名前を入れる (< > & は書きかえる)
     snprintf(p, sizeof p, "%s/index.html", web);
-    char *html = plat_nobom(LoadFileText(p));
+    char *html = hopla_load_text(p);
     if (!html) { setStatus(T("hopla.exe の横に web フォルダがありません。Hopla の zip を展開し直してください")); return; }
     char title[600] = ""; size_t tl = 0;
     for (const char *c = proj.title[0] ? proj.title : "Hopla Game"; *c && tl < sizeof title - 6; c++) {
@@ -2130,7 +2131,7 @@ static int renameInScripts(const char *old, const char *nw, bool apply) {
     int total = 0; bool fail = false;
     if (!apply) renFileN = 0;
     for (int i = 0; i < n; i++) {
-        char *t = plat_nobom(LoadFileText(pj(files[i])));
+        char *t = hopla_load_text(pj(files[i]));
         if (!t) continue;
         char *nt = NULL;
         int c = renameRefs(t, old, nw, apply ? &nt : NULL);
@@ -2446,7 +2447,7 @@ static void drawModal(void) {
             char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneName);
             // 消す前に 中身を ドキュメント/Hopla/rescue に残す (手で書いた行もあるので、あとで取り出せるように)。
             // 残せなかった時は 消さない
-            char *old = plat_nobom(LoadFileText(pj(rel)));
+            char *old = hopla_load_text(pj(rel));
             bool kept = true;
             if (old) {
                 time_t now = time(NULL); struct tm *tm = localtime(&now);
@@ -3448,7 +3449,7 @@ static void scanProjects(void) {
         char p[2048]; snprintf(p, sizeof p, "%s/project.lua", fl.paths[i]);
         if (!FileExists(p)) continue;
         ProjInfo in = { 800, 600, newestTime(fl.paths[i]) };
-        char *txtp = plat_nobom(LoadFileText(p));
+        char *txtp = hopla_load_text(p);
         if (txtp) { in.w = readIntField(txtp, "width", 800); in.h = readIntField(txtp, "height", 600); UnloadFileText(txtp); }
         projInfo[projCount] = in;
         projList[projCount++] = strdup(fl.paths[i]);
@@ -3464,7 +3465,7 @@ static void scanProjects(void) {
         for (int i = 0; i < projCount; i++) if (pathEq(projList[i], g_set.recent[r], -1)) dup = true;
         if (dup) continue;
         ProjInfo in = { 800, 600, newestTime(g_set.recent[r]) };
-        char *txtp = plat_nobom(LoadFileText(p));
+        char *txtp = hopla_load_text(p);
         if (txtp) { in.w = readIntField(txtp, "width", 800); in.h = readIntField(txtp, "height", 600); UnloadFileText(txtp); }
         projInfo[projCount] = in;
         projList[projCount++] = strdup(g_set.recent[r]);
@@ -3511,7 +3512,7 @@ static void scanGames(void) {
         snprintf(g->name, sizeof g->name, "%s", GetFileName(fl.paths[i]));
         snprintf(g->title, sizeof g->title, "%s", g->name);
         g->w = 800; g->h = 600;
-        char *t = plat_nobom(LoadFileText(p));
+        char *t = hopla_load_text(p);
         if (t) { readStrField(t, "title", g->title, sizeof g->title); g->w = readIntField(t, "width", 800); g->h = readIntField(t, "height", 600); UnloadFileText(t); }
     }
     UnloadDirectoryFiles(fl);
@@ -4037,7 +4038,7 @@ int run_editor(const char *projectDir) {
                         for (int i = 0; i < sceneCount; i++) {
                             if (strcmp(sceneList[i], sceneName) == 0) continue;
                             char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", sceneList[i]);
-                            char *t = plat_nobom(LoadFileText(pj(rel))); if (!t) continue;
+                            char *t = hopla_load_text(pj(rel)); if (!t) continue;
                             for (const char *q = strstr(t, "name = \""); q; q = strstr(q + 1, "name = \"")) {
                                 const char *b0 = q + 8, *e0 = strchr(b0, '"');
                                 if (!e0 || e0 - b0 >= 128) continue;
@@ -4054,7 +4055,7 @@ int run_editor(const char *projectDir) {
                         // スクリプトの中で self.group = "…" と付けたグループも (印を付けまちがえないように)
                         FilePathList sf = LoadDirectoryFilesEx(pj("scripts"), ".lua", true);
                         for (unsigned fi = 0; fi < sf.count; fi++) {
-                            char *t = plat_nobom(LoadFileText(sf.paths[fi])); if (!t) continue;
+                            char *t = hopla_load_text(sf.paths[fi]); if (!t) continue;
                             for (const char *q = strstr(t, "group"); q; q = strstr(q + 1, "group")) {
                                 const char *b0 = q + 5; while (*b0 == ' ') b0++;
                                 if (*b0 != '=' || b0[1] == '=') continue;

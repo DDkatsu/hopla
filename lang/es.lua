@@ -447,6 +447,7 @@ return {
     ["大きさを文字に合わせる"] = "Ajustar tamaño al texto",
     ["クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"] = "Devuelve el área de clic y de choque (ancho y alto) al tamaño del texto actual",
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Aviso: en %s, \"%s\" nunca se llama. ¿Querías decir \"%s\"?",
+    ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Aviso: %s parece estar guardado con una codificación distinta de UTF-8 (como ANSI o Shift-JIS), así que letras como ñ o á se ven como \"?\". En el Bloc de notas, usa \"Guardar como\" y elige la codificación \"UTF-8\".",
   },
   help = {
     start = [==[

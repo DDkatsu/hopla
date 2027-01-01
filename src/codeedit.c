@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <math.h>
 #include "raylib.h"
+#include "textfile.h"
 #include "lua.h"
 #include "lauxlib.h"
 #include "font.h"
@@ -161,7 +162,7 @@ static int checkDisk(bool force) {
     diskCheckT = GetTime();
     long m = GetFileModTime(path);
     if (m == 0 || m == diskMtime) return 0;     // 消えた時は何もしない (保存すれば作り直す)
-    char *d = plat_nobom(LoadFileText(path));
+    char *d = hopla_load_text(path);
     if (!d) return 0;
     char *dn = malloc(strlen(d) * 2 + 1);   // setText と同じ形 (タブは空白2つ) にそろえて比べる
     size_t k = 0; for (const char *c = d; *c; c++) { if (*c == '\t') { dn[k++] = ' '; dn[k++] = ' '; } else dn[k++] = *c; } dn[k] = 0;
@@ -194,7 +195,7 @@ static int checkDisk(bool force) {
 // ---------------- 公開する関数 ----------------
 bool code_open(const char *file, const char *name) {
     if (isOpen && !code_close()) return false;   // 前のファイルを保存できなかった時は開きかえない
-    char *t = plat_nobom(LoadFileText(file));
+    char *t = hopla_load_text(file);
     snprintf(path, sizeof path, "%s", file);
     snprintf(title, sizeof title, "%s", name ? name : GetFileName(file));
     setText(t ? t : "");

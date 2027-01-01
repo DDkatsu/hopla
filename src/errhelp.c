@@ -4,6 +4,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "raylib.h"
+#include "textfile.h"
 #include "errhelp.h"
 #include "apidoc.h"
 #include "i18n.h"
@@ -141,7 +142,7 @@ static char *sceneObjNames(const char *rootDir) {
     size_t cap = 256, len = 0; char *out = malloc(cap);
     if (!out) { UnloadDirectoryFiles(fl); return NULL; }
     for (unsigned i = 0; i < fl.count; i++) {
-        char *t = plat_nobom(LoadFileText(fl.paths[i])); if (!t) continue;
+        char *t = hopla_load_text(fl.paths[i]); if (!t) continue;
         for (const char *q = strstr(t, "name = \""); q; q = strstr(q + 1, "name = \"")) {
             const char *b0 = q + 8, *e0 = strchr(b0, '"');
             if (!e0 || e0 - b0 >= 63) continue;
@@ -271,7 +272,7 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     char *loaded = NULL;
     if (!srcText && e->file[0] && rootDir) {
         char path[2048]; snprintf(path, sizeof path, "%s/%s", rootDir, e->file);
-        if (FileExists(path)) loaded = plat_nobom(LoadFileText(path));
+        if (FileExists(path)) loaded = hopla_load_text(path);
         srcText = loaded;
     }
     if (srcText && e->line > 0) lineOf(srcText, e->line, e->code, sizeof e->code);

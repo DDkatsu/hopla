@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BOM 付き・改行 CRLF の Lua ファイルでもゲームが動くかのテスト。
+"""BOM 付き・改行 CRLF・UTF-16 の Lua ファイルでもゲームが動くか、Shift-JIS の時に知らせるかのテスト。
 
 Windows のメモ帳などで「UTF-8 (BOM 付き)」で保存すると、ファイルの先頭に EF BB BF が付く。
 Lua はこれを読めないので、Hopla が読む時に取っている。main.lua だけの形と、
@@ -47,6 +47,28 @@ def main():
         write(os.path.join(g2, "scripts", "p.lua"), 'function start()\n  map = tilemap{ file = "maps/a.txt", tile = 16, tiles = { ["#"] = { color = "#888888" } }, solid = "#" }\n  print("script ok " .. tostring(is_solid_at(4, 4)))\nend\n')
         write(os.path.join(g2, "maps", "a.txt"), "#..\n...\n")
         fails.append(run(g2, tmp, "project", "script ok true"))
+
+        # メモ帳の「UTF-16 LE」(先頭 FF FE) は UTF-8 に直して読む
+        g3 = os.path.join(tmp, "utf16")
+        os.makedirs(g3)
+        with open(os.path.join(g3, "main.lua"), "wb") as f:
+            f.write(b"\xff\xfe" + 'function start() print("utf16 ok こんにちは") end\r\n'.encode("utf-16-le"))
+        fails.append(run(g3, tmp, "utf16", "utf16 ok こんにちは"))
+
+        # Shift-JIS で保存したファイルは 動かしたまま「UTF-8 でない」と知らせる
+        g4 = os.path.join(tmp, "sjis")
+        os.makedirs(g4)
+        with open(os.path.join(g4, "main.lua"), "wb") as f:
+            f.write('function start() print("sjis run") end -- こんにちは\r\n'.encode("shift_jis"))
+        spec = os.path.join(tmp, "spec_sjis.lua")
+        with open(spec, "w", encoding="utf-8") as f:
+            f.write("return { seconds = 1, out = %r }\n" % os.path.join(tmp, "out_sjis").replace("\\", "/"))
+        r = subprocess.run([exe, "--test", g4, spec], timeout=120, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        so = r.stdout.decode("utf-8", "replace")
+        if "UTF-8" not in so or "main.lua" not in so:
+            fails.append("sjis: 「UTF-8 でない」の知らせが出ない: " + so[:300])
+        else:
+            fails.append(run(g4, tmp, "sjis", "sjis run"))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     fails = [f for f in fails if f]

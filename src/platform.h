@@ -1,14 +1,8 @@
 #ifndef HOPLA_PLATFORM_H
 #define HOPLA_PLATFORM_H
 // OS ごとの処理 (raylib.h とは別ファイルにして windows.h との衝突を避ける)
-// 文字ファイルの先頭の BOM (EF BB BF、メモ帳の「UTF-8 (BOM 付き)」) を取る。
-// Lua は BOM を読めず「unexpected symbol near '<\239>'」で止まるため、読んだ文字はここを通す。
+// 文字の先頭の BOM (EF BB BF) の長さ (無ければ 0)。ファイルは textfile.h の hopla_load_text で読む
 #include <string.h>
-static inline char *plat_nobom(char *t) {
-    if (t && (unsigned char)t[0] == 0xEF && (unsigned char)t[1] == 0xBB && (unsigned char)t[2] == 0xBF)
-        memmove(t, t + 3, strlen(t + 3) + 1);
-    return t;
-}
 static inline size_t plat_bom_len(const unsigned char *d, int n) {
     return (d && n >= 3 && d[0] == 0xEF && d[1] == 0xBB && d[2] == 0xBF) ? 3 : 0;
 }
