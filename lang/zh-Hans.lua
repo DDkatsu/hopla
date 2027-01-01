@@ -454,6 +454,7 @@ return {
     ["set_language には言語の名前を渡します (例: set_language(\"en\"))"] = "set_language 需要传入语言代码（例如：set_language(\"en\")）",
     ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "没有语言「%s」的译文。请在游戏文件夹里建立 lang/%s.lua（现有语言：%s）",
     ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua 里没有「%s」的译文",
+    ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "begin_3d 的 light 要用 { x, y, z } 写出光照来的方向（例：light = { 1, 1, 0 }）",
   },
   help = {
     start = [==[
@@ -799,6 +800,15 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! 以 ray_hit_ 开头的命令返回直线 (子弹或视线) 碰到的距离 (没碰到则 nil)。分数和准星画在 draw_ui 里就会显示在 3D 上面。
+## 点击・光照・演出
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen 和 ground_at 是 to_screen_3d 的反向，从画面点求出 3D 位置（点击选择、走过去）。
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light 是光照来的方向，ambient 是暗面的亮度。glow_3d(true) 之后会作为发光物按原色绘制。cube 也可以用 pitch 和 roll 倾斜。
 ## 2D 形状
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -999,9 +1009,9 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["net_players"] = "按从小到大返回房间里所有人的编号，包括自己。",
     ["net_is_host"] = "自己的编号在房间里最小时为 true。用于移动敌人等只需一个人做的处理。",
     ["json_encode"] = "把表变成 JSON 文字。json_decode 相反，无法读取时返回 nil。",
-    ["begin_3d"] = "从这里开始绘制 3D 世界。x, y, z 是镜头位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是倾斜 (度)。sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}，fov 是视野宽度，far 是可见距离。",
+    ["begin_3d"] = "从这里开始绘制 3D 世界。x, y, z 是镜头位置，yaw 是左右朝向 (0 朝前，增大向右)，pitch 是上下，roll 是倾斜 (度)。sky 是天空颜色 {上, 地平线, 地面}，fog 是雾 {颜色, 开始距离, 结束距离}，fov 是视野宽度，far 是可见距离。 light 是光照来的方向 {x, y, z}（太阳所在方向），ambient 是背光面的亮度（0～1，通常 0.58），light_color 是光的颜色。可用于夜晚或朝霞。",
     ["end_3d"] = "结束绘制 3D 世界。与 begin_3d 成对使用。",
-    ["cube"] = "绘制方块。x, y, z 是中心，w, h, d 是宽、高、深。yaw 可以水平旋转。每个面亮度不同，看起来更立体。",
+    ["cube"] = "绘制方块。x, y, z 是中心，w, h, d 是宽、高、深。yaw 可以水平旋转。每个面亮度不同，看起来更立体。 pitch 让它前后倾斜，roll 让它左右倾斜（屋顶斜面、倒下的动作）。旋转顺序与 model 相同。",
     ["cube_line"] = "绘制方块的边框。",
     ["sphere"] = "绘制球。x, y, z 是中心。",
     ["cylinder"] = "绘制圆柱。x, y, z 是中心，h 是高度。top_r (上半径) 为 0 时是圆锥。",
@@ -1019,6 +1029,12 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["hit_cube"] = "两个方块 (中心与宽、高、深) 重叠时返回 true。",
     ["hit_sphere"] = "两个球重叠时返回 true。",
     ["to_screen_3d"] = "以 sx, sy 返回 3D 位置在画面上的位置 (在镜头后方则为 nil)。使用最后一次 begin_3d 的镜头，所以在 draw_ui 中使用。",
+    ["ray_from_screen"] = "返回穿过画面点 (sx, sy) 的 3D 直线：ox, oy, oz（起点）和 dx, dy, dz（方向，长度 1）。是 to_screen_3d 的反向。直接传给 ray_hit_cube 等，就能选中点击的物体。使用最后一次 begin_3d 的摄像机。",
+    ["ground_at"] = "以 x, z 返回画面点 (sx, sy) 下方的地面位置。height 为地面高度（省略时为 0）。指向天空时返回 nil。用于走到点击的位置。",
+    ["particles_3d"] = "在 3D 位置喷出粒子。种类与 particles 相同（\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"）。颜色和数量可省略。粒子会在下一次 end_3d 时画在该 3D 画面中。",
+    ["float_text_3d"] = "显示从 3D 位置向上飘起并消失的文字（得分、伤害等）。文字画在 3D 画面之上。",
+    ["glow_3d"] = "glow_3d(true) 之后画的物体不受光的方向和暗度影响，以原本颜色绘制（发光物、霓虹、灯）。glow_3d(false) 恢复。每次 begin_3d 都会恢复为 false。",
+    ["shadow_3d"] = "在地面上画圆形阴影。size 为直径，darkness 为浓度（0～1，省略时 0.5），y 为地面高度（省略时 0）。在物体之前（画完地面之后）绘制。",
     ["mouse_lock"] = "true 时隐藏鼠标并让它不离开窗口 (FPS 环视时用)。false 时恢复。",
     ["mouse_move"] = "返回从上一帧起鼠标移动的量 mx, my。mouse_lock 时也能用。",
     ["image_size"] = "返回图片的宽度和高度。",
@@ -1044,7 +1060,7 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["hit_circle"] = "两个圆重叠时为 true。",
     ["change_scene"] = "切换到另一个场景。",
     ["current_scene"] = "返回当前场景的名称。",
-    ["sound"] = "播放音效。volume 为 0～1（省略时为 1）。",
+    ["sound"] = "播放音效。volume 为 0～1（省略时为 1）。 pitch 为音高（1 为正常，2 高一个八度，0.5 低一个八度）。连续播放同一个音，前面的声音不会被切断，而是重叠（最多 9 个）。",
     ["music"] = "循环播放音乐。",
     ["stop_music"] = "停止音乐。",
     ["width"] = "返回游戏画面的宽度和高度。",

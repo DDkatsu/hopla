@@ -32,14 +32,21 @@ static float camFov = 70, camNear = 0.1f, camFar = 1000;
 static Matrix savedModelview, lastView, lastProj;
 static bool haveLast = false;
 static bool fogOn = false; static Color fogColor; static float fogStart = 30, fogEnd = 200;
-static const Vector3 LIGHT = { 0.35f, 0.85f, 0.4f };   // 正規化は使うときに
+static const Vector3 LIGHT_DEF = { 0.35f, 0.85f, 0.4f };
+// 光: begin_3d{ light = {x, y, z}, ambient = 0.58, light_color = "#fff" } で変えられる (begin_3d ごとに元に戻る)。
+// light は 光が来る向き (太陽のある向き)。ambient は 光の当たらない面の明るさ (0〜1)
+static Vector3 LIGHT = { 0.35f, 0.85f, 0.4f };   // 正規化は使うときに
+static float AMBIENT = 0.58f;
+static Vector3 LIGHT_COL = { 1, 1, 1 };
+static bool lightCustom = false;   // 光を変えた時だけ 下の面の暗さも光で決める (変えない時は今までと同じ絵)
+static bool glowOn = false;        // glow_3d(true): 光や向きで暗くしない (光る物)
 
 // ---- 3D モデル と 透明を切り抜くシェーダー ----
 typedef struct { char *path; Model m; } ModelEntry;
 static ModelEntry *models = NULL; static int modelCount = 0, modelCap = 0;
 static Shader cutSh; static int cutState = 0;   // 0 未読み込み 1 使える -1 失敗
 static Shader litSh; static int litState = 0;   // 3Dモデル用: 光の向きで明るさを変え、霧を混ぜる
-static int litLoc[4];                           // lightDir camPos fogColor fogRange
+static int litLoc[5];                           // lightDir camPos fogColor fogRange lightInfo(色, ambient)
 
 void three_reset(void) {
     for (int i = 0; i < modelCount; i++) { UnloadModel(models[i].m); free(models[i].path); }
@@ -86,12 +93,13 @@ static bool useLit(void) {
             "#version 330\nin vec2 fragTexCoord;\nin vec4 fragColor;\nin vec3 fragNormal;\nin vec3 fragPos;\n"
             "uniform sampler2D texture0;\nuniform vec4 colDiffuse;\nout vec4 finalColor;\n#define TEX texture\n#define OUT finalColor\n";
         const char *fsBody =
-            "uniform vec3 lightDir;\nuniform vec3 camPos;\nuniform vec4 fogColor;\nuniform vec2 fogRange;\n"
+            "uniform vec3 lightDir;\nuniform vec3 camPos;\nuniform vec4 fogColor;\nuniform vec2 fogRange;\nuniform vec4 lightInfo;\n"
             "void main(){ vec4 c = TEX(texture0, fragTexCoord) * colDiffuse * fragColor;\n"
             " if (c.a < 0.1) discard;\n"
             " vec3 n = normalize(fragNormal); vec3 toCam = camPos - fragPos;\n"
             " if (dot(n, toCam) < 0.0) n = -n;\n"   // 裏から見ても表と同じ明るさ
-            " float k = 0.58 + 0.42 * max(dot(n, lightDir), 0.0);\n"
+            " float k = lightInfo.w + (1.0 - lightInfo.w) * max(dot(n, lightDir), 0.0);\n"
+            " if (lightInfo.w > 1.5) k = 1.0; else c.rgb *= lightInfo.rgb;\n"   // w > 1.5 は glow_3d
             " c.rgb *= k;\n"
             " if (fogRange.y > fogRange.x) { float f = clamp((length(toCam) - fogRange.x) / (fogRange.y - fogRange.x), 0.0, 1.0); c.rgb = mix(c.rgb, fogColor.rgb, f); }\n"
             " OUT = c; }\n";
@@ -102,6 +110,7 @@ static bool useLit(void) {
         if (litState == 1) {
             litLoc[0] = GetShaderLocation(litSh, "lightDir"); litLoc[1] = GetShaderLocation(litSh, "camPos");
             litLoc[2] = GetShaderLocation(litSh, "fogColor"); litLoc[3] = GetShaderLocation(litSh, "fogRange");
+            litLoc[4] = GetShaderLocation(litSh, "lightInfo");
         }
     }
     return litState == 1;
@@ -109,8 +118,10 @@ static bool useLit(void) {
 
 // ---- 色の計算 ----
 static Color shade(Color c, float k) {
+    if (glowOn) return c;
     if (k > 1) k = 1;
-    return (Color){ (unsigned char)(c.r * k), (unsigned char)(c.g * k), (unsigned char)(c.b * k), c.a };
+    float r = c.r * k * LIGHT_COL.x, g = c.g * k * LIGHT_COL.y, b = c.b * k * LIGHT_COL.z;
+    return (Color){ (unsigned char)(r > 255 ? 255 : r), (unsigned char)(g > 255 ? 255 : g), (unsigned char)(b > 255 ? 255 : b), c.a };
 }
 static Color fogAt(Color c, Vector3 p) {
     if (!fogOn) return c;
@@ -123,8 +134,9 @@ static Color fogAt(Color c, Vector3 p) {
 }
 static float lightK(Vector3 n) {
     float d = Vector3DotProduct(Vector3Normalize(n), Vector3Normalize(LIGHT));
-    return 0.58f + 0.42f * (d > 0 ? d : 0);
+    return AMBIENT + (1 - AMBIENT) * (d > 0 ? d : 0);
 }
+static float bottomK(void) { return lightCustom ? lightK((Vector3){ 0, -1, 0 }) : 0.45f; }   // 下の面
 static void vtx(Vector3 p, Color c) { Color f = fogAt(c, p); rlColor4ub(f.r, f.g, f.b, f.a); rlVertex3f(p.x, p.y, p.z); }
 static void tri(Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc) { vtx(a, ca); vtx(b, cb); vtx(c, cc); }
 static void quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color col) {
@@ -232,9 +244,36 @@ static int l_begin_3d(lua_State *l) {
     }
     lua_pop(l, 1);
 
+    // 光 (begin_3d ごとに元に戻す)
+    LIGHT = LIGHT_DEF; AMBIENT = 0.58f; LIGHT_COL = (Vector3){ 1, 1, 1 }; lightCustom = false; glowOn = false;
+    lua_getfield(l, 1, "light");
+    if (lua_istable(l, -1)) {
+        int t = lua_gettop(l);
+        float v[3] = { 0, 1, 0 };
+        for (int i = 0; i < 3; i++) { lua_rawgeti(l, t, i + 1); if (lua_isnumber(l, -1)) v[i] = (float)lua_tonumber(l, -1); lua_pop(l, 1); }
+        if (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 1e-8f) LIGHT = (Vector3){ v[0], v[1], v[2] };
+        lightCustom = true;
+    } else if (!lua_isnil(l, -1)) luaL_error(l, T("begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"));
+    lua_pop(l, 1);
+    lua_getfield(l, 1, "ambient");
+    if (lua_isnumber(l, -1)) { float a = (float)lua_tonumber(l, -1); AMBIENT = a < 0 ? 0 : a > 1 ? 1 : a; lightCustom = true; }
+    lua_pop(l, 1);
+    lua_getfield(l, 1, "light_color");
+    if (!lua_isnil(l, -1)) {
+        int t = lua_gettop(l);
+        Color lc = g_color(l, t, WHITE);
+        LIGHT_COL = (Vector3){ lc.r / 255.0f, lc.g / 255.0f, lc.b / 255.0f };
+        lightCustom = true;
+    }
+    lua_pop(l, 1);
+
     int w = 0, h = 0; g_size(&w, &h);
     float aspect = h > 0 ? (float)w / h : 1;
     rlDrawRenderBatchActive();
+    // 2D の変換 (shake・camera の rlPushMatrix 中の transform) を 3D の頂点にかけない。
+    // 前は揺れの移動 (画面の点の数) が 3D の世界にもかかり数メートル飛び、rlPopMatrix の戻し先も変わって
+    // 揺れが終わっても 2D も 3D もずれたままだった。いったん積んで identity にし、end3d で戻す
+    rlPushMatrix(); rlLoadIdentity();
     rlMatrixMode(RL_PROJECTION); rlPushMatrix(); rlLoadIdentity();
     lastProj = MatrixPerspective(camFov * DEG2RAD, aspect, camNear, camFar);
     rlMultMatrixf(MatrixToFloat(lastProj));
@@ -264,36 +303,54 @@ static void end3d(void) {
     rlDrawRenderBatchActive();
     rlMatrixMode(RL_PROJECTION); rlPopMatrix();
     rlMatrixMode(RL_MODELVIEW); rlLoadIdentity(); rlMultMatrixf(MatrixToFloat(savedModelview));
+    rlPushMatrix(); rlPopMatrix();   // 向き先を transform に戻す (rlMatrixMode で modelview に変わっている)
+    rlPopMatrix();                   // begin_3d で積んだ 2D の変換を戻す
     rlDisableDepthTest();
     rlEnableBackfaceCulling();
     in3d = false;
 }
-static int l_end_3d(lua_State *l) { (void)l; end3d(); return 0; }
+static int l_end_3d(lua_State *l) {
+    if (in3d) {   // particles_3d の粒を、この 3D の絵の中に描く (prelude)
+        lua_getglobal(l, "__draw_parts3d");
+        if (lua_isfunction(l, -1)) lua_call(l, 0, 0); else lua_pop(l, 1);
+    }
+    end3d();
+    return 0;
+}
 void three_frame_end(void) { end3d(); }
 
 // ---- 形 ----
-// cube(x, y, z, w, h, d, color [, yaw])  x,y,z は真ん中
-static void cubeCorners(lua_State *l, Vector3 p[8], float *yawOut) {
+// cube(x, y, z, w, h, d, color [, yaw [, pitch [, roll]]])  x,y,z は真ん中。
+// 回す順は model と同じ (roll → pitch → yaw)。pitch を上げると前 (-z) が上を向き、roll を上げると右へ倒れる
+static Matrix cubeRot(lua_State *l) {
+    float yaw = (float)luaL_optnumber(l, 8, 0) * DEG2RAD, pitch = (float)luaL_optnumber(l, 9, 0) * DEG2RAD, roll = (float)luaL_optnumber(l, 10, 0) * DEG2RAD;
+    return MatrixMultiply(MatrixMultiply(MatrixRotateZ(-roll), MatrixRotateX(pitch)), MatrixRotateY(-yaw));
+}
+static void cubeCorners(lua_State *l, Vector3 p[8], Matrix *rotOut) {
+    needNums(l, 1, 6);
     float x = num(l,1), y = num(l,2), z = num(l,3), w = num(l,4) / 2, h = num(l,5) / 2, d = num(l,6) / 2;
-    float yaw = (float)luaL_optnumber(l, 8, 0) * DEG2RAD, cs = cosf(yaw), sn = sinf(yaw);
+    Matrix m = cubeRot(l);
     for (int i = 0; i < 8; i++) {
-        float lx = (i & 1) ? w : -w, ly = (i & 2) ? h : -h, lz = (i & 4) ? d : -d;
-        p[i] = (Vector3){ x + lx * cs - lz * sn, y + ly, z + lx * sn + lz * cs };
+        Vector3 q = Vector3Transform((Vector3){ (i & 1) ? w : -w, (i & 2) ? h : -h, (i & 4) ? d : -d }, m);
+        p[i] = (Vector3){ x + q.x, y + q.y, z + q.z };
     }
-    if (yawOut) *yawOut = yaw;
+    if (rotOut) *rotOut = m;
 }
 static int l_cube(lua_State *l) {
     need3d(l, "cube");
-    Vector3 p[8]; float yaw; cubeCorners(l, p, &yaw);
+    Vector3 p[8]; Matrix m; cubeCorners(l, p, &m);
     Color c = g_color(l, 7, WHITE);
-    float cs = cosf(yaw), sn = sinf(yaw);
+    #define FACE_N(x, y, z) Vector3Transform((Vector3){ x, y, z }, m)
+    Vector3 ny = FACE_N(0, -1, 0);
     rlBegin(RL_TRIANGLES);
-    quad(p[2], p[3], p[7], p[6], shade(c, lightK((Vector3){ 0, 1, 0 })));        // 上
-    quad(p[0], p[1], p[5], p[4], shade(c, 0.45f));                              // 下
-    quad(p[1], p[3], p[7], p[5], shade(c, lightK((Vector3){ cs, 0, sn })));      // +x
-    quad(p[0], p[2], p[6], p[4], shade(c, lightK((Vector3){ -cs, 0, -sn })));    // -x
-    quad(p[4], p[5], p[7], p[6], shade(c, lightK((Vector3){ -sn, 0, cs })));     // +z
-    quad(p[0], p[1], p[3], p[2], shade(c, lightK((Vector3){ sn, 0, -cs })));     // -z
+    quad(p[2], p[3], p[7], p[6], shade(c, lightK(FACE_N(0, 1, 0))));                  // 上
+    // 下: 回していない時は今までと同じ暗さ (0.45)。倒した時は向きで明るさを決める
+    quad(p[0], p[1], p[5], p[4], shade(c, (ny.y < -0.999f && !lightCustom) ? 0.45f : lightK(ny)));
+    quad(p[1], p[3], p[7], p[5], shade(c, lightK(FACE_N(1, 0, 0))));                  // +x
+    quad(p[0], p[2], p[6], p[4], shade(c, lightK(FACE_N(-1, 0, 0))));                 // -x
+    quad(p[4], p[5], p[7], p[6], shade(c, lightK(FACE_N(0, 0, 1))));                  // +z
+    quad(p[0], p[1], p[3], p[2], shade(c, lightK(FACE_N(0, 0, -1))));                 // -z
+    #undef FACE_N
     rlEnd();
     return 0;
 }
@@ -347,7 +404,7 @@ static int l_cylinder(lua_State *l) {
         float slope = (r - rt) / (2 * h > 0.0001f ? 2 * h : 0.0001f);
         Color k0 = shade(c, lightK((Vector3){ d0.x, slope, d0.z })), k1 = shade(c, lightK((Vector3){ d1.x, slope, d1.z }));
         tri(lo0, lo1, hi1, k0, k1, k1); tri(lo0, hi1, hi0, k0, k1, k0);
-        Color top = shade(c, lightK((Vector3){ 0, 1, 0 })), bot = shade(c, 0.45f);
+        Color top = shade(c, lightK((Vector3){ 0, 1, 0 })), bot = shade(c, bottomK());
         if (rt > 0) tri((Vector3){ o.x, o.y + h, o.z }, hi0, hi1, top, top, top);
         if (r > 0) tri((Vector3){ o.x, o.y - h, o.z }, lo0, lo1, bot, bot, bot);
     }
@@ -523,6 +580,8 @@ static int l_model(lua_State *l) {
         SetShaderValue(litSh, litLoc[1], &camPos, SHADER_UNIFORM_VEC3);
         SetShaderValue(litSh, litLoc[2], &fc, SHADER_UNIFORM_VEC4);
         SetShaderValue(litSh, litLoc[3], fr, SHADER_UNIFORM_VEC2);
+        float li[4] = { LIGHT_COL.x, LIGHT_COL.y, LIGHT_COL.z, glowOn ? 2.0f : AMBIENT };
+        SetShaderValue(litSh, litLoc[4], li, SHADER_UNIFORM_VEC4);
         for (int i = 0; i < m->materialCount; i++) m->materials[i].shader = litSh;
         DrawModel(*m, p, s, c);
     } else DrawModel(*m, p, s, fogAt(c, p));
@@ -609,6 +668,78 @@ static int l_to_screen_3d(lua_State *l) {
     return 2;
 }
 
+// glow_3d(true / false) : true のあとに描いた物は 光や向きで暗くならず、色そのままで描く (光る物・ネオン・空の飾り)
+static int l_glow_3d(lua_State *l) { glowOn = lua_isnone(l, 1) || lua_toboolean(l, 1); return 0; }
+// shadow_3d(x, z, size [, darkness [, y]]) : 地面に落ちる丸い影 (ふちはぼかす)。size は直径
+static int l_shadow_3d(lua_State *l) {
+    needNums(l, 1, 3);
+    need3d(l, "shadow_3d");
+    float x = num(l, 1), z = num(l, 2), r = num(l, 3) / 2;
+    float k = (float)luaL_optnumber(l, 4, 0.5), y = (float)luaL_optnumber(l, 5, 0) + 0.02f;   // 少し浮かせて地面とちらつかない
+    if (k < 0) k = 0; if (k > 1) k = 1;
+    if (r <= 0) return 0;
+    unsigned char a = (unsigned char)(k * 255);
+    const int N = 24;
+    rlBegin(RL_TRIANGLES);
+    for (int i = 0; i < N; i++) {
+        float a0 = 2 * PI * i / N, a1 = 2 * PI * (i + 1) / N;
+        Vector3 c = { x, y, z };
+        Vector3 i0 = { x + cosf(a0) * r * 0.6f, y, z + sinf(a0) * r * 0.6f }, i1 = { x + cosf(a1) * r * 0.6f, y, z + sinf(a1) * r * 0.6f };
+        Vector3 o0 = { x + cosf(a0) * r, y, z + sinf(a0) * r }, o1 = { x + cosf(a1) * r, y, z + sinf(a1) * r };
+        rlColor4ub(0, 0, 0, a); rlVertex3f(c.x, c.y, c.z); rlVertex3f(i1.x, i1.y, i1.z); rlVertex3f(i0.x, i0.y, i0.z);
+        rlColor4ub(0, 0, 0, a); rlVertex3f(i0.x, i0.y, i0.z); rlVertex3f(i1.x, i1.y, i1.z);
+        rlColor4ub(0, 0, 0, 0); rlVertex3f(o1.x, o1.y, o1.z);
+        rlColor4ub(0, 0, 0, a); rlVertex3f(i0.x, i0.y, i0.z);
+        rlColor4ub(0, 0, 0, 0); rlVertex3f(o1.x, o1.y, o1.z); rlVertex3f(o0.x, o0.y, o0.z);
+    }
+    rlEnd();
+    return 0;
+}
+
+// 画面の点 (sx, sy) を通る 3D の線。最後の begin_3d のカメラを使う。
+// ok なら o (始まり = 手前の面の点) と d (向き、長さ 1) を入れて true
+static bool screenRay(float sx, float sy, Vector3 *o, Vector3 *d) {
+    if (!haveLast) return false;
+    int w = 0, h = 0; g_size(&w, &h);
+    if (w <= 0 || h <= 0) return false;
+    Matrix inv = MatrixInvert(MatrixMultiply(lastView, lastProj));
+    float nx = sx / w * 2 - 1, ny = 1 - sy / h * 2;
+    Vector3 pts[2];
+    for (int i = 0; i < 2; i++) {
+        float nz = i == 0 ? -1.0f : 1.0f;
+        float x = inv.m0 * nx + inv.m4 * ny + inv.m8 * nz + inv.m12;
+        float y = inv.m1 * nx + inv.m5 * ny + inv.m9 * nz + inv.m13;
+        float z = inv.m2 * nx + inv.m6 * ny + inv.m10 * nz + inv.m14;
+        float ww = inv.m3 * nx + inv.m7 * ny + inv.m11 * nz + inv.m15;
+        if (fabsf(ww) < 1e-9f) return false;
+        pts[i] = (Vector3){ x / ww, y / ww, z / ww };
+    }
+    Vector3 dir = Vector3Subtract(pts[1], pts[0]);
+    if (Vector3Length(dir) < 1e-9f) return false;
+    *o = pts[0]; *d = Vector3Normalize(dir);
+    return true;
+}
+// ray_from_screen(sx, sy) → ox, oy, oz, dx, dy, dz (to_screen_3d の逆。ray_hit_cube などにそのまま渡せる)
+static int l_ray_from_screen(lua_State *l) {
+    needNums(l, 1, 2);
+    Vector3 o, d;
+    if (!screenRay(num(l, 1), num(l, 2), &o, &d)) { lua_pushnil(l); return 1; }
+    lua_pushnumber(l, o.x); lua_pushnumber(l, o.y); lua_pushnumber(l, o.z);
+    lua_pushnumber(l, d.x); lua_pushnumber(l, d.y); lua_pushnumber(l, d.z);
+    return 6;
+}
+// ground_at(sx, sy [, height]) → x, z (画面の点の下にある 高さ height の地面。当たらなければ nil)
+static int l_ground_at(lua_State *l) {
+    needNums(l, 1, 2);
+    float gy = lua_isnoneornil(l, 3) ? 0 : num(l, 3);
+    Vector3 o, d;
+    if (!screenRay(num(l, 1), num(l, 2), &o, &d) || fabsf(d.y) < 1e-6f) { lua_pushnil(l); return 1; }
+    float t = (gy - o.y) / d.y;
+    if (t < 0) { lua_pushnil(l); return 1; }
+    lua_pushnumber(l, o.x + d.x * t); lua_pushnumber(l, o.z + d.z * t);
+    return 2;
+}
+
 // ---- マウスで見回す ----
 int three_touch_on = 0;
 float three_touch_dx = 0, three_touch_dy = 0;
@@ -635,6 +766,8 @@ void three_register(lua_State *l, Texture2D *(*tex)(lua_State *, const char *), 
         { "forward_3d", l_forward_3d }, { "right_3d", l_right_3d }, { "angle_3d", l_angle_3d }, { "distance_3d", l_distance_3d },
         { "ray_hit_cube", l_ray_hit_cube }, { "ray_hit_sphere", l_ray_hit_sphere },
         { "hit_cube", l_hit_cube }, { "hit_sphere", l_hit_sphere }, { "to_screen_3d", l_to_screen_3d },
+        { "ray_from_screen", l_ray_from_screen }, { "ground_at", l_ground_at },
+        { "glow_3d", l_glow_3d }, { "shadow_3d", l_shadow_3d },
         { "mouse_lock", l_mouse_lock }, { "mouse_move", l_mouse_move },
         { NULL, NULL } };
     for (const luaL_Reg *f = fns; f->name; f++) lua_register(l, f->name, f->func);

@@ -454,6 +454,7 @@ return {
     ["set_language には言語の名前を渡します (例: set_language(\"en\"))"] = "Pasa un código de idioma a set_language (ejemplo: set_language(\"en\"))",
     ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "No hay traducción para «%s». Crea lang/%s.lua en la carpeta del juego (idiomas actuales: %s)",
     ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua no tiene traducción para «%s»",
+    ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "En begin_3d, escribe light como la dirección de donde viene la luz, { x, y, z } (p. ej. light = { 1, 1, 0 })",
   },
   help = {
     start = [==[
@@ -799,6 +800,15 @@ Dentro de draw, todo lo que va entre begin_3d y end_3d es el mundo 3D. y es arri
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! Los comandos que empiezan con ray_hit_ devuelven a qué distancia toca una línea recta (una bala o una mirada), o nil si falla. Dibuja la puntuación y la mira en draw_ui para que salgan encima del 3D.
+## Clic, luz y efectos
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen y ground_at son lo contrario de to_screen_3d: convierten un punto de la pantalla en un lugar 3D (elegir cosas, caminar a donde haces clic).
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light es la dirección de donde viene la luz, ambient el brillo de las caras oscuras. Tras glow_3d(true), las cosas brillan con su propio color. cube también se inclina con pitch y roll.
 ## Formas 2D
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -999,9 +1009,9 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["net_players"] = "Devuelve los números de todos en la sala, de menor a mayor. Tú incluido.",
     ["net_is_host"] = "true si tu número es el más pequeño de la sala. Úsalo para lo que solo uno debe hacer, como mover enemigos.",
     ["json_encode"] = "Convierte una tabla en texto JSON. json_decode hace lo contrario y devuelve nil si no puede leerlo.",
-    ["begin_3d"] = "Empieza a dibujar el mundo 3D. x, y, z es la posición de la cámara, yaw es izquierda/derecha (0 mira al frente, más gira a la derecha), pitch es arriba/abajo, roll es la inclinación (grados). sky son los colores del cielo {arriba, horizonte, suelo}, fog es la niebla {color, distancia de inicio, distancia final}, fov es lo ancho que se ve y far lo lejos que se ve.",
+    ["begin_3d"] = "Empieza a dibujar el mundo 3D. x, y, z es la posición de la cámara, yaw es izquierda/derecha (0 mira al frente, más gira a la derecha), pitch es arriba/abajo, roll es la inclinación (grados). sky son los colores del cielo {arriba, horizonte, suelo}, fog es la niebla {color, distancia de inicio, distancia final}, fov es lo ancho que se ve y far lo lejos que se ve. light es la dirección de donde viene la luz {x, y, z} (donde está el sol), ambient el brillo de las caras sin luz (0 a 1, normalmente 0.58), light_color el color de la luz. Para la noche o el atardecer.",
     ["end_3d"] = "Termina de dibujar el mundo 3D. Se usa en pareja con begin_3d.",
-    ["cube"] = "Dibuja una caja. x, y, z es el centro; w, h, d son ancho, alto y fondo. yaw la gira. Cada cara tiene su propio brillo, así parece sólida.",
+    ["cube"] = "Dibuja una caja. x, y, z es el centro; w, h, d son ancho, alto y fondo. yaw la gira. Cada cara tiene su propio brillo, así parece sólida. pitch la inclina hacia delante o atrás y roll hacia los lados (tejados, caídas). El orden es el mismo que model.",
     ["cube_line"] = "Dibuja el contorno de una caja.",
     ["sphere"] = "Dibuja una bola. x, y, z es el centro.",
     ["cylinder"] = "Dibuja un cilindro. x, y, z es el centro, h es la altura. Con top_r (radio de arriba) en 0 es un cono.",
@@ -1019,6 +1029,12 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["hit_cube"] = "Devuelve true si dos cajas (centro más ancho, alto y fondo) se tocan.",
     ["hit_sphere"] = "Devuelve true si dos bolas se tocan.",
     ["to_screen_3d"] = "Devuelve dónde aparece un punto 3D en la pantalla como sx, sy (nil si está detrás de la cámara). Usa la cámara del último begin_3d, así que úsalo en draw_ui.",
+    ["ray_from_screen"] = "Devuelve la línea 3D que pasa por un punto de la pantalla (sx, sy) como ox, oy, oz (inicio) y dx, dy, dz (dirección, largo 1). Es lo contrario de to_screen_3d. Pásala a ray_hit_cube y similares para elegir lo que se hizo clic. Usa la cámara del último begin_3d.",
+    ["ground_at"] = "Devuelve dónde está el suelo bajo un punto de la pantalla (sx, sy), como x, z. height es la altura del suelo (0 si se omite). nil si apunta al cielo. Sirve para caminar hasta donde se hizo clic.",
+    ["particles_3d"] = "Lanza partículas en un punto 3D. Los mismos tipos que particles (\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"). Color y cantidad son opcionales. Se dibujan dentro de la escena 3D en el siguiente end_3d.",
+    ["float_text_3d"] = "Muestra un texto que sube desde un punto 3D y se desvanece (puntos, daño). Se dibuja encima de la escena 3D.",
+    ["glow_3d"] = "Tras glow_3d(true), las cosas se dibujan con su propio color sin oscurecerse por la luz (objetos que brillan, neón, lámparas). glow_3d(false) lo apaga. Cada begin_3d lo vuelve a apagar.",
+    ["shadow_3d"] = "Dibuja una sombra redonda en el suelo. size es el diámetro, darkness de 0 a 1 (0.5 si se omite), y es la altura del suelo (0 si se omite). Dibújala antes del objeto (justo después del suelo).",
     ["mouse_lock"] = "true oculta el ratón y lo mantiene en la ventana (para mirar alrededor en un FPS). false lo devuelve.",
     ["mouse_move"] = "Devuelve cuánto se movió el ratón desde el cuadro anterior como mx, my. Funciona con mouse_lock activo.",
     ["image_size"] = "Devuelve el ancho y el alto de una imagen.",
@@ -1044,7 +1060,7 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["hit_circle"] = "true si dos círculos se solapan.",
     ["change_scene"] = "Cambia a otra escena.",
     ["current_scene"] = "Devuelve el nombre de la escena actual.",
-    ["sound"] = "Reproduce un efecto de sonido. volume va de 0 a 1 (1 si se omite).",
+    ["sound"] = "Reproduce un efecto de sonido. volume va de 0 a 1 (1 si se omite). pitch es la altura (1 normal, 2 una octava arriba, 0.5 abajo). Si suenas el mismo sonido otra vez, el anterior no se corta: se superponen (hasta 9).",
     ["music"] = "Reproduce música en bucle.",
     ["stop_music"] = "Detiene la música.",
     ["width"] = "Devuelve el ancho y el alto de la pantalla del juego.",

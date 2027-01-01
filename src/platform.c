@@ -396,7 +396,9 @@ int plat_write_file(const char *path, const void *data, size_t len) {
 int plat_write_text(const char *path, const char *text) { return plat_write_file(path, text, text ? strlen(text) : 0); }
 
 // ---- 見張り用の小さなスレッド: ms ごとに fn を呼ぶ (終わらないループの見張り) ----
+#if !defined(__EMSCRIPTEN__)
 static void (*tickFn)(void); static int tickMs;
+#endif
 #if defined(_WIN32)
 static DWORD WINAPI tickMain(LPVOID a) { (void)a; for (;;) { Sleep((DWORD)tickMs); tickFn(); } return 0; }
 int plat_ticker(void (*fn)(void), int ms) {

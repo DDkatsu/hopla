@@ -342,6 +342,15 @@ Dentro de draw, tudo entre begin_3d e end_3d é o mundo 3D. y é para cima e 1 �
 > if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 2) then boom() end
 > local sx, sy = to_screen_3d(ex, ey, ez)
 ! Os comandos que começam com ray_hit_ devolvem a que distância uma linha reta (um tiro ou um olhar) acerta, ou nil se errar. Desenhe a pontuação e a mira em draw_ui para que fiquem por cima do 3D.
+## Clique, luz e efeitos
+> local x, z = ground_at(mouse_x(), mouse_y(), 0)
+> local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())
+! ray_from_screen e ground_at são o inverso de to_screen_3d: transformam um ponto da tela num lugar 3D (escolher coisas, andar até onde clicou).
+> begin_3d{ x = 0, y = 6, z = 10, pitch = -30, light = { -1, 0.4, 0.2 }, ambient = 0.3, light_color = "#FFB080" }
+> shadow_3d(px, pz, 1.2, 0.5)
+> particles_3d(ex, ey, ez, "explosion")
+> float_text_3d("+100", ex, ey + 1, ez, "yellow")
+! light é a direção de onde vem a luz, ambient é o brilho das faces escuras. Depois de glow_3d(true), as coisas brilham na própria cor. cube também inclina com pitch e roll.
 ## Formas 2D
 - triangle(x1, y1, x2, y2, x3, y3, color) / polygon({x1, y1, x2, y2, ...}, color)
 - image_part(path, sx, sy, sw, sh, x, y, w, h, color)
@@ -542,9 +551,9 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["net_players"] = "Devolve os números de todos na sala, do menor ao maior. Você incluído.",
     ["net_is_host"] = "true se o seu número for o menor da sala. Use para o que só um deve fazer, como mover inimigos.",
     ["json_encode"] = "Transforma uma tabela em texto JSON. json_decode faz o contrário e devolve nil se não conseguir ler.",
-    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão.",
+    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão. light é a direção de onde vem a luz {x, y, z} (onde está o sol), ambient é o brilho das faces sem luz (0 a 1, normalmente 0.58), light_color é a cor da luz. Para noite ou pôr do sol.",
     ["end_3d"] = "Termina de desenhar o mundo 3D. Use junto com begin_3d.",
-    ["cube"] = "Desenha uma caixa. x, y, z é o centro; w, h, d são largura, altura e profundidade. yaw a gira. Cada face tem seu próprio brilho, então parece sólida.",
+    ["cube"] = "Desenha uma caixa. x, y, z é o centro; w, h, d são largura, altura e profundidade. yaw a gira. Cada face tem seu próprio brilho, então parece sólida. pitch inclina para frente/trás e roll para os lados (telhados, quedas). A ordem é a mesma de model.",
     ["cube_line"] = "Desenha o contorno de uma caixa.",
     ["sphere"] = "Desenha uma bola. x, y, z é o centro.",
     ["cylinder"] = "Desenha um cilindro. x, y, z é o centro, h é a altura. Com top_r (raio de cima) 0 vira um cone.",
@@ -562,6 +571,12 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["hit_cube"] = "Devolve true se duas caixas (centro mais largura, altura, profundidade) se encostam.",
     ["hit_sphere"] = "Devolve true se duas bolas se encostam.",
     ["to_screen_3d"] = "Devolve onde um ponto 3D aparece na tela como sx, sy (nil se estiver atrás da câmera). Usa a câmera do último begin_3d, então use em draw_ui.",
+    ["ray_from_screen"] = "Devolve a linha 3D que passa por um ponto da tela (sx, sy): ox, oy, oz (início) e dx, dy, dz (direção, comprimento 1). É o inverso de to_screen_3d. Passe direto para ray_hit_cube e afins para escolher o que foi clicado. Usa a câmera do último begin_3d.",
+    ["ground_at"] = "Devolve onde fica o chão sob um ponto da tela (sx, sy), como x, z. height é a altura do chão (0 se omitido). nil quando aponta para o céu. Use para andar até onde clicou.",
+    ["particles_3d"] = "Solta partículas num ponto 3D. Os mesmos tipos de particles (\"explosion\" \"sparks\" \"smoke\" \"dust\" \"confetti\" \"hit\" \"magic\" \"fire\" \"bubbles\" \"hearts\"). Cor e quantidade são opcionais. São desenhadas dentro da cena 3D no próximo end_3d.",
+    ["float_text_3d"] = "Mostra um texto que sobe de um ponto 3D e some (pontos, dano). É desenhado por cima da cena 3D.",
+    ["glow_3d"] = "Depois de glow_3d(true), as coisas são desenhadas na própria cor sem escurecer pela luz (coisas que brilham, neon, lâmpadas). glow_3d(false) desliga. Cada begin_3d desliga de novo.",
+    ["shadow_3d"] = "Desenha uma sombra redonda no chão. size é o diâmetro, darkness de 0 a 1 (0.5 se omitido), y é a altura do chão (0 se omitido). Desenhe antes do objeto (logo depois do chão).",
     ["mouse_lock"] = "true esconde o mouse e o mantém na janela (para olhar em volta num FPS). false devolve o mouse.",
     ["mouse_move"] = "Devolve quanto o mouse se moveu desde o quadro anterior como mx, my. Funciona com mouse_lock ligado.",
     ["image_size"] = "Devolve a largura e a altura de uma imagem.",
@@ -587,7 +602,7 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["hit_circle"] = "true se dois círculos se sobrepõem.",
     ["change_scene"] = "Muda para outra cena.",
     ["current_scene"] = "Devolve o nome da cena atual.",
-    ["sound"] = "Toca um efeito sonoro. volume vai de 0 a 1 (1 se omitido).",
+    ["sound"] = "Toca um efeito sonoro. volume vai de 0 a 1 (1 se omitido). pitch é a altura do som (1 normal, 2 uma oitava acima, 0.5 abaixo). Tocar o mesmo som de novo não corta o anterior; eles se sobrepõem (até 9).",
     ["music"] = "Toca música em loop.",
     ["stop_music"] = "Para a música.",
     ["width"] = "Devolve a largura e a altura da tela do jogo.",

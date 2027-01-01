@@ -134,9 +134,9 @@ const ApiDoc API_DOCS[] = {
     { "physics_ray", "physics_ray(x1, y1, x2, y2)", "local o, hx, hy = physics_ray(px, py, px + 400, py)\nif o then line(px, py, hx, hy, \"red\", 2) end", AC_PHYS },
     { "physics_at", "physics_at(x, y)", "local o = physics_at(mouse_world())\nif o and mouse_pressed() then remove(o) end", AC_PHYS },
     // 3D・一人称視点 (three.c)
-    { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, fov, far, sky, fog }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
+    { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, fov, far, sky, fog, light, ambient, light_color }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
     { "end_3d", "end_3d()", "end_3d()", AC_3D },
-    { "cube", "cube(x, y, z, w, h, d, color, yaw)", "cube(0, 1, -10, 2, 2, 2, \"#0092B8\")\ncube(5, 0.5, -8, 2, 1, 4, \"red\", 45)", AC_3D },
+    { "cube", "cube(x, y, z, w, h, d, color, yaw, pitch, roll)", "cube(0, 1, -10, 2, 2, 2, \"#0092B8\")\ncube(5, 0.5, -8, 2, 1, 4, \"red\", 45)\n-- roof slope\ncube(0, 3, -10, 4, 0.2, 3, \"#C04040\", 0, 0, 30)", AC_3D },
     { "cube_line", "cube_line(x, y, z, w, h, d, color, yaw)", "cube_line(0, 1, -10, 2, 2, 2, \"white\")", AC_3D },
     { "sphere", "sphere(x, y, z, r, color)", "sphere(4, 1, -12, 1, \"red\")", AC_3D },
     { "cylinder", "cylinder(x, y, z, r, h, color, top_r)", "-- a tree: trunk and cone leaves\ncylinder(x, 1, z, 0.3, 2, \"#795548\")\ncylinder(x, 4, z, 2, 4, \"#2E7D32\", 0)", AC_3D },
@@ -154,6 +154,12 @@ const ApiDoc API_DOCS[] = {
     { "hit_cube", "hit_cube(x1, y1, z1, w1, h1, d1, x2, y2, z2, w2, h2, d2)", "if hit_cube(px, 1, pz, 1, 2, 1, bx, 1, bz, 2, 2, 2) then hp = hp - 1 end", AC_3D },
     { "hit_sphere", "hit_sphere(x1, y1, z1, r1, x2, y2, z2, r2)", "if hit_sphere(bx, by, bz, 0.5, ex, ey, ez, 3) then boom() end", AC_3D },
     { "to_screen_3d", "to_screen_3d(x, y, z)", "-- in draw_ui: mark above an enemy\nlocal sx, sy = to_screen_3d(ex, ey + 2, ez)\nif sx then text(\"!\", sx, sy, 32, \"red\") end", AC_3D },
+    { "ray_from_screen", "ray_from_screen(sx, sy)", "-- click to pick a box\nif mouse_pressed(\"left\") then\n  local ox, oy, oz, dx, dy, dz = ray_from_screen(mouse_x(), mouse_y())\n  if ox and ray_hit_cube(ox, oy, oz, dx, dy, dz, bx, 1, bz, 2, 2, 2) then picked = true end\nend", AC_3D },
+    { "ground_at", "ground_at(sx, sy, height)", "-- click to walk there\nif mouse_pressed(\"left\") then\n  local x, z = ground_at(mouse_x(), mouse_y(), 0)\n  if x then tx, tz = x, z end\nend", AC_3D },
+    { "particles_3d", "particles_3d(x, y, z, kind, color, count)", "particles_3d(ex, ey, ez, \"explosion\")\nparticles_3d(x, 0, z, \"dust\", nil, 8)", AC_3D },
+    { "float_text_3d", "float_text_3d(s, x, y, z, color, size)", "float_text_3d(\"+100\", ex, ey + 1, ez, \"yellow\", 32)", AC_3D },
+    { "shadow_3d", "shadow_3d(x, z, size, darkness, y)", "plane(0, 0, 0, 40, 40, \"#6E9E54\")\nshadow_3d(px, pz, 1.2, 0.5)\ncube(px, 0.6, pz, 1, 1.2, 1, \"#0092B8\")", AC_3D },
+    { "glow_3d", "glow_3d(true / false)", "glow_3d(true)\nsphere(0, 5, -10, 0.5, \"#FFEE66\")   -- a lamp\nglow_3d(false)", AC_3D },
     { "mouse_lock", "mouse_lock(true / false)", "if mouse_pressed(\"left\") then mouse_lock(true) end\nif key_pressed(\"escape\") then mouse_lock(false) end", AC_3D },
     { "mouse_move", "mouse_move()", "local mx, my = mouse_move()\nyaw = yaw + mx * 0.12\npitch = pitch - my * 0.12", AC_3D },
     // オンライン対戦 (net.c + prelude)
@@ -195,7 +201,7 @@ const ApiDoc API_DOCS[] = {
     { "language_button", "language_button(x, y, size, color, bg)", "if language_button(20, 20, 20) then return end", AC_GAME },
     { "system_language", "system_language()", "print(system_language())  -- \"ja\" / \"en-US\"", AC_OTHER },
     // 音
-    { "sound", "sound(path, volume)", "sound(\"sounds/jump.wav\")", AC_SOUND },
+    { "sound", "sound(path, volume, pitch)", "sound(\"sounds/jump.wav\")\nsound(\"sounds/coin.wav\", 0.8, 1 + combo * 0.1)", AC_SOUND },
     { "music", "music(path, volume)", "music(\"sounds/bgm.ogg\", 0.5)", AC_SOUND },
     { "stop_music", "stop_music()", "stop_music()", AC_SOUND },
     // そのほか

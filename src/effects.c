@@ -501,9 +501,7 @@ void fx_draw_background(int w, int h) {
 
 static float shakeX = 0, shakeY = 0;   // このフレームの揺れ (画面の点の数)
 void fx_begin_shake(void) {
-    // 毎フレーム identity から始める。begin_3d〜end_3d は rlMatrixMode で行列の向き先を変えるので、
-    // 前の揺れのずれが transform に残り、次の揺れで足され続けて draw_ui が画面の外へ流れていた
-    rlPushMatrix(); rlLoadIdentity();
+    rlPushMatrix();
     shakeX = shakeY = 0;
     if (shakeLeft > 0 && shakeDur > 0) {
         float k = shakeStr * (shakeLeft / shakeDur);

@@ -16,7 +16,7 @@ if __file_exists("project.lua") then
   config = {
     width = __project.width, height = __project.height,
     title = __project.title, background = __project.background,
-    touch_pad = __project.touch_pad,
+    touch_pad = __project.touch_pad, antialias = __project.antialias,
   }
 end
 
@@ -642,6 +642,91 @@ local function draw_parts()
       circle(p.x, p.y, s, p.color)
     end
     if pr.glow and t < 0.8 then light(p.x, p.y, s * 6, 0, (1 - t) * 0.7) end
+  end
+  set_alpha(1)
+end
+
+-- ===== 3D のパーティクルと浮かぶ文字 =====
+-- 2D と同じ種類 (PRESET) を、1m = 60 点として 3D に出す。描くのは end_3d の直前 (その 3D の絵の中)
+local parts3d, floaters3d = {}, {}
+local P3 = 1 / 60
+function particles_3d(x, y, z, kind, color, count)
+  need_num("particles_3d", 1, x); need_num("particles_3d", 2, y); need_num("particles_3d", 3, z); need_num("particles_3d", 6, count, true)
+  if color_list(color) then for _, c in ipairs(color) do need_color(c) end else need_color(color) end
+  kind = kind or "explosion"
+  local pr = PRESET[kind]
+  if not pr then spawn_parts(0, 0, kind, nil, 0, 3) end
+  local cols = pr.colors
+  if color_list(color) then cols = color elseif color ~= nil then cols = { color } end
+  for _ = 1, math.min(MAX_PARTS, math.floor(tonumber(count) or pr.count)) do
+    -- 向きは球の上にばらまく (up の種類は上半分だけ)
+    local dy = pr.up and rnd(0.15, 1) or rnd(-1, 1)
+    local a, r = rnd(0, PI * 2), math.sqrt(math.max(0, 1 - dy * dy))
+    local sp = rnd(pr.speed[1], pr.speed[2]) * P3
+    if #parts3d >= MAX_PARTS then table.remove(parts3d, 1) end
+    parts3d[#parts3d + 1] = { x = x, y = y, z = z, vx = math.cos(a) * r * sp, vy = dy * sp, vz = math.sin(a) * r * sp,
+      age = 0, life = rnd(pr.life[1], pr.life[2]), size = rnd(pr.size[1], pr.size[2]) * P3, color = cols[math.random(#cols)],
+      pr = pr, rot = rnd(0, 360), spin = rnd(-540, 540) }
+  end
+end
+
+-- float_text_3d(文字, x, y, z, 色, 大きさ) : 3D の場所から上にふわっと浮かんで消える文字 (得点・ダメージ)
+function float_text_3d(s, x, y, z, color, size)
+  need_num("float_text_3d", 2, x); need_num("float_text_3d", 3, y); need_num("float_text_3d", 4, z)
+  need_color(color); need_num("float_text_3d", 6, size, true)
+  local f = { s = tostring(s), x = x, y = y, z = z, color = color or "white", size = tonumber(size) or 28, alpha = 1, age = 0 }
+  floaters3d[#floaters3d + 1] = f
+  return f
+end
+
+local function update_parts3d(dt)
+  local i = 1
+  while i <= #parts3d do
+    local p = parts3d[i]
+    p.age = p.age + dt
+    if p.age >= p.life then table.remove(parts3d, i)
+    else
+      local pr = p.pr
+      if pr.drag then local k = math.max(0, 1 - pr.drag * dt); p.vx, p.vy, p.vz = p.vx * k, p.vy * k, p.vz * k end
+      p.vy = p.vy - (pr.gravity or 0) * P3 * dt   -- 2D は下向きが +、3D は上が +
+      p.x, p.y, p.z = p.x + p.vx * dt, p.y + p.vy * dt, p.z + p.vz * dt
+      p.rot = p.rot + p.spin * dt
+      i = i + 1
+    end
+  end
+  for j = #floaters3d, 1, -1 do
+    local f = floaters3d[j]
+    f.age = f.age + dt
+    if f.age >= 0.9 then table.remove(floaters3d, j) end
+  end
+end
+
+function __draw_parts3d()
+  for _, p in ipairs(parts3d) do
+    local pr = p.pr
+    local t = p.age / p.life
+    local s = p.size
+    if pr.shrink or pr.fade then s = s * (1 - t) elseif pr.grow then s = s * (1 + pr.grow * t) end
+    if t > 0.7 and not (pr.shrink or pr.fade) then s = s * (1 - t) / 0.3 end
+    if pr.shape == "line" then
+      local k = pr.stretch or 0.04
+      line_3d(p.x, p.y, p.z, p.x - p.vx * k, p.y - p.vy * k, p.z - p.vz * k, p.color)
+    elseif s > 0.001 then
+      cube(p.x, p.y, p.z, s, s, s, p.color, p.rot)
+    end
+  end
+end
+
+local function draw_floaters3d()
+  for _, f in ipairs(floaters3d) do
+    local k = f.age / 0.9
+    local e = 1 - (1 - k) * (1 - k)   -- はじめ速く、あとゆっくり
+    local sx, sy = to_screen_3d(f.x, f.y + e * 1.0, f.z)
+    if sx then
+      set_alpha(k < 0.5 and 1 or (1 - k) / 0.5)
+      local w = text_width(f.s, f.size)
+      text(f.s, sx - w / 2, sy - f.size / 2, f.size, f.color, "black")
+    end
   end
   set_alpha(1)
 end
@@ -1948,6 +2033,7 @@ function __hopla_update(dt)
   update_motion(dt)
   update_anims(dt)
   update_parts(dt)
+  update_parts3d(dt)
   update_mouse()
   local n = #objects
   for i = 1, n do
@@ -1978,6 +2064,7 @@ function __hopla_update(dt)
     next_scene = nil
     drag = nil; press = nil; floaters = {}; overlay = nil
     parts = {}; emitters = {}; stop_left = 0; weather_now = nil
+    parts3d = {}; floaters3d = {}
     maps = {}; anims = {}; camera_reset()
     ph_scene_reset()
     __fx_scene_reset()   -- darkness と background_effect は前のシーンから持ちこさない
@@ -2076,6 +2163,7 @@ function __hopla_draw()
   end
   world_end()
   set_alpha(1)
+  draw_floaters3d()
   if overlay and overlay.a > 0 then
     set_alpha(overlay.a)
     rect(0, 0, width(), height(), overlay.color)
