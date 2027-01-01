@@ -2,7 +2,7 @@
 local T = require("scripts.track")
 local AUTOPILOT = false   -- テスト用: true でプレイヤーの車も自動で走る
 
-local R, tr
+local R, trk
 local VMAX = 540
 local bump_cd = 0
 
@@ -23,22 +23,22 @@ local function clamp(v, a, b) return math.max(a, math.min(b, v)) end
 
 function start()
   local ci = (_G.tsumuji and _G.tsumuji.course) or 1
-  tr = T.build(ci)
-  R = { tr = tr, ci = ci, state = "count", count = 3.99, t = 0, cars = {}, order = {},
+  trk = T.build(ci)
+  R = { tr = trk, ci = ci, state = "count", count = 3.99, t = 0, cars = {}, order = {},
         best_lap = load_save("best_lap_" .. ci), best_total = load_save("best_total_" .. ci),
         new_lap = false, new_total = false, after = 0 }
   _G.race = R
   -- スタートの並び (線のうしろに 2列)
   for i, d in ipairs(CARS) do
     local back = 4 + (i - 1) * 3
-    local idx = (tr.N - back) % tr.N + 1
-    local p = tr.s[idx]
+    local idx = (trk.N - back) % trk.N + 1
+    local p = trk.s[idx]
     local side = (i % 2 == 1) and -1 or 1
     local c = {
-      x = p.x + p.nx * side * tr.W * 0.22, y = p.y + p.ny * side * tr.W * 0.22,
+      x = p.x + p.nx * side * trk.W * 0.22, y = p.y + p.ny * side * trk.W * 0.22,
       h = math.atan(p.dx, -p.dy), vx = 0, vy = 0, fwd = 0,
-      img = d.img, name = d.name, ai = d.ai or AUTOPILOT, skill = d.skill, lane = d.lane or 0,
-      player = (i == 1), idx = idx, prog = idx - tr.N - 1, laps = 0, lap_t = 0, lap_times = {},
+      img = d.img, name = tr(d.name), ai = d.ai or AUTOPILOT, skill = d.skill, lane = d.lane or 0,
+      player = (i == 1), idx = idx, prog = idx - trk.N - 1, laps = 0, lap_t = 0, lap_times = {},
       boost = 0, off = false, done = false, time = nil, place = i, dust = 0,
     }
     R.cars[i] = c
@@ -75,15 +75,15 @@ local function drive(c, dt, throttle, steer)
   c.fwd, c.lat = fwd, lat
   c.x, c.y = c.x + c.vx * dt, c.y + c.vy * dt
   -- コースのずっと外には出られない
-  c.x = clamp(c.x, tr.minx - 450, tr.maxx + 450)
-  c.y = clamp(c.y, tr.miny - 450, tr.maxy + 450)
+  c.x = clamp(c.x, trk.minx - 450, trk.maxx + 450)
+  c.y = clamp(c.y, trk.miny - 450, trk.maxy + 450)
 end
 
 local function ai_input(c)
-  local N = tr.N
+  local N = trk.N
   local spd = math.max(c.fwd or 0, 0)
   local look = 4 + math.floor(spd / 70)
-  local t = tr.s[(c.idx - 1 + look) % N + 1]
+  local t = trk.s[(c.idx - 1 + look) % N + 1]
   local lane = c.lane * (1 - math.min(1, t.curve * 1.6))
   local tx, ty = t.x + t.nx * lane, t.y + t.ny * lane
   local want = math.atan(tx - c.x, -(ty - c.y))
@@ -91,7 +91,7 @@ local function ai_input(c)
   local steer = clamp(diff * 3.2, -1, 1)
   -- 先のカーブを見て速さを決める
   local curve = 0
-  for k = 0, 14, 2 do curve = math.max(curve, tr.s[(c.idx - 1 + k + math.floor(spd / 90)) % N + 1].curve) end
+  for k = 0, 14, 2 do curve = math.max(curve, trk.s[(c.idx - 1 + k + math.floor(spd / 90)) % N + 1].curve) end
   local skill = c.skill
   if not c.player then
     local gap = c.prog - R.player.prog
@@ -122,7 +122,7 @@ local function finish(c)
 end
 
 local function lap_check(c)
-  while c.prog >= (c.laps + 1) * tr.N do
+  while c.prog >= (c.laps + 1) * trk.N do
     c.laps = c.laps + 1
     local lt = R.t - c.lap_t
     c.lap_t = R.t
@@ -131,11 +131,11 @@ local function lap_check(c)
       if not R.best_lap or lt < R.best_lap then
         R.best_lap = lt; R.new_lap = true
         save("best_lap_" .. R.ci, lt)
-        if c.laps < T.LAPS then float_text("ベストラップ!", c.x, c.y - 50, "#FFE45C", 34) end
+        if c.laps < T.LAPS then float_text(tr("ベストラップ!"), c.x, c.y - 50, "#FFE45C", 34) end
       end
       if c.laps < T.LAPS then
         sound("sounds/lap.wav", 0.7)
-        if c.laps == T.LAPS - 1 then float_text("ファイナルラップ!", c.x, c.y - 90, "white", 38) end
+        if c.laps == T.LAPS - 1 then float_text(tr("ファイナルラップ!"), c.x, c.y - 90, "white", 38) end
       end
     end
     if c.laps >= T.LAPS and not c.done then finish(c) end
@@ -159,15 +159,15 @@ local function step_car(c, dt)
   c.boost = math.max(0, c.boost - dt)
   drive(c, dt, throttle, steer)
   local old = c.idx
-  local idx, d = T.nearest(tr, c.x, c.y, c.idx)
+  local idx, d = T.nearest(trk, c.x, c.y, c.idx)
   c.idx = idx
   local delta = idx - old
-  if delta > tr.N / 2 then delta = delta - tr.N elseif delta < -tr.N / 2 then delta = delta + tr.N end
+  if delta > trk.N / 2 then delta = delta - trk.N elseif delta < -trk.N / 2 then delta = delta + trk.N end
   c.prog = c.prog + delta
-  c.off = d > tr.half + 4
+  c.off = d > trk.half + 4
   -- つむじ板 (ブースト)
-  for _, b in ipairs(tr.boosts) do
-    local p = tr.s[b]
+  for _, b in ipairs(trk.boosts) do
+    local p = trk.s[b]
     if (p.x - c.x) ^ 2 + (p.y - c.y) ^ 2 < 46 ^ 2 and c.boost < 0.9 then
       c.boost = 1.1
       if c.player then sound("sounds/boost.wav", 0.6); shake(4, 0.2) end
@@ -177,7 +177,7 @@ local function step_car(c, dt)
     c.dust = c.dust - dt
     if c.dust <= 0 then
       c.dust = 0.06
-      particles(c.x, c.y, "dust", tr.def.deco == "beach" and "#E0C98A" or "#8B6B3E", 2)
+      particles(c.x, c.y, "dust", trk.def.deco == "beach" and "#E0C98A" or "#8B6B3E", 2)
     end
   end
   if not c.done then lap_check(c) end
@@ -352,10 +352,10 @@ end
 
 function draw()
   local vx, vy, vw, vh = view()
-  rect(vx - 20, vy - 20, vw + 40, vh + 40, tr.def.ground)
+  rect(vx - 20, vy - 20, vw + 40, vh + 40, trk.def.ground)
   -- 芝刈りのしま (浜は波の跡): 世界に固定した ななめの帯を1本おきに明るく
   local band = 140
-  local stripe = tr.def.ground_stripe or "#78C966"
+  local stripe = trk.def.ground_stripe or "#78C966"
   local k0 = math.floor((vx + vy) / band) - 1
   local k1 = math.floor((vx + vw + vy + vh) / band) + 1
   for k = k0, k1 do
@@ -369,10 +369,10 @@ function draw()
   for gx = math.floor(vx / g) * g, vx + vw, g do
     for gy = math.floor(vy / g) * g, vy + vh, g do
       local hsh = (math.floor(gx / g) * 73856093 ~ math.floor(gy / g) * 19349663) % 7
-      circle(gx + 40 + hsh * 12, gy + 60 + hsh * 7, 10 + hsh, tr.def.ground_dot)
+      circle(gx + 40 + hsh * 12, gy + 60 + hsh * 7, 10 + hsh, trk.def.ground_dot)
     end
   end
-  local s, N, W = tr.s, tr.N, tr.W
+  local s, N, W = trk.s, trk.N, trk.W
   local m = W + 40
   local function vis(p) return p.x > vx - m and p.x < vx + vw + m and p.y > vy - m and p.y < vy + vh + m end
   -- 道のまわりの地面のかげ (道が地面から浮いて見えないように)
@@ -443,7 +443,7 @@ function draw()
     end
   end
   -- つむじ板
-  for _, b in ipairs(tr.boosts) do
+  for _, b in ipairs(trk.boosts) do
     local q = s[b]
     if vis(q) then
       local pulse = 0.5 + 0.5 * math.sin(time() * 8)
@@ -453,7 +453,7 @@ function draw()
     end
   end
   -- 飾り
-  for _, d in ipairs(tr.deco) do
+  for _, d in ipairs(trk.deco) do
     if d.x > vx - 80 and d.x < vx + vw + 80 and d.y > vy - 80 and d.y < vy + vh + 80 then draw_deco(d) end
   end
   -- 車 (プレイヤーを最後に)

@@ -187,7 +187,7 @@ local function drive(dt)
       if G.laps >= LAPS then finish()
       else
         sound("sounds/lap.wav", 0.7)
-        G.msg = (G.laps == LAPS - 1) and "ファイナルラップ!" or ("ラップ " .. fmt(lt)); G.msg_t = 2
+        G.msg = (G.laps == LAPS - 1) and tr("ファイナルラップ!") or tr("ラップ {1}", fmt(lt)); G.msg_t = 2
       end
     end
   end
@@ -404,7 +404,7 @@ local function result()
   rbox(x - 4, y - 4, w + 8, h + 8, 22, win and "#FFD54F" or "#F4F6FA")
   rbox(x, y, w, h, 18, "#161B33")
   -- 見出しのリボン
-  local head = win and "優勝!" or (p .. "位でゴール")
+  local head = win and tr("優勝!") or tr("{1}位でゴール", p)
   local hw = text_width(head, 50) + 80
   local rx, ry, rh = x + w / 2 - hw / 2, y - 34, 68
   local main, back = win and "#E53935" or "#3949AB", win and "#B71C1C" or "#283593"
@@ -417,7 +417,7 @@ local function result()
   text(head, x + w / 2 - text_width(head, 50) / 2, ry + 8, 50, win and "#FFE14D" or "white", "#7A1010")
   -- タイム
   rbox(x + 40, y + 62, w - 80, 70, 12, "#222A4C")
-  text("タイム", x + 64, y + 82, 28, "#B0BEC5")
+  text(tr("タイム"), x + 64, y + 82, 28, "#B0BEC5")
   local ts = fmt(G.total)
   text(ts, x + w - 64 - text_width(ts, 44), y + 72, 44, "white")
   local function row(label, val, new, yy)
@@ -425,10 +425,10 @@ local function result()
     text(s, x + 64, yy, 26, new and "#FFE45C" or "#B0BEC5")
     if new then rbox(x + 76 + text_width(s, 26), yy, 70, 30, 15, "#E53935"); text("NEW", x + 88 + text_width(s, 26), yy + 3, 22, "white") end
   end
-  row("ベストラップ", G.best_lap, G.new_lap, y + 156)
-  row("ベストタイム", G.best_total, G.new_total, y + 196)
+  row(tr("ベストラップ"), G.best_lap, G.new_lap, y + 156)
+  row(tr("ベストタイム"), G.best_total, G.new_total, y + 196)
   if G.result_t > 0.8 then
-    local s1, s2 = "Enter タイトルへ", "R もう一度"
+    local s1, s2 = tr("Enter タイトルへ"), tr("R もう一度")
     local bw1, bw2 = text_width(s1, 24) + 40, text_width(s2, 24) + 40
     local bx = x + w / 2 - (bw1 + bw2 + 20) / 2
     rbox(bx, y + h - 70, bw1, 42, 21, "#E53935"); text(s1, bx + 20, y + h - 62, 24, "white")
@@ -451,7 +451,8 @@ function draw()
     for i = 0, 9 do set_alpha(0.42 - i * 0.04); rect(0, i * 32, W, 32, "#140E28") end
     set_alpha(1)
     -- ロゴの後ろの、ななめの速さの帯
-    local lw = text_width("ハヤテドライブ", 110)
+    local logo = tr("ハヤテドライブ")
+    local lw = text_width(logo, 110)
     local lx = W / 2 - lw / 2
     local sl = 26
     polygon({ lx - 60 + sl, 104, lx + lw + 40 + sl, 104, lx + lw + 40, 210, lx - 60, 210 }, "#C0392B")
@@ -469,8 +470,8 @@ function draw()
       local bx = lx + lw + 40 + sl * (1 - (yy - 104) / 106) + 12 + ox
       polygon({ bx, yy - 3, bx, yy + 3, bx + L, yy }, "#FFD54F")
     end
-    text("ハヤテドライブ", W / 2 - lw / 2 + 6, 102, 110, "#5A1410")
-    ctext("ハヤテドライブ", 96, 110, "#FFE45C", "#7A1A10")
+    text(logo, W / 2 - lw / 2 + 6, 102, 110, "#5A1410")
+    ctext(logo, 96, 110, "#FFE45C", "#7A1A10")
     -- 説明の 2 行は うす暗い板の上に (2 行目が奥の車に重なって読みにくかった)
     -- 説明の 2 行は板を置かず、太めの暗いふちで背景の上に直接
     local function otext(s, y, size, col)
@@ -479,18 +480,19 @@ function draw()
       text(s, x + 1, y + 3, size, "#1A1030")
       text(s, x, y, size, col)
     end
-    otext("運転席から見る、ゆうやけ海岸線の3周レース", 236, 30, "white")
-    otext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 280, 24, "#FFE6C8")
+    otext(tr("運転席から見る、ゆうやけ海岸線の3周レース"), 236, 30, "white")
+    otext(tr("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう"), 280, 24, "#FFE6C8")
     -- 下の帯: 道の絵が終わる所を夕焼け色のふちでしめて、操作の説明をまとめる
     for i = 0, 7 do rect(0, 572 + i * 3, W, 3, { 20, 16, 34, 30 + i * 28 }) end
     rect(0, 596, W, H - 596, "#141022")
     rect(0, 596, W, 3, "#FF8A50")
     rect(0, 599, W, 1, "#FFD54F80")
-    if math.floor(time() * 2) % 2 == 0 then ctext("Enter / スペース でスタート", 612, 34, "#FFFFFF", "#7A2A1A") end
-    ctext("↑ / Z / A アクセル   ↓ / X / B ブレーキ   ← → ハンドル   P 一時停止", 660, 20, "#D8D8EC")
-    local s = "ベストラップ " .. fmt(G.best_lap) .. "    ベストタイム " .. fmt(G.best_total)
+    if math.floor(time() * 2) % 2 == 0 then ctext(tr("Enter / スペース でスタート"), 612, 34, "#FFFFFF", "#7A2A1A") end
+    ctext(tr("↑ / Z / A アクセル   ↓ / X / B ブレーキ   ← → ハンドル   P 一時停止"), 660, 20, "#D8D8EC")
+    local s = tr("ベストラップ {1}    ベストタイム {2}", fmt(G.best_lap), fmt(G.best_total))
     ctext(s, 688, 20, "#FFD9A0")
     text("ver 1.2", W - text_width("ver 1.2", 18) - 16, H - 18 - 12, 18, "#9A90B8")   -- このゲームの版 (project.lua の version と同じにする)
+    language_button(24, 24, 18, "#FFE6C8", "#140E28")   -- 言語の切りかえ (押すと次の言語)
     return
   end
   dashboard()
@@ -534,12 +536,12 @@ function draw()
     set_alpha(1)
   end
   if G.msg and G.msg_t > 0 and G.state == "race" then ctext(G.msg, 150, 44, "white", "#1E3A8A") end
-  if G.off and G.state == "race" then ctext("コースアウト!", 420, 30, "#FF8A80") end
+  if G.off and G.state == "race" then ctext(tr("コースアウト!"), 420, 30, "#FF8A80") end
   if G.state == "finish" then ctext("FINISH!", 140, 120, "white", "#1E88E5") end
   if G.state == "pause" then
     rect(0, 0, width(), height(), "#00000090")
-    ctext("一時停止", 260, 64, "white")
-    ctext("P: つづける    Esc: タイトルへ", 350, 28, "#E0E0E0")
+    ctext(tr("一時停止"), 260, 64, "white")
+    ctext(tr("P: つづける    Esc: タイトルへ"), 350, 28, "#E0E0E0")
   end
   if G.state == "result" then result() end
 end

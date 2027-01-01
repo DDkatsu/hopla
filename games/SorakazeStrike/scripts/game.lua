@@ -90,12 +90,12 @@ end
 
 local function start_wave(n)
   G.wave = n
-  if n == 1 then for _ = 1, 6 do add_drone() end; say("WAVE 1  ドローンを全部たおせ!")
-  elseif n == 2 then for _ = 1, 5 do add_drone() end; for _ = 1, 3 do add_fighter() end; say("WAVE 2  戦闘機が来るぞ!")
+  if n == 1 then for _ = 1, 6 do add_drone() end; say(tr("WAVE 1  ドローンを全部たおせ!"))
+  elseif n == 2 then for _ = 1, 5 do add_drone() end; for _ = 1, 3 do add_fighter() end; say(tr("WAVE 2  戦闘機が来るぞ!"))
   else
     for _ = 1, 2 do add_fighter() end
     add_boss()
-    say("WAVE 3  空中要塞が接近! まず砲台を4つこわせ", 3.5)
+    say(tr("WAVE 3  空中要塞が接近! まず砲台を4つこわせ"), 3.5)
     music("sounds/boss.ogg", 0.35)
   end
   sound("sounds/wave.wav", 0.7)
@@ -169,7 +169,7 @@ local function update_enemies(dt)
       e.x, e.z = math.sin(e.a) * 420, -math.cos(e.a) * 420
       local alive = 0
       for _, o in ipairs(G.enemies) do if o.kind == "turret" then alive = alive + 1 end end
-      if e.locked and alive == 0 then e.locked = false; say("砲台全滅! 赤く光るコアを撃て!", 3) end
+      if e.locked and alive == 0 then e.locked = false; say(tr("砲台全滅! 赤く光るコアを撃て!"), 3) end
     elseif e.kind == "turret" then
       local b = e.boss
       local ang = b.a * 2 + e.k * math.pi / 2
@@ -287,7 +287,7 @@ local function update_play(dt)
   if math.abs(G.x) > SIZE / 2 - 150 or math.abs(G.z) > SIZE / 2 - 150 then
     local want = yaw_of(-G.x, -G.z)
     G.yaw = G.yaw + ((want - G.yaw + 540) % 360 - 180) * dt * 1.5
-    if G.msg_t <= 0 then say("作戦区域の外だ。もどれ!", 1.5) end
+    if G.msg_t <= 0 then say(tr("作戦区域の外だ。もどれ!"), 1.5) end
   end
   local gh = math.max(height_at(G.x, G.z), 0)
   if G.y < gh + 3 then
@@ -355,7 +355,7 @@ local function update_play(dt)
       G.hp = math.min(100, G.hp + 25)
       G.score = G.score + 50
       sound("sounds/ring.wav", 0.6)
-      say("リング通過! 修理 +25", 1.5)
+      say(tr("リング通過! 修理 +25"), 1.5)
     end
   end
   update_enemies(dt)
@@ -602,23 +602,31 @@ function draw_ui()
     polygon({ px + 2, py, px - 10, py - 22, px - 16, py - 22, px - 8, py }, "#E3F2FD")
     polygon({ px + 2, py, px - 10, py + 22, px - 16, py + 22, px - 8, py }, "#B0C8E0")
     line(px - 24, py, px - 90, py, "#FFFFFF80", 2)
-    text("そらかぜストライク", w / 2 - text_width("そらかぜストライク", 96) / 2 + 5, 115, 96, "#061A3A")
-    ctext("そらかぜストライク", 110, 96, "#FFFFFF", "#1E5AA8")
-    rbox(w / 2 - 360, 296, 720, 52, 26, "#14305A")
-    ctext("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう", 306, 28, "white")
+    local logo = tr("そらかぜストライク")
+    text(logo, w / 2 - text_width(logo, 96) / 2 + 5, 115, 96, "#061A3A")
+    ctext(logo, 110, 96, "#FFFFFF", "#1E5AA8")
+    local sub = tr("島々の空を守れ! 3つの波の敵と、空中要塞をたおそう")
+    local sw = math.max(720, text_width(sub, 28) + 80)   -- 訳が長い言語でも、板からはみ出さないように
+    rbox(w / 2 - sw / 2, 296, sw, 52, 26, "#14305A")
+    ctext(sub, 306, 28, "white")
     -- 出撃ボタン
-    local bw = text_width("Enter / スペース で出撃", 36) + 80
+    local bw = text_width(tr("Enter / スペース で出撃"), 36) + 80
     local up = math.floor(t * 2) % 2 == 0 and 0 or 3
     rbox(w / 2 - bw / 2, 388 + 6, bw, 64, 32, "#8A5A00")
     rbox(w / 2 - bw / 2, 388 + up, bw, 64, 32, "#FFC107")
     rbox(w / 2 - bw / 2 + 6, 392 + up, bw - 12, 26, 13, "#FFE082")
-    ctext("Enter / スペース で出撃", 400 + up, 36, "#3A2400", "#FFE9A0")
+    ctext(tr("Enter / スペース で出撃"), 400 + up, 36, "#3A2400", "#FFE9A0")
     -- 操作の板
     rbox(w / 2 - 560, 486, 1120, 96, 18, "#0E2442")
-    ctext("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止", 502, 20, "#E3F2FD")
-    ctext("金色のリングをくぐると修理できます", 540, 20, "#FFE082")
-    if G.best then rbox(w / 2 - 150, 604, 300, 44, 22, "#0E2442"); ctext("ハイスコア " .. G.best, 612, 26, "#FFE082") end
+    do   -- 操作の説明は、画面の幅に入る大きさで (言語で長さが変わる)
+      local s, z = tr("↑↓ 機首   ← → かたむけて曲がる   W S 速さ   スペース/Z 機銃   X / Enter ミサイル (ロックオン)   P 一時停止"), 20
+      while z > 14 and text_width(s, z) > w - 40 do z = z - 1 end
+      ctext(s, 502 + (20 - z) / 2, z, "#E3F2FD")
+    end
+    ctext(tr("金色のリングをくぐると修理できます"), 540, 20, "#FFE082")
+    if G.best then rbox(w / 2 - 150, 604, 300, 44, 22, "#0E2442"); ctext(tr("ハイスコア {1}", G.best), 612, 26, "#FFE082") end
     text("ver 1.2", w - text_width("ver 1.2", 18) - 16, h - 18 - 12, 18, "#E3F2FD")   -- このゲームの版 (project.lua の version と同じにする)
+    language_button(24, 24, 18, "#E3F2FD", "#0E2442")   -- 言語の切りかえ (押すと次の言語)
     return
   end
   -- 敵の印 (撃墜・完了の画面では、印・修理の札・照準を描かない)
@@ -652,11 +660,11 @@ function draw_ui()
       if G.state == "play" and near and far_c and sx > 0 and sx < w and sy > 0 and sy < h - 150 then
         -- リングの上に、金のふちの札と下向きの小さな三角 (どのリングの印か分かるように)
         local ty = sy - 58
-        local tw = text_width("+ 修理", 20) + 24
+        local tw = text_width(tr("+ 修理"), 20) + 24
         rect(sx - tw / 2 - 2, ty - 2, tw + 4, 32, "#FFC107")
         rect(sx - tw / 2, ty, tw, 28, "#14305A")
         triangle(sx - 8, ty + 30, sx + 8, ty + 30, sx, ty + 40, "#FFC107")
-        text("+ 修理", sx - tw / 2 + 12, ty + 3, 20, "#FFE082")
+        text(tr("+ 修理"), sx - tw / 2 + 12, ty + 3, 20, "#FFE082")
       end
     end
   end
@@ -668,9 +676,9 @@ function draw_ui()
     line(w / 2 + 28, h / 2, w / 2 + 40, h / 2, "#B2FF59", 2)
   end
   if playing and G.lock and G.mcool <= 0 and G.lock_t > 0.6 then
-    local mw = text_width("X でミサイル発射!", 24) + 40
+    local mw = text_width(tr("X でミサイル発射!"), 24) + 40
     rect(w / 2 - mw / 2, h - 186, mw, 36, "#3A2A00"); rect(w / 2 - mw / 2, h - 186, mw, 2, "#FFEB3B")
-    ctext("X でミサイル発射!", h - 182, 24, "#FFEB3B", "#000000")
+    ctext(tr("X でミサイル発射!"), h - 182, 24, "#FFEB3B", "#000000")
   end
   -- 水平線のめやす (かたむき)
   local a = math.rad(-G.roll)
@@ -720,7 +728,7 @@ function draw_ui()
   local mready = G.mcool <= 0
   rect(644, h - 62, 12, 22, mready and "#FFEB3B" or "#3A4A52")
   text(mready and "MISSILE OK" or "MISSILE ...", 664, h - 64, 24, mready and "#FFEB3B" or "#78909C")
-  text("WAVE " .. math.max(1, G.wave) .. "/3   敵 " .. #G.enemies, 42, h - 84, 22, "#E3F2FD")
+  text(tr("WAVE {1}/3   敵 {2}", math.max(1, G.wave), #G.enemies), 42, h - 84, 22, "#E3F2FD")
   text(string.format("%d:%04.1f", math.floor(G.t / 60), G.t % 60), 42, h - 50, 20, "#B0BEC5")
   circle(w - 112, h - 96, 90, "#0C1218")
   circle(w - 112, h - 96, 86, "#3A4A56")
@@ -743,8 +751,8 @@ function draw_ui()
   end
   if G.state == "pause" then
     rect(0, 0, w, h, "#00000090")
-    ctext("一時停止", 260, 64, "white")
-    ctext("P: つづける    Esc: タイトルへ", 350, 28, "#E0E0E0")
+    ctext(tr("一時停止"), 260, 64, "white")
+    ctext(tr("P: つづける    Esc: タイトルへ"), 350, 28, "#E0E0E0")
   elseif G.state == "over" then
     -- 赤く暗い帯に警告のしま、画面のまわりを暗く (黒い帯だけにしない)
     for k = 1, 16 do rect(-60, -60, w + 120, 60 + k * 9, { 40, 0, 0, 14 }); rect(-60, h - k * 9, w + 120, 60 + k * 9, { 40, 0, 0, 14 }) end
@@ -754,9 +762,9 @@ function draw_ui()
     rect(-60, y0, w + 120, 3, "#FF5252"); rect(-60, y1 - 3, w + 120, 3, "#FF5252")
     rect(-60, y0 + 8, w + 120, 1, { 255, 82, 82, math.floor(80 + 120 * pl) })
     rect(-60, y1 - 9, w + 120, 1, { 255, 82, 82, math.floor(80 + 120 * pl) })
-    ctext("撃墜された…", h / 2 - 90, 64, "#FF8A80")
-    ctext("スコア " .. G.score, h / 2 - 6, 30, "white")
-    if G.over_t > 1.5 then ctext("R: もう一度    Enter: タイトルへ", h / 2 + 46, 26, "#E0E0E0") end
+    ctext(tr("撃墜された…"), h / 2 - 90, 64, "#FF8A80")
+    ctext(tr("スコア {1}", G.score), h / 2 - 6, 30, "white")
+    if G.over_t > 1.5 then ctext(tr("R: もう一度    Enter: タイトルへ"), h / 2 + 46, 26, "#E0E0E0") end
   elseif G.state == "clear" then
     -- タイトルと同じななめの帯に、金の線と勲章 (黒い帯だけにしない)
     local e = math.min(1, G.clear_t / 0.35)
@@ -767,15 +775,15 @@ function draw_ui()
     polygon({ -60, y0 + sl, xr, y0, xr, y0 + 8, -60, y0 + sl + 8 }, "#FFFFFF")
     polygon({ -60, y1 - 10, xr, y1 - sl - 10, xr, y1 - sl, -60, y1 }, "#FFD54F")
     if e >= 1 then
-      local mx, my = w / 2 - text_width("ミッション完了!", 70) / 2 - 64, h / 2 - 86
+      local mx, my = w / 2 - text_width(tr("ミッション完了!"), 70) / 2 - 64, h / 2 - 86
       polygon({ mx - 14, my - 40, mx - 4, my - 40, mx + 6, my - 12, mx - 4, my - 12 }, "#E53935")
       polygon({ mx + 14, my - 40, mx + 4, my - 40, mx - 6, my - 12, mx + 4, my - 12 }, "#1E88E5")
       circle(mx, my, 26, "#8A5A00"); circle(mx, my, 23, "#FFC107"); circle(mx, my, 15, "#FFE082")
       polygon({ mx, my - 11, mx + 4, my - 3, mx + 11, my - 3, mx + 5, my + 3, mx + 7, my + 11, mx, my + 6, mx - 7, my + 11, mx - 5, my + 3, mx - 11, my - 3, mx - 4, my - 3 }, "#8A5A00")
     end
-    ctext("ミッション完了!", h / 2 - 130, 70, "#FFE082", "#1E5AA8")
-    ctext(string.format("タイム %d:%04.1f", math.floor(G.t / 60), G.t % 60), h / 2 - 30, 30, "white")
-    ctext("スコア " .. G.score .. (G.new_best and "  ハイスコア!" or ""), h / 2 + 14, 34, G.new_best and "#FFE45C" or "white")
-    if G.clear_t > 1.5 then ctext("Enter: タイトルへ    R: もう一度", h / 2 + 80, 26, "#E0E0E0") end
+    ctext(tr("ミッション完了!"), h / 2 - 130, 70, "#FFE082", "#1E5AA8")
+    ctext(tr("タイム {1}", string.format("%d:%04.1f", math.floor(G.t / 60), G.t % 60)), h / 2 - 30, 30, "white")
+    ctext(tr("スコア {1}", G.score) .. (G.new_best and tr("  ハイスコア!") or ""), h / 2 + 14, 34, G.new_best and "#FFE45C" or "white")
+    if G.clear_t > 1.5 then ctext(tr("Enter: タイトルへ    R: もう一度"), h / 2 + 80, 26, "#E0E0E0") end
   end
 end

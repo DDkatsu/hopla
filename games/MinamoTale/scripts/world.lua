@@ -79,14 +79,14 @@ end
 local open_main_menu
 
 local function do_inn()
-  C.say({ "宿屋ミナ「ようこそ、ルカ。", "ゆっくり休んでいってね。" }, function()
+  C.say({ tr("宿屋ミナ「ようこそ、ルカ。"), tr("ゆっくり休んでいってね。") }, function()
     rpg.hp, rpg.mp = rpg.mhp, rpg.mmp
     sound("sounds/inn.wav", 0.6)
     fade_out(0.5, "black", function() fade_in(0.6, "black") end)
     after(1.2, function()
-      C.say({ "HPと MPが ぜんぶ 回復した!", "旅の記録を つけておくね。" }, function()
+      C.say({ tr("HPと MPが ぜんぶ 回復した!"), tr("旅の記録を つけておくね。") }, function()
         save("rpg", rpg)
-        C.say("記録しました。いってらっしゃい!")
+        C.say(tr("記録しました。いってらっしゃい!"))
       end)
     end)
   end)
@@ -97,27 +97,27 @@ local function shop_menu(kind, owner)
   local items = {}
   for _, e in ipairs(list) do
     local label, price, help
-    if e[1] == "item" then local it = D.ITEMS[e[2]]; label, price, help = it.name, it.price, it.desc .. " (もっている数 " .. rpg.items[e[2]] .. ")"
-    elseif e[1] == "weapon" then local w = D.WEAPONS[e[2]]; label, price, help = w.name, w.price, "こうげき +" .. w.atk .. (rpg.weapon >= e[2] and " (もっている)" or "")
-    else local a = D.ARMORS[e[2]]; label, price, help = a.name, a.price, "まもり +" .. a.def .. (rpg.armor >= e[2] and " (もっている)" or "") end
+    if e[1] == "item" then local it = D.ITEMS[e[2]]; label, price, help = tr(it.name), it.price, tr(it.desc) .. tr(" (もっている数 {1})", rpg.items[e[2]])
+    elseif e[1] == "weapon" then local w = D.WEAPONS[e[2]]; label, price, help = tr(w.name), w.price, tr("こうげき +{1}", w.atk) .. (rpg.weapon >= e[2] and tr(" (もっている)") or "")
+    else local a = D.ARMORS[e[2]]; label, price, help = tr(a.name), a.price, tr("まもり +{1}", a.def) .. (rpg.armor >= e[2] and tr(" (もっている)") or "") end
     items[#items + 1] = { label = label, right = price .. "G", help = help, entry = e, price = price }
   end
-  items[#items + 1] = { label = "やめる", help = "" }
-  C.menu{ title = "おかね " .. rpg.gold .. "G", items = items, x = 60, y = 60, w = 460, help = true,
+  items[#items + 1] = { label = tr("やめる"), help = "" }
+  C.menu{ title = tr("おかね {1}G", rpg.gold), items = items, x = 60, y = 60, w = 460, help = true,
     choose = function(i, it)
-      if not it.entry then C.close_menu(); C.say(owner .. "「また来てね!」"); return end
+      if not it.entry then C.close_menu(); C.say(tr("{1}「また来てね!」", tr(owner))); return end
       local e = it.entry
       if (e[1] == "weapon" and rpg.weapon >= e[2]) or (e[1] == "armor" and rpg.armor >= e[2]) then
-        C.say("それは もう 持っているよ。"); return
+        C.say(tr("それは もう 持っているよ。")); return
       end
-      if rpg.gold < it.price then sound("sounds/buzz.wav", 0.3); C.say("おかねが たりないみたい…"); return end
+      if rpg.gold < it.price then sound("sounds/buzz.wav", 0.3); C.say(tr("おかねが たりないみたい…")); return end
       rpg.gold = rpg.gold - it.price
       sound("sounds/buy.wav", 0.5)
       if e[1] == "item" then rpg.items[e[2]] = rpg.items[e[2]] + 1
       elseif e[1] == "weapon" then rpg.weapon = e[2]
       else rpg.armor = e[2] end
       C.close_menu()
-      C.say(it.label .. " を 手に入れた!", function() shop_menu(kind, owner) end)
+      C.say(tr("{1} を 手に入れた!", it.label), function() shop_menu(kind, owner) end)
     end,
     cancel = function() C.close_menu() end }
 end
@@ -126,11 +126,11 @@ local function talk_to(n)
   local def = n.def
   if def.inn then do_inn(); return end
   if def.shop then
-    C.say(def.name .. "「いらっしゃい! 何にする?」", function() shop_menu(def.shop, def.name) end)
+    C.say(tr("{1}「いらっしゃい! 何にする?」", tr(def.name)), function() shop_menu(def.shop, def.name) end)
     return
   end
   if def.boss then
-    C.say({ "大きな木が ぎしぎしと 体をゆらした…", "ねじれ大樹「…ミズ… モット… ミズヲ…!」" }, function()
+    C.say({ tr("大きな木が ぎしぎしと 体をゆらした…"), tr("ねじれ大樹「…ミズ… モット… ミズヲ…!」") }, function()
       _G.battle = { enemies = { "boss" }, boss = true }
       sound("sounds/encounter.wav", 0.6)
       flash("white", 0.3)
@@ -140,6 +140,7 @@ local function talk_to(n)
     return
   end
   local pages = def.talk(rpg.flags)
+  for i, pg in ipairs(pages) do pages[i] = tr(pg) end   -- 話す言葉は lang/ の訳で
   C.say(pages, function()
     if def.id == "guard" and rpg.flags.guard_ok and (def.cx ~= 23) then
       def.cx, def.cy = 23, 11
@@ -163,18 +164,18 @@ end
 local function status_pages()
   local w, a = D.WEAPONS[rpg.weapon], D.ARMORS[rpg.armor]
   return {
-    string.format("ルカ  レベル %d   つぎのレベルまで %d", rpg.lv, D.exp_for(rpg.lv + 1) - rpg.exp),
-    string.format("HP %d/%d   MP %d/%d   おかね %dG", rpg.hp, rpg.mhp, rpg.mp, rpg.mmp, rpg.gold),
-    string.format("こうげき %d (%s)   まもり %d (%s)", rpg.str + w.atk, w.name, rpg.vit + a.def, a.name),
+    tr("ルカ  レベル {1}   つぎのレベルまで {2}", rpg.lv, D.exp_for(rpg.lv + 1) - rpg.exp),
+    tr("HP {1}/{2}   MP {3}/{4}   おかね {5}G", rpg.hp, rpg.mhp, rpg.mp, rpg.mmp, rpg.gold),
+    tr("こうげき {1} ({2})   まもり {3} ({4})", rpg.str + w.atk, tr(w.name), rpg.vit + a.def, tr(a.name)),
   }
 end
 
 local function item_menu()
   local items = {}
   for _, k in ipairs(D.ITEM_ORDER) do
-    if rpg.items[k] > 0 then items[#items + 1] = { label = D.ITEMS[k].name, right = "×" .. rpg.items[k], help = D.ITEMS[k].desc, key = k } end
+    if rpg.items[k] > 0 then items[#items + 1] = { label = tr(D.ITEMS[k].name), right = "×" .. rpg.items[k], help = tr(D.ITEMS[k].desc), key = k } end
   end
-  if #items == 0 then C.say("どうぐを 持っていない。"); return end
+  if #items == 0 then C.say(tr("どうぐを 持っていない。")); return end
   C.menu{ items = items, x = 320, y = 60, w = 360, help = true, choose = function(i, it)
     local def = D.ITEMS[it.key]
     rpg.items[it.key] = rpg.items[it.key] - 1
@@ -183,8 +184,8 @@ local function item_menu()
     if def.mp then rpg.mp = math.min(rpg.mmp, rpg.mp + def.mp) end
     sound("sounds/heal.wav", 0.5)
     C.close_menu()
-    local s = def.heal and ("HPが " .. (rpg.hp - before_hp) .. " 回復した!") or ("MPが " .. (rpg.mp - before_mp) .. " 回復した!")
-    C.say(def.name .. " を つかった。 " .. s)
+    local s = def.heal and tr("HPが {1} 回復した!", rpg.hp - before_hp) or tr("MPが {1} 回復した!", rpg.mp - before_mp)
+    C.say(tr("{1} を つかった。 ", tr(def.name)) .. s)
   end }
 end
 
@@ -192,10 +193,10 @@ local function skill_menu()
   local items = {}
   for _, s in ipairs(D.SKILLS) do
     if rpg.lv >= s.lv and s.kind == "heal" then
-      items[#items + 1] = { label = s.name, right = "MP" .. s.mp, help = s.desc, skill = s, enabled = rpg.mp >= s.mp }
+      items[#items + 1] = { label = tr(s.name), right = "MP" .. s.mp, help = tr(s.desc), skill = s, enabled = rpg.mp >= s.mp }
     end
   end
-  if #items == 0 then C.say("いま つかえる わざは ない。"); return end
+  if #items == 0 then C.say(tr("いま つかえる わざは ない。")); return end
   C.menu{ items = items, x = 320, y = 60, w = 360, help = true, choose = function(i, it)
     local s = it.skill
     rpg.mp = rpg.mp - s.mp
@@ -203,17 +204,17 @@ local function skill_menu()
     rpg.hp = math.min(rpg.mhp, rpg.hp + s.power + rpg.lv * 4)
     sound("sounds/heal.wav", 0.5)
     C.close_menu()
-    C.say(s.name .. "! HPが " .. (rpg.hp - before) .. " 回復した!")
+    C.say(tr("{1}! HPが {2} 回復した!", tr(s.name), rpg.hp - before))
   end }
 end
 
 open_main_menu = function()
-  C.menu{ items = { "どうぐ", "わざ", "つよさ", "きろく", "とじる" }, x = 60, y = 60, w = 240,
+  C.menu{ items = { tr("どうぐ"), tr("わざ"), tr("つよさ"), tr("きろく"), tr("とじる") }, x = 60, y = 60, w = 240,
     choose = function(i)
       if i == 1 then item_menu()
       elseif i == 2 then skill_menu()
       elseif i == 3 then C.say(status_pages())
-      elseif i == 4 then save("rpg", rpg); sound("sounds/inn.wav", 0.4); C.say("旅の記録を つけました。")
+      elseif i == 4 then save("rpg", rpg); sound("sounds/inn.wav", 0.4); C.say(tr("旅の記録を つけました。"))
       else C.close_all() end
     end }
 end
@@ -267,7 +268,7 @@ function start()
   end
   if not rpg.flags.intro then
     rpg.flags.intro = true
-    C.say({ "ここは 水の村 ミナモ。", "村を守ってきた泉が、なぜか かれはじめていた…", "ルカは 長老に呼ばれて 広場へやってきた。", "(矢印で歩く / スペースで話す / X か 右上のボタンで メニュー)" })
+    C.say({ tr("ここは 水の村 ミナモ。"), tr("村を守ってきた泉が、なぜか かれはじめていた…"), tr("ルカは 長老に呼ばれて 広場へやってきた。"), tr("(矢印で歩く / スペースで話す / X か 右上のボタンで メニュー)") })
   end
 end
 
@@ -344,14 +345,14 @@ function draw_hud()
   if name_t > 0 then
     set_alpha(math.min(1, name_t))
     C.window(width() / 2 - 180, 30, 360, 70)
-    local s = info.name
+    local s = tr(info.name)
     text(s, width() / 2 - text_width(s, 32) / 2, 46, 32, "white")
     set_alpha(1)
   end
   if not C.busy() then
     -- メニューのボタン (タッチ・マウスでも開ける)
     C.window(width() - 180, 20, 160, 52)
-    text("メニュー", width() - 100 - text_width("メニュー", 24) / 2, 33, 24, "white")
+    text(tr("メニュー"), width() - 100 - text_width(tr("メニュー"), 24) / 2, 33, 24, "white")
     local s = string.format("Lv %d  HP %d/%d  MP %d/%d  %dG", rpg.lv, rpg.hp, rpg.mhp, rpg.mp, rpg.mmp, rpg.gold)
     set_alpha(0.75); rect(width() - text_width(s, 24) - 40, height() - 52, text_width(s, 24) + 28, 40, "#101436"); set_alpha(1)
     text(s, width() - text_width(s, 24) - 26, height() - 46, 24, "white")

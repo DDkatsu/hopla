@@ -24,6 +24,6 @@ function update(dt)
     run.checkpoint = { x = self.x + 9, y = self.y + 4 }
     run.hearts = math.min(3, run.hearts + 1)
     sound("sounds/lantern.wav", 0.6)
-    float_text("灯りがついた!", self.x + 24, self.y - 20, "#FFE08A", 26)
+    float_text(tr("灯りがついた!"), self.x + 24, self.y - 20, "#FFE08A", 26)
   end
 end

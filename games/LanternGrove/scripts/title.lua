@@ -73,25 +73,26 @@ end
 function draw()
   scenery()
   local cx = width() / 2
-  local s = "ランタンの森"
+  local s = tr("ランタンの森")
   text(s, cx - text_width(s, 96) / 2, 150, 96, "#FFE08A", "#3A2A10")
-  s = "灯りをともして、森の門をめざそう"
+  s = tr("灯りをともして、森の門をめざそう")
   text(s, cx - text_width(s, 28) / 2, 270, 28, "#C8D4F0")
   image("images/hero_stand.png", cx - 150, 358, 8)
   image("images/lantern_lit.png", cx + 22, 358, 8)
-  s = "← → 走る   スペース / ↑ / Z ジャンプ   敵は上からふむ"
+  s = tr("← → 走る   スペース / ↑ / Z ジャンプ   敵は上からふむ")
   -- 操作の説明は、うすい夜色の札の上に
   local bw = text_width(s, 22) + 48
   set_alpha(0.55); rect(cx - bw / 2 + 8, 510, bw - 16, 40, "#05070F"); rect(cx - bw / 2, 518, bw, 24, "#05070F"); set_alpha(1)
   circle(cx - bw / 2 + 8, 518, 0.1, "#05070F")
   text(s, cx - text_width(s, 22) / 2, 517, 22, "#AAB6D6")
   if best then
-    s = string.format("ベストタイム %d:%04.1f", math.floor(best / 60), best % 60)
+    s = tr("ベストタイム {1}", string.format("%d:%04.1f", math.floor(best / 60), best % 60))
     text(s, cx - text_width(s, 24) / 2, 560, 24, "#FFC0D0")
   end
   if math.floor(t * 2) % 2 == 0 then
-    s = "Enter で はじめる"
+    s = tr("Enter で はじめる")
     text(s, cx - text_width(s, 32) / 2, 620, 32, "white")
   end
   text("ver 1.2", width() - text_width("ver 1.2", 18) - 16, height() - 18 - 12, 18, "#7884A8")   -- このゲームの版 (project.lua の version と同じにする)
+  language_button(24, 24, 18, "#C8D4F0", "#0B1222")   -- 言語の切りかえ (押すと次の言語)
 end

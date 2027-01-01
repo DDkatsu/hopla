@@ -259,7 +259,7 @@ end
 local function draw_select()
   draw_bg()
   -- ロゴ: 1字ずつペンキの色で、白いふちと濃い影。ところどころ下にしずくがたれる
-  local title, size = "いろどりスライド", 64
+  local title, size = tr("いろどりスライド"), 64
   local chars = {}
   for _, c in utf8.codes(title) do chars[#chars + 1] = utf8.char(c) end
   local tw = 0
@@ -280,7 +280,7 @@ local function draw_select()
     end
     x = x + cw + 4
   end
-  centered("ぺとんを すべらせて 床を ぜんぶ ぬろう", 640, 136, 24, "#7A6E90")
+  centered(tr("ぺとんを すべらせて 床を ぜんぶ ぬろう"), 640, 136, 24, "#7A6E90")
   for i = 1, #LEVELS do
     local bx, by = 340 + ((i - 1) % 4) * 160, 210 + math.floor((i - 1) / 4) * 150
     local p = paint_of(i)
@@ -305,8 +305,9 @@ local function draw_select()
       circle(bx + 65, by + 81, 3, "#E4E0DA")
     end
   end
-  centered("矢印で えらぶ / Enter で はじめる (マウスでも OK)", 640, 680, 22, "#7A6E90")
+  centered(tr("矢印で えらぶ / Enter で はじめる (マウスでも OK)"), 640, 680, 22, "#7A6E90")
   text("ver 1.2", width() - text_width("ver 1.2", 18) - 16, height() - 18 - 12, 18, "#9A8EB0")   -- このゲームの版 (project.lua の version と同じにする)
+  language_button(24, 24, 18, "#5A4A7A", "#FFFDF7")   -- 言語の切りかえ (押すと次の言語)
 end
 
 local function draw_board()
@@ -407,15 +408,15 @@ function draw()
   round_box(24, 20, 300, 104, 20, "#D6CCE0")
   round_box(24, 14, 300, 104, 20, p[1])
   round_box(30, 20, 288, 92, 16, "#FFFDF7")
-  text("ステージ " .. lv, 48, 26, 34, "#5A4A7A")
-  local mv = "手数 " .. moves .. "  (めやす " .. LEVELS[lv].best .. ")"
+  text(tr("ステージ {1}", lv), 48, 26, 34, "#5A4A7A")
+  local mv = tr("手数 {1}  (めやす {2})", moves, LEVELS[lv].best)
   text(mv, 48, 66, 20, "#7A6E90")
   local fr = (total - todo) / math.max(1, total)
   round_box(48, 94, 252, 12, 6, "#ECE4D6")
   if fr > 0 then round_box(48, 94, math.max(12, 252 * fr), 12, 6, p[1]) end
-  local left = "のこり " .. todo .. " マス"
+  local left = tr("のこり {1} マス", todo)
   text(left, 1240 - text_width(left, 30), 32, 30, "#5A4A7A")
-  if state ~= "clear" then centered("矢印 すべる / Z もどす / R やりなおし / Esc ステージ選び", 640, 682, 20, "#8A7FA0") end
+  if state ~= "clear" then centered(tr("矢印 すべる / Z もどす / R やりなおし / Esc ステージ選び"), 640, 682, 20, "#8A7FA0") end
   if state == "play" then
     local hover = button_at(mouse_x(), mouse_y())
     for _, b in ipairs(BUTTONS) do
@@ -424,7 +425,7 @@ function draw()
       local r = b.h / 2
       if not dim then round_box(b.x, b.y + 4, b.w, b.h, r, "#3A2E52") end
       round_box(b.x, b.y, b.w, b.h, r, dim and "#EEE9E0" or (hover == b.id and "#6E5C99" or "#5A4A7A"))
-      centered(b.label, b.x + b.w / 2, b.y + 11, 22, dim and "#C4BCB0" or "#FFFFFF")
+      centered(tr(b.label), b.x + b.w / 2, b.y + 11, 22, dim and "#C4BCB0" or "#FFFFFF")
     end
   end
 
@@ -439,10 +440,10 @@ function draw()
     round_box(x, y + 8, w, h, 26, "#3A2E52")
     round_box(x, y, w, h, 26, p[1])
     round_box(x + 6, y + 6, w - 12, h - 12, 21, "#FFFDF7")
-    text("ぬれた!", 640 - text_width("ぬれた!", 50) / 2, y + 18, 50, p[1], "#3E3358")
+    text(tr("ぬれた!"), 640 - text_width(tr("ぬれた!"), 50) / 2, y + 18, 50, p[1], "#3E3358")
     for i = 1, 3 do star(560 + (i - 1) * 80, y + 112, 26, i <= stars_got and clear_t > 0.2 + i * 0.15) end
-    centered(moves .. " 手でクリア", 640, y + 146, 24, "#5A4A7A")
-    centered(lv < #LEVELS and "Enter (タップ) つぎへ / R もう一度 / Esc もどる" or "Enter (タップ) で ステージ選びへ", 640, y + 186, 18, "#7A6E90")
+    centered(tr("{1} 手でクリア", moves), 640, y + 146, 24, "#5A4A7A")
+    centered(lv < #LEVELS and tr("Enter (タップ) つぎへ / R もう一度 / Esc もどる") or tr("Enter (タップ) で ステージ選びへ"), 640, y + 186, 18, "#7A6E90")
     set_alpha(1)
   end
 end

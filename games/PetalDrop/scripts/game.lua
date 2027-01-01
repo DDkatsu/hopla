@@ -185,7 +185,7 @@ local function lock_piece()
     local py = math.min(y - 14, FY + 120 + pop_n * 96)
     if blooms > 0 then
       sound("sounds/bloom.wav", 0.8)
-      float_text("満開! +" .. gain, FX + COLS * CELL / 2, py, "#FFE4F2", 44)
+      float_text(tr("満開! +{1}", gain), FX + COLS * CELL / 2, py, "#FFE4F2", 44)
       for _, r in ipairs(rows) do
         if bloom[r] then
           local _, ry = cell_xy(1, r)
@@ -198,7 +198,7 @@ local function lock_piece()
       sound("sounds/clear.wav", 0.6)
       float_text("+" .. gain, FX + COLS * CELL / 2, py, "#FFF3B0", 44)
     end
-    if combo > 1 then float_text(combo .. " れんさ!", FX + COLS * CELL / 2, py + 48, "#FFFFFF", 34) end
+    if combo > 1 then float_text(tr("{1} れんさ!", combo), FX + COLS * CELL / 2, py + 48, "#FFFFFF", 34) end
     if #rows >= 3 then shake(6, 0.25) end
     for _, r in ipairs(rows) do
       for c = 1, COLS do
@@ -230,7 +230,7 @@ local function finish_clear()
   level = math.floor(lines / 8) + 1
   if level > before then
     sound("sounds/level.wav", 0.7)
-    float_text("レベル " .. level .. "!", FX + COLS * CELL / 2, FY + 200, "#A9DBFF", 44)
+    float_text(tr("レベル {1}!", level), FX + COLS * CELL / 2, FY + 200, "#A9DBFF", 44)
   end
   clearing_rows = {}
   state = "play"
@@ -420,19 +420,23 @@ function draw()
 
   -- 左の欄: 題の下の飾りと、操作の説明のカード
   for k = 0, 2 do flower(78 + k * 34, 120, 8, PETALS[k + 1].base, "#FFFFFF") end
-  text("花びらを積んで 列をそろえよう", 176, 111, 18, "#CDBFE6")
+  do   -- 訳の長さは言語で変わるので、盤にかからない幅まで字を小さくする
+    local s, z = tr("花びらを積んで 列をそろえよう"), 18
+    while z > 12 and text_width(s, z) > 280 do z = z - 1 end
+    text(s, 176, 111 + (18 - z) / 2, z, "#CDBFE6")
+  end
   panel(44, 410, 384, 266)   -- 説明の 8 行 (20 の字で 1 行 30) が入る高さ
   rect(44, 410, 6, 266, "#FF6FAE")
   -- 「満開」の見本: 同じ色の列
   -- 満開の見本も説明と同じカードに入れ、左の欄の空きを埋める
   panel(44, 160, 384, 200)
   rect(44, 160, 6, 200, "#FFC93D")
-  text("「満開」= 同じ色だけの1列", 64, 176, 20, "#E6DAFF")
+  text(tr("「満開」= 同じ色だけの1列"), 64, 176, 20, "#E6DAFF")
   local glow = 0.18 + 0.12 * math.sin(time() * 3)
   round_box(56, 208, 360, 46, 12, { 40 + 200 * glow, 24 + 80 * glow, 50 + 120 * glow })
   for c = 0, 9 do draw_block(64 + c * 34, 216, 30, 1) end
-  text("スコア", 64, 276, 22, "#CDBFE6")
-  text("3倍!", 64 + text_width("スコア ", 22), 266, 40, "#FFC93D", "#3A1A10")
+  text(tr("スコア"), 64, 276, 22, "#CDBFE6")
+  text(tr("3倍!"), 64 + text_width(tr("スコア") .. " ", 22), 266, 40, "#FFC93D", "#3A1A10")
   for k = 0, 2 do
     local fx = 300 + k * 38
     flower(fx, 300 + math.sin(time() * 2 + k) * 3, 11, PETALS[1].base, "#FFF3B0")
@@ -511,7 +515,7 @@ function draw()
   local px = FX + COLS * CELL + 40
   local PW = 396   -- 左の欄と同じ幅にして、画面の左右の余白をそろえる
   panel(px, FY - 8, PW, 300)
-  text("つぎ", px + 16, FY + 2, 26, "#CDBFE6")
+  text(tr("つぎ"), px + 16, FY + 2, 26, "#CDBFE6")
   if queue then
     -- 次の形は光る枠の中に大きく、その先の2つは小さな枠に並べる
     local gl = 0.5 + 0.5 * math.sin(time() * 3)
@@ -531,7 +535,7 @@ function draw()
 
   -- 数字の板: 上にスコアを大きく、下にライン・レベル・ベストを3つ並べる
   panel(px, FY + 310, PW, 232)
-  text("スコア", px + 20, FY + 324, 22, "#CDBFE6")
+  text(tr("スコア"), px + 20, FY + 324, 22, "#CDBFE6")
   text(tostring(score), px + 20, FY + 350, 48, "#FFE69A", "#140E22")
   rect(px + 20, FY + 418, PW - 40, 2, "#2A2044")
   local cw = (PW - 40) / 3
@@ -541,9 +545,9 @@ function draw()
     text(label, x + 6, FY + 434, 20, "#CDBFE6")
     text(tostring(value), x + 6, FY + 462, 36, color, "#140E22")
   end
-  cellv(1, "ライン", lines, "white")
-  cellv(2, "レベル", level, "#A9DBFF")
-  cellv(3, "ベスト", best, "#FFB3D4")
+  cellv(1, tr("ライン"), lines, "white")
+  cellv(2, tr("レベル"), level, "#A9DBFF")
+  cellv(3, tr("ベスト"), best, "#FFB3D4")
 
   -- 状態ごとの表示 (盤の上にカードを出す)
   local cx = FX + COLS * CELL / 2
@@ -576,25 +580,26 @@ function draw()
     end
     card(FY + 186, 240, "#FF6FAE")
     for k = 0, 2 do flower(cx - 40 + k * 40, FY + 216, 10, PETALS[k + 1].base, "#FFFFFF") end
-    centered("ペタルドロップ", cx, FY + 244, 36, "#FFD6EC")
-    centered("花びらを積んで 列をそろえよう", cx, FY + 298, 18, "#CDBFE6")
-    button("Enter で はじめる", FY + 350)
-    centered("ver 1.2", cx, FY + 400, 16, "#9C8CC0")   -- このゲームの版 (project.lua の version と同じにする)。右下はスマホの B ボタンに隠れるのでカードの中に
+    centered(tr("ペタルドロップ"), cx, FY + 244, 36, "#FFD6EC")
+    centered(tr("花びらを積んで 列をそろえよう"), cx, FY + 298, 18, "#CDBFE6")
+    button(tr("Enter で はじめる"), FY + 350)
+    centered("ver 1.2", cx, FY + 400, 16, "#9C8CC0")
+    language_button(px + PW - 118, FY + 560, 18, "#FFD6EC", "#2A2044")   -- 言語の切りかえ (押すと次の言語)   -- このゲームの版 (project.lua の version と同じにする)。右下はスマホの B ボタンに隠れるのでカードの中に
   elseif state == "pause" then
     card(FY + 250, 130, "#A9DBFF")
-    centered("ひとやすみ", cx, FY + 272, 38, "white")
-    centered("P でつづける", cx, FY + 326, 20, "#CDBFE6")
+    centered(tr("ひとやすみ"), cx, FY + 272, 38, "white")
+    centered(tr("P でつづける"), cx, FY + 326, 20, "#CDBFE6")
   elseif state == "over" then
     -- 盤は上から順に暗くして、しおれたように見せる
     local dk = math.min(1, over_t / 0.8)
     set_alpha(0.75 * dk); rect(FX, FY, COLS * CELL, ROWS * CELL * dk, "#0A0614"); set_alpha(1)
     card(FY + 170, 290, "#FFB3D4")
     for k = 0, 2 do flower(cx - 116 + k * 20, FY + 212, 6, PETALS[k + 1].base, "#FFFFFF"); flower(cx + 76 + k * 20, FY + 212, 6, PETALS[3 - k].base, "#FFFFFF") end
-    centered("おしまい", cx, FY + 192, 42, "#FFB3D4")
-    centered("スコア " .. score, cx, FY + 256, 30, "#FFE69A")
-    if score >= best and score > 0 then centered("ベスト更新!", cx, FY + 298, 24, "#FFC93D") end
+    centered(tr("おしまい"), cx, FY + 192, 42, "#FFB3D4")
+    centered(tr("スコア {1}", score), cx, FY + 256, 30, "#FFE69A")
+    if score >= best and score > 0 then centered(tr("ベスト更新!"), cx, FY + 298, 24, "#FFC93D") end
     rect(FX + 44, FY + 336, COLS * CELL - 88, 2, "#3A2C5A")
-    centered("ライン " .. lines .. "   レベル " .. level, cx, FY + 348, 20, "#CDBFE6")
-    if over_t > 1 then button("Enter で もう一度", FY + 390) end
+    centered(tr("ライン {1}   レベル {2}", lines, level), cx, FY + 348, 20, "#CDBFE6")
+    if over_t > 1 then button(tr("Enter で もう一度"), FY + 390) end
   end
 end

@@ -18,16 +18,16 @@ function draw()
   set_alpha(1); circle(226, 41, 6, "#F6FF9E"); circle(226, 41, 3, "white")
   text(ff, 248, 25, 28, "#FFF3A0")
   local t = string.format("%d:%04.1f", math.floor(run.time / 60), run.time % 60)
-  local st = "ステージ " .. run.stage
+  local st = tr("ステージ {1}", run.stage)
   local w = math.max(text_width(t, 28), text_width(st, 18)) + 36
   pill(width() - 14 - w, 14, w, 52)
   text(t, width() - 32 - text_width(t, 28), 14, 28, "white")
   text(st, width() - 32 - text_width(st, 18), 44, 18, "#9FB0D8")
   if run.over then
     set_alpha(0.7); rect(0, 250, width(), 200, "#0A0A14"); set_alpha(1)
-    local s = "やられてしまった…"
+    local s = tr("やられてしまった…")
     text(s, width() / 2 - text_width(s, 48) / 2, 290, 48, "#FF9AB0")
-    s = "Enter でステージの最初から"
+    s = tr("Enter でステージの最初から")
     if math.floor(time() * 2) % 2 == 0 then text(s, width() / 2 - text_width(s, 26) / 2, 370, 26, "white") end
   end
 end

@@ -70,7 +70,7 @@ function start()
   camera_follow(player, 0.85)
   camera_limit(map)
   music("sounds/bgm.ogg", 0.3)
-  float_text("ステージ " .. run.stage .. "  " .. NAMES[run.stage], width() / 2, 200, "#FFE9A8", 40)
+  float_text(tr("ステージ {1}", run.stage) .. "  " .. tr(NAMES[run.stage]), width() / 2, 200, "#FFE9A8", 40)
   self.title_t = 2.5
 end
 

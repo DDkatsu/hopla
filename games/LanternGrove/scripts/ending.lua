@@ -53,20 +53,20 @@ function draw()
     set_alpha(0.4 + 0.6 * a); circle(fx, fy, 3, "#F6FF9E")
   end
   set_alpha(1)
-  c("森に灯りがもどった!", 80, 64, "#FFE08A")
+  c(tr("森に灯りがもどった!"), 80, 64, "#FFE08A")
   -- 結果の札
   local bw, bh, by = 520, new_best and 190 or 150, 190
   set_alpha(0.8); rect(cx - bw / 2 + 16, by, bw - 32, bh, "#0B1222"); rect(cx - bw / 2, by + 16, bw, bh - 32, "#0B1222")
   circle(cx - bw / 2 + 16, by + 16, 16, "#0B1222"); circle(cx + bw / 2 - 16, by + 16, 16, "#0B1222")
   circle(cx - bw / 2 + 16, by + bh - 16, 16, "#0B1222"); circle(cx + bw / 2 - 16, by + bh - 16, 16, "#0B1222")
   set_alpha(1)
-  c(string.format("クリアタイム %d:%04.1f", math.floor(run.time / 60), run.time % 60), by + 24, 36, "white")
-  local ff = "あつめた ほたる " .. run.total_fireflies .. " ひき"
+  c(tr("クリアタイム {1}", string.format("%d:%04.1f", math.floor(run.time / 60), run.time % 60)), by + 24, 36, "white")
+  local ff = tr("あつめた ほたる {1} ひき", run.total_fireflies)
   local fw = text_width(ff, 32)
   for k = 0, 3 do set_alpha(0.12); circle(cx - fw / 2 - 24, by + 98, 16 - k * 3, "#D8FF7A") end
   set_alpha(1); circle(cx - fw / 2 - 24, by + 98, 5, "#F6FF9E")
   c(ff, by + 80, 32, "#FFF3A0")
-  if new_best then c("ベストタイム更新!", by + 134, 30, "#FF9AB0") end
-  c("あそんでくれて ありがとう", 410, 28, "#C8D4F0")
-  if math.floor(t * 2) % 2 == 0 then c("Enter でタイトルへ", 630, 26, "#AAB6D6") end
+  if new_best then c(tr("ベストタイム更新!"), by + 134, 30, "#FF9AB0") end
+  c(tr("あそんでくれて ありがとう"), 410, 28, "#C8D4F0")
+  if math.floor(t * 2) % 2 == 0 then c(tr("Enter でタイトルへ"), 630, 26, "#AAB6D6") end
 end
