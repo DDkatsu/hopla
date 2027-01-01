@@ -441,6 +441,10 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Comprueba que cambias self.x y demás dentro de update. Multiplicar por dt, como en speed * dt, mantiene la misma velocidad en cualquier ordenador
 ## El texto sale como "?" o cuadros
 - Puede que tu ordenador no tenga una fuente para ese idioma. Pon una fuente llamada font.ttf en la carpeta del proyecto y el juego la usará para el texto
+## Las fuentes de píxeles se ven borrosas / quiero otra fuente para los títulos
+- Si font.ttf es una fuente de píxeles, escribe font_pixel = 32 (la altura de una letra en puntos) en project.lua. Con tamaños 32, 64, 96… (sus múltiplos) se amplía nítida, sin desenfoque. Las letras que la fuente no tiene (como el japonés) se dibujan suaves
+- Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, escribe font = "fonts/Tile.ttf" en el archivo de la escena
+- Si fonts/Tile.ttf también es de píxeles, escríbelo por archivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## El editor es demasiado pequeño o grande
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"
 ## Quiero dar mi juego a alguien
@@ -503,8 +507,8 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["ellipse"] = "Dibuja una elipse. x, y es el centro; rx es el radio horizontal y ry el vertical. Útil para sombras.",
     ["ellipse_line"] = "Dibuja el contorno de una elipse.",
     ["line"] = "Dibuja una línea.",
-    ["text"] = "Dibuja texto. size y color son opcionales. Pasa un 6.º color para añadir contorno.",
-    ["text_width"] = "Devuelve el ancho que tendrá el texto. Útil para centrar.",
+    ["text"] = "Dibuja texto. size y color son opcionales. Pasa un 6.º color para añadir contorno. Pasa un archivo de fuente en 7.º lugar para dibujar con esa fuente (p. ej. text(\"Templo\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Devuelve el ancho que tendrá el texto. Útil para centrar. Pasa un archivo de fuente en 3.er lugar para medir con esa fuente.",
     ["image"] = "Dibuja una imagen. x, y es la esquina superior izquierda. Una escala de -1 la voltea.",
     ["image_frame"] = "Divide una imagen en cuadros de frame_w × frame_h y dibuja solo el cuadro número frame (desde 1, contando de izquierda a derecha desde arriba a la izquierda). Una escala de -1 la voltea.",
     ["triangle"] = "Dibuja un triángulo relleno. Los puntos pueden ir en cualquier sentido.",

@@ -441,6 +441,10 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Check that you change self.x and so on inside update. Multiplying by dt, as in speed * dt, keeps the speed the same on every computer
 ## Text shows as "?" or boxes
 - Your computer may not have a font for that language. Put a font named font.ttf in the project folder and the game will use it for text
+## Pixel fonts look blurry / I want a different font for titles
+- If font.ttf is a pixel font, write font_pixel = 32 (the height of one letter in dots) in project.lua. Sizes of 32, 64, 96… (its multiples) are scaled up sharply with no blur. Letters the font lacks (such as Japanese) are drawn smooth
+- Put other fonts in a folder such as fonts and pass them 7th to text, like "fonts/Tile.ttf". For text objects in a scene, write font = "fonts/Tile.ttf" in the scene file
+- If fonts/Tile.ttf is a pixel font too, write it per file: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"
 ## I want to give my game to someone
@@ -503,8 +507,8 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["ellipse"] = "Draws an ellipse. x, y is the center; rx is the horizontal radius and ry the vertical one. Handy for shadows.",
     ["ellipse_line"] = "Draws the outline of an ellipse.",
     ["line"] = "Draws a line.",
-    ["text"] = "Draws text. size and color are optional. Pass a 6th color to add an outline.",
-    ["text_width"] = "Returns how wide the text will be. Useful for centering.",
+    ["text"] = "Draws text. size and color are optional. Pass a 6th color to add an outline. Pass a font file 7th to draw with that font (e.g. text(\"Shrine\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Returns how wide the text will be. Useful for centering. Pass a font file 3rd to measure with that font.",
     ["image"] = "Draws an image. x, y is the top-left corner. A scale of -1 flips it.",
     ["image_frame"] = "Cuts one image into frame_w × frame_h frames and draws only frame number frame (from 1, counting left to right from the top-left). A scale of -1 flips it.",
     ["triangle"] = "Draws a filled triangle. The points can go either way around.",

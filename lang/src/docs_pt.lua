@@ -441,6 +441,10 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Confira se você muda self.x etc. dentro de update. Multiplicar por dt, como em speed * dt, mantém a mesma velocidade em qualquer computador
 ## O texto aparece como "?" ou quadradinhos
 - Talvez o seu computador não tenha uma fonte para esse idioma. Coloque uma fonte chamada font.ttf na pasta do projeto e o jogo vai usá-la no texto
+## Fontes de pixel ficam borradas / quero outra fonte para os títulos
+- Se font.ttf for uma fonte de pixel, escreva font_pixel = 32 (a altura de uma letra em pontos) no project.lua. Nos tamanhos 32, 64, 96… (seus múltiplos) ela é ampliada nítida, sem borrar. Letras que a fonte não tem (como japonês) são desenhadas suaves
+- Coloque outras fontes numa pasta como fonts e passe-as em 7.º para text, como "fonts/Tile.ttf". Para objetos de texto de uma cena, escreva font = "fonts/Tile.ttf" no arquivo da cena
+- Se fonts/Tile.ttf também for de pixel, escreva por arquivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## O editor está pequeno ou grande demais
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"
 ## Quero dar meu jogo para alguém
@@ -503,8 +507,8 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["ellipse"] = "Desenha uma elipse. x, y é o centro; rx é o raio horizontal e ry o vertical. Útil para sombras.",
     ["ellipse_line"] = "Desenha o contorno de uma elipse.",
     ["line"] = "Desenha uma linha.",
-    ["text"] = "Desenha texto. size e color são opcionais. Passe uma 6ª cor para adicionar contorno.",
-    ["text_width"] = "Devolve a largura que o texto terá. Útil para centralizar.",
+    ["text"] = "Desenha texto. size e color são opcionais. Passe uma 6ª cor para adicionar contorno. Passe um arquivo de fonte em 7.º para desenhar com essa fonte (ex.: text(\"Santuário\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Devolve a largura que o texto terá. Útil para centralizar. Passe um arquivo de fonte em 3.º para medir com essa fonte.",
     ["image"] = "Desenha uma imagem. x, y é o canto superior esquerdo. Uma escala de -1 a espelha.",
     ["image_frame"] = "Divide uma imagem em quadros de frame_w × frame_h e desenha só o quadro número frame (a partir de 1, da esquerda para a direita a partir do canto superior esquerdo). Uma escala de -1 a espelha.",
     ["triangle"] = "Desenha um triângulo preenchido. Os pontos podem ir em qualquer sentido.",

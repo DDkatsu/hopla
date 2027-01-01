@@ -27,7 +27,7 @@ typedef struct {
 } FSrc;
 // フォント 1 組の状態。0 = いつもの組 (エディタの画面・ゲーム)、1 = エディタがシーンの文字を
 // プロジェクトの font.ttf で描く・測るための組 (ゲームと同じ見た目・同じ w・h にするため)
-typedef struct {
+typedef struct FontSet {
     FSrc srcs[MAX_FONTS]; int srcCount;
     Font font; int fontReady, fontIsCustom;
     int *cps; unsigned char *cpFont; int cpCount, cpCap;
@@ -35,6 +35,8 @@ typedef struct {
     int fontDirty, baseSz;
     GlyphInfo *gCache; int gCap, gDone;   // 字の絵の覚え (cps と同じ順。gDone 個目まで描いてある)
     float emFix, baseFix;   // calcEmFix を参照
+    int pixel;              // ドットフォント: 字の高さ (em) がこの点の数ちょうどで、にじませない (0 ならふつう)
+    struct FontSet *smooth; // ドットフォントに無い字 (日本語など) を なめらかに描くための組 (pixel の時だけ。要る時に作る)
 } FontSet;
 static FontSet sets[2] = { { .baseSz = 48, .emFix = 1, .baseFix = 0.88f }, { .baseSz = 48, .emFix = 1, .baseFix = 0.88f } };
 static FontSet *S = &sets[0];
@@ -56,8 +58,10 @@ static int gameSetOn = 0;   // 1 の組を読んであるか
 #define gCache (S->gCache)
 #define gCap (S->gCap)
 #define gDone (S->gDone)
+#define pixelPx (S->pixel)
 static void calcEmFix(void);
 static void freeGlyphCache(void);
+static void rasterPixel(int f, const int *idx, const int *cpList, int n);
 
 static bool loadSrc(int i) {
     FSrc *f = &srcs[i];
@@ -124,6 +128,7 @@ static void rasterNew(void) {
         int a, d, gp; stbtt_GetFontVMetrics(&srcs[f0].info, &a, &d, &gp);
         float em = stbtt_ScaleForMappingEmToPixels(&srcs[f0].info, 1);
         if (a - d > 0 && em > 0) { r0 = (float)(a - d) * em; b0 = (float)a * baseSz / (float)(a - d); }
+        if (pixelPx > 0) { r0 = 1; b0 = (float)a * stbtt_ScaleForMappingEmToPixels(&srcs[f0].info, (float)pixelPx); }   // em = pixel 点
     }
     for (int i = gDone; i < cpCount; i++) { memset(&gCache[i], 0, sizeof gCache[i]); gCache[i].value = cps[i]; }   // 描けなかった字は空の絵
     for (int f = 0; f < srcCount; f++) {
@@ -132,11 +137,12 @@ static void rasterNew(void) {
         for (int i = gDone; i < cpCount; i++) if (cpFont[i] == f) { idx[n] = i; tmp[n++] = cps[i]; }
         if (!n) continue;
         int sz = baseSz; float shift = 0;
+        if (pixelPx > 0 && f == f0) { rasterPixel(f, idx, tmp, n); continue; }
         if (f != f0 && f0 >= 0) {
             int a, d, gp; stbtt_GetFontVMetrics(&srcs[f].info, &a, &d, &gp);
             float em = stbtt_ScaleForMappingEmToPixels(&srcs[f].info, 1);
             float rf = (a - d > 0 && em > 0) ? (float)(a - d) * em : 1;   // (上下の高さ) ÷ em
-            sz = (int)roundf(baseSz * rf / r0);
+            sz = (int)roundf(baseSz * rf / r0);   // ドットフォントの時は r0 = 1 (1番目の em が baseSz)
             if (sz < baseSz / 2) sz = baseSz / 2;
             if (sz > baseSz * 2) sz = baseSz * 2;
             shift = (float)a * sz / (float)(a - d > 0 ? a - d : 1) - b0;   // 基準線のずれ
@@ -148,6 +154,33 @@ static void rasterNew(void) {
     }
     gDone = cpCount;
     free(tmp); free(idx);
+}
+
+// ドットフォント: 字の高さ (em) をちょうど pixelPx 点にして描き、半端な濃さの点を 0 か 1 にする。
+// (raylib の読み込みは 上下の余白込みの高さで大きさを決めるので、ドットの格子とずれて角がにじむ)
+static void rasterPixel(int f, const int *idx, const int *cpList, int n) {
+    stbtt_fontinfo *fi = &srcs[f].info;
+    float sc = stbtt_ScaleForMappingEmToPixels(fi, (float)pixelPx);
+    int asc, desc, gap; stbtt_GetFontVMetrics(fi, &asc, &desc, &gap);
+    int top = (int)roundf(asc * sc);
+    for (int i = 0; i < n; i++) {
+        int cp = cpList[i], adv = 0, lsb = 0, w = 0, h = 0, ox = 0, oy = 0;
+        stbtt_GetCodepointHMetrics(fi, cp, &adv, &lsb);
+        GlyphInfo g = { 0 };
+        g.value = cp; g.advanceX = (int)roundf(adv * sc);
+        unsigned char *bm = stbtt_GetCodepointBitmap(fi, sc, sc, cp, &w, &h, &ox, &oy);
+        if (bm && w > 0 && h > 0) {
+            unsigned char *d = malloc((size_t)w * h);
+            for (int k = 0; k < w * h; k++) d[k] = bm[k] >= 128 ? 255 : 0;
+            g.image = (Image){ d, w, h, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE };
+            g.offsetX = ox; g.offsetY = oy + top;
+        } else {   // 空白など: 幅だけの空の絵
+            int ew = g.advanceX > 0 ? g.advanceX : 1;
+            g.image = (Image){ calloc((size_t)ew * pixelPx, 1), ew, pixelPx, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE };
+        }
+        if (bm) stbtt_FreeBitmap(bm, NULL);
+        gCache[idx[i]] = g;
+    }
 }
 
 static void rebuildFont(void) {
@@ -166,8 +199,8 @@ static void rebuildFont(void) {
     nf.texture = LoadTextureFromImage(atlas);
     UnloadImage(atlas);
     if (nf.texture.id == 0) { UnloadFont(nf); return; }
-    GenTextureMipmaps(&nf.texture);
-    SetTextureFilter(nf.texture, TEXTURE_FILTER_TRILINEAR);
+    if (pixelPx > 0) SetTextureFilter(nf.texture, TEXTURE_FILTER_POINT);   // ドットをそのまま拡大する
+    else { GenTextureMipmaps(&nf.texture); SetTextureFilter(nf.texture, TEXTURE_FILTER_TRILINEAR); }
     if (fontReady && fontIsCustom) UnloadFont(font);
     font = nf; fontReady = 1;
 }
@@ -247,7 +280,7 @@ void font_init(const char *gameDir, int baseSize, const char *lang) {
 
 static void calcEmFix(void) {
     emFix = 1; baseFix = 0.88f;
-    if (!fontIsCustom) return;
+    if (!fontIsCustom || pixelPx > 0) return;
     for (int i = 0; i < srcCount; i++) {
         if (srcs[i].state <= 0) continue;
         int asc, desc, gap; stbtt_GetFontVMetrics(&srcs[i].info, &asc, &desc, &gap);
@@ -263,12 +296,92 @@ static int boldOn = 0;
 void font_set_bold(int on) { boldOn = on; }
 static float boldOff(float size) { return boldOn ? fmaxf(0.6f, size / 26.0f) : 0; }
 
+static void drawPlain(const char *s, float x, float y, float size, Color c);
+static Vector2 measurePlain(const char *s, float size);
+// ---- ドットフォントに無い字 ----
+// ドットの組は字をドットの大きさ (8 点など) で持つので、そのフォントに無い字 (日本語など) まで
+// そこで描くと ひどく角ばる。無い字は「なめらかな組」(同じフォントの並び、ふつうの読み方) で描き、
+// 字の高さ (em) と基準線をドットの字にそろえる
+static int pixF0(void) { for (int f = 0; f < srcCount; f++) if (srcs[f].state > 0) return f; return -1; }
+static bool inPixelFont(int f0, int cp) { return cp < 0x80 || cp == '\n' || (f0 >= 0 && stbtt_FindGlyphIndex(&srcs[f0].info, cp) > 0); }
+static FontSet *smoothSet(void) {
+    if (S->smooth) return S->smooth;
+    FontSet *P = S, *T = calloc(1, sizeof(FontSet));
+    if (!T) return NULL;
+    int nb = srcCount; static char paths[MAX_FONTS][1024];
+    for (int i = 0; i < nb; i++) memcpy(paths[i], srcs[i].path, sizeof paths[i]);
+    S = T; baseSz = 48; emFix = 1; baseFix = 0.88f;
+    for (int i = 0; i < nb; i++) addSrc(paths[i]);
+    fontIsCustom = srcCount > 0 && loadSrc(0);
+    if (fontIsCustom) { for (int c = 32; c < 127; c++) addCodepoint(c); rebuildFont(); if (fontReady) calcEmFix(); else fontIsCustom = 0; }
+    bool ok = fontIsCustom && fontReady;
+    if (!ok) { font_free(); free(T); T = NULL; }
+    S = P; P->smooth = T;
+    return T;
+}
+// なめらかな組で 字の高さ size (em) の字を、ドットの字と同じ基準線に置く: 呼ぶ大きさ X と y のずれ
+static bool smoothPlace(FontSet *T, float size, float *X, float *dy) {
+    int f0 = pixF0(); if (f0 < 0) return false;
+    int a, d, gp; stbtt_GetFontVMetrics(&srcs[f0].info, &a, &d, &gp);
+    float em1 = stbtt_ScaleForMappingEmToPixels(&srcs[f0].info, 1);
+    if (a - d <= 0 || em1 <= 0) return false;
+    float R = (a - d) * em1, A = (float)a / (a - d);   // (上下の高さ) ÷ em、ascent ÷ (上下の高さ)
+    FontSet *P = S; S = T; float te = emFix, tb = baseFix; S = P;   // T の値 (名前が #define と重なるので S を通す)
+    float x = size * R / te, sz = x * te;
+    float adj = te != 1 ? sz * tb - x * 0.88f : 0;
+    *X = x; *dy = size * A * R - sz * A + adj;   // ドットの基準線 (em で a) と なめらかな組の基準線を合わせる
+    return true;
+}
+// 字のかたまり (ドットの字か、そうでないか) ごとに描く・測る。draw = false なら幅だけ
+static float pixelRuns(const char *s, float x, float y, float size, Color c, bool draw) {
+    int f0 = pixF0(), len = (int)strlen(s), i = 0;
+    float cx = x, cy = y, maxW = 0;
+    char buf[1024];
+    while (i < len) {
+        int sz0 = 0, cp = GetCodepointNext(s + i, &sz0); if (sz0 <= 0) break;
+        if (cp == '\n') { if (cx - x > maxW) maxW = cx - x; cx = x; cy += size + 2; i += sz0; continue; }
+        bool pix = inPixelFont(f0, cp);
+        int j = i, n = 0;
+        while (j < len) {
+            int z = 0, q = GetCodepointNext(s + j, &z); if (z <= 0 || q == '\n' || inPixelFont(f0, q) != pix || n + z >= (int)sizeof buf) break;
+            memcpy(buf + n, s + j, z); n += z; j += z;
+        }
+        if (j == i) { j = i + sz0; memcpy(buf, s + i, sz0 < (int)sizeof buf ? sz0 : 0); n = sz0; }
+        buf[n] = 0;
+        float w = 0;
+        if (pix) { if (draw) drawPlain(buf, cx, cy, size, c); w = measurePlain(buf, size).x; }
+        else {
+            FontSet *P = S, *T = smoothSet(); float X = size, dy = 0;
+            if (T && smoothPlace(T, size, &X, &dy)) {
+                S = T;
+                if (draw) drawPlain(buf, cx, cy + dy, X, c);
+                w = measurePlain(buf, X).x;
+                S = P;
+            } else { if (draw) drawPlain(buf, cx, cy, size, c); w = measurePlain(buf, size).x; }
+        }
+        cx += w; i = j;
+    }
+    if (cx - x > maxW) maxW = cx - x;
+    return maxW;
+}
+static bool needRuns(const char *s) {   // ドットの組で、ドットのフォントに無い字がある
+    if (pixelPx <= 0) return false;
+    int f0 = pixF0(), len = (int)strlen(s), i = 0;
+    while (i < len) { int z = 0, cp = GetCodepointNext(s + i, &z); if (z <= 0) break; if (!inPixelFont(f0, cp)) return true; i += z; }
+    return false;
+}
+
 void font_draw(const char *s, float x, float y, float size, Color c) {
+    if (needRuns(s)) { if (pixelPx > 0) { x = roundf(x); y = roundf(y); } pixelRuns(s, x, y, size, c, true); return; }
+    drawPlain(s, x, y, size, c);
+}
+static void drawPlain(const char *s, float x, float y, float size, Color c) {
     noteText(s); rebuildFont();
     float sz = size * emFix;
     if (emFix != 1) y -= sz * baseFix - size * 0.88f;   // 基準線を余白の少ないフォントと同じ所に
     float sp = fontIsCustom ? 0 : size / 10.0f;
     float b = boldOff(size);
+    if (pixelPx > 0) { x = roundf(x); y = roundf(y); }   // ドットを点の格子にそろえる
     DrawTextEx(font, s, (Vector2){ x, y }, sz, sp, c);
     if (b > 0) DrawTextEx(font, s, (Vector2){ x + b, y }, sz, sp, c);
 }
@@ -277,6 +390,10 @@ void font_draw(const char *s, float x, float y, float size, Color c) {
 void font_prepare(const char *s) { if (s) noteText(s); }
 
 Vector2 font_measure(const char *s, float size) {
+    if (needRuns(s)) { Vector2 m = measurePlain(s, size); m.x = pixelRuns(s, 0, 0, size, WHITE, false); return m; }
+    return measurePlain(s, size);
+}
+static Vector2 measurePlain(const char *s, float size) {
     noteText(s); rebuildFont();
     Vector2 m = MeasureTextEx(font, s, size * emFix, fontIsCustom ? 0 : size / 10.0f);
     m.x += boldOff(size);
@@ -285,6 +402,7 @@ Vector2 font_measure(const char *s, float size) {
 }
 
 void font_free(void) {
+    if (S->smooth) { FontSet *P = S; S = P->smooth; font_free(); free(S); S = P; S->smooth = NULL; }
     if (fontIsCustom && fontReady) UnloadFont(font);
     for (int i = 0; i < srcCount; i++) if (srcs[i].data) UnloadFileData(srcs[i].data);
     srcCount = 0; fontReady = 0; fontIsCustom = 0;
@@ -293,7 +411,7 @@ void font_free(void) {
 }
 
 // エディタ用: プロジェクトに font.ttf / font.otf があれば、シーンの文字用の組をそれで読む。無ければ組を捨てる
-void font_game_init(const char *gameDir, const char *lang) {
+void font_game_init(const char *gameDir, const char *lang, int pixel) {
     FontSet *keep = S;
     S = &sets[0]; int bs = baseSz;
     S = &sets[1];
@@ -305,7 +423,8 @@ void font_game_init(const char *gameDir, const char *lang) {
         snprintf(p, sizeof p, "%s/font.otf", gameDir); if (FileExists(p)) has = true;
     }
     if (has) {
-        font_init(gameDir, bs, lang);
+        pixelPx = pixel > 0 && pixel <= 256 ? pixel : 0;   // project.lua の font_pixel (ゲームと同じにじませない字)
+        font_init(gameDir, pixelPx > 0 ? pixelPx : bs, lang);
         // 読めなかった時 (こわれたファイル) は、いつもの組を使う
         if (fontIsCustom && srcCount > 0 && srcs[0].state > 0) gameSetOn = 1;
         else font_free();
@@ -315,6 +434,47 @@ void font_game_init(const char *gameDir, const char *lang) {
 // 1 にすると、次に 0 にするまでの font_draw・font_measure がプロジェクトのフォントになる (無ければ何もしない)
 void font_use_game(int on) { S = (on && gameSetOn) ? &sets[1] : &sets[0]; }
 int font_game_loaded(void) { return gameSetOn; }
+
+// ---- ゲームが使う ほかのフォント (text の 7 番目・font_pixel) ----
+// 1 つのファイル + ドットの大きさごとに 1 組。足りない字は いつもの組と同じフォントから探す
+#define MAX_XFONTS 8
+typedef struct { char path[1024]; int pixel; FontSet *set; } XFont;
+static XFont xfonts[MAX_XFONTS]; static int xfCount = 0;
+int font_load_file(const char *path, int pixel) {
+    for (int i = 0; i < xfCount; i++) if (xfonts[i].pixel == pixel && strcmp(xfonts[i].path, path) == 0) return xfonts[i].set ? i : -1;
+    if (xfCount >= MAX_XFONTS || !path || !FileExists(path)) return -2;
+    XFont *x = &xfonts[xfCount];
+    snprintf(x->path, sizeof x->path, "%s", path); x->pixel = pixel; x->set = NULL;
+    FontSet *keep = S;
+    FontSet *fs = calloc(1, sizeof(FontSet));
+    if (!fs) return -2;
+    // 足りない字の予備: いつもの組と同じフォント
+    S = &sets[0];
+    int nb = srcCount; static char basePaths[MAX_FONTS][1024];
+    for (int i = 0; i < nb; i++) memcpy(basePaths[i], srcs[i].path, sizeof basePaths[i]);
+    S = fs;
+    baseSz = pixel > 0 ? pixel : 48; emFix = 1; baseFix = 0.88f; pixelPx = pixel;
+    addSrc(path);
+    for (int i = 0; i < nb; i++) addSrc(basePaths[i]);
+    fontIsCustom = srcCount > 0 && loadSrc(0);
+    if (fontIsCustom) {
+        for (int c = 32; c < 127; c++) addCodepoint(c);
+        rebuildFont();
+        if (fontReady) calcEmFix(); else fontIsCustom = 0;
+    }
+    bool ok = fontIsCustom && fontReady;
+    if (!ok) { font_free(); free(fs); fs = NULL; }
+    S = keep;
+    x->set = fs; xfCount++;
+    return ok ? xfCount - 1 : -1;
+}
+// 番号の組で描く・測る (-1 でいつもの組に戻す)
+void font_use(int idx) { S = (idx >= 0 && idx < xfCount && xfonts[idx].set) ? xfonts[idx].set : &sets[0]; }
+void font_free_files(void) {
+    FontSet *keep = S;
+    for (int i = 0; i < xfCount; i++) if (xfonts[i].set) { S = xfonts[i].set; font_free(); free(xfonts[i].set); }
+    xfCount = 0; S = keep == &sets[0] || keep == &sets[1] ? keep : &sets[0];
+}
 
 // 幅 maxW で折り返して描く (draw=false なら高さを測るだけ)。使った高さを返す
 // 英語などは単語の切れ目で、日本語・中国語などはどの文字の後でも折り返す

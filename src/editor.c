@@ -121,6 +121,7 @@ typedef struct {
 
 static char projDir[1024] = "";
 static Project proj;
+static int projFontPixel = 0;   // project.lua の font_pixel (数で書いた時。シーンの文字もゲームと同じドットの字で描く)
 static char *projExtra = NULL;   // project.lua の、エディタが扱わない項目 (online_server など) を "  key = 値,\n" の形で残す
 // 書きまちがいで読めなかったファイルは、空の内容で上書きしないよう保存を止める (直したら自動で読み直す)
 static bool projBroken = false, sceneBroken = false;
@@ -571,6 +572,19 @@ static float extraNum(const Obj *o, const char *key, float def) {
     if (p && sscanf(p + strlen(pat), "%f", &v) == 1) return v;
     return def;
 }
+// 手で書いた font = "fonts/xx.ttf" があれば、その文字の物はそのフォントで描く・測る (ゲームの text の 7 番目と同じ)
+static void objFont(const Obj *o, int on) {
+    if (!on) { font_use_game(0); return; }
+    const char *p = strstr(o->extra, ", font = \"");
+    if (p) {
+        char rel[512]; int n = 0; p += 10;
+        while (*p && *p != '"' && n < (int)sizeof rel - 1) rel[n++] = *p++;
+        rel[n] = 0;
+        int idx = n ? font_load_file(pj(rel), 0) : -1;
+        if (idx >= 0) { font_use(idx); return; }
+    }
+    font_use_game(1);
+}
 static Rectangle objSrc(const Obj *o, const Texture2D *t) {
     Rectangle src = { 0, 0, (float)t->width, (float)t->height };
     float fw = extraNum(o, "frame_w", 0), fh = extraNum(o, "frame_h", 0);
@@ -728,6 +742,7 @@ static void loadProjectFile(void) {
         snprintf(proj.start, sizeof proj.start, "%s", getStrField(l, "start", "main"));
         const char *tp = getStrField(l, "touch_pad", "auto");
         proj.touchPad = strcmp(tp, "on") == 0 ? 1 : strcmp(tp, "off") == 0 ? 2 : 0;
+        projFontPixel = (int)getNumField(l, "font_pixel", 0);
     }
     lua_close(l);
     if (!projBroken) noteProjDisk(text);
@@ -1556,9 +1571,9 @@ static void updateTextSizes(void) {
     for (int i = 0; i < objCount; i++) if (objs[i].type == OT_TEXT) {
         unsigned h = textHash(objs[i].text) | 1;   // 0 は「まだ合わせていない」
         if (objs[i].fitHash == h && objs[i].fitSize == objs[i].size) continue;
-        font_use_game(1);
+        objFont(&objs[i], 1);
         Vector2 m = font_measure(objs[i].text[0] ? objs[i].text : " ", objs[i].size);
-        font_use_game(0);
+        objFont(&objs[i], 0);
         objs[i].w = roundf(m.x); objs[i].h = roundf(m.y);
         objs[i].fitHash = h; objs[i].fitSize = objs[i].size;
     }
@@ -1576,7 +1591,7 @@ static void refontProject(void) {
         font_use_game(0);
         fitted[i] = fabsf(objs[i].w - roundf(m.x)) < 1.5f && fabsf(objs[i].h - roundf(m.y)) < 1.5f;
     }
-    font_game_init(projDir, i18n_current());
+    font_game_init(projDir, i18n_current(), projFontPixel);
     for (int i = 0; i < objCount; i++) if (fitted[i]) objs[i].fitHash = 0;
     free(fitted);
 }
@@ -2215,7 +2230,7 @@ static void applyLanguage(void) {
     i18n_set(g_set.lang);
     font_free();
     font_init(NULL, 48, i18n_current());
-    if (projDir[0]) font_game_init(projDir, i18n_current());
+    if (projDir[0]) font_game_init(projDir, i18n_current(), projFontPixel);
     settings_save();
 }
 
@@ -2895,9 +2910,9 @@ static void drawInspectorBody(Rectangle P, float *yp) {
         {   // 手で広げた当たりの範囲 (w・h) を、文字の大きさに戻す
             Rectangle fit = { fx, y, fw, 30 };
             if (button(ID(53), fit, T("大きさを文字に合わせる"), BS_NORMAL)) {
-                font_use_game(1);
+                objFont(o, 1);
                 Vector2 m = font_measure(o->text[0] ? o->text : " ", o->size);
-                font_use_game(0);
+                objFont(o, 0);
                 if (roundf(m.x) != o->w || roundf(m.y) != o->h) { checkpoint(); o->w = roundf(m.x); o->h = roundf(m.y); }
                 o->fitHash = textHash(o->text) | 1; o->fitSize = o->size;
             }
@@ -3146,9 +3161,9 @@ static void drawObjWorld(const Obj *o, bool editorDim) {
             DrawEllipse((int)(o->x + o->w / 2), (int)(o->y + o->h / 2), o->w / 2, o->h / 2, c);
             break;
         case OT_TEXT:
-            font_use_game(1);   // ゲームと同じフォントで
+            objFont(o, 1);   // ゲームと同じフォントで (font = "..." があればそのフォント)
             font_draw(o->text, o->x, o->y, o->size, c);
-            font_use_game(0);
+            objFont(o, 0);
             break;
         case OT_IMAGE: {
             Texture2D *t = getTex(o->image);
@@ -3547,8 +3562,10 @@ static void openProject(const char *dir) {
         if (!insideRoot(projDir) && FileExists(pj("project.lua"))) settings_add_recent(projDir);
     }
     unloadTexCache();
-    font_game_init(projDir, i18n_current());   // シーンの文字はゲームと同じ font.ttf で描いて測る
+    projFontPixel = 0;
+    font_free_files();   // 前のプロジェクトの font = "..." のフォント
     loadProjectFile();
+    font_game_init(projDir, i18n_current(), projFontPixel);   // シーンの文字はゲームと同じ font.ttf で描いて測る (font_pixel を読んでから)
     scanAssets();
     char st[128]; snprintf(st, sizeof st, "%s", proj.start);
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", st);

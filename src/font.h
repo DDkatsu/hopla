@@ -11,9 +11,14 @@ Vector2 font_measure(const char *s, float size);
 void font_prepare(const char *s);   // 長い文章を描く前に、使う字をまとめて覚えさせる (速くなるだけ)
 void font_free(void);
 // エディタ用: シーンの文字をゲームと同じプロジェクトのフォント (font.ttf) で描く・測る
-void font_game_init(const char *gameDir, const char *lang);
+void font_game_init(const char *gameDir, const char *lang, int pixel);   // pixel: project.lua の font_pixel
 void font_use_game(int on);
 int font_game_loaded(void);
+// ゲームが使う ほかのフォントのファイル (text の 7 番目)。pixel > 0 ならドットフォント (em = pixel 点、にじませない)
+//   返す番号を font_use に渡すと その組で描く・測る (-1 でいつもの組)。-1 読めない / -2 ファイルが無い・多すぎる
+int font_load_file(const char *path, int pixel);
+void font_use(int idx);
+void font_free_files(void);   // ゲームの終わりに
 #include <stdbool.h>
 // 幅 maxW で折り返して描く (draw=false なら測るだけ)。使った高さを返す
 float font_draw_wrapped(const char *s, float x, float y, float maxW, float size, float lineH, Color c, bool draw);

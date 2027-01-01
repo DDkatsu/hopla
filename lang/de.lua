@@ -450,6 +450,8 @@ return {
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Hinweis: %s scheint nicht als UTF-8 gespeichert zu sein (z. B. ANSI oder Shift-JIS), daher werden Umlaute als \"?\" angezeigt. Im Editor (Notepad) mit \"Speichern unter\" die Codierung \"UTF-8\" wählen.",
     ["ループが終わらず、ゲームが止まっています"] = "Die Schleife endet nie, daher hängt das Spiel",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "In begin_3d wird light als Richtung geschrieben, aus der das Licht kommt: { x, y, z } (z. B. light = { 1, 1, 0 })",
+    ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "Schriftdatei nicht gefunden: %s (als Pfad ab dem Spielordner schreiben, z. B. \"fonts/title.ttf\")",
+    ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "Schrift konnte nicht gelesen werden: %s (prüfe, ob es eine .ttf- oder .otf-Datei ist)",
   },
   help = {
     start = [==[
@@ -894,6 +896,10 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Prüfe, ob du self.x usw. in update änderst. Mit dt multiplizieren wie in speed * dt hält die Geschwindigkeit auf jedem Computer gleich
 ## Text erscheint als "?" oder Kästchen
 - Vielleicht hat dein Computer keine Schrift für diese Sprache. Lege eine Schrift mit dem Namen font.ttf in den Projektordner, dann nutzt das Spiel sie für Text
+## Pixelschriften sind verschwommen / Titel sollen eine andere Schrift haben
+- Ist font.ttf eine Pixelschrift, schreibe font_pixel = 32 (die Höhe eines Buchstabens in Punkten) in project.lua. Bei Größen 32, 64, 96… (Vielfachen) wird scharf ohne Verwischen vergrößert. Zeichen, die der Schrift fehlen (z. B. Japanisch), werden glatt gezeichnet
+- Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene schreibe font = "fonts/Tile.ttf" in die Szenendatei
+- Ist fonts/Tile.ttf auch eine Pixelschrift, schreibe es pro Datei: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"
 ## Ich möchte mein Spiel weitergeben
@@ -956,8 +962,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["ellipse"] = "Zeichnet eine Ellipse. x, y ist die Mitte; rx ist der waagerechte und ry der senkrechte Radius. Praktisch für Schatten.",
     ["ellipse_line"] = "Zeichnet den Umriss einer Ellipse.",
     ["line"] = "Zeichnet eine Linie.",
-    ["text"] = "Zeichnet Text. size und color sind optional. Eine 6. Farbe zeichnet einen Umriss.",
-    ["text_width"] = "Gibt zurück, wie breit der Text wird. Praktisch zum Zentrieren.",
+    ["text"] = "Zeichnet Text. size und color sind optional. Eine 6. Farbe zeichnet einen Umriss. Eine Schriftdatei als 7. Wert zeichnet mit dieser Schrift (z. B. text(\"Schrein\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Gibt zurück, wie breit der Text wird. Praktisch zum Zentrieren. Eine Schriftdatei als 3. Wert misst mit dieser Schrift.",
     ["image"] = "Zeichnet ein Bild. x, y ist die linke obere Ecke. Ein Maßstab von -1 spiegelt es.",
     ["image_frame"] = "Teilt ein Bild in Felder von frame_w × frame_h und zeichnet nur Feld Nummer frame (ab 1, von links nach rechts ab oben links). Ein Maßstab von -1 spiegelt es.",
     ["triangle"] = "Zeichnet ein gefülltes Dreieck. Die Punkte dürfen in beide Richtungen laufen.",

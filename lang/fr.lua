@@ -450,6 +450,8 @@ return {
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Attention : %s semble enregistré dans un encodage autre que UTF-8 (ANSI, Shift-JIS…), donc les lettres accentuées s'affichent en « ? ». Dans le Bloc-notes, utilisez « Enregistrer sous » et choisissez l'encodage « UTF-8 ».",
     ["ループが終わらず、ゲームが止まっています"] = "La boucle ne se termine jamais, le jeu est donc figé",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "Dans begin_3d, écrivez light comme la direction d'où vient la lumière, { x, y, z } (ex. light = { 1, 1, 0 })",
+    ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "Fichier de police introuvable : %s (écrivez le chemin depuis le dossier du jeu, ex. \"fonts/title.ttf\")",
+    ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "Impossible de lire la police : %s (vérifiez que c'est un fichier .ttf ou .otf)",
   },
   help = {
     start = [==[
@@ -894,6 +896,10 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Vérifiez que vous modifiez self.x etc. dans update. Multiplier par dt, comme dans speed * dt, garde la même vitesse sur tous les ordinateurs
 ## Le texte s'affiche en « ? » ou en carrés
 - Votre ordinateur n'a peut-être pas de police pour cette langue. Placez une police nommée font.ttf dans le dossier du projet et le jeu l'utilisera pour le texte
+## Les polices pixel sont floues / je veux une autre police pour les titres
+- Si font.ttf est une police pixel, écrivez font_pixel = 32 (la hauteur d'une lettre en points) dans project.lua. Aux tailles 32, 64, 96… (ses multiples), elle est agrandie nette, sans flou. Les lettres absentes de la police (comme le japonais) sont dessinées lisses
+- Mettez les autres polices dans un dossier comme fonts et passez-les en 7e à text, comme "fonts/Tile.ttf". Pour les objets texte d'une scène, écrivez font = "fonts/Tile.ttf" dans le fichier de la scène
+- Si fonts/Tile.ttf est aussi une police pixel, écrivez-le par fichier : font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## L'éditeur est trop petit ou trop grand
 - Modifiez « Taille de l'interface » et « Taille du texte » dans « Options »
 ## Je veux donner mon jeu à quelqu'un
@@ -956,8 +962,8 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["ellipse"] = "Dessine une ellipse. x, y est le centre ; rx est le rayon horizontal et ry le rayon vertical. Pratique pour les ombres.",
     ["ellipse_line"] = "Dessine le contour d'une ellipse.",
     ["line"] = "Dessine une ligne.",
-    ["text"] = "Dessine du texte. size et color sont facultatifs. Une 6e couleur ajoute un contour.",
-    ["text_width"] = "Renvoie la largeur du texte. Pratique pour centrer.",
+    ["text"] = "Dessine du texte. size et color sont facultatifs. Une 6e couleur ajoute un contour. Passez un fichier de police en 7e pour dessiner avec cette police (ex. text(\"Temple\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Renvoie la largeur du texte. Pratique pour centrer. Passez un fichier de police en 3e pour mesurer avec cette police.",
     ["image"] = "Dessine une image. x, y est le coin supérieur gauche. Une échelle de -1 la retourne.",
     ["image_frame"] = "Découpe une image en cases de frame_w × frame_h et dessine seulement la case numéro frame (à partir de 1, de gauche à droite depuis le coin supérieur gauche). Une échelle de -1 la retourne.",
     ["triangle"] = "Dessine un triangle plein. Les points peuvent tourner dans les deux sens.",

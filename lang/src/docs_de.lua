@@ -441,6 +441,10 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Prüfe, ob du self.x usw. in update änderst. Mit dt multiplizieren wie in speed * dt hält die Geschwindigkeit auf jedem Computer gleich
 ## Text erscheint als "?" oder Kästchen
 - Vielleicht hat dein Computer keine Schrift für diese Sprache. Lege eine Schrift mit dem Namen font.ttf in den Projektordner, dann nutzt das Spiel sie für Text
+## Pixelschriften sind verschwommen / Titel sollen eine andere Schrift haben
+- Ist font.ttf eine Pixelschrift, schreibe font_pixel = 32 (die Höhe eines Buchstabens in Punkten) in project.lua. Bei Größen 32, 64, 96… (Vielfachen) wird scharf ohne Verwischen vergrößert. Zeichen, die der Schrift fehlen (z. B. Japanisch), werden glatt gezeichnet
+- Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene schreibe font = "fonts/Tile.ttf" in die Szenendatei
+- Ist fonts/Tile.ttf auch eine Pixelschrift, schreibe es pro Datei: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"
 ## Ich möchte mein Spiel weitergeben
@@ -503,8 +507,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["ellipse"] = "Zeichnet eine Ellipse. x, y ist die Mitte; rx ist der waagerechte und ry der senkrechte Radius. Praktisch für Schatten.",
     ["ellipse_line"] = "Zeichnet den Umriss einer Ellipse.",
     ["line"] = "Zeichnet eine Linie.",
-    ["text"] = "Zeichnet Text. size und color sind optional. Eine 6. Farbe zeichnet einen Umriss.",
-    ["text_width"] = "Gibt zurück, wie breit der Text wird. Praktisch zum Zentrieren.",
+    ["text"] = "Zeichnet Text. size und color sind optional. Eine 6. Farbe zeichnet einen Umriss. Eine Schriftdatei als 7. Wert zeichnet mit dieser Schrift (z. B. text(\"Schrein\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Gibt zurück, wie breit der Text wird. Praktisch zum Zentrieren. Eine Schriftdatei als 3. Wert misst mit dieser Schrift.",
     ["image"] = "Zeichnet ein Bild. x, y ist die linke obere Ecke. Ein Maßstab von -1 spiegelt es.",
     ["image_frame"] = "Teilt ein Bild in Felder von frame_w × frame_h und zeichnet nur Feld Nummer frame (ab 1, von links nach rechts ab oben links). Ein Maßstab von -1 spiegelt es.",
     ["triangle"] = "Zeichnet ein gefülltes Dreieck. Die Punkte dürfen in beide Richtungen laufen.",

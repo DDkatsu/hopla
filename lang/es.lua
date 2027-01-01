@@ -450,6 +450,8 @@ return {
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Aviso: %s parece estar guardado con una codificación distinta de UTF-8 (como ANSI o Shift-JIS), así que letras como ñ o á se ven como \"?\". En el Bloc de notas, usa \"Guardar como\" y elige la codificación \"UTF-8\".",
     ["ループが終わらず、ゲームが止まっています"] = "El bucle nunca termina, así que el juego está congelado",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "En begin_3d, escribe light como la dirección de donde viene la luz, { x, y, z } (p. ej. light = { 1, 1, 0 })",
+    ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "No se encuentra el archivo de fuente: %s (escríbelo como ruta desde la carpeta del juego, p. ej. \"fonts/title.ttf\")",
+    ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "No se pudo leer la fuente: %s (comprueba que sea un archivo .ttf u .otf)",
   },
   help = {
     start = [==[
@@ -894,6 +896,10 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Comprueba que cambias self.x y demás dentro de update. Multiplicar por dt, como en speed * dt, mantiene la misma velocidad en cualquier ordenador
 ## El texto sale como "?" o cuadros
 - Puede que tu ordenador no tenga una fuente para ese idioma. Pon una fuente llamada font.ttf en la carpeta del proyecto y el juego la usará para el texto
+## Las fuentes de píxeles se ven borrosas / quiero otra fuente para los títulos
+- Si font.ttf es una fuente de píxeles, escribe font_pixel = 32 (la altura de una letra en puntos) en project.lua. Con tamaños 32, 64, 96… (sus múltiplos) se amplía nítida, sin desenfoque. Las letras que la fuente no tiene (como el japonés) se dibujan suaves
+- Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, escribe font = "fonts/Tile.ttf" en el archivo de la escena
+- Si fonts/Tile.ttf también es de píxeles, escríbelo por archivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## El editor es demasiado pequeño o grande
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"
 ## Quiero dar mi juego a alguien
@@ -956,8 +962,8 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["ellipse"] = "Dibuja una elipse. x, y es el centro; rx es el radio horizontal y ry el vertical. Útil para sombras.",
     ["ellipse_line"] = "Dibuja el contorno de una elipse.",
     ["line"] = "Dibuja una línea.",
-    ["text"] = "Dibuja texto. size y color son opcionales. Pasa un 6.º color para añadir contorno.",
-    ["text_width"] = "Devuelve el ancho que tendrá el texto. Útil para centrar.",
+    ["text"] = "Dibuja texto. size y color son opcionales. Pasa un 6.º color para añadir contorno. Pasa un archivo de fuente en 7.º lugar para dibujar con esa fuente (p. ej. text(\"Templo\", 110, 130, 192, \"yellow\", nil, \"fonts/Tile.ttf\")).",
+    ["text_width"] = "Devuelve el ancho que tendrá el texto. Útil para centrar. Pasa un archivo de fuente en 3.er lugar para medir con esa fuente.",
     ["image"] = "Dibuja una imagen. x, y es la esquina superior izquierda. Una escala de -1 la voltea.",
     ["image_frame"] = "Divide una imagen en cuadros de frame_w × frame_h y dibuja solo el cuadro número frame (desde 1, contando de izquierda a derecha desde arriba a la izquierda). Una escala de -1 la voltea.",
     ["triangle"] = "Dibuja un triángulo relleno. Los puntos pueden ir en cualquier sentido.",

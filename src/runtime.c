@@ -567,6 +567,43 @@ static int l_line(lua_State *l) {
     return 0;
 }
 
+// ---- フォント (font_pixel・text の 7 番目) ----
+// config.font_pixel = 32 (ゲームのフォント font.ttf) か { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 } (ファイルごと)
+#define MAX_FPX 8
+static int fpxDefault = 0, fpxCount = 0; static char fpxPath[MAX_FPX][256]; static int fpxVal[MAX_FPX];
+static int gameFontIdx = -1;   // font_pixel の時の font.ttf の組 (-1 = いつもの組)
+static int pixelFor(const char *rel) {   // 数で書いた時は font.ttf / font.otf だけ。ほかのファイルは表で名前を書く
+    for (int i = 0; i < fpxCount; i++) if (strcmp(fpxPath[i], rel) == 0) return fpxVal[i];
+    return (strcmp(rel, "font.ttf") == 0 || strcmp(rel, "font.otf") == 0) ? fpxDefault : 0;
+}
+// text の fontArg 番目 (ファイルの名前) を読んで組の番号を返す。省いた時はゲームのいつもの組
+static int textFont(lua_State *l, int arg) {
+    if (lua_isnoneornil(l, arg)) return gameFontIdx;
+    const char *rel = luaL_checkstring(l, arg);
+    int idx = font_load_file(gamePath(rel), pixelFor(rel));
+    if (idx == -2) luaL_error(l, T("フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"), rel);
+    if (idx < 0) luaL_error(l, T("フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"), rel);
+    return idx;
+}
+static void readFontPixel(lua_State *Ls) {   // config が一番上にある時に呼ぶ
+    fpxDefault = 0; fpxCount = 0;
+    lua_getfield(Ls, -1, "font_pixel");
+    if (lua_isnumber(Ls, -1)) fpxDefault = (int)lua_tonumber(Ls, -1);
+    else if (lua_istable(Ls, -1)) {
+        lua_pushnil(Ls);
+        while (lua_next(Ls, -2)) {
+            if (lua_type(Ls, -2) == LUA_TSTRING && lua_isnumber(Ls, -1) && fpxCount < MAX_FPX) {
+                snprintf(fpxPath[fpxCount], sizeof fpxPath[0], "%s", lua_tostring(Ls, -2));
+                fpxVal[fpxCount++] = (int)lua_tonumber(Ls, -1);
+            }
+            lua_pop(Ls, 1);
+        }
+    }
+    lua_pop(Ls, 1);
+    if (fpxDefault < 0 || fpxDefault > 256) fpxDefault = 0;
+    for (int i = 0; i < fpxCount; i++) if (fpxVal[i] < 0 || fpxVal[i] > 256) fpxVal[i] = 0;
+}
+
 static int l_text(lua_State *l) {
     bool outline = lua_gettop(l) >= 6 && !lua_isnil(l, 6);
     // luaL_tolstring は文字を一番上に積むので、1番目と入れかえる (積んだままだと、
@@ -574,21 +611,26 @@ static int l_text(lua_State *l) {
     luaL_tolstring(l, 1, NULL); lua_replace(l, 1);
     const char *s = lua_tostring(l, 1);
     float x = num(l,2), y = num(l,3), size = (float)luaL_optnumber(l, 4, 20);
+    Color c = getColor(l, 5, WHITE), oc = outline ? getColor(l, 6, BLACK) : BLACK;
+    font_use(textFont(l, 7));   // 7 番目: フォントのファイル (見出しだけ別のフォントなど)。エラーはここまでに出る
     if (outline) {   // 6番目に色を渡すと縁取りする
-        Color oc = getColor(l, 6, BLACK);
         float o = fmaxf(1, size / 14);
         for (int i = 0; i < 8; i++) {
             float a = i * PI / 4;
             drawTextU(s, x + cosf(a) * o, y + sinf(a) * o, size, oc);
         }
     }
-    drawTextU(s, x, y, size, getColor(l, 5, WHITE));
+    drawTextU(s, x, y, size, c);
+    font_use(-1);
     return 0;
 }
 static int l_text_width(lua_State *l) {
     luaL_tolstring(l, 1, NULL); lua_replace(l, 1);   // l_text と同じ (大きさを省くと文字が大きさとして読まれていた)
     const char *s = lua_tostring(l, 1);
-    lua_pushnumber(l, measureTextU(s, (float)luaL_optnumber(l, 2, 20)).x);
+    float size = (float)luaL_optnumber(l, 2, 20);
+    font_use(textFont(l, 3));
+    lua_pushnumber(l, measureTextU(s, size).x);
+    font_use(-1);
     return 1;
 }
 
@@ -1209,6 +1251,7 @@ static void loadGame(int firstTime) {
     // config = { width, height, title, background, fps }
     int w = 800, h = 600, fps = 60; char title[256] = "Hopla Game";
     int wantAA = 0;
+    fpxDefault = 0; fpxCount = 0;
     bgColor = (Color){ 20, 20, 30, 255 };
     lua_getglobal(L, "config");
     if (lua_istable(L, -1)) {
@@ -1222,6 +1265,7 @@ static void loadGame(int firstTime) {
         lua_getfield(L, -1, "antialias");
         wantAA = lua_toboolean(L, -1);
         lua_pop(L, 1);
+        readFontPixel(L);
         lua_getfield(L, -1, "title");
         if (lua_isstring(L, -1)) snprintf(title, sizeof title, "%s", lua_tostring(L, -1));
         lua_pop(L, 1);
@@ -1235,6 +1279,13 @@ static void loadGame(int firstTime) {
     }
     lua_settop(L, 0);
     if (w < 64) w = 64; if (h < 64) h = 64; if (fps < 1) fps = 60;
+    // font_pixel: ゲームのフォント (font.ttf) をドットフォントとして読む (にじませない)
+    font_free_files(); gameFontIdx = -1;
+    for (int i = 0; i < 2 && gameFontIdx < 0; i++) {
+        const char *nm = i == 0 ? "font.ttf" : "font.otf";
+        int px = pixelFor(nm);
+        if (px > 0 && FileExists(gamePath(nm))) gameFontIdx = font_load_file(gamePath(nm), px);
+    }
 
     if (!rtReady || w != gw || h != gh) {
         if (rtReady) UnloadRenderTexture(gameRT);
@@ -1577,6 +1628,7 @@ int game_frame(void) {
 void game_end(void) {
     if (splashOn) { splashOn = 0; if (splashIcon.id) { UnloadTexture(splashIcon); splashIcon.id = 0; } }
     if (L) { lua_close(L); L = NULL; }
+    font_free_files(); gameFontIdx = -1;
     msaaFree();
     fx_reset();
     three_reset();

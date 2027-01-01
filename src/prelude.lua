@@ -17,6 +17,7 @@ if __file_exists("project.lua") then
     width = __project.width, height = __project.height,
     title = __project.title, background = __project.background,
     touch_pad = __project.touch_pad, antialias = __project.antialias,
+    font_pixel = __project.font_pixel,
   }
 end
 
@@ -1849,7 +1850,7 @@ local function draw_obj(o, ghost)
   elseif t == "circle" then
     __ellipse(x + w / 2, y + h / 2, w / 2, h / 2, o.color)
   elseif t == "text" then
-    text(o.text or "", x, y, (o.size or 24) * s, o.color, o.outline)
+    text(o.text or "", x, y, (o.size or 24) * s, o.color, o.outline, o.font)
   elseif t == "image" then
     if o.image and o.image ~= "" then
       if o.frame_w and o.frame_h then
