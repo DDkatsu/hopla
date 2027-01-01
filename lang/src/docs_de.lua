@@ -247,6 +247,14 @@ Gespeichertes bleibt nach dem Schließen erhalten. Es liegt in "Dokumente/Hopla/
 > if score > best then save("best", score) end
 > delete_save()                             -- alles löschen
 ! Speichern kann man Zahlen, Text, true/false und Tabellen.
+## Sprachen (in anderen Sprachen spielen)
+Lege lang/en.lua (usw.) im Spielordner an und schreibe „Original = Übersetzung“. Setze Text in tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score kommt in {1}
+> if language_button(20, 20) then return end  -- Klick: nächste Sprache
+! Das Spiel startet in der Systemsprache, sonst Englisch, sonst in der Originalsprache. Die Wahl wird gespeichert. Textobjekte werden ohne tr übersetzt.
 ]==],
     physics = [==[
 # 2D-Physik
@@ -487,6 +495,11 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["save"] = "Speichert einen Wert. Er bleibt nach dem Schließen erhalten. Speichern kann man Zahlen, Text, true/false und Tabellen. Gespeichert wird in Dokumente/Hopla/saves.",
     ["load_save"] = "Liest einen gespeicherten Wert. Gibt default zurück, wenn noch nichts gespeichert ist.",
     ["delete_save"] = "Löscht einen gespeicherten Wert. Ohne Namen wird alles gelöscht. has_save gibt true zurück, wenn der Wert gespeichert ist.",
+    ["tr"] = "Gibt den Text in der aktuellen Sprache zurück. Fehlt die Übersetzung in lang/<Code>.lua, bleibt der Originaltext (die Lücke wird einmal im Protokoll gemeldet). {1} {2} werden mit den weiteren Werten gefüllt.",
+    ["language"] = "Gibt die aktuelle Spielsprache zurück (\"ja\", \"en\" ...). set_language wechselt sie (gespeichert), next_language geht zur nächsten.",
+    ["languages"] = "Gibt die Liste der wählbaren Sprachen zurück (Originalsprache und die in lang/). language_name gibt einen Namen wie \"English\" zurück.",
+    ["language_button"] = "Zeichnet eine Schaltfläche zum Sprachwechsel. Beim Klick kommt die nächste Sprache und sie gibt true zurück – nutze diesen Klick für nichts anderes.",
+    ["system_language"] = "Gibt die Sprache des Systems (Browser, Handy) zurück, z. B. \"ja\" oder \"en-US\". Meist nimmst du language.",
     ["start"] = "Wird einmal aufgerufen, wenn die Szene beginnt. Hier setzt du Startposition und Startwerte.",
     ["update"] = "Wird in jedem Frame aufgerufen (etwa 60-mal pro Sekunde). dt = Sekunden seit dem letzten Frame. Hier schreibst du die Bewegung.",
     ["draw"] = "Wird in jedem Frame nach dem Zeichnen der Objekte aufgerufen. Für eigene Formen oder Texte wie den Punktestand.",

@@ -36,9 +36,9 @@ local function level_up_msgs()
     rpg.mhp, rpg.mmp = rpg.mhp + hp, rpg.mmp + mp
     rpg.str, rpg.vit, rpg.agi = rpg.str + 3, rpg.vit + 2, rpg.agi + 2
     rpg.hp, rpg.mp = math.min(rpg.mhp, rpg.hp + hp), math.min(rpg.mmp, rpg.mp + mp)
-    pages[#pages + 1] = "ルカは レベル " .. rpg.lv .. " に あがった!"
+    pages[#pages + 1] = tr("ルカは レベル {1} に あがった!", rpg.lv)
     for _, s in ipairs(D.SKILLS) do
-      if s.lv == rpg.lv then pages[#pages + 1] = "わざ『" .. s.name .. "』を おぼえた!" end
+      if s.lv == rpg.lv then pages[#pages + 1] = tr("わざ『{1}』を おぼえた!", tr(s.name)) end
     end
   end
   return pages
@@ -54,17 +54,17 @@ local function win()
   if is_boss then
     rpg.flags.boss = true
     save("rpg", rpg)
-    C.say({ "ねじれ大樹は くずれるように たおれた…", "洞くつの奥から、水の流れる音が きこえてくる。" }, function()
+    C.say({ tr("ねじれ大樹は くずれるように たおれた…"), tr("洞くつの奥から、水の流れる音が きこえてくる。") }, function()
       fade_out(1.2, "white", function() change_scene("ending") end)
     end)
     return
   end
-  local pages = { "てきを やっつけた!", exp .. " の経験値と " .. gold .. "G を手に入れた!" }
+  local pages = { tr("てきを やっつけた!"), tr("{1} の経験値と {2}G を手に入れた!", exp, gold) }
   local up = level_up_msgs()
   if #up > 0 then after(0.1, function() sound("sounds/levelup.wav", 0.6) end) end
   for _, p in ipairs(up) do pages[#pages + 1] = p end
   -- ときどき やくそうを 落とす
-  if random(1, 5) == 1 then rpg.items.herb = rpg.items.herb + 1; pages[#pages + 1] = "てきは やくそうを 落としていった!" end
+  if random(1, 5) == 1 then rpg.items.herb = rpg.items.herb + 1; pages[#pages + 1] = tr("てきは やくそうを 落としていった!") end
   C.say(pages, function()
     fade_out(0.3, "black", function() change_scene("world") end)
   end)
@@ -74,11 +74,11 @@ local function lose()
   ended = true
   stop_music()
   sound("sounds/lose.wav", 0.6)
-  C.say({ "ルカは たおれてしまった…", "……", "気がつくと 村の宿屋で 寝かされていた。" }, function()
+  C.say({ tr("ルカは たおれてしまった…"), "……", tr("気がつくと 村の宿屋で 寝かされていた。") }, function()
     rpg.gold = math.floor(rpg.gold / 2)
     rpg.hp, rpg.mp = rpg.mhp, rpg.mmp
     rpg.map, rpg.x, rpg.y, rpg.dir = "village", 25, 8, "down"
-    _G.after_battle = "宿屋ミナ「ルカ! 気がついたのね。むりしないで…」(おかねが半分に なった)"
+    _G.after_battle = tr("宿屋ミナ「ルカ! 気がついたのね。むりしないで…」(おかねが半分に なった)")
     fade_out(0.6, "black", function() change_scene("world") end)
   end)
 end
@@ -90,35 +90,35 @@ local function foe_act(f, pages, effects)
     local r = random(1, 10)
     if boss_turn % 4 == 0 then
       local d = math.floor(phys(f.atk, def()) * 1.5)
-      pages[#pages + 1] = { "ねじれ大樹の 大地のうねり!", function() shake(14, 0.5); sound("sounds/quake.wav", 0.7) end }
-      pages[#pages + 1] = { "ルカは " .. d .. " のダメージを うけた!", function() rpg.hp = math.max(0, rpg.hp - d); flash("#FF3040", 0.2) end }
+      pages[#pages + 1] = { tr("ねじれ大樹の 大地のうねり!"), function() shake(14, 0.5); sound("sounds/quake.wav", 0.7) end }
+      pages[#pages + 1] = { tr("ルカは {1} のダメージを うけた!", d), function() rpg.hp = math.max(0, rpg.hp - d); flash("#FF3040", 0.2) end }
       return
     elseif r <= 3 then
       local d = phys(f.atk * 0.8, def())
-      pages[#pages + 1] = { "ねじれ大樹は 水を しぼりとった!", function() sound("sounds/drain.wav", 0.6) end }
-      pages[#pages + 1] = { "ルカは " .. d .. " のダメージ! 大樹の傷が いえていく…", function()
+      pages[#pages + 1] = { tr("ねじれ大樹は 水を しぼりとった!"), function() sound("sounds/drain.wav", 0.6) end }
+      pages[#pages + 1] = { tr("ルカは {1} のダメージ! 大樹の傷が いえていく…", d), function()
         rpg.hp = math.max(0, rpg.hp - d); f.hp = math.min(f.mhp, f.hp + d); flash("#40A0FF", 0.2) end }
       return
     end
     local d = phys(f.atk, def())
     if guard then d = math.floor(d / 2) end
-    pages[#pages + 1] = { "ねじれ大樹の ねっこ打ち!", function() sound("sounds/hit.wav", 0.5) end }
-    pages[#pages + 1] = { "ルカは " .. d .. " のダメージを うけた!", function() rpg.hp = math.max(0, rpg.hp - d); shake(8, 0.25); flash("#FF3040", 0.15) end }
+    pages[#pages + 1] = { tr("ねじれ大樹の ねっこ打ち!"), function() sound("sounds/hit.wav", 0.5) end }
+    pages[#pages + 1] = { tr("ルカは {1} のダメージを うけた!", d), function() rpg.hp = math.max(0, rpg.hp - d); shake(8, 0.25); flash("#FF3040", 0.15) end }
     return
   end
   if f.curse and random(1, 3) == 1 then
     local d = math.floor(phys(f.atk, def()) * 1.3)
     if guard then d = math.floor(d / 2) end
-    pages[#pages + 1] = { f.name .. "は やみのつぶてを はなった!", function() sound("sounds/drain.wav", 0.5) end }
-    pages[#pages + 1] = { "ルカは " .. d .. " のダメージを うけた!", function() rpg.hp = math.max(0, rpg.hp - d); shake(8, 0.25); flash("#8040FF", 0.15) end }
+    pages[#pages + 1] = { tr("{1}は やみのつぶてを はなった!", f.name), function() sound("sounds/drain.wav", 0.5) end }
+    pages[#pages + 1] = { tr("ルカは {1} のダメージを うけた!", d), function() rpg.hp = math.max(0, rpg.hp - d); shake(8, 0.25); flash("#8040FF", 0.15) end }
     return
   end
   local miss = random(1, 100) <= math.max(3, rpg.agi - f.agi)
   local d = phys(f.atk, def())
   if guard then d = math.floor(d / 2) end
-  pages[#pages + 1] = { f.name .. "の こうげき!", function() sound("sounds/hit.wav", 0.4); f.lunge = 0.25 end }
-  if miss then pages[#pages + 1] = { "ルカは ひらりと かわした!" }
-  else pages[#pages + 1] = { "ルカは " .. d .. " のダメージを うけた!", function() rpg.hp = math.max(0, rpg.hp - d); shake(6, 0.2); flash("#FF3040", 0.12) end } end
+  pages[#pages + 1] = { tr("{1}の こうげき!", f.name), function() sound("sounds/hit.wav", 0.4); f.lunge = 0.25 end }
+  if miss then pages[#pages + 1] = { tr("ルカは ひらりと かわした!") }
+  else pages[#pages + 1] = { tr("ルカは {1} のダメージを うけた!", d), function() rpg.hp = math.max(0, rpg.hp - d); shake(6, 0.2); flash("#FF3040", 0.12) end } end
 end
 
 -- 「ページ (文字と、表示した時に起きること)」を順に見せる
@@ -152,10 +152,12 @@ local function hit_foe(f, d, color)
   f.hp = math.max(0, f.hp - d)
   shake_foe[f] = 0.3
   hit_flash(f, color or "white", 0.15)
-  float_text(tostring(d), f.x + f.w / 2, f.y + f.h / 2 - 40, "#FFE066", 44)
+  float_text(tostring(d), f.x + f.w / 2, f.y - 24, "#FFE066", 44)   -- 数字は敵の絵の上に (顔に重ならないように)
   if f.hp <= 0 then
-    particles(f.x + f.w / 2, f.y + f.h / 2, "smoke")
-    tween(f, { alpha = 0 }, 0.4)
+    -- 倒れた敵は白く光って、光の粒になって消える (前の灰色の煙は灰色の円のかたまりに見えた)
+    particles(f.x + f.w / 2, f.y + f.h / 2, "hit")
+    particles(f.x + f.w / 2, f.y + f.h / 2, "magic", { "#FFFFFF", "#FFF3B0", "#BFEFFF" }, 20)
+    dissolve(f, 0.5)
   end
 end
 
@@ -165,28 +167,28 @@ local function hero_attack(f)
   local d = phys(atk(), f.def)
   local crit = random(1, 16) == 1
   if crit then d = math.floor(d * 1.8) end
-  pages[#pages + 1] = { "ルカの こうげき!", function() sound("sounds/slash.wav", 0.5) end }
-  pages[#pages + 1] = { (crit and "クリティカル! " or "") .. f.name .. "に " .. d .. " のダメージ!", function() hit_foe(f, d); if crit then shake(8, 0.2) end end }
-  if f.hp - d <= 0 then pages[#pages + 1] = { f.name .. "を たおした!" } end
+  pages[#pages + 1] = { tr("ルカの こうげき!"), function() sound("sounds/slash.wav", 0.5) end }
+  pages[#pages + 1] = { (crit and tr("クリティカル! ") or "") .. tr("{1}に {2} のダメージ!", f.name, d), function() hit_foe(f, d); if crit then shake(8, 0.2) end end }
+  if f.hp - d <= 0 then pages[#pages + 1] = { tr("{1}を たおした!", f.name) } end
   play(pages, enemy_phase)
 end
 
 local function cast(s, target)
   C.close_all()
   rpg.mp = rpg.mp - s.mp
-  local pages = { { "ルカは " .. s.name .. " を となえた!", function() sound(s.kind == "heal" and "sounds/heal.wav" or "sounds/fire.wav", 0.5) end } }
+  local pages = { { tr("ルカは {1} を となえた!", tr(s.name)), function() sound(s.kind == "heal" and "sounds/heal.wav" or "sounds/fire.wav", 0.5) end } }
   if s.kind == "heal" then
     local before = rpg.hp
     local amt = s.power + rpg.lv * 4
-    pages[#pages + 1] = { "HPが " .. math.min(rpg.mhp - before, amt) .. " 回復した!", function()
+    pages[#pages + 1] = { tr("HPが {1} 回復した!", math.min(rpg.mhp - before, amt)), function()
       rpg.hp = math.min(rpg.mhp, rpg.hp + amt); particles(width() / 2, 600, "magic", "#80FFC0") end }
   else
     local list = s.kind == "fireall" and alive() or { target }
     for _, f in ipairs(list) do
       local d = math.max(1, math.floor((s.power + rpg.lv * 2 - f.def * 0.2) * rnd(0.9, 1.1)))
-      pages[#pages + 1] = { f.name .. "に " .. d .. " のダメージ!", function()
+      pages[#pages + 1] = { tr("{1}に {2} のダメージ!", f.name, d), function()
         particles(f.x + f.w / 2, f.y + f.h / 2, "fire"); hit_foe(f, d, "#FF8040") end }
-      if f.hp - d <= 0 then pages[#pages + 1] = { f.name .. "を たおした!" } end
+      if f.hp - d <= 0 then pages[#pages + 1] = { tr("{1}を たおした!", f.name) } end
     end
   end
   play(pages, enemy_phase)
@@ -196,13 +198,13 @@ local function use_item(key)
   C.close_all()
   local it = D.ITEMS[key]
   rpg.items[key] = rpg.items[key] - 1
-  local pages = { { "ルカは " .. it.name .. " を つかった!", function() sound("sounds/heal.wav", 0.5) end } }
+  local pages = { { tr("ルカは {1} を つかった!", tr(it.name)), function() sound("sounds/heal.wav", 0.5) end } }
   if it.heal then
     local amt = math.min(rpg.mhp - rpg.hp, it.heal)
-    pages[#pages + 1] = { "HPが " .. amt .. " 回復した!", function() rpg.hp = rpg.hp + amt end }
+    pages[#pages + 1] = { tr("HPが {1} 回復した!", amt), function() rpg.hp = rpg.hp + amt end }
   else
     local amt = math.min(rpg.mmp - rpg.mp, it.mp)
-    pages[#pages + 1] = { "MPが " .. amt .. " 回復した!", function() rpg.mp = rpg.mp + amt end }
+    pages[#pages + 1] = { tr("MPが {1} 回復した!", amt), function() rpg.mp = rpg.mp + amt end }
   end
   play(pages, enemy_phase)
 end
@@ -219,13 +221,13 @@ command_menu = function()
   if ended then return end
   turn = turn + 1
   C.close_all()
-  C.menu{ items = { "たたかう", "わざ", "どうぐ", "まもる", "にげる" }, x = 40, y = 470, w = 260, cancel = false,
+  C.menu{ items = { tr("たたかう"), tr("わざ"), tr("どうぐ"), tr("まもる"), tr("にげる") }, x = 40, y = 470, w = 260, cancel = false,
     choose = function(i)
       if i == 1 then choose_target(hero_attack)
       elseif i == 2 then
         local items = {}
         for _, s in ipairs(D.SKILLS) do
-          if rpg.lv >= s.lv then items[#items + 1] = { label = s.name, right = "MP" .. s.mp, help = s.desc, skill = s, enabled = rpg.mp >= s.mp } end
+          if rpg.lv >= s.lv then items[#items + 1] = { label = tr(s.name), right = "MP" .. s.mp, help = tr(s.desc), skill = s, enabled = rpg.mp >= s.mp } end
         end
         C.menu{ items = items, x = 310, y = 330, w = 380, help = true, choose = function(_, it)
           if it.skill.kind == "fire" then choose_target(function(f) cast(it.skill, f) end) else cast(it.skill) end
@@ -233,22 +235,22 @@ command_menu = function()
       elseif i == 3 then
         local items = {}
         for _, k in ipairs(D.ITEM_ORDER) do
-          if rpg.items[k] > 0 then items[#items + 1] = { label = D.ITEMS[k].name, right = "×" .. rpg.items[k], help = D.ITEMS[k].desc, key = k } end
+          if rpg.items[k] > 0 then items[#items + 1] = { label = tr(D.ITEMS[k].name), right = "×" .. rpg.items[k], help = tr(D.ITEMS[k].desc), key = k } end
         end
-        if #items == 0 then C.say("どうぐを 持っていない。"); return end
+        if #items == 0 then C.say(tr("どうぐを 持っていない。")); return end
         C.menu{ items = items, x = 310, y = 330, w = 380, help = true, choose = function(_, it) use_item(it.key) end }
       elseif i == 4 then
         C.close_all(); guard = true
-        play({ { "ルカは みを まもっている。" } }, enemy_phase)
+        play({ { tr("ルカは みを まもっている。") } }, enemy_phase)
       else
         C.close_all()
-        if is_boss then play({ { "にげられない!" } }, enemy_phase); return end
+        if is_boss then play({ { tr("にげられない!") } }, enemy_phase); return end
         if random(1, 100) <= 65 then
           ended = true
           sound("sounds/run.wav", 0.5)
-          C.say("ルカは うまく にげきった!", function() fade_out(0.3, "black", function() change_scene("world") end) end)
+          C.say(tr("ルカは うまく にげきった!"), function() fade_out(0.3, "black", function() change_scene("world") end) end)
         else
-          play({ { "しかし まわりこまれてしまった!" } }, enemy_phase)
+          play({ { tr("しかし まわりこまれてしまった!") } }, enemy_phase)
         end
       end
     end }
@@ -270,7 +272,8 @@ function start()
     for k, v in pairs(e) do f[k] = v end
     f.image = e.img
     f.mhp = e.hp
-    if count[id] > 1 then seen[id] = (seen[id] or 0) + 1; f.name = e.name .. string.char(64 + seen[id]) end
+    f.name = tr(e.name)   -- 画面に出す名前は、今の言語の名前
+    if count[id] > 1 then seen[id] = (seen[id] or 0) + 1; f.name = f.name .. string.char(64 + seen[id]) end
     foes[#foes + 1] = f
   end
   layout()
@@ -278,7 +281,7 @@ function start()
   fade_in(0.3, "white")
   local names = {}
   for _, f in ipairs(foes) do names[#names + 1] = f.name end
-  C.say((is_boss and "" or "") .. table.concat(names, "と ") .. " が あらわれた!", command_menu)
+  C.say(tr("{1} が あらわれた!", table.concat(names, tr("と "))), command_menu)
 end
 
 function update(dt)
@@ -414,7 +417,7 @@ end
 function draw_hud()
   -- ルカの ようす
   C.window(width() - 420, 470, 380, 170)
-  text("ルカ  Lv " .. rpg.lv, width() - 390, 492, 30, "white")
+  text(tr("ルカ  Lv {1}", rpg.lv), width() - 390, 492, 30, "white")
   local hpcol = rpg.hp <= rpg.mhp / 4 and "#FF6070" or "white"
   text(string.format("HP %3d / %d", rpg.hp, rpg.mhp), width() - 390, 538, 30, hpcol)
   rect(width() - 390, 574, 300, 8, "#303860"); rect(width() - 390, 574, 300 * rpg.hp / rpg.mhp, 8, rpg.hp <= rpg.mhp / 4 and "#FF6070" or "#60E090")
@@ -423,7 +426,7 @@ function draw_hud()
     local f = target_pick.list[target_pick.i]
     text("▼", f.x + f.w / 2 - 12, f.y - 40 + math.sin(time() * 8) * 4, 32, "#FFE066", "black")
     C.window(40, 470, 520, 80)
-    text("だれを ねらう?  " .. f.name, 70, 494, 28, "white")
+    text(tr("だれを ねらう?  {1}", f.name), 70, 494, 28, "white")
   end
   if is_boss then
     local f = foes[1]

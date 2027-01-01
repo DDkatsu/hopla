@@ -9,12 +9,13 @@ name: mcp-test
 # tests/three_view_test.py は、begin_3d の ortho・flat・outline と、自動テストの写真に screen_effect がかかるか確かめる。
 # tests/font_test.py は、ドットフォント (font_pixel) がにじまないか・text の 7 番目で別のフォントになるか確かめる。
 # tests/shake_begin3d_test.py は、shake と begin_3d を一緒に使っても 3D が飛ばず、揺れのあとずれが残らないか確かめる。
+# tests/lang_test.py は、tr と言語の切りかえが動くか、tools/game_lang.py は見本ゲームの訳に抜けがないか確かめる。
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["src/**", "tests/**", "build.sh", ".github/workflows/mcp-test.yml"]
+    paths: ["src/**", "tests/**", "games/**", "tools/game_lang.py", "build.sh", ".github/workflows/mcp-test.yml"]
   pull_request:
-    paths: ["src/**", "tests/**", "build.sh", ".github/workflows/mcp-test.yml"]
+    paths: ["src/**", "tests/**", "games/**", "tools/game_lang.py", "build.sh", ".github/workflows/mcp-test.yml"]
   workflow_dispatch:
 
 jobs:
@@ -44,6 +45,10 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/three_view_test.py build/linux/hopla
       - name: ドットフォントと、フォントを選ぶテスト
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/font_test.py build/linux/hopla
+      - name: 言語 (tr・言語の切りかえ) のテスト
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/lang_test.py build/linux/hopla
+      - name: 見本ゲームの訳の抜けを調べる
+        run: for g in games/*/; do python3 tools/game_lang.py "$g" || exit 1; done
       - name: Windows 版をビルド
         run: ./build.sh windows
       - uses: actions/upload-artifact@v4

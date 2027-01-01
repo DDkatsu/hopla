@@ -449,6 +449,11 @@ return {
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Aviso: em %s, \"%s\" nunca é chamada. Você quis dizer \"%s\"?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Aviso: %s parece estar salvo em uma codificação diferente de UTF-8 (como ANSI ou Shift-JIS), então letras como ç ou ã aparecem como \"?\". No Bloco de Notas, use \"Salvar como\" e escolha a codificação \"UTF-8\".",
     ["ループが終わらず、ゲームが止まっています"] = "O laço nunca termina, então o jogo está travado",
+    ["言語のファイル lang/%s.lua が読めません: %s"] = "Não foi possível ler o arquivo de idioma lang/%s.lua: %s",
+    ["language_name には言語の名前 (例: \"en\") を渡します"] = "Passe um código de idioma para language_name (exemplo: \"en\")",
+    ["set_language には言語の名前を渡します (例: set_language(\"en\"))"] = "Passe um código de idioma para set_language (exemplo: set_language(\"en\"))",
+    ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "Não há tradução para \"%s\". Crie lang/%s.lua na pasta do jogo (idiomas atuais: %s)",
+    ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua não tem tradução para \"%s\"",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "Em begin_3d, escreva light como a direção de onde vem a luz, { x, y, z } (ex.: light = { 1, 1, 0 })",
     ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "Arquivo de fonte não encontrado: %s (escreva o caminho a partir da pasta do jogo, ex.: \"fonts/title.ttf\")",
     ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "Não foi possível ler a fonte: %s (confira se é um arquivo .ttf ou .otf)",
@@ -702,6 +707,14 @@ O que foi salvo continua lá depois de fechar o jogo. Fica em "Documentos/Hopla/
 > if score > best then save("best", score) end
 > delete_save()                             -- apagar tudo
 ! Dá para salvar números, texto, true/false e tabelas.
+## Idiomas (jogar em outros idiomas)
+Crie lang/en.lua (etc.) na pasta do jogo e escreva "original = tradução". Envolva o texto com tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score entra em {1}
+> if language_button(20, 20) then return end  -- ao tocar, o próximo idioma
+! Começa no idioma do sistema, senão em inglês, senão no original. A escolha é salva. Objetos de texto são traduzidos sem tr.
 ]==],
     physics = [==[
 # Física 2D
@@ -942,6 +955,11 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["save"] = "Salva um valor. Ele continua lá depois de fechar o jogo. Dá para salvar números, texto, true/false e tabelas. Fica em Documentos/Hopla/saves.",
     ["load_save"] = "Lê um valor salvo. Devolve default se ainda não houver nada salvo.",
     ["delete_save"] = "Apaga um valor salvo. Sem nome, apaga tudo. has_save devolve true se o valor estiver salvo.",
+    ["tr"] = "Devolve o texto no idioma atual. Sem tradução em lang/<código>.lua, usa o original (a falta aparece uma vez no registro). {1} {2} recebem os valores extras.",
+    ["language"] = "Devolve o idioma atual do jogo (\"ja\", \"en\"...). set_language troca (fica salvo), next_language passa ao próximo.",
+    ["languages"] = "Devolve a lista de idiomas disponíveis (o original e os de lang/). language_name devolve um nome como \"English\".",
+    ["language_button"] = "Desenha um botão que troca o idioma. Ao tocar, passa ao próximo idioma e devolve true: não use esse toque para outra coisa.",
+    ["system_language"] = "Devolve o idioma do sistema (navegador, celular), como \"ja\" ou \"en-US\". Normalmente use language.",
     ["start"] = "Chamada uma vez quando a cena começa. Use para definir a posição e os valores iniciais.",
     ["update"] = "Chamada a cada quadro (cerca de 60 vezes por segundo). dt = segundos desde o quadro anterior. Escreva o movimento aqui.",
     ["draw"] = "Chamada a cada quadro depois que os objetos são desenhados. Use para desenhar suas próprias formas ou textos, como a pontuação.",

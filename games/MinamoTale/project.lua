@@ -6,5 +6,5 @@ return {
   background = "#000000",
   start = "title",
   touch_pad = "auto",
-  version = "1.1",   -- このゲームの版 (Hopla 本体の版とは別)
+  version = "1.2",   -- このゲームの版 (Hopla 本体の版とは別)
 }

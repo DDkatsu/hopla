@@ -195,6 +195,11 @@ const ApiDoc API_DOCS[] = {
     { "save", "save(name, value)", "save(\"best\", score)", AC_GAME },
     { "load_save", "load_save(name, default)", "local best = load_save(\"best\", 0)", AC_GAME },
     { "delete_save", "delete_save(name) / has_save(name)", "if key_pressed(\"r\") then delete_save() end", AC_GAME },
+    { "tr", "tr(text, ...)", "text(tr(\"はじめる\"), 100, 100, 32)\ntext(tr(\"スコア {1}\", score), 10, 10, 24)", AC_GAME },
+    { "language", "language() / set_language(code) / next_language()", "if key_pressed(\"l\") then next_language() end\ntext(language_name(), 10, 10, 20)", AC_GAME },
+    { "languages", "languages() / language_name(code)", "for i, c in ipairs(languages()) do\n  text(language_name(c), 10, i * 30, 20)\nend", AC_GAME },
+    { "language_button", "language_button(x, y, size, color, bg)", "if language_button(20, 20, 20) then return end", AC_GAME },
+    { "system_language", "system_language()", "print(system_language())  -- \"ja\" / \"en-US\"", AC_OTHER },
     // 音
     { "sound", "sound(path, volume, pitch)", "sound(\"sounds/jump.wav\")\nsound(\"sounds/coin.wav\", 0.8, 1 + combo * 0.1)", AC_SOUND },
     { "music", "music(path, volume)", "music(\"sounds/bgm.ogg\", 0.5)", AC_SOUND },

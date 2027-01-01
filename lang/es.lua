@@ -449,6 +449,11 @@ return {
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Aviso: en %s, \"%s\" nunca se llama. ¿Querías decir \"%s\"?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Aviso: %s parece estar guardado con una codificación distinta de UTF-8 (como ANSI o Shift-JIS), así que letras como ñ o á se ven como \"?\". En el Bloc de notas, usa \"Guardar como\" y elige la codificación \"UTF-8\".",
     ["ループが終わらず、ゲームが止まっています"] = "El bucle nunca termina, así que el juego está congelado",
+    ["言語のファイル lang/%s.lua が読めません: %s"] = "No se puede leer el archivo de idioma lang/%s.lua: %s",
+    ["language_name には言語の名前 (例: \"en\") を渡します"] = "Pasa un código de idioma a language_name (ejemplo: \"en\")",
+    ["set_language には言語の名前を渡します (例: set_language(\"en\"))"] = "Pasa un código de idioma a set_language (ejemplo: set_language(\"en\"))",
+    ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "No hay traducción para «%s». Crea lang/%s.lua en la carpeta del juego (idiomas actuales: %s)",
+    ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua no tiene traducción para «%s»",
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "En begin_3d, escribe light como la dirección de donde viene la luz, { x, y, z } (p. ej. light = { 1, 1, 0 })",
     ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "No se encuentra el archivo de fuente: %s (escríbelo como ruta desde la carpeta del juego, p. ej. \"fonts/title.ttf\")",
     ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "No se pudo leer la fuente: %s (comprueba que sea un archivo .ttf u .otf)",
@@ -702,6 +707,14 @@ Lo guardado sigue ahí al cerrar el juego. Se guarda en "Documentos/Hopla/saves/
 > if score > best then save("best", score) end
 > delete_save()                             -- borrar todo
 ! Puedes guardar números, texto, true/false y tablas.
+## Idiomas (jugar en otros idiomas)
+Crea lang/en.lua (etc.) en la carpeta del juego y escribe «original = traducción». Envuelve el texto con tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score va en {1}
+> if language_button(20, 20) then return end  -- al pulsar, el siguiente idioma
+! Empieza en el idioma del sistema, si no en inglés, si no en el original. La elección se guarda. Los objetos de texto se traducen sin tr.
 ]==],
     physics = [==[
 # Física 2D
@@ -942,6 +955,11 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["save"] = "Guarda un valor. Sigue ahí al cerrar el juego. Puedes guardar números, texto, true/false y tablas. Se guarda en Documentos/Hopla/saves.",
     ["load_save"] = "Lee un valor guardado. Si aún no hay nada, devuelve default.",
     ["delete_save"] = "Borra un valor guardado. Sin nombre, borra todo. has_save devuelve true si el valor está guardado.",
+    ["tr"] = "Devuelve el texto en el idioma actual. Si lang/<código>.lua no tiene la traducción, usa el original (la falta se anota una vez en el registro). {1} {2} se llenan con los valores extra.",
+    ["language"] = "Devuelve el idioma actual del juego (\"ja\", \"en\"...). set_language lo cambia (se guarda), next_language pasa al siguiente.",
+    ["languages"] = "Devuelve la lista de idiomas disponibles (el original y los de lang/). language_name devuelve un nombre como \"English\".",
+    ["language_button"] = "Dibuja un botón que cambia de idioma. Al pulsarlo pasa al siguiente idioma y devuelve true: no uses ese clic para otra cosa.",
+    ["system_language"] = "Devuelve el idioma del sistema (navegador, móvil), como \"ja\" o \"en-US\". Normalmente usa language.",
     ["start"] = "Se llama una vez al empezar la escena. Úsala para fijar la posición y los valores iniciales.",
     ["update"] = "Se llama en cada fotograma (unas 60 veces por segundo). dt son los segundos desde el anterior. Escribe aquí el movimiento.",
     ["draw"] = "Se llama en cada fotograma después de dibujar los objetos. Úsala para dibujar tus propias figuras o textos, como la puntuación.",

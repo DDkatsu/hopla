@@ -7,7 +7,7 @@ local WATER = { ["~"] = true }
 local PATH = { [":"] = true, ["E"] = true, ["C"] = true }
 local GRASS = { ["."] = true, ["f"] = true }
 
-function draw()
+local function draw_edges()
   local map = _G.mt_map
   if not map then return end
   local T = 48
@@ -48,6 +48,20 @@ function draw()
         if g(c, r + 1) ~= "R" then set_alpha(0.45); rect(x, y + T, T, 8, "#000000"); set_alpha(1) end
         if g(c - 1, r) ~= "R" then set_alpha(0.25); rect(x, y, 6, T, "#000000"); set_alpha(1) end
         if g(c + 1, r) ~= "R" then set_alpha(0.25); rect(x + T - 6, y, 6, T, "#000000"); set_alpha(1) end
+      elseif ch == "#" then
+        -- 岩の壁: 下が床の所は「正面」。上のふちに光、下に濃いかげの段
+        local dn = g(c, r + 1)
+        if dn and dn ~= "#" and dn ~= "T" then
+          rect(x, y + T - 14, T, 14, "#3A3448"); rect(x, y + T - 14, T, 3, "#6E6682"); rect(x, y + T - 5, T, 5, "#2A2438")
+          for i = 0, 2 do rect(x + 6 + i * 16 + (r % 2) * 4, y + T - 11, 2, 6, "#2A2438") end
+        end
+      elseif ch == "_" or ch == "B" or ch == "S" then
+        -- 洞くつの床: 上が壁ならその下に落ちるかげの帯、ところどころ小石とひび
+        local up = g(c, r - 1)
+        if up == "#" then set_alpha(0.5); rect(x, y, T, 6, "#1A1624"); set_alpha(0.25); rect(x, y + 6, T, 6, "#1A1624"); set_alpha(1) end
+        local k = (c * 11 + r * 7) % 6
+        if k == 0 then rect(x + 12, y + 30, 6, 4, "#8A7E92"); rect(x + 12, y + 30, 6, 1, "#A89CB0"); rect(x + 30, y + 14, 4, 3, "#8A7E92")
+        elseif k == 3 then line(x + 10, y + 12, x + 20, y + 20, "#6A5E72", 2); line(x + 20, y + 20, x + 18, y + 30, "#6A5E72", 2) end
       elseif ch == "," then
         -- 草むらの上のふちに、草の頭を並べて 境目をやわらかく
         local up = g(c, r - 1)
@@ -58,6 +72,16 @@ function draw()
           end
         end
       end
+    end
+  end
+end
+
+-- 人の足もとの影 (地面から浮いて見えないように)
+function draw()
+  draw_edges()
+  for _, o in ipairs(objects) do
+    if o.visible ~= false and (o.image == "images/npcs.png" or o.image == "images/hero.png") and o.x > -100 then
+      set_alpha(0.32); ellipse(o.x + o.w / 2, o.y + o.h - 2, o.w * 0.4, o.h * 0.12, "#142008"); set_alpha(1)
     end
   end
 end

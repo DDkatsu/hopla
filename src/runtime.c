@@ -853,6 +853,13 @@ static int l_width(lua_State *l) { lua_pushinteger(l, gw); return 1; }
 static int l_height(lua_State *l) { lua_pushinteger(l, gh); return 1; }
 static int l_time(lua_State *l) { lua_pushnumber(l, testMode ? testClock : GetTime()); return 1; }
 static int l_fps(lua_State *l) { lua_pushinteger(l, GetFPS()); return 1; }
+// OS (ブラウザ・スマホ) の表示言語 ("ja" "en" "zh-Hans" など)。ゲームの言語を最初に決める時に使う。
+// HOPLA_LANG があればそれを返す (ほかの言語での見た目を手元で試す用)
+static int l_system_language(lua_State *l) {
+    const char *e = getenv("HOPLA_LANG");
+    lua_pushstring(l, e && e[0] ? e : plat_ui_lang());
+    return 1;
+}
 static int l_quit(lua_State *l) { (void)l; quitRequested = 1; return 0; }
 
 static Rectangle objRect(lua_State *l, int idx) {
@@ -914,7 +921,7 @@ static const luaL_Reg api[] = {
     {"touch_count", l_touch_count}, {"touch_x", l_touch_x}, {"touch_y", l_touch_y},
     {"mouse_x", l_mouse_x}, {"mouse_y", l_mouse_y}, {"mouse", l_mouse}, {"mouse_pressed", l_mouse_pressed},
     {"sound", l_sound}, {"music", l_music}, {"stop_music", l_stop_music},
-    {"width", l_width}, {"height", l_height}, {"time", l_time}, {"fps", l_fps}, {"quit", l_quit},
+    {"width", l_width}, {"height", l_height}, {"time", l_time}, {"fps", l_fps}, {"system_language", l_system_language}, {"quit", l_quit},
     {"hit", l_hit}, {"__ellipse", l_ellipse}, {"ellipse", l_ellipse}, {"ellipse_line", l_ellipse_line}, {"image_frame", l_image_frame}, {"image_part", l_image_part},
     {"triangle", l_triangle}, {"triangle_line", l_triangle_line}, {"polygon", l_polygon}, {"polygon_line", l_polygon_line}, {"__image_box", l_image_box},
     {"__camera_push", l_camera_push}, {"__camera_pop", l_camera_pop}, {"__read_text", l_read_text},

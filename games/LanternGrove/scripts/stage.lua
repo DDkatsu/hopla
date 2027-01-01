@@ -70,7 +70,7 @@ function start()
   camera_follow(player, 0.85)
   camera_limit(map)
   music("sounds/bgm.ogg", 0.3)
-  float_text("ステージ " .. run.stage .. "  " .. NAMES[run.stage], width() / 2, 200, "#FFE9A8", 40)
+  float_text(tr("ステージ {1}", run.stage) .. "  " .. tr(NAMES[run.stage]), width() / 2, 200, "#FFE9A8", 40)
   self.title_t = 2.5
 end
 
@@ -90,8 +90,10 @@ function draw()
   local top = (camera.y or height() / 2) - height() / 2
   local mx, my = left + width() * 0.66, top + 150
   for k = 0, 7 do set_alpha(0.035); circle(mx, my, 90 - k * 8, "#C8D4FF") end
-  set_alpha(0.9); circle(mx, my, 30, "#F2EDD2"); circle(mx + 9, my - 6, 26, "#E6E0C0")
-  set_alpha(1); circle(mx - 4, my + 2, 24, "#F7F3DE")
+  -- 丸い月に、タイトルと同じくぼみ (前は2つの円がずれて重なり、印刷ずれのように見えた)
+  set_alpha(1); circle(mx, my, 32, "#FFFBEA")
+  circle(mx - 10, my - 8, 7, "#E0DAC0"); circle(mx + 11, my + 10, 5, "#E0DAC0"); circle(mx + 8, my - 13, 3, "#E6E0C6")
+  circle(mx - 6, my + 14, 4, "#E6E0C6")
   -- 遠くの木のかげ: 3段の三角の針葉樹を、奥ほど明るく小さく、ゆっくり動かす
   local base = map.height - 3 * 48
   local LAYERS = { { k = 0.15, col = "#141D33", s = 0.7 }, { k = 0.3, col = "#0F1729", s = 0.85 }, { k = 0.6, col = "#0A1020", s = 1 } }

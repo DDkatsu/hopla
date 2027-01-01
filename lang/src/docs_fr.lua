@@ -247,6 +247,14 @@ Les données restent après la fermeture du jeu. Elles vont dans « Documents/Ho
 > if score > best then save("best", score) end
 > delete_save()                             -- tout effacer
 ! On peut sauvegarder des nombres, du texte, true/false et des tables.
+## Langues (jouer dans d'autres langues)
+Créez lang/en.lua (etc.) dans le dossier du jeu et écrivez « original = traduction ». Entourez le texte avec tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score va dans {1}
+> if language_button(20, 20) then return end  -- un clic : langue suivante
+! Le jeu démarre dans la langue du système, sinon en anglais, sinon dans la langue d'origine. Le choix est sauvegardé. Les objets texte sont traduits sans tr.
 ]==],
     physics = [==[
 # Physique 2D
@@ -487,6 +495,11 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["save"] = "Sauvegarde une valeur. Elle reste après la fermeture du jeu. On peut sauvegarder nombres, texte, true/false et tables. Les données vont dans Documents/Hopla/saves.",
     ["load_save"] = "Lit une valeur sauvegardée. Renvoie default si rien n'a encore été sauvegardé.",
     ["delete_save"] = "Efface une valeur sauvegardée. Sans nom, tout est effacé. has_save renvoie true si la valeur est sauvegardée.",
+    ["tr"] = "Renvoie le texte dans la langue actuelle. Sans traduction dans lang/<code>.lua, le texte d'origine est gardé (le manque est noté une fois dans le journal). {1} {2} reçoivent les valeurs suivantes.",
+    ["language"] = "Renvoie la langue actuelle du jeu (\"ja\", \"en\"...). set_language la change (sauvegardée), next_language passe à la suivante.",
+    ["languages"] = "Renvoie la liste des langues disponibles (la langue d'origine et celles de lang/). language_name renvoie un nom comme \"English\".",
+    ["language_button"] = "Dessine un bouton qui change de langue. Au clic, il passe à la langue suivante et renvoie true : n'utilisez pas ce clic pour autre chose.",
+    ["system_language"] = "Renvoie la langue du système (navigateur, téléphone), comme \"ja\" ou \"en-US\". En général, utilisez language.",
     ["start"] = "Appelée une fois au début de la scène. Sert à fixer la position et les valeurs de départ.",
     ["update"] = "Appelée à chaque image (environ 60 fois par seconde). dt = secondes depuis l'image précédente. Écrivez le mouvement ici.",
     ["draw"] = "Appelée à chaque image après le dessin des objets. Sert à dessiner vos propres formes ou textes, comme le score.",

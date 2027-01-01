@@ -247,6 +247,14 @@ Lo guardado sigue ahí al cerrar el juego. Se guarda en "Documentos/Hopla/saves/
 > if score > best then save("best", score) end
 > delete_save()                             -- borrar todo
 ! Puedes guardar números, texto, true/false y tablas.
+## Idiomas (jugar en otros idiomas)
+Crea lang/en.lua (etc.) en la carpeta del juego y escribe «original = traducción». Envuelve el texto con tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score va en {1}
+> if language_button(20, 20) then return end  -- al pulsar, el siguiente idioma
+! Empieza en el idioma del sistema, si no en inglés, si no en el original. La elección se guarda. Los objetos de texto se traducen sin tr.
 ]==],
     physics = [==[
 # Física 2D
@@ -487,6 +495,11 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["save"] = "Guarda un valor. Sigue ahí al cerrar el juego. Puedes guardar números, texto, true/false y tablas. Se guarda en Documentos/Hopla/saves.",
     ["load_save"] = "Lee un valor guardado. Si aún no hay nada, devuelve default.",
     ["delete_save"] = "Borra un valor guardado. Sin nombre, borra todo. has_save devuelve true si el valor está guardado.",
+    ["tr"] = "Devuelve el texto en el idioma actual. Si lang/<código>.lua no tiene la traducción, usa el original (la falta se anota una vez en el registro). {1} {2} se llenan con los valores extra.",
+    ["language"] = "Devuelve el idioma actual del juego (\"ja\", \"en\"...). set_language lo cambia (se guarda), next_language pasa al siguiente.",
+    ["languages"] = "Devuelve la lista de idiomas disponibles (el original y los de lang/). language_name devuelve un nombre como \"English\".",
+    ["language_button"] = "Dibuja un botón que cambia de idioma. Al pulsarlo pasa al siguiente idioma y devuelve true: no uses ese clic para otra cosa.",
+    ["system_language"] = "Devuelve el idioma del sistema (navegador, móvil), como \"ja\" o \"en-US\". Normalmente usa language.",
     ["start"] = "Se llama una vez al empezar la escena. Úsala para fijar la posición y los valores iniciales.",
     ["update"] = "Se llama en cada fotograma (unas 60 veces por segundo). dt son los segundos desde el anterior. Escribe aquí el movimiento.",
     ["draw"] = "Se llama en cada fotograma después de dibujar los objetos. Úsala para dibujar tus propias figuras o textos, como la puntuación.",

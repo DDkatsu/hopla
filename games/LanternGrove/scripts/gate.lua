@@ -16,6 +16,6 @@ function update(dt)
     sound("sounds/clear.wav", 0.7)
     particles(self.x + 24, self.y + 40, "confetti")
     particles(self.x + 24, self.y + 40, "magic")
-    float_text("ステージクリア!", self.x + 24, self.y - 30, "#FFE9A8", 44)
+    float_text(tr("ステージクリア!"), self.x + 24, self.y - 30, "#FFE9A8", 44)
   end
 end

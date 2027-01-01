@@ -43,7 +43,7 @@ local function load_floor(n)
   local def = MAPS[n]
   grid = {}
   S.enemies, S.items, S.orbs = {}, {}, {}
-  S.floor, S.floor_name = n, def.name
+  S.floor, S.floor_name = n, tr(def.name)
   S.key = false
   GH = #def.map
   GW = #def.map[1]
@@ -70,7 +70,7 @@ local function load_floor(n)
   end
   S.ang = ba
   S.total_enemies = #S.enemies
-  S.msg, S.msg_t = def.name, 2.5
+  S.msg, S.msg_t = tr(def.name), 2.5
 end
 
 local function new_game()
@@ -141,9 +141,9 @@ local function touch_ahead()
       if S.key then
         grid[math.floor(y) + 1][math.floor(x) + 1] = "."
         sound("sounds/door.wav", 0.6)
-        say("扉が開いた!")
+        say(tr("扉が開いた!"))
       elseif S.msg_t <= 0 then
-        say("カギが必要だ")
+        say(tr("カギが必要だ"))
       end
       return
     elseif c == "E" then
@@ -224,7 +224,7 @@ end
 
 local function shoot()
   if S.fire_t > 0 then return end
-  if S.ammo <= 0 then sound("sounds/empty.wav", 0.4); S.fire_t = 0.3; say("弾がない!", 1); return end
+  if S.ammo <= 0 then sound("sounds/empty.wav", 0.4); S.fire_t = 0.3; say(tr("弾がない!"), 1); return end
   S.ammo = S.ammo - 1
   S.fire_t = 0.22
   S.flash_t = 0.07
@@ -261,10 +261,10 @@ local function pickup()
     local it = S.items[i]
     if (it.x - S.px) ^ 2 + (it.y - S.py) ^ 2 < 0.55 ^ 2 then
       local take = true
-      if it.kind == "K" then S.key = true; sound("sounds/key.wav", 0.7); say("カギを手に入れた! 黄色い扉が開けられる")
+      if it.kind == "K" then S.key = true; sound("sounds/key.wav", 0.7); say(tr("カギを手に入れた! 黄色い扉が開けられる"))
       elseif it.kind == "+" then
-        if S.hp >= 100 then take = false else S.hp = math.min(100, S.hp + 35); sound("sounds/pickup.wav", 0.6); say("回復 +35", 1.2) end
-      elseif it.kind == "A" then S.ammo = S.ammo + 12; sound("sounds/pickup.wav", 0.6); say("弾 +12", 1.2) end
+        if S.hp >= 100 then take = false else S.hp = math.min(100, S.hp + 35); sound("sounds/pickup.wav", 0.6); say(tr("回復 +35"), 1.2) end
+      elseif it.kind == "A" then S.ammo = S.ammo + 12; sound("sounds/pickup.wav", 0.6); say(tr("弾 +12"), 1.2) end
       if take then table.remove(S.items, i) end
     end
   end
@@ -475,6 +475,12 @@ local function draw_view()
     line(sa, half + ha, sb, half + hb, { cf[1] * k + 14 * (1 - k), cf[2] * k + 12 * (1 - k), cf[3] * k + 30 * (1 - k) }, 1 + k * 2)
     line(sa, half - ha, sb, half - hb, { cc[1] * k + 20 * (1 - k), cc[2] * k + 14 * (1 - k), cc[3] * k + 36 * (1 - k) }, 1 + k)
   end
+  -- 地平線のもや: 遠くがかすんで奥行きが出るよう、まんなかに淡い帯を重ねる
+  for i = 1, 4 do
+    set_alpha(0.07)
+    rect(0, half - i * 10, W, i * 20, { 120, 90, 200 })
+  end
+  set_alpha(1)
   local gx0, gy0 = math.floor(S.px), math.floor(S.py)
   local CF, CC = { 70, 54, 150 }, { 48, 40, 96 }
   for k = -8, 9 do
@@ -502,7 +508,7 @@ local function draw_view()
     local base = { b[1] * shade, b[2] * shade, b[3] * shade }
     local x = c * COLW
     -- 模様: 扉はしま、出口は明るく光る
-    if ch == "D" and math.floor(wx * 6) % 2 == 1 then base = { 50 * shade, 40 * shade, 20 * shade } end
+    if ch == "D" then base = { 70 * shade, 60 * shade, 40 * shade } end
     if ch == "E" then base = { b[1] * pulse, b[2] * pulse * 1.2, b[3] * pulse } end
     rect(x, top, COLW, h, mixc(base, fog))
     if ch == "#" or ch == "%" or ch == "=" then
@@ -512,14 +518,57 @@ local function draw_view()
       rect(x, top + h * 0.84, COLW, h * 0.16, k(0.6))
       local u = (wx % 0.5) / 0.5
       if u > 0.1 and u < 0.9 then
-        local inset = k(0.8)
+        local inset = k(0.74)
         rect(x, top + h * 0.19, COLW, h * 0.26, inset)
         rect(x, top + h * 0.53, COLW, h * 0.26, inset)
+        -- パネルのふち: 上はへこんだかげ、下は光の当たる角 (近くでも一色の板に見えないように)
         local edge = math.max(1, h * 0.008)
-        rect(x, top + h * 0.45 - edge, COLW, edge, k(1.25))
-        rect(x, top + h * 0.79 - edge, COLW, edge, k(1.25))
+        rect(x, top + h * 0.19, COLW, edge * 2, k(0.5))
+        rect(x, top + h * 0.53, COLW, edge * 2, k(0.5))
+        rect(x, top + h * 0.45 - edge, COLW, edge, k(1.4))
+        rect(x, top + h * 0.79 - edge, COLW, edge, k(1.4))
+        -- はしのパネルの左右のふち
+        if u < 0.14 or u > 0.86 then rect(x, top + h * 0.19, COLW, h * 0.6, k(u < 0.5 and 0.55 or 1.15)) end
+        -- 小さなびょう
+        if math.abs(u - 0.2) < 0.02 or math.abs(u - 0.8) < 0.02 then
+          rect(x, top + h * 0.215, COLW, math.max(1, h * 0.012), k(1.5))
+          rect(x, top + h * 0.755, COLW, math.max(1, h * 0.012), k(1.5))
+        end
         if u > 0.42 and u < 0.58 then
           rect(x, top + h * 0.27, COLW, math.max(1, h * 0.025), mixc({ w.trim[1] * 0.7, w.trim[2] * 0.7, w.trim[3] * 0.7 }, math.min(1, fog * 0.7)))
+        end
+      end
+    end
+    if ch == "D" then
+      -- 扉: まんなかは横板のシャッター、上下は斜めの黄色と黒の帯、中央にカギの灯り
+      local function k(c, m) return mixc({ c[1] * m * shade, c[2] * m * shade, c[3] * m * shade }, fog) end
+      local slat = h * 0.62 / 9
+      for i = 0, 8 do
+        local yy = top + h * 0.19 + i * slat
+        rect(x, yy, COLW, slat, k({ 80, 76, 64 }, 1))
+        rect(x, yy, COLW, math.max(1, slat * 0.18), k({ 130, 124, 104 }, 1))
+        rect(x, yy + slat * 0.82, COLW, math.max(1, slat * 0.18), k({ 30, 28, 22 }, 1))
+      end
+      for _, band in ipairs({ 0.07, 0.81 }) do
+        local seg = 6
+        for j = 0, seg - 1 do
+          local v = (j + 0.5) / seg
+          local yel = math.floor(wx * 8 + v * 1.2) % 2 == 0
+          rect(x, top + h * (band + 0.12 * j / seg), COLW, h * 0.12 / seg + 1,
+            yel and k({ 240, 190, 40 }, 1) or k({ 24, 20, 14 }, 1))
+        end
+      end
+      if wx < 0.05 or wx > 0.95 then rect(x, top, COLW, h, k({ 30, 30, 36 }, 1)) end
+      -- 中央のカギ穴の板: 黄色い枠に黒い穴。灯りは持っていないと赤、持つと緑
+      local dx5 = math.abs(wx - 0.5)
+      if dx5 < 0.075 then
+        rect(x, top + h * 0.40, COLW, h * 0.2, k({ 240, 190, 40 }, 1))
+        if dx5 < 0.06 then rect(x, top + h * 0.41, COLW, h * 0.18, k({ 20, 18, 14 }, 1)) end
+        if dx5 < 0.022 then rect(x, top + h * (0.445 + dx5), COLW, h * (0.03 - dx5), k({ 0, 0, 0 }, 1)) end
+        if dx5 < 0.01 then rect(x, top + h * 0.47, COLW, h * 0.07, k({ 0, 0, 0 }, 1)) end
+        if dx5 > 0.03 and dx5 < 0.05 then
+          local lc = S.key and { 80, 255, 140 } or { 255, 70, 70 }
+          rect(x, top + h * 0.425, COLW, h * 0.025, mixc(lc, math.min(1, fog * 0.5)))
         end
       end
     end
@@ -678,12 +727,14 @@ local function hud()
   box(462, 150, "#FFB04F")
   for i = 0, 2 do rect(478 + i * 9, VH + 30, 6, 22, "#50E0FF"); rect(478 + i * 9, VH + 26, 6, 4, "#AAF6FF") end
   text(tostring(S.ammo), 516, VH + 22, 32, S.ammo > 0 and "white" or "#FF6B6B")
-  if S.ammo < 10 then text("充填中", 556, VH + 34, 16, "#80C8FF") end
+  if S.ammo < 10 then text(tr("充填中"), 556, VH + 34, 16, "#80C8FF") end
   box(628, 120, S.key and "#FFD54F" or "#3A3456")
-  if S.key then image("images/key.png", 642, VH + 22, 1) ; text("カギ", 684, VH + 28, 22, "#FFD54F")
-  else text("カギ なし", 646, VH + 30, 18, "#5A5478") end
+  -- 訳の長さは言語で変わるので、枠に入る大きさまで字を小さくする
+  local function fit(s, size, maxw) while size > 12 and text_width(s, size) > maxw do size = size - 1 end; return size end
+  if S.key then image("images/key.png", 642, VH + 22, 1) ; local s = tr("カギ"); local z = fit(s, 22, 58); text(s, 684, VH + 28 + (22 - z) / 2, z, "#FFD54F")
+  else local s = tr("カギ なし"); local z = fit(s, 18, 96); text(s, 646, VH + 30 + (18 - z) / 2, z, "#5A5478") end
   box(764, 170, "#FF70C8")
-  text("敵 のこり", 780, VH + 30, 20, "#FFB0E0")
+  do local s = tr("敵 のこり"); local z = fit(s, 20, 98); text(s, 780, VH + 30 + (20 - z) / 2, z, "#FFB0E0") end
   text(tostring(#S.enemies), 886, VH + 22, 32, "white")
   box(950, 160, "#50E0FF")
   text(S.floor_name, 964, VH + 18, 22, "#9FF8FF")
@@ -708,55 +759,86 @@ function draw()
     rect(0, VH, W, 2, "#50E0FF")
     -- ロゴ: 光のにじみ + 上下の線
     local t = time()
-    local lx = W / 2 - text_width("ネオンブラスター", 100) / 2
+    local logo = tr("ネオンブラスター")
+    local lx = W / 2 - text_width(logo, 100) / 2
     set_alpha(0.10)
     for _, o in ipairs({ { -5, 0 }, { 5, 0 }, { 0, -5 }, { 0, 5 }, { -4, -4 }, { 4, 4 }, { -4, 4 }, { 4, -4 } }) do
-      text("ネオンブラスター", lx + o[1], 110 + o[2], 100, "#FF40C0")
+      text(logo, lx + o[1], 110 + o[2], 100, "#FF40C0")
     end
     set_alpha(1)
-    local lw = text_width("ネオンブラスター", 100) + 80
+    local lw = text_width(logo, 100) + 80
     rect(W / 2 - lw / 2, 96, lw, 3, "#FF5AD0"); rect(W / 2 - lw / 2 + 40, 90, lw - 80, 2, "#50E0FF")
     rect(W / 2 - lw / 2, 226, lw, 3, "#50E0FF"); rect(W / 2 - lw / 2 + 40, 233, lw - 80, 2, "#FF5AD0")
     local sx = W / 2 - lw / 2 + ((t * 260) % lw)
     rect(sx - 30, 226, 60, 3, "#FFFFFF")
-    ctext("ネオンブラスター", 110, 100, "#7FF6FF", "#B0208C")
+    ctext(logo, 110, 100, "#7FF6FF", "#B0208C")
     -- 説明の板
     rect(W / 2 - 470, 246, 940, 92, "#0C0A1CD8")   -- 1 行目が左右の線に付かない幅
     rect(W / 2 - 470, 246, 4, 92, "#50E0FF"); rect(W / 2 + 466, 246, 4, 92, "#FF5AD0")
-    ctext("暴走したロボットの地下施設を、3つのフロアをぬけて脱出しよう", 258, 28, "white")
-    ctext("カギを拾って黄色い扉を開け、緑に光る出口へ", 300, 24, "#E8D8FF")
+    ctext(tr("暴走したロボットの地下施設を、3つのフロアをぬけて脱出しよう"), 258, 28, "white")
+    ctext(tr("カギを拾って黄色い扉を開け、緑に光る出口へ"), 300, 24, "#E8D8FF")
     -- スタート
     local pulse = 0.6 + 0.4 * math.abs(math.sin(t * 3))
-    local bw = text_width("Enter / スペース でスタート", 34) + 64
+    local bw = text_width(tr("Enter / スペース でスタート"), 34) + 64
     rect(W / 2 - bw / 2, 384, bw, 62, "#1A0E3A")
     set_alpha(pulse); rect(W / 2 - bw / 2, 384, bw, 3, "#FF5AD0"); rect(W / 2 - bw / 2, 443, bw, 3, "#FF5AD0")
     rect(W / 2 - bw / 2, 384, 3, 62, "#FF5AD0"); rect(W / 2 + bw / 2 - 3, 384, 3, 62, "#FF5AD0"); set_alpha(1)
-    ctext("Enter / スペース でスタート", 396, 34, "#FFFFFF")
+    ctext(tr("Enter / スペース でスタート"), 396, 34, "#FFFFFF")
     -- 操作: 下の帯に
-    ctext("マウス 見回す   左クリック / スペース / Z 撃つ   W S / ↑↓ 前後   A D 横に動く", 646, 22, "#C8D0F0")
-    ctext("← → でも向きを変えられます   Esc / P 一時停止 (マウスがもどります)", 682, 20, "#8890B8")
-    if S.best then ctext(string.format("ベストタイム %d:%04.1f", math.floor(S.best / 60), S.best % 60), 486, 26, "#FFD9A0") end
-    text("ver 1.1", W - text_width("ver 1.1", 18) - 16, H - 18 - 12, 18, "#8890B8")   -- このゲームの版 (project.lua の version と同じにする)
+    ctext(tr("マウス 見回す   左クリック / スペース / Z 撃つ   W S / ↑↓ 前後   A D 横に動く"), 646, 22, "#C8D0F0")
+    ctext(tr("← → でも向きを変えられます   Esc / P 一時停止 (マウスがもどります)"), 682, 20, "#8890B8")
+    if S.best then ctext(tr("ベストタイム {1}", string.format("%d:%04.1f", math.floor(S.best / 60), S.best % 60)), 486, 26, "#FFD9A0") end
+    text("ver 1.2", W - text_width("ver 1.2", 18) - 16, H - 18 - 12, 18, "#8890B8")   -- このゲームの版 (project.lua の version と同じにする)
+    language_button(24, 24, 18, "#C8D0F0", "#140A30")   -- 言語の切りかえ (押すと次の言語)
     return
   end
   if S.state == "leaving" and not S.hp then return end
   hud()
   if S.state == "pause" then
     rect(0, 0, W, height(), "#00000090")
-    ctext("一時停止", 230, 64, "white")
-    ctext("P / クリック: つづける    Esc: タイトルへ", 320, 28, "#E0E0E0")
+    ctext(tr("一時停止"), 230, 64, "white")
+    ctext(tr("P / クリック: つづける    Esc: タイトルへ"), 320, 28, "#E0E0E0")
   elseif S.state == "dead" then
     rect(0, 0, W, VH, "#40000090")
-    ctext("やられた…", 200, 80, "#FF8080")
-    if S.dead_t > 1 then ctext("Enter: このフロアをやり直す", 330, 30, "white") end
+    -- 画面が乱れたような赤いノイズの線と、文字の後ろの暗い帯
+    for i = 0, 14 do
+      local yy = (i * 53 + math.floor(time() * 30) * 37) % VH
+      set_alpha(0.25); rect(((i * 97 + math.floor(time() * 20) * 13) % 200) - 100, yy, W, 2 + i % 3, "#FF3050")
+    end
+    set_alpha(0.7); rect(0, 180, W, 210, "#12040A"); set_alpha(1)
+    rect(0, 180, W, 2, "#FF3050"); rect(0, 388, W, 2, "#FF3050")
+    local jit = math.sin(time() * 40) > 0.6 and 4 or 0
+    ctext(tr("やられた…"), 200 + jit, 80, "#FF8080")
+    if S.dead_t > 1 then ctext(tr("Enter: このフロアをやり直す"), 330, 30, "white") end
   elseif S.state == "clear" then
-    ctext(S.floor_name .. " 突破!", 200, 64, "#80FFB0", "#104020")
+    -- 緑の帯が横から伸び、下の線が次の階までの時間を示す
+    local e = math.min(1, S.clear_t / 0.25)
+    local bw2 = W * (1 - (1 - e) ^ 3)
+    set_alpha(0.78); rect(W / 2 - bw2 / 2, 178, bw2, 120, "#04140C"); set_alpha(1)
+    rect(W / 2 - bw2 / 2, 178, bw2, 3, "#40FF90"); rect(W / 2 - bw2 / 2, 295, bw2, 3, "#40FF90")
+    set_alpha(0.35); rect(W / 2 - bw2 / 2, 184, bw2, 2, "#40FF90"); rect(W / 2 - bw2 / 2, 290, bw2, 2, "#40FF90"); set_alpha(1)
+    if e >= 1 then
+      ctext(tr("{1} 突破!", S.floor_name), 200, 64, "#80FFB0", "#104020")
+      local p = math.min(1, S.clear_t / 2)
+      rect(W / 2 - 160, 276, 320, 4, "#103020"); rect(W / 2 - 160, 276, 320 * p, 4, "#80FFB0")
+    end
   elseif S.state == "win" then
     rect(0, 0, W, height(), "#000000B0")
-    ctext("脱出成功!", 140, 90, "#7FF6FF", "#B0208C")
-    ctext(string.format("タイム %d:%04.1f", math.floor(S.time / 60), S.time % 60), 290, 40, "white")
-    ctext("たおしたロボット " .. (S.kills or 0), 350, 30, "#FFB0E0")
-    if S.best then ctext(string.format("ベストタイム %d:%04.1f%s", math.floor(S.best / 60), S.best % 60, S.new_best and "  NEW!" or ""), 400, 30, S.new_best and "#FFE45C" or "#C8C8E0") end
-    if S.win_t > 1.5 then ctext("Enter: タイトルへ", 490, 28, "white") end
+    -- 結果の板: 暗い板にシアンとピンクのネオン枠、上に走査線 (文字だけが浮かないように)
+    local bx, by, bw, bh = W / 2 - 340, 110, 680, 440
+    rect(bx + 8, by + 10, bw, bh, "#00000080")
+    rect(bx, by, bw, bh, "#0C0A1E")
+    for yy = by, by + bh, 4 do set_alpha(0.08); rect(bx, yy, bw, 1, "#7FF6FF") end
+    set_alpha(1)
+    local gl = 0.6 + 0.4 * math.sin(time() * 3)
+    rect_line(bx, by, bw, bh, "#7FF6FF", 3)
+    set_alpha(0.35 * gl); rect_line(bx - 4, by - 4, bw + 8, bh + 8, "#7FF6FF", 3); set_alpha(1)
+    rect_line(bx + 10, by + 10, bw - 20, bh - 20, "#B0208C", 1)
+    rect(bx + 60, by + 150, bw - 120, 2, "#3A2A6A")
+    ctext(tr("脱出成功!"), 140, 90, "#7FF6FF", "#B0208C")
+    ctext(tr("タイム {1}", string.format("%d:%04.1f", math.floor(S.time / 60), S.time % 60)), 290, 40, "white")
+    ctext(tr("たおしたロボット {1}", S.kills or 0), 350, 30, "#FFB0E0")
+    if S.best then ctext(tr("ベストタイム {1}", string.format("%d:%04.1f", math.floor(S.best / 60), S.best % 60)) .. (S.new_best and "  NEW!" or ""), 400, 30, S.new_best and "#FFE45C" or "#C8C8E0") end
+    if S.win_t > 1.5 then ctext(tr("Enter: タイトルへ"), 490, 28, "white") end
   end
 end

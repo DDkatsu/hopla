@@ -1416,6 +1416,127 @@ function delete_save(key)
 end
 function has_save(key) return save_load_all()[key] ~= nil end
 
+-- ===== 言語 (ゲームを外国語でも遊べるように) =====
+-- ゲームのフォルダに lang/en.lua (英語) のように「元の文 → 訳」の表を置き、文を tr("はじめる") と書く。
+-- 元の文の言語は project.lua の language (書かなければ "ja")。選んだ言語は自動でセーブに残る。
+-- 文字のオブジェクト (type = "text") の text は、表に訳があれば tr を書かなくても訳して描く
+local LANG_CODES = { "ja", "en", "es", "fr", "de", "pt", "it", "ru", "ko", "zh-Hans", "zh-Hant", "nl", "pl", "tr", "id", "vi", "th" }
+local LANG_NAMES = { ja = "日本語", en = "English", es = "Español", fr = "Français", de = "Deutsch", pt = "Português",
+  it = "Italiano", ru = "Русский", ko = "한국어", ["zh-Hans"] = "简体中文", ["zh-Hant"] = "繁體中文", nl = "Nederlands",
+  pl = "Polski", tr = "Türkçe", id = "Bahasa Indonesia", vi = "Tiếng Việt", th = "ไทย" }
+local lang_list, lang_now, lang_dict, lang_missing = nil, nil, nil, {}
+local function lang_base() return (__project and type(__project.language) == "string" and __project.language) or "ja" end
+local function lang_available()
+  if lang_list then return lang_list end
+  lang_list = { lang_base() }
+  for _, c in ipairs(LANG_CODES) do
+    if c ~= lang_list[1] and __file_exists("lang/" .. c .. ".lua") then lang_list[#lang_list + 1] = c end
+  end
+  return lang_list
+end
+local function lang_has(code)
+  for _, c in ipairs(lang_available()) do if c == code then return true end end
+  return false
+end
+local function lang_load(code)
+  lang_now, lang_dict = code, nil
+  if code ~= lang_base() then
+    local ok, t = pcall(load_data, "lang/" .. code .. ".lua")
+    if not ok then error(string.format(__T("言語のファイル lang/%s.lua が読めません: %s"), code, tostring(t)), 0) end
+    lang_dict = t
+  end
+end
+local function lang_init()
+  if lang_now then return end
+  local want = load_save("__language", nil)
+  if type(want) ~= "string" or not lang_has(want) then
+    local sys = system_language()
+    want = lang_base()
+    if lang_has(sys) then want = sys
+    elseif lang_has(sys:sub(1, 2)) then want = sys:sub(1, 2)
+    elseif sys ~= lang_base() and lang_has("en") then want = "en" end   -- 知らない言語の人には英語
+  end
+  lang_load(want)
+end
+function languages()
+  local t = {}
+  for i, c in ipairs(lang_available()) do t[i] = c end
+  return t
+end
+function language() lang_init(); return lang_now end
+function language_name(code)
+  if code == nil then code = language() end
+  if type(code) ~= "string" then error(__T("language_name には言語の名前 (例: \"en\") を渡します"), 2) end
+  return LANG_NAMES[code] or code
+end
+function set_language(code)
+  if type(code) ~= "string" then error(__T("set_language には言語の名前を渡します (例: set_language(\"en\"))"), 2) end
+  if not lang_has(code) then
+    error(string.format(__T("言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"),
+      code, code, table.concat(lang_available(), ", ")), 2)
+  end
+  lang_load(code)
+  save("__language", code)
+end
+function next_language()
+  local list, now = lang_available(), language()
+  for i, c in ipairs(list) do
+    if c == now then set_language(list[i % #list + 1]); return lang_now end
+  end
+  set_language(list[1]); return lang_now
+end
+local function lang_fill(s, ...)
+  local n = select("#", ...)
+  if n == 0 then return s end
+  local args = { ... }
+  return (s:gsub("{(%d+)}", function(i)
+    i = tonumber(i)
+    if i >= 1 and i <= n then return tostring(args[i]) end
+  end))
+end
+function tr(s, ...)
+  if s == nil then return "" end
+  if type(s) ~= "string" then s = tostring(s) end
+  lang_init()
+  if lang_dict and s:find("%S") then   -- 空や空白だけの文は訳さない (知らせも出さない)
+    local v = lang_dict[s]
+    if type(v) == "string" then return lang_fill(v, ...) end
+    if not lang_missing[s] then   -- 訳の抜けは1回だけ知らせる (ゲームは元の文のまま続く)
+      lang_missing[s] = true
+      print(string.format(__T("lang/%s.lua に「%s」の訳がありません"), lang_now, s))
+    end
+  end
+  return lang_fill(s, ...)
+end
+function __tr_obj(s)   -- 文字のオブジェクト用: 訳があれば訳す (無くても知らせない)
+  if s == nil or s == "" then return s or "" end
+  lang_init()
+  if lang_dict then
+    local v = lang_dict[s]
+    if type(v) == "string" then return v end
+  end
+  return s
+end
+-- 言語を切りかえるボタン。押すと次の言語になって true を返す (そのフレームのクリックはボタンが使ったということ)
+function language_button(x, y, size, color, bg)
+  need_num("language_button", 1, x); need_num("language_button", 2, y); need_num("language_button", 3, size, true)
+  size = size or 20
+  if color ~= nil then need_color(color) end
+  if bg ~= nil then need_color(bg) end
+  local label = "◆ " .. language_name()
+  local w, h = 0, size * 1.7
+  for _, c in ipairs(lang_available()) do   -- 幅は一番長い言語の名前に合わせる (切りかえても位置が動かない)
+    w = math.max(w, text_width("◆ " .. language_name(c), size) + size * 1.2)
+  end
+  local mx, my = mouse_x(), mouse_y()
+  local over = mx >= x and mx < x + w and my >= y and my < y + h
+  rect(x, y, w, h, bg or (over and "#00000099" or "#00000066"))
+  rect_line(x, y, w, h, color or "white", over and 2 or 1)
+  text(label, x + size * 0.6, y + (h - size) / 2, size, color or "white")
+  if over and mouse_pressed() then next_language(); return true end
+  return false
+end
+
 -- ===== 2D 物理 (Box2D) =====
 -- オブジェクトに body = "dynamic" (落ちる・はねる) / "static" (動かない床や壁) / "kinematic" (決まった動きの床)
 -- と書くだけで物理で動く。 bounce (はね 0〜1) friction (すべりにくさ) density (重さ) shape ("box" / "circle")
@@ -1850,7 +1971,7 @@ local function draw_obj(o, ghost)
   elseif t == "circle" then
     __ellipse(x + w / 2, y + h / 2, w / 2, h / 2, o.color)
   elseif t == "text" then
-    text(o.text or "", x, y, (o.size or 24) * s, o.color, o.outline, o.font)
+    text(__tr_obj(o.text), x, y, (o.size or 24) * s, o.color, o.outline, o.font)
   elseif t == "image" then
     if o.image and o.image ~= "" then
       if o.frame_w and o.frame_h then

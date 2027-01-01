@@ -247,6 +247,14 @@ O que foi salvo continua lá depois de fechar o jogo. Fica em "Documentos/Hopla/
 > if score > best then save("best", score) end
 > delete_save()                             -- apagar tudo
 ! Dá para salvar números, texto, true/false e tabelas.
+## Idiomas (jogar em outros idiomas)
+Crie lang/en.lua (etc.) na pasta do jogo e escreva "original = tradução". Envolva o texto com tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score entra em {1}
+> if language_button(20, 20) then return end  -- ao tocar, o próximo idioma
+! Começa no idioma do sistema, senão em inglês, senão no original. A escolha é salva. Objetos de texto são traduzidos sem tr.
 ]==],
     physics = [==[
 # Física 2D
@@ -487,6 +495,11 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["save"] = "Salva um valor. Ele continua lá depois de fechar o jogo. Dá para salvar números, texto, true/false e tabelas. Fica em Documentos/Hopla/saves.",
     ["load_save"] = "Lê um valor salvo. Devolve default se ainda não houver nada salvo.",
     ["delete_save"] = "Apaga um valor salvo. Sem nome, apaga tudo. has_save devolve true se o valor estiver salvo.",
+    ["tr"] = "Devolve o texto no idioma atual. Sem tradução em lang/<código>.lua, usa o original (a falta aparece uma vez no registro). {1} {2} recebem os valores extras.",
+    ["language"] = "Devolve o idioma atual do jogo (\"ja\", \"en\"...). set_language troca (fica salvo), next_language passa ao próximo.",
+    ["languages"] = "Devolve a lista de idiomas disponíveis (o original e os de lang/). language_name devolve um nome como \"English\".",
+    ["language_button"] = "Desenha um botão que troca o idioma. Ao tocar, passa ao próximo idioma e devolve true: não use esse toque para outra coisa.",
+    ["system_language"] = "Devolve o idioma do sistema (navegador, celular), como \"ja\" ou \"en-US\". Normalmente use language.",
     ["start"] = "Chamada uma vez quando a cena começa. Use para definir a posição e os valores iniciais.",
     ["update"] = "Chamada a cada quadro (cerca de 60 vezes por segundo). dt = segundos desde o quadro anterior. Escreva o movimento aqui.",
     ["draw"] = "Chamada a cada quadro depois que os objetos são desenhados. Use para desenhar suas próprias formas ou textos, como a pontuação.",

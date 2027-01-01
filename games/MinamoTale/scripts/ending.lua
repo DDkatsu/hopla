@@ -30,12 +30,13 @@ function draw()
     if a > 0 then
       set_alpha(a)
       local size = (s == "おしまい") and 48 or 30
+      s = tr(s)
       text(s, width() / 2 - text_width(s, size) / 2, 110 + i * 48, size, "white", "#1A2A50")
     end
   end
   set_alpha(1)
   if t > 4 and math.floor(t * 2) % 2 == 0 then
-    local s = "Enter で タイトルへ"
+    local s = tr("Enter で タイトルへ")
     text(s, width() / 2 - text_width(s, 24) / 2, 660, 24, "white", "#1A2A50")
   end
 end

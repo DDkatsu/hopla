@@ -30,8 +30,9 @@ function C.say(pages, done)
   local out, names, who = {}, {}, nil
   for i, pg in ipairs(pages) do
     local nm = pg:match("^(.-)「")
-    if nm and (nm == "" or nm:find("」", 1, true) or nm:find(" ", 1, true)) then nm = nil end
-    if nm and (utf8.len(nm) or 99) <= 8 then who = nm; pg = pg:sub(#nm + 1) end
+    local ja = language() == "ja"   -- 訳では「の前は いつも話す人の名前 (名前に空白が入ってもよい)。「 は外して見せる
+    if nm and (nm == "" or nm:find("」", 1, true) or (ja and nm:find(" ", 1, true))) then nm = nil end
+    if nm and (utf8.len(nm) or 99) <= (ja and 8 or 20) then who = nm; pg = pg:sub(#nm + 1); if not ja then pg = pg:sub(4) end end
     out[i], names[i] = pg, who
   end
   C.msg = { pages = out, names = names, i = 1, shown = 0, done = done, t = 0 }
@@ -146,7 +147,9 @@ function C.draw_msg(x, y, w)
   local n = math.floor(m.shown)
   local cut = utf8.offset(s, n + 1)
   local part = cut and s:sub(1, cut - 1) or s
-  text(part, x + 40, y + 34, 32, "white")
+  local size = 32   -- 長い文 (ほかの言語の訳) は、窓に入る大きさまで小さくする
+  while size > 20 and text_width(s, size) > w - 80 do size = size - 2 end
+  text(part, x + 40, y + 34 + (32 - size) / 2, size, "white")
   if m.shown >= (utf8.len(s) or 0) and math.floor(time() * 3) % 2 == 0 then
     text("▼", x + w - 60, y + 130, 24, "#FFE066")
   end
