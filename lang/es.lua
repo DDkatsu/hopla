@@ -1068,6 +1068,7 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["touch_y"] = "Devuelve la posición y del dedo i.",
     ["touch_id"] = "Devuelve el número del dedo i. El mismo dedo conserva su número hasta que se levanta (el orden i cambia al levantar otros dedos). Sirve para distinguir dedos, p. ej. moverse con uno y saltar con otro.",
     ["touch_pressed"] = "Devuelve true solo en el fotograma en que el dedo i empezó a tocar. Un dedo que se desliza mantenido no cuenta.",
+    ["touch_released"] = "Devuelve true solo en el fotograma en que se levantó el dedo con número id (el número de touch_id). Sin número, devuelve true cuando se levanta cualquier dedo.",
     ["find"] = "Busca un objeto por su nombre. Devuelve nil si no existe.",
     ["find_all"] = "Devuelve una tabla con todos los objetos de ese nombre.",
     ["find_group"] = "Devuelve una tabla con todos los objetos de ese grupo. Sirve para tratar juntos objetos con nombres distintos (un murciélago y una seta).",

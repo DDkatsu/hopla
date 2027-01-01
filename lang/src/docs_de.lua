@@ -600,6 +600,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["touch_y"] = "Gibt die y-Position von Finger i zurück.",
     ["touch_id"] = "Gibt die Nummer von Finger i zurück. Derselbe Finger behält seine Nummer, bis er losgelassen wird (die Reihenfolge i ändert sich, wenn andere Finger loslassen). Zum Unterscheiden von Fingern, z. B. mit einem bewegen und mit einem anderen springen.",
     ["touch_pressed"] = "Gibt nur in dem Frame true zurück, in dem Finger i zu berühren begann. Ein gehaltener, verschobener Finger zählt nicht.",
+    ["touch_released"] = "Gibt nur in dem Frame true zurück, in dem der Finger mit der Nummer id (die Nummer aus touch_id) losgelassen wurde. Ohne Nummer true, wenn irgendein Finger losgelassen wird.",
     ["find"] = "Sucht ein Objekt nach Namen. Gibt nil zurück, wenn es keins gibt.",
     ["find_all"] = "Gibt eine Tabelle mit allen Objekten dieses Namens zurück.",
     ["find_group"] = "Gibt eine Tabelle aller Objekte dieser Gruppe zurück. So behandelst du Objekte mit verschiedenen Namen (Fledermaus und Pilz) gemeinsam.",

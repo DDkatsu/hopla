@@ -801,6 +801,21 @@ static int l_touch_pressed(lua_State *l) {
     lua_pushboolean(l, fresh);
     return 1;
 }
+// touch_released(id): 番号 id の指 (touch_id で覚えた番号) が このフレームで離れたなら true。
+//   番号を省くと、どれかの指が離れたら true
+static int l_touch_released(lua_State *l) {
+    bool any = lua_isnoneornil(l, 1);
+    int id = any ? 0 : (int)luaL_checkinteger(l, 1);
+    bool gone = false;
+    for (int k = 0; k < tpPrevN && !gone; k++) {
+        if (!any && tpPrevId[k] != id) continue;
+        bool still = false;
+        for (int i = 0; i < tpN; i++) if (tpId[i] == tpPrevId[k]) still = true;
+        if (!still) gone = true;
+    }
+    lua_pushboolean(l, gone);
+    return 1;
+}
 static int l_touch_x(lua_State *l) {
     int i = (int)luaL_optinteger(l, 1, 1) - 1;
     lua_pushnumber(l, i >= 0 && i < tpN ? (tpPos[i].x - touchDst.x) / touchScale : 0);
@@ -946,7 +961,7 @@ static const luaL_Reg api[] = {
     {"image", l_image}, {"image_size", l_image_size},
     {"key", l_key}, {"key_pressed", l_key_pressed}, {"key_released", l_key_released},
     {"touch_count", l_touch_count}, {"touch_x", l_touch_x}, {"touch_y", l_touch_y},
-    {"touch_id", l_touch_id}, {"touch_pressed", l_touch_pressed},
+    {"touch_id", l_touch_id}, {"touch_pressed", l_touch_pressed}, {"touch_released", l_touch_released},
     {"mouse_x", l_mouse_x}, {"mouse_y", l_mouse_y}, {"mouse", l_mouse}, {"mouse_pressed", l_mouse_pressed},
     {"sound", l_sound}, {"music", l_music}, {"stop_music", l_stop_music},
     {"pause_music", l_pause_music}, {"resume_music", l_resume_music}, {"music_time", l_music_time},

@@ -600,6 +600,7 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["touch_y"] = "Renvoie la position y du doigt i.",
     ["touch_id"] = "Renvoie le numéro du doigt i. Un même doigt garde son numéro jusqu'à ce qu'il soit levé (l'ordre i change quand d'autres doigts se lèvent). Pour distinguer les doigts, par ex. bouger avec l'un et sauter avec l'autre.",
     ["touch_pressed"] = "Renvoie true seulement à l'image où le doigt i a commencé à toucher. Un doigt qui glisse en restant appuyé ne compte pas.",
+    ["touch_released"] = "Renvoie true seulement à l'image où le doigt numéro id (le numéro de touch_id) a été levé. Sans numéro, renvoie true quand n'importe quel doigt est levé.",
     ["find"] = "Cherche un objet par son nom. Renvoie nil s'il n'existe pas.",
     ["find_all"] = "Renvoie une table de tous les objets portant ce nom.",
     ["find_group"] = "Renvoie une table de tous les objets de ce groupe. Permet de traiter ensemble des objets aux noms différents (une chauve-souris et un champignon).",

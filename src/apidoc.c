@@ -67,6 +67,7 @@ const ApiDoc API_DOCS[] = {
     { "touch_y", "touch_y(i)", "local y = touch_y(1)", AC_INPUT },
     { "touch_id", "touch_id(i)", "for i = 1, touch_count() do\n  if touch_pressed(i) then jump_finger = touch_id(i) end\nend", AC_INPUT },
     { "touch_pressed", "touch_pressed(i)", "if touch_pressed(1) then jump() end", AC_INPUT },
+    { "touch_released", "touch_released(id)", "if jump_finger and touch_released(jump_finger) then jump_finger = nil end", AC_INPUT },
     // オブジェクトとシーン
     { "find", "find(name)", "local coin = find(\"Coin\")\nif coin then coin.visible = false end", AC_OBJECT },
     { "find_all", "find_all(name)", "for _, e in ipairs(find_all(\"Enemy\")) do\n  e.x = e.x - 1\nend", AC_OBJECT },

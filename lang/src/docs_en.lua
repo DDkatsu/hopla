@@ -600,6 +600,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["touch_y"] = "Returns the y position of finger i.",
     ["touch_id"] = "Returns the number of finger i. The same finger keeps the same number until it is lifted (the order i changes when other fingers lift). Use it to tell fingers apart, e.g. move with one finger and jump with another.",
     ["touch_pressed"] = "Returns true only on the frame finger i started touching. A finger that slides while held does not count.",
+    ["touch_released"] = "Returns true only on the frame the finger with number id (the number from touch_id) was lifted. Leave out the number to get true when any finger is lifted.",
     ["find"] = "Finds an object by name. Returns nil if there is none.",
     ["find_all"] = "Returns a table of all objects with that name.",
     ["find_group"] = "Returns a table of all objects in that group. Lets you handle objects with different names (a bat and a mushroom) together.",
