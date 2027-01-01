@@ -453,6 +453,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Si font.ttf es una fuente de píxeles, escribe font_pixel = 32 (la altura de una letra en puntos) en project.lua. Con tamaños 32, 64, 96… (sus múltiplos) se amplía nítida, sin desenfoque. Las letras que la fuente no tiene (como el japonés) se dibujan suaves
 - Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, elígela en el campo "Fuente" del inspector (en el archivo de la escena queda font = "fonts/Tile.ttf")
 - Si fonts/Tile.ttf también es de píxeles, escríbelo por archivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
+- Si los títulos grandes en una fuente suave (como una serif/Mincho) se ven borrosos, escribe font_base = { ["fonts/Mincho.otf"] = 160 } (el tamaño al que se crean las imágenes de las letras, 16–256; normalmente 48). Sigue suave, sin píxeles, pero más nítida
 ## El editor es demasiado pequeño o grande
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"
 ## Quiero dar mi juego a alguien
@@ -557,7 +558,7 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["net_players"] = "Devuelve los números de todos en la sala, de menor a mayor. Tú incluido.",
     ["net_is_host"] = "true si tu número es el más pequeño de la sala. Úsalo para lo que solo uno debe hacer, como mover enemigos.",
     ["json_encode"] = "Convierte una tabla en texto JSON. json_decode hace lo contrario y devuelve nil si no puede leerlo.",
-    ["begin_3d"] = "Empieza a dibujar el mundo 3D. x, y, z es la posición de la cámara, yaw es izquierda/derecha (0 mira al frente, más gira a la derecha), pitch es arriba/abajo, roll es la inclinación (grados). sky son los colores del cielo {arriba, horizonte, suelo}, fog es la niebla {color, distancia de inicio, distancia final}, fov es lo ancho que se ve y far lo lejos que se ve. light es la dirección de donde viene la luz {x, y, z} (donde está el sol), ambient el brillo de las caras sin luz (0 a 1, normalmente 0.58), light_color el color de la luz. Para la noche o el atardecer. ortho = 38 usa proyección ortográfica (lo lejano no se achica; el número son los metros que caben en el alto de la pantalla). flat = true pinta los colores tal cual, sin sombreado de luz, y outline = 3 dibuja líneas del mismo grosor (puntos de pantalla) en el contorno de los objetos y las aristas de las cajas (color outline_color, \"#161616\" por defecto).",
+    ["begin_3d"] = "Empieza a dibujar el mundo 3D. x, y, z es la posición de la cámara, yaw es izquierda/derecha (0 mira al frente, más gira a la derecha), pitch es arriba/abajo, roll es la inclinación (grados). sky son los colores del cielo {arriba, horizonte, suelo}, fog es la niebla {color, distancia de inicio, distancia final}, fov es lo ancho que se ve y far lo lejos que se ve. light es la dirección de donde viene la luz {x, y, z} (donde está el sol), ambient el brillo de las caras sin luz (0 a 1, normalmente 0.58), light_color el color de la luz. Para la noche o el atardecer. ortho = 38 usa proyección ortográfica (lo lejano no se achica; el número son los metros que caben en el alto de la pantalla). flat = true pinta los colores tal cual, sin sombreado de luz, y outline = 3 dibuja líneas del mismo grosor (puntos de pantalla) en el contorno de los objetos y las aristas de las cajas (color outline_color, \"#161616\" por defecto). Con look_x, look_y, look_z la cámara mira a ese punto en vez de usar yaw y pitch. near es la distancia a la que empieza a verse (normal 0.1). Si la subes, se cortan las cosas cercanas, pero puede reducir el parpadeo del suelo lejano.",
     ["end_3d"] = "Termina de dibujar el mundo 3D. Se usa en pareja con begin_3d.",
     ["cube"] = "Dibuja una caja. x, y, z es el centro; w, h, d son ancho, alto y fondo. yaw la gira. Cada cara tiene su propio brillo, así parece sólida. pitch la inclina hacia delante o atrás y roll hacia los lados (tejados, caídas). El orden es el mismo que model.",
     ["cube_line"] = "Dibuja el contorno de una caja.",
@@ -567,7 +568,7 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["triangle_3d"] = "Dibuja un triángulo 3D. Úsalo para carreteras, colinas, aviones y cualquier forma.",
     ["line_3d"] = "Dibuja una línea 3D. Útil para rastros de balas.",
     ["billboard"] = "Dibuja una imagen que siempre mira a la cámara (enemigos, árboles, objetos). size es su altura. frame, frame_w, frame_h eligen un cuadro.",
-    ["model"] = "Dibuja un archivo de modelo 3D (.obj / .glb / .gltf). Ponlo en la carpeta models. scale es el tamaño; yaw, pitch, roll lo giran (grados).",
+    ["model"] = "Dibuja un archivo de modelo 3D (.obj / .glb / .gltf). Ponlo en la carpeta models. scale es el tamaño; yaw, pitch, roll lo giran (grados). Si das scale como tabla, por ejemplo {1, 4, 1}, estiras ancho, alto y fondo por separado (se estira en los ejes del modelo antes de girar, así que al girar mantiene el grosor).",
     ["forward_3d"] = "Devuelve la dirección hacia delante de yaw y pitch como dx, dy, dz (largo 1). Para moverse y disparar.",
     ["right_3d"] = "Devuelve la dirección derecha de yaw como rx, rz. Para moverse de lado.",
     ["angle_3d"] = "Devuelve el yaw y el pitch (grados) para mirar del punto 1 al punto 2. Sirve para girar enemigos hacia el jugador o para misiles teledirigidos.",
@@ -597,6 +598,8 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["touch_count"] = "Devuelve cuántos dedos tocan la pantalla.",
     ["touch_x"] = "Devuelve la posición del dedo i en coordenadas de la pantalla del juego.",
     ["touch_y"] = "Devuelve la posición y del dedo i.",
+    ["touch_id"] = "Devuelve el número del dedo i. El mismo dedo conserva su número hasta que se levanta (el orden i cambia al levantar otros dedos). Sirve para distinguir dedos, p. ej. moverse con uno y saltar con otro.",
+    ["touch_pressed"] = "Devuelve true solo en el fotograma en que el dedo i empezó a tocar. Un dedo que se desliza mantenido no cuenta.",
     ["find"] = "Busca un objeto por su nombre. Devuelve nil si no existe.",
     ["find_all"] = "Devuelve una tabla con todos los objetos de ese nombre.",
     ["find_group"] = "Devuelve una tabla con todos los objetos de ese grupo. Sirve para tratar juntos objetos con nombres distintos (un murciélago y una seta).",
@@ -611,6 +614,9 @@ Crea una carpeta lang junto a hopla.exe y pon dentro un archivo de idioma (por e
     ["sound"] = "Reproduce un efecto de sonido. volume va de 0 a 1 (1 si se omite). pitch es la altura (1 normal, 2 una octava arriba, 0.5 abajo). Si suenas el mismo sonido otra vez, el anterior no se corta: se superponen (hasta 9).",
     ["music"] = "Reproduce música en bucle.",
     ["stop_music"] = "Detiene la música.",
+    ["pause_music"] = "Pausa la música en su posición actual. resume_music() continúa desde ahí. Cambiar el volumen de la misma canción con music mientras está en pausa la deja en pausa.",
+    ["resume_music"] = "Continúa la música pausada con pause_music() desde donde se detuvo.",
+    ["music_time"] = "Devuelve cuántos segundos lleva la canción actual (0 si no hay). Sirve para sincronizar juegos de ritmo o efectos con la música.",
     ["width"] = "Devuelve el ancho y el alto de la pantalla del juego.",
     ["height"] = "Devuelve el alto de la pantalla del juego.",
     ["time"] = "Devuelve los segundos desde que empezó el juego.",

@@ -65,6 +65,8 @@ const ApiDoc API_DOCS[] = {
     { "touch_count", "touch_count()", "if touch_count() > 0 then print(touch_x(1)) end", AC_INPUT },
     { "touch_x", "touch_x(i) / touch_y(i)", "local x, y = touch_x(1), touch_y(1)", AC_INPUT },
     { "touch_y", "touch_y(i)", "local y = touch_y(1)", AC_INPUT },
+    { "touch_id", "touch_id(i)", "for i = 1, touch_count() do\n  if touch_pressed(i) then jump_finger = touch_id(i) end\nend", AC_INPUT },
+    { "touch_pressed", "touch_pressed(i)", "if touch_pressed(1) then jump() end", AC_INPUT },
     // オブジェクトとシーン
     { "find", "find(name)", "local coin = find(\"Coin\")\nif coin then coin.visible = false end", AC_OBJECT },
     { "find_all", "find_all(name)", "for _, e in ipairs(find_all(\"Enemy\")) do\n  e.x = e.x - 1\nend", AC_OBJECT },
@@ -134,7 +136,7 @@ const ApiDoc API_DOCS[] = {
     { "physics_ray", "physics_ray(x1, y1, x2, y2)", "local o, hx, hy = physics_ray(px, py, px + 400, py)\nif o then line(px, py, hx, hy, \"red\", 2) end", AC_PHYS },
     { "physics_at", "physics_at(x, y)", "local o = physics_at(mouse_world())\nif o and mouse_pressed() then remove(o) end", AC_PHYS },
     // 3D・一人称視点 (three.c)
-    { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, fov, ortho, far, sky, fog, light, ambient, light_color, flat, outline, outline_color }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
+    { "begin_3d", "begin_3d{ x, y, z, yaw, pitch, roll, look_x, look_y, look_z, fov, ortho, near, far, sky, fog, light, ambient, light_color, flat, outline, outline_color }", "begin_3d{ x = px, y = 1.6, z = pz, yaw = yaw, pitch = pitch,\n  sky = { \"#4A90D9\", \"#D8ECF7\", \"#6E9E54\" },\n  fog = { \"#D8ECF7\", 40, 300 } }\ncube(0, 1, -10, 2, 2, 2, \"#0092B8\")\nend_3d()", AC_3D },
     { "end_3d", "end_3d()", "end_3d()", AC_3D },
     { "cube", "cube(x, y, z, w, h, d, color, yaw, pitch, roll)", "cube(0, 1, -10, 2, 2, 2, \"#0092B8\")\ncube(5, 0.5, -8, 2, 1, 4, \"red\", 45)\n-- roof slope\ncube(0, 3, -10, 4, 0.2, 3, \"#C04040\", 0, 0, 30)", AC_3D },
     { "cube_line", "cube_line(x, y, z, w, h, d, color, yaw)", "cube_line(0, 1, -10, 2, 2, 2, \"white\")", AC_3D },
@@ -144,7 +146,7 @@ const ApiDoc API_DOCS[] = {
     { "triangle_3d", "triangle_3d(x1, y1, z1, x2, y2, z2, x3, y3, z3, color)", "triangle_3d(-5, 0, -5, 5, 0, -5, 0, 4, -8, \"#8D6E63\")", AC_3D },
     { "line_3d", "line_3d(x1, y1, z1, x2, y2, z2, color)", "line_3d(bx, by, bz, bx - dx * 5, by - dy * 5, bz - dz * 5, \"yellow\")", AC_3D },
     { "billboard", "billboard(path, x, y, z, size, color, frame, frame_w, frame_h)", "billboard(\"images/enemy.png\", ex, 1.2, ez, 1.8)\n-- one frame: billboard(\"images/enemy.png\", ex, 1.2, ez, 1.8, \"white\", 2, 32, 32)", AC_3D },
-    { "model", "model(path, x, y, z, scale, yaw, pitch, roll, color)", "model(\"models/car.obj\", x, 0, z, 1, yaw)", AC_3D },
+    { "model", "model(path, x, y, z, scale, yaw, pitch, roll, color)", "model(\"models/car.obj\", x, 0, z, 1, yaw)\nmodel(\"models/arm.obj\", x, 1, z, {1, 4, 1}, 0, 90)   -- 縦だけ 4 倍", AC_3D },
     { "forward_3d", "forward_3d(yaw, pitch)", "local dx, dy, dz = forward_3d(yaw, pitch)\nx = x + dx * speed * dt\nz = z + dz * speed * dt", AC_3D },
     { "right_3d", "right_3d(yaw)", "local rx, rz = right_3d(yaw)\nx = x + rx * 5 * dt   -- side step right", AC_3D },
     { "angle_3d", "angle_3d(x1, y1, z1, x2, y2, z2)", "-- turn the enemy toward the player\nlocal yaw, pitch = angle_3d(e.x, e.y, e.z, p.x, p.y, p.z)\ne.yaw = yaw", AC_3D },
@@ -204,6 +206,9 @@ const ApiDoc API_DOCS[] = {
     { "sound", "sound(path, volume, pitch)", "sound(\"sounds/jump.wav\")\nsound(\"sounds/coin.wav\", 0.8, 1 + combo * 0.1)", AC_SOUND },
     { "music", "music(path, volume)", "music(\"sounds/bgm.ogg\", 0.5)", AC_SOUND },
     { "stop_music", "stop_music()", "stop_music()", AC_SOUND },
+    { "pause_music", "pause_music()", "pause_music()   -- 止めた所から resume_music() で続ける", AC_SOUND },
+    { "resume_music", "resume_music()", "resume_music()", AC_SOUND },
+    { "music_time", "music_time()", "local t = music_time()", AC_SOUND },
     // そのほか
     { "width", "width() / height()", "self.x = width() / 2", AC_OTHER },
     { "height", "height()", "self.y = height() - self.h", AC_OTHER },

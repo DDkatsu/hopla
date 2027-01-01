@@ -60,7 +60,7 @@ typedef struct { char *path; Texture2D tex; } TexEntry;
 typedef struct { char *path; Sound snd; Sound voice[SND_VOICES]; int voices, next; } SndEntry;
 static TexEntry *texs = NULL; static int texCount = 0, texCap = 0;
 static SndEntry *snds = NULL; static int sndCount = 0, sndCap = 0;
-static Music curMusic; static int musicLoaded = 0; static char musicPath[1024] = "";
+static Music curMusic; static int musicLoaded = 0, musicPaused = 0; static char musicPath[1024] = "";
 
 // Claude などからの自動テスト (--test)。下の「自動テスト」の節を参照
 static int testMode = 0;
@@ -320,6 +320,7 @@ static Sound *getSound(lua_State *l, const char *path) {
 
 static void stopMusicInternal(void) {
     if (musicLoaded) { StopMusicStream(curMusic); UnloadMusicStream(curMusic); musicLoaded = 0; musicPath[0] = 0; }
+    musicPaused = 0;
 }
 
 static void unloadAssets(void) {
@@ -567,42 +568,48 @@ static int l_line(lua_State *l) {
     return 0;
 }
 
-// ---- フォント (font_pixel・text の 7 番目) ----
+// ---- フォント (font_pixel・font_base・text の 7 番目) ----
 // config.font_pixel = 32 (ゲームのフォント font.ttf) か { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 } (ファイルごと)
-#define MAX_FPX 8
-static int fpxDefault = 0, fpxCount = 0; static char fpxPath[MAX_FPX][256]; static int fpxVal[MAX_FPX];
-static int gameFontIdx = -1;   // font_pixel の時の font.ttf の組 (-1 = いつもの組)
-static int pixelFor(const char *rel) {   // 数で書いた時は font.ttf / font.otf だけ。ほかのファイルは表で名前を書く
-    for (int i = 0; i < fpxCount; i++) if (strcmp(fpxPath[i], rel) == 0) return fpxVal[i];
-    return (strcmp(rel, "font.ttf") == 0 || strcmp(rel, "font.otf") == 0) ? fpxDefault : 0;
+// config.font_base も同じ書き方で、なめらかな字の絵を作る大きさ (大きい見出しをくっきり。いつもは 48)
+#define MAX_FPX 16
+typedef struct { int def, count; char path[MAX_FPX][256]; int val[MAX_FPX]; } FontMap;
+static FontMap fpx, fbase;
+static int gameFontIdx = -1;   // font_pixel・font_base の時の font.ttf の組 (-1 = いつもの組)
+static int mapFor(const FontMap *m, const char *rel) {   // 数で書いた時は font.ttf / font.otf だけ。ほかのファイルは表で名前を書く
+    for (int i = 0; i < m->count; i++) if (strcmp(m->path[i], rel) == 0) return m->val[i];
+    return (strcmp(rel, "font.ttf") == 0 || strcmp(rel, "font.otf") == 0) ? m->def : 0;
 }
+static int pixelFor(const char *rel) { return mapFor(&fpx, rel); }
+static int baseFor(const char *rel) { return mapFor(&fbase, rel); }
 // text の fontArg 番目 (ファイルの名前) を読んで組の番号を返す。省いた時はゲームのいつもの組
 static int textFont(lua_State *l, int arg) {
     if (lua_isnoneornil(l, arg)) return gameFontIdx;
     const char *rel = luaL_checkstring(l, arg);
-    int idx = font_load_file(gamePath(rel), pixelFor(rel));
-    if (idx == -2) luaL_error(l, T("フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"), rel);
+    int idx = font_load_file(gamePath(rel), pixelFor(rel), baseFor(rel));
+    if (idx == FONT_ERR_MISSING) luaL_error(l, T("フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"), rel);
+    if (idx == FONT_ERR_LIMIT) luaL_error(l, T("フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"), MAX_XFONTS, rel);
     if (idx < 0) luaL_error(l, T("フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"), rel);
     return idx;
 }
-static void readFontPixel(lua_State *Ls) {   // config が一番上にある時に呼ぶ
-    fpxDefault = 0; fpxCount = 0;
-    lua_getfield(Ls, -1, "font_pixel");
-    if (lua_isnumber(Ls, -1)) fpxDefault = (int)lua_tonumber(Ls, -1);
+static void readFontMap(lua_State *Ls, const char *key, FontMap *m) {   // config が一番上にある時に呼ぶ
+    m->def = 0; m->count = 0;
+    lua_getfield(Ls, -1, key);
+    if (lua_isnumber(Ls, -1)) m->def = (int)lua_tonumber(Ls, -1);
     else if (lua_istable(Ls, -1)) {
         lua_pushnil(Ls);
         while (lua_next(Ls, -2)) {
-            if (lua_type(Ls, -2) == LUA_TSTRING && lua_isnumber(Ls, -1) && fpxCount < MAX_FPX) {
-                snprintf(fpxPath[fpxCount], sizeof fpxPath[0], "%s", lua_tostring(Ls, -2));
-                fpxVal[fpxCount++] = (int)lua_tonumber(Ls, -1);
+            if (lua_type(Ls, -2) == LUA_TSTRING && lua_isnumber(Ls, -1) && m->count < MAX_FPX) {
+                snprintf(m->path[m->count], sizeof m->path[0], "%s", lua_tostring(Ls, -2));
+                m->val[m->count++] = (int)lua_tonumber(Ls, -1);
             }
             lua_pop(Ls, 1);
         }
     }
     lua_pop(Ls, 1);
-    if (fpxDefault < 0 || fpxDefault > 256) fpxDefault = 0;
-    for (int i = 0; i < fpxCount; i++) if (fpxVal[i] < 0 || fpxVal[i] > 256) fpxVal[i] = 0;
+    if (m->def < 0 || m->def > 256) m->def = 0;
+    for (int i = 0; i < m->count; i++) if (m->val[i] < 0 || m->val[i] > 256) m->val[i] = 0;
 }
+static void readFontPixel(lua_State *Ls) { readFontMap(Ls, "font_pixel", &fpx); readFontMap(Ls, "font_base", &fbase); }
 
 static int l_text(lua_State *l) {
     bool outline = lua_gettop(l) >= 6 && !lua_isnil(l, 6);
@@ -778,7 +785,22 @@ static int l_key_released(lua_State *l) { lua_pushboolean(l, keyReleasedV(keyFro
 #define MAX_TP 10
 static Rectangle touchDst; static float touchScale = 1;
 static int tpN = 0, tpId[MAX_TP]; static Vector2 tpPos[MAX_TP];
+static int tpPrevN = 0, tpPrevId[MAX_TP];   // 1 つ前のフレームの指 (touch_pressed で新しい指を見分ける)
 static int l_touch_count(lua_State *l) { lua_pushinteger(l, tpN); return 1; }
+// touch_id(i): i 番目の指の番号。同じ指は離すまで同じ番号 (順番 i は ほかの指を離すと変わる)
+static int l_touch_id(lua_State *l) {
+    int i = (int)luaL_optinteger(l, 1, 1) - 1;
+    if (i >= 0 && i < tpN) lua_pushinteger(l, tpId[i]); else lua_pushnil(l);
+    return 1;
+}
+// touch_pressed(i): i 番目の指が このフレームで触れ始めたなら true
+static int l_touch_pressed(lua_State *l) {
+    int i = (int)luaL_optinteger(l, 1, 1) - 1;
+    bool fresh = i >= 0 && i < tpN;
+    for (int k = 0; fresh && k < tpPrevN; k++) if (tpPrevId[k] == tpId[i]) fresh = false;
+    lua_pushboolean(l, fresh);
+    return 1;
+}
 static int l_touch_x(lua_State *l) {
     int i = (int)luaL_optinteger(l, 1, 1) - 1;
     lua_pushnumber(l, i >= 0 && i < tpN ? (tpPos[i].x - touchDst.x) / touchScale : 0);
@@ -848,6 +870,11 @@ static int l_music(lua_State *l) {
     return 0;
 }
 static int l_stop_music(lua_State *l) { (void)l; stopMusicInternal(); return 0; }
+// pause_music(): 今の位置で止める。resume_music() でそこから続ける (止めている間に music で同じ曲の音量を変えても止まったまま)
+static int l_pause_music(lua_State *l) { (void)l; if (musicLoaded && !musicPaused) { PauseMusicStream(curMusic); musicPaused = 1; } return 0; }
+static int l_resume_music(lua_State *l) { (void)l; if (musicLoaded && musicPaused) { ResumeMusicStream(curMusic); musicPaused = 0; } return 0; }
+// music_time(): 今の曲の何秒目か (曲が無い時は 0)。リズムゲームや演出を曲に合わせる時に
+static int l_music_time(lua_State *l) { lua_pushnumber(l, musicLoaded ? GetMusicTimePlayed(curMusic) : 0); return 1; }
 
 static int l_width(lua_State *l) { lua_pushinteger(l, gw); return 1; }
 static int l_height(lua_State *l) { lua_pushinteger(l, gh); return 1; }
@@ -919,8 +946,10 @@ static const luaL_Reg api[] = {
     {"image", l_image}, {"image_size", l_image_size},
     {"key", l_key}, {"key_pressed", l_key_pressed}, {"key_released", l_key_released},
     {"touch_count", l_touch_count}, {"touch_x", l_touch_x}, {"touch_y", l_touch_y},
+    {"touch_id", l_touch_id}, {"touch_pressed", l_touch_pressed},
     {"mouse_x", l_mouse_x}, {"mouse_y", l_mouse_y}, {"mouse", l_mouse}, {"mouse_pressed", l_mouse_pressed},
     {"sound", l_sound}, {"music", l_music}, {"stop_music", l_stop_music},
+    {"pause_music", l_pause_music}, {"resume_music", l_resume_music}, {"music_time", l_music_time},
     {"width", l_width}, {"height", l_height}, {"time", l_time}, {"fps", l_fps}, {"system_language", l_system_language}, {"quit", l_quit},
     {"hit", l_hit}, {"__ellipse", l_ellipse}, {"ellipse", l_ellipse}, {"ellipse_line", l_ellipse_line}, {"image_frame", l_image_frame}, {"image_part", l_image_part},
     {"triangle", l_triangle}, {"triangle_line", l_triangle_line}, {"polygon", l_polygon}, {"polygon_line", l_polygon_line}, {"__image_box", l_image_box},
@@ -1258,7 +1287,7 @@ static void loadGame(int firstTime) {
     // config = { width, height, title, background, fps }
     int w = 800, h = 600, fps = 60; char title[256] = "Hopla Game";
     int wantAA = 0;
-    fpxDefault = 0; fpxCount = 0;
+    fpx.def = fpx.count = 0; fbase.def = fbase.count = 0;
     bgColor = (Color){ 20, 20, 30, 255 };
     lua_getglobal(L, "config");
     if (lua_istable(L, -1)) {
@@ -1290,8 +1319,8 @@ static void loadGame(int firstTime) {
     font_free_files(); gameFontIdx = -1;
     for (int i = 0; i < 2 && gameFontIdx < 0; i++) {
         const char *nm = i == 0 ? "font.ttf" : "font.otf";
-        int px = pixelFor(nm);
-        if (px > 0 && FileExists(gamePath(nm))) gameFontIdx = font_load_file(gamePath(nm), px);
+        int px = pixelFor(nm), bs = baseFor(nm);
+        if ((px > 0 || bs >= 16) && FileExists(gamePath(nm))) gameFontIdx = font_load_file(gamePath(nm), px, bs);
     }
 
     if (!rtReady || w != gw || h != gh) {
@@ -1461,6 +1490,7 @@ static void padRects(Rectangle *r) {
 
 // 今 画面に触れている指を取り直す (窓の座標)
 static void touchPoll(void) {
+    tpPrevN = tpN; memcpy(tpPrevId, tpId, sizeof tpId);
 #if defined(__EMSCRIPTEN__)
     // raylib のブラウザ版は 離した指も次のタッチまで数えてしまうので、ページで数えた一覧を使う (run_game で用意)
     float buf[MAX_TP * 3];

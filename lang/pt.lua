@@ -462,6 +462,8 @@ return {
     ["手で書いた項目が多すぎて、フォントを書きこめませんでした"] = "Há campos escritos à mão demais; não foi possível gravar a fonte",
     ["プロジェクトの fonts フォルダの .ttf・.otf から選べます (ゲームの text の 7 番目と同じ)"] = "Escolha entre os .ttf / .otf da pasta fonts do projeto (igual ao 7º valor de text no jogo)",
     ["プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"] = "Crie uma pasta fonts no projeto e coloque arquivos .ttf / .otf nela para escolhê-los aqui",
+    ["フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"] = "Até %d fontes: %s (uma por arquivo e tamanho de font_pixel / font_base. A mesma pode ser reutilizada quantas vezes quiser)",
+    ["model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"] = "O 5º valor de model como tabela são números {largura, altura, profundidade} (ex.: {1, 4, 1})",
   },
   help = {
     start = [==[
@@ -918,6 +920,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Se font.ttf for uma fonte de pixel, escreva font_pixel = 32 (a altura de uma letra em pontos) no project.lua. Nos tamanhos 32, 64, 96… (seus múltiplos) ela é ampliada nítida, sem borrar. Letras que a fonte não tem (como japonês) são desenhadas suaves
 - Coloque outras fontes numa pasta como fonts e passe-as em 7.º para text, como "fonts/Tile.ttf". Para objetos de texto de uma cena, escolha-a no campo "Fonte" do inspetor (o arquivo da cena recebe font = "fonts/Tile.ttf")
 - Se fonts/Tile.ttf também for de pixel, escreva por arquivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
+- Se títulos grandes numa fonte suave (serif, Mincho…) ficam borrados, escreva font_base = { ["fonts/Mincho.otf"] = 160 } (o tamanho em que as imagens das letras são criadas, 16–256; normalmente 48). Continua suave, sem pixels, só mais nítida
 ## O editor está pequeno ou grande demais
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"
 ## Quero dar meu jogo para alguém
@@ -1022,7 +1025,7 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["net_players"] = "Devolve os números de todos na sala, do menor ao maior. Você incluído.",
     ["net_is_host"] = "true se o seu número for o menor da sala. Use para o que só um deve fazer, como mover inimigos.",
     ["json_encode"] = "Transforma uma tabela em texto JSON. json_decode faz o contrário e devolve nil se não conseguir ler.",
-    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão. light é a direção de onde vem a luz {x, y, z} (onde está o sol), ambient é o brilho das faces sem luz (0 a 1, normalmente 0.58), light_color é a cor da luz. Para noite ou pôr do sol. ortho = 38 usa projeção ortográfica (o que está longe não diminui; o número é quantos metros cabem na altura da tela). flat = true pinta as cores como são, sem sombreamento de luz, e outline = 3 desenha linhas da mesma grossura (pontos da tela) no contorno dos objetos e nas arestas das caixas (cor outline_color, \"#161616\" por padrão).",
+    ["begin_3d"] = "Começa a desenhar o mundo 3D. x, y, z é a posição da câmera, yaw é esquerda/direita (0 olha para frente, mais vira à direita), pitch é cima/baixo, roll é a inclinação (graus). sky são as cores do céu {cima, horizonte, chão}, fog é a neblina {cor, distância inicial, distância final}, fov é a largura da visão e far a distância da visão. light é a direção de onde vem a luz {x, y, z} (onde está o sol), ambient é o brilho das faces sem luz (0 a 1, normalmente 0.58), light_color é a cor da luz. Para noite ou pôr do sol. ortho = 38 usa projeção ortográfica (o que está longe não diminui; o número é quantos metros cabem na altura da tela). flat = true pinta as cores como são, sem sombreamento de luz, e outline = 3 desenha linhas da mesma grossura (pontos da tela) no contorno dos objetos e nas arestas das caixas (cor outline_color, \"#161616\" por padrão). Com look_x, look_y, look_z a câmera olha para esse ponto em vez de usar yaw e pitch. near é a distância a partir da qual se vê (padrão 0.1). Maior corta objetos próximos, mas pode reduzir a cintilação do chão distante.",
     ["end_3d"] = "Termina de desenhar o mundo 3D. Use junto com begin_3d.",
     ["cube"] = "Desenha uma caixa. x, y, z é o centro; w, h, d são largura, altura e profundidade. yaw a gira. Cada face tem seu próprio brilho, então parece sólida. pitch inclina para frente/trás e roll para os lados (telhados, quedas). A ordem é a mesma de model.",
     ["cube_line"] = "Desenha o contorno de uma caixa.",
@@ -1032,7 +1035,7 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["triangle_3d"] = "Desenha um triângulo 3D. Use para estradas, morros, aviões e qualquer forma.",
     ["line_3d"] = "Desenha uma linha 3D. Bom para rastros de tiros.",
     ["billboard"] = "Desenha uma imagem que sempre olha para a câmera (inimigos, árvores, itens). size é a altura. frame, frame_w, frame_h escolhem um quadro.",
-    ["model"] = "Desenha um arquivo de modelo 3D (.obj / .glb / .gltf). Coloque na pasta models. scale é o tamanho; yaw, pitch, roll o giram (graus).",
+    ["model"] = "Desenha um arquivo de modelo 3D (.obj / .glb / .gltf). Coloque na pasta models. scale é o tamanho; yaw, pitch, roll o giram (graus). Dê scale como tabela, por exemplo {1, 4, 1}, para esticar largura, altura e profundidade separadamente (estica nos eixos do modelo antes de girar, então girar mantém a espessura).",
     ["forward_3d"] = "Devolve a direção para frente de yaw e pitch como dx, dy, dz (comprimento 1). Para andar e atirar.",
     ["right_3d"] = "Devolve a direção para a direita de yaw como rx, rz. Para andar de lado.",
     ["angle_3d"] = "Devolve o yaw e o pitch (graus) para olhar do ponto 1 para o ponto 2. Use para virar inimigos para o jogador ou para mísseis teleguiados.",
@@ -1062,6 +1065,8 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["touch_count"] = "Devolve quantos dedos estão tocando a tela.",
     ["touch_x"] = "Devolve a posição do dedo i em coordenadas da tela do jogo.",
     ["touch_y"] = "Devolve a posição y do dedo i.",
+    ["touch_id"] = "Retorna o número do dedo i. O mesmo dedo mantém o número até ser levantado (a ordem i muda quando outros dedos levantam). Use para distinguir dedos, p. ex. mover com um e pular com outro.",
+    ["touch_pressed"] = "Retorna true só no quadro em que o dedo i começou a tocar. Um dedo que desliza pressionado não conta.",
     ["find"] = "Procura um objeto pelo nome. Devolve nil se não existir.",
     ["find_all"] = "Devolve uma tabela com todos os objetos com esse nome.",
     ["find_group"] = "Retorna uma tabela com todos os objetos desse grupo. Permite tratar juntos objetos com nomes diferentes (um morcego e um cogumelo).",
@@ -1076,6 +1081,9 @@ Crie uma pasta lang ao lado do hopla.exe e coloque nela um arquivo de idioma (po
     ["sound"] = "Toca um efeito sonoro. volume vai de 0 a 1 (1 se omitido). pitch é a altura do som (1 normal, 2 uma oitava acima, 0.5 abaixo). Tocar o mesmo som de novo não corta o anterior; eles se sobrepõem (até 9).",
     ["music"] = "Toca música em loop.",
     ["stop_music"] = "Para a música.",
+    ["pause_music"] = "Pausa a música na posição atual. resume_music() continua dali. Mudar o volume da mesma música com music durante a pausa a mantém pausada.",
+    ["resume_music"] = "Continua a música pausada com pause_music() de onde parou.",
+    ["music_time"] = "Retorna quantos segundos da música atual já tocaram (0 se não houver). Use para sincronizar jogos de ritmo ou efeitos com a música.",
     ["width"] = "Devolve a largura e a altura da tela do jogo.",
     ["height"] = "Devolve a altura da tela do jogo.",
     ["time"] = "Devolve os segundos desde que o jogo começou.",

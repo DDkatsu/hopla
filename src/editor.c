@@ -121,13 +121,36 @@ typedef struct {
 
 static char projDir[1024] = "";
 static Project proj;
-static int projFontPixel = 0;   // project.lua の font_pixel の font.ttf の分 (シーンの文字もゲームと同じドットの字で描く)
-// font_pixel = { ["fonts/Tile.ttf"] = 16 } のように表で書いた時の、ファイルごとの値 (ゲームの runtime の pixelFor と同じ読み方)
-#define ED_MAX_FPX 8
-static int projFpxCount = 0; static char projFpxPath[ED_MAX_FPX][256]; static int projFpxVal[ED_MAX_FPX];
-static int projPixelFor(const char *rel) {
-    for (int i = 0; i < projFpxCount; i++) if (strcmp(projFpxPath[i], rel) == 0) return projFpxVal[i];
-    return (strcmp(rel, "font.ttf") == 0 || strcmp(rel, "font.otf") == 0) ? projFontPixel : 0;
+// project.lua の font_pixel・font_base (ゲームの runtime の pixelFor・baseFor と同じ読み方。シーンの文字もゲームと同じ字で描く)
+// 数で書くと font.ttf だけ、{ ["fonts/Tile.ttf"] = 16 } のように表で書くとファイルごと
+#define ED_MAX_FPX 16
+typedef struct { int def, count; char path[ED_MAX_FPX][256]; int val[ED_MAX_FPX]; } EdFontMap;
+static EdFontMap projFpx, projFbase;
+static int edMapFor(const EdFontMap *m, const char *rel) {
+    for (int i = 0; i < m->count; i++) if (strcmp(m->path[i], rel) == 0) return m->val[i];
+    return (strcmp(rel, "font.ttf") == 0 || strcmp(rel, "font.otf") == 0) ? m->def : 0;
+}
+static int projPixelFor(const char *rel) { return edMapFor(&projFpx, rel); }
+static int projBaseFor(const char *rel) { return edMapFor(&projFbase, rel); }
+// プロジェクトの font.ttf (シーンの文字のいつもの字) の分
+static int projGameFont(const EdFontMap *m) { int v = edMapFor(m, "font.ttf"); return v ? v : edMapFor(m, "font.otf"); }
+static void readEdFontMap(lua_State *l, const char *key, EdFontMap *m) {
+    m->def = 0; m->count = 0;
+    lua_getfield(l, -1, key);
+    if (lua_isnumber(l, -1)) m->def = (int)lua_tonumber(l, -1);
+    else if (lua_istable(l, -1)) {
+        lua_pushnil(l);
+        while (lua_next(l, -2)) {
+            if (lua_type(l, -2) == LUA_TSTRING && lua_isnumber(l, -1) && m->count < ED_MAX_FPX) {
+                int v = (int)lua_tonumber(l, -1);
+                snprintf(m->path[m->count], sizeof m->path[0], "%s", lua_tostring(l, -2));
+                m->val[m->count++] = (v < 0 || v > 256) ? 0 : v;
+            }
+            lua_pop(l, 1);
+        }
+    }
+    lua_pop(l, 1);
+    if (m->def < 0 || m->def > 256) m->def = 0;
 }
 static char *projExtra = NULL;   // project.lua の、エディタが扱わない項目 (online_server など) を "  key = 値,\n" の形で残す
 // 書きまちがいで読めなかったファイルは、空の内容で上書きしないよう保存を止める (直したら自動で読み直す)
@@ -589,7 +612,7 @@ static void objFont(const Obj *o, int on) {
         char rel[512]; int n = 0; p += 10;
         while (*p && *p != '"' && n < (int)sizeof rel - 1) rel[n++] = *p++;
         rel[n] = 0;
-        int idx = n ? font_load_file(pj(rel), projPixelFor(rel)) : -1;
+        int idx = n ? font_load_file(pj(rel), projPixelFor(rel), projBaseFor(rel)) : -1;
         if (idx >= 0) { font_use(idx); return; }
     }
     font_use_game(1);
@@ -765,24 +788,8 @@ static void loadProjectFile(void) {
         snprintf(proj.start, sizeof proj.start, "%s", getStrField(l, "start", "main"));
         const char *tp = getStrField(l, "touch_pad", "auto");
         proj.touchPad = strcmp(tp, "on") == 0 ? 1 : strcmp(tp, "off") == 0 ? 2 : 0;
-        projFontPixel = 0; projFpxCount = 0;
-        lua_getfield(l, -1, "font_pixel");
-        if (lua_isnumber(l, -1)) projFontPixel = (int)lua_tonumber(l, -1);
-        else if (lua_istable(l, -1)) {
-            lua_pushnil(l);
-            while (lua_next(l, -2)) {
-                if (lua_type(l, -2) == LUA_TSTRING && lua_isnumber(l, -1) && projFpxCount < ED_MAX_FPX) {
-                    int v = (int)lua_tonumber(l, -1);
-                    snprintf(projFpxPath[projFpxCount], sizeof projFpxPath[0], "%s", lua_tostring(l, -2));
-                    projFpxVal[projFpxCount++] = (v < 0 || v > 256) ? 0 : v;
-                }
-                lua_pop(l, 1);
-            }
-            // 表に font.ttf があれば、いつもの字 (シーンの文字) もドットで
-            for (int i = 0; i < projFpxCount; i++) if (strcmp(projFpxPath[i], "font.ttf") == 0 || strcmp(projFpxPath[i], "font.otf") == 0) projFontPixel = projFpxVal[i];
-        }
-        lua_pop(l, 1);
-        if (projFontPixel < 0 || projFontPixel > 256) projFontPixel = 0;
+        readEdFontMap(l, "font_pixel", &projFpx);
+        readEdFontMap(l, "font_base", &projFbase);
     }
     lua_close(l);
     if (!projBroken) noteProjDisk(text);
@@ -1631,7 +1638,7 @@ static void refontProject(void) {
         font_use_game(0);
         fitted[i] = fabsf(objs[i].w - roundf(m.x)) < 1.5f && fabsf(objs[i].h - roundf(m.y)) < 1.5f;
     }
-    font_game_init(projDir, i18n_current(), projFontPixel);
+    font_game_init(projDir, i18n_current(), projGameFont(&projFpx), projGameFont(&projFbase));
     for (int i = 0; i < objCount; i++) if (fitted[i]) objs[i].fitHash = 0;
     free(fitted);
 }
@@ -2270,7 +2277,7 @@ static void applyLanguage(void) {
     i18n_set(g_set.lang);
     font_free();
     font_init(NULL, 48, i18n_current());
-    if (projDir[0]) font_game_init(projDir, i18n_current(), projFontPixel);
+    if (projDir[0]) font_game_init(projDir, i18n_current(), projGameFont(&projFpx), projGameFont(&projFbase));
     settings_save();
 }
 
@@ -3629,10 +3636,10 @@ static void openProject(const char *dir) {
         if (!insideRoot(projDir) && FileExists(pj("project.lua"))) settings_add_recent(projDir);
     }
     unloadTexCache();
-    projFontPixel = 0; projFpxCount = 0;
+    projFpx.def = projFpx.count = 0; projFbase.def = projFbase.count = 0;
     font_free_files();   // 前のプロジェクトの font = "..." のフォント
     loadProjectFile();
-    font_game_init(projDir, i18n_current(), projFontPixel);   // シーンの文字はゲームと同じ font.ttf で描いて測る (font_pixel を読んでから)
+    font_game_init(projDir, i18n_current(), projGameFont(&projFpx), projGameFont(&projFbase));   // シーンの文字はゲームと同じ font.ttf で描いて測る (font_pixel を読んでから)
     scanAssets();
     char st[128]; snprintf(st, sizeof st, "%s", proj.start);
     char rel[256]; snprintf(rel, sizeof rel, "scenes/%s.lua", st);

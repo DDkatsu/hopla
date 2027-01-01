@@ -462,6 +462,8 @@ return {
     ["手で書いた項目が多すぎて、フォントを書きこめませんでした"] = "Trop de champs écrits à la main : impossible d'écrire la police",
     ["プロジェクトの fonts フォルダの .ttf・.otf から選べます (ゲームの text の 7 番目と同じ)"] = "Choisissez parmi les .ttf / .otf du dossier fonts du projet (comme la 7e valeur de text dans le jeu)",
     ["プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"] = "Créez un dossier fonts dans le projet et mettez-y des .ttf / .otf pour les choisir ici",
+    ["フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"] = "Jusqu'à %d polices : %s (une par fichier et taille font_pixel / font_base. La même peut être réutilisée autant de fois que voulu)",
+    ["model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"] = "La 5e valeur de model en table s'écrit {largeur, hauteur, profondeur} en nombres (ex. {1, 4, 1})",
   },
   help = {
     start = [==[
@@ -918,6 +920,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Si font.ttf est une police pixel, écrivez font_pixel = 32 (la hauteur d'une lettre en points) dans project.lua. Aux tailles 32, 64, 96… (ses multiples), elle est agrandie nette, sans flou. Les lettres absentes de la police (comme le japonais) sont dessinées lisses
 - Mettez les autres polices dans un dossier comme fonts et passez-les en 7e à text, comme "fonts/Tile.ttf". Pour les objets texte d'une scène, choisissez-la dans le champ « Police » de l'inspecteur (le fichier de la scène reçoit font = "fonts/Tile.ttf")
 - Si fonts/Tile.ttf est aussi une police pixel, écrivez-le par fichier : font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
+- Si les grands titres dans une police lisse (serif, Mincho…) sont flous, écrivez font_base = { ["fonts/Mincho.otf"] = 160 } (la taille de fabrication des images des lettres, 16–256 ; 48 d'habitude). Elle reste lisse, pas pixelisée, mais plus nette
 ## L'éditeur est trop petit ou trop grand
 - Modifiez « Taille de l'interface » et « Taille du texte » dans « Options »
 ## Je veux donner mon jeu à quelqu'un
@@ -1022,7 +1025,7 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["net_players"] = "Renvoie les numéros de tous les joueurs du salon, du plus petit au plus grand. Vous compris.",
     ["net_is_host"] = "true si votre numéro est le plus petit du salon. Pour ce qu'un seul joueur doit faire, comme déplacer les ennemis.",
     ["json_encode"] = "Transforme une table en texte JSON. json_decode fait l'inverse et renvoie nil si le texte est illisible.",
-    ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue. light est la direction d'où vient la lumière {x, y, z} (où est le soleil), ambient la luminosité des faces dans l'ombre (0 à 1, normalement 0.58), light_color la couleur de la lumière. Pour la nuit ou un coucher de soleil. ortho = 38 passe en projection orthographique (les objets lointains gardent leur taille ; le nombre est la hauteur d'écran en mètres). flat = true peint les couleurs telles quelles sans ombrage, et outline = 3 trace des lignes de même épaisseur (pixels d'écran) au bord des objets et aux arêtes des boîtes (couleur outline_color, \"#161616\" par défaut).",
+    ["begin_3d"] = "Commence à dessiner le monde 3D. x, y, z est la position de la caméra, yaw gauche/droite (0 regarde devant, plus tourne à droite), pitch haut/bas, roll l'inclinaison (degrés). sky donne les couleurs du ciel {haut, horizon, sol}, fog le brouillard {couleur, distance de début, distance de fin}, fov la largeur de vue, far la distance de vue. light est la direction d'où vient la lumière {x, y, z} (où est le soleil), ambient la luminosité des faces dans l'ombre (0 à 1, normalement 0.58), light_color la couleur de la lumière. Pour la nuit ou un coucher de soleil. ortho = 38 passe en projection orthographique (les objets lointains gardent leur taille ; le nombre est la hauteur d'écran en mètres). flat = true peint les couleurs telles quelles sans ombrage, et outline = 3 trace des lignes de même épaisseur (pixels d'écran) au bord des objets et aux arêtes des boîtes (couleur outline_color, \"#161616\" par défaut). Avec look_x, look_y, look_z, la caméra regarde ce point au lieu d'utiliser yaw et pitch. near est la distance à partir de laquelle on voit (0.1 par défaut). Plus grand, les objets proches sont coupés, mais le scintillement du sol lointain peut diminuer.",
     ["end_3d"] = "Termine le dessin du monde 3D. S'utilise avec begin_3d.",
     ["cube"] = "Dessine une boîte. x, y, z est le centre ; w, h, d sont largeur, hauteur et profondeur. yaw la tourne. Chaque face a sa propre luminosité pour paraître solide. pitch l'incline vers l'avant/l'arrière et roll sur le côté (pentes de toit, chutes). L'ordre est le même que model.",
     ["cube_line"] = "Dessine le contour d'une boîte.",
@@ -1032,7 +1035,7 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["triangle_3d"] = "Dessine un triangle 3D. Pour les routes, les collines, les avions et toutes les formes.",
     ["line_3d"] = "Dessine une ligne 3D. Pratique pour les traces de balles.",
     ["billboard"] = "Dessine une image toujours tournée vers la caméra (ennemis, arbres, objets). size est sa hauteur. frame, frame_w, frame_h choisissent une case.",
-    ["model"] = "Dessine un fichier de modèle 3D (.obj / .glb / .gltf). Mettez-le dans le dossier models. scale est la taille ; yaw, pitch, roll le tournent (degrés).",
+    ["model"] = "Dessine un fichier de modèle 3D (.obj / .glb / .gltf). Mettez-le dans le dossier models. scale est la taille ; yaw, pitch, roll le tournent (degrés). Donnez scale sous forme de table comme {1, 4, 1} pour étirer largeur, hauteur et profondeur séparément (l'étirement se fait dans les axes du modèle avant la rotation, donc l'épaisseur reste la même).",
     ["forward_3d"] = "Renvoie la direction avant de yaw et pitch en dx, dy, dz (longueur 1). Pour avancer et tirer.",
     ["right_3d"] = "Renvoie la direction droite de yaw en rx, rz. Pour les pas de côté.",
     ["angle_3d"] = "Renvoie le yaw et le pitch (degrés) pour regarder du point 1 vers le point 2. Pour tourner les ennemis vers le joueur ou pour des missiles à tête chercheuse.",
@@ -1062,6 +1065,8 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["touch_count"] = "Renvoie le nombre de doigts qui touchent l'écran.",
     ["touch_x"] = "Renvoie la position du doigt i en coordonnées de l'écran du jeu.",
     ["touch_y"] = "Renvoie la position y du doigt i.",
+    ["touch_id"] = "Renvoie le numéro du doigt i. Un même doigt garde son numéro jusqu'à ce qu'il soit levé (l'ordre i change quand d'autres doigts se lèvent). Pour distinguer les doigts, par ex. bouger avec l'un et sauter avec l'autre.",
+    ["touch_pressed"] = "Renvoie true seulement à l'image où le doigt i a commencé à toucher. Un doigt qui glisse en restant appuyé ne compte pas.",
     ["find"] = "Cherche un objet par son nom. Renvoie nil s'il n'existe pas.",
     ["find_all"] = "Renvoie une table de tous les objets portant ce nom.",
     ["find_group"] = "Renvoie une table de tous les objets de ce groupe. Permet de traiter ensemble des objets aux noms différents (une chauve-souris et un champignon).",
@@ -1076,6 +1081,9 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["sound"] = "Joue un effet sonore. volume va de 0 à 1 (1 par défaut). pitch est la hauteur (1 normal, 2 une octave au-dessus, 0.5 en dessous). Rejouer le même son ne coupe pas le précédent : ils se superposent (jusqu'à 9).",
     ["music"] = "Joue une musique en boucle.",
     ["stop_music"] = "Arrête la musique.",
+    ["pause_music"] = "Met la musique en pause à sa position actuelle. resume_music() reprend à cet endroit. Changer le volume du même morceau avec music pendant la pause la laisse en pause.",
+    ["resume_music"] = "Reprend la musique mise en pause avec pause_music() là où elle s'était arrêtée.",
+    ["music_time"] = "Renvoie le nombre de secondes écoulées dans le morceau actuel (0 s'il n'y en a pas). Pour caler un jeu de rythme ou des effets sur la musique.",
     ["width"] = "Renvoie la largeur et la hauteur de l'écran du jeu.",
     ["height"] = "Renvoie la hauteur de l'écran du jeu.",
     ["time"] = "Renvoie les secondes écoulées depuis le début du jeu.",

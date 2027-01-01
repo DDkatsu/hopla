@@ -411,7 +411,7 @@ void font_free(void) {
 }
 
 // エディタ用: プロジェクトに font.ttf / font.otf があれば、シーンの文字用の組をそれで読む。無ければ組を捨てる
-void font_game_init(const char *gameDir, const char *lang, int pixel) {
+void font_game_init(const char *gameDir, const char *lang, int pixel, int base) {
     FontSet *keep = S;
     S = &sets[0]; int bs = baseSz;
     S = &sets[1];
@@ -424,7 +424,7 @@ void font_game_init(const char *gameDir, const char *lang, int pixel) {
     }
     if (has) {
         pixelPx = pixel > 0 && pixel <= 256 ? pixel : 0;   // project.lua の font_pixel (ゲームと同じにじませない字)
-        font_init(gameDir, pixelPx > 0 ? pixelPx : bs, lang);
+        font_init(gameDir, pixelPx > 0 ? pixelPx : (base >= 16 && base <= 256 ? base : bs), lang);
         // 読めなかった時 (こわれたファイル) は、いつもの組を使う
         if (fontIsCustom && srcCount > 0 && srcs[0].state > 0) gameSetOn = 1;
         else font_free();
@@ -436,24 +436,27 @@ void font_use_game(int on) { S = (on && gameSetOn) ? &sets[1] : &sets[0]; }
 int font_game_loaded(void) { return gameSetOn; }
 
 // ---- ゲームが使う ほかのフォント (text の 7 番目・font_pixel) ----
-// 1 つのファイル + ドットの大きさごとに 1 組。足りない字は いつもの組と同じフォントから探す
-#define MAX_XFONTS 8
-typedef struct { char path[1024]; int pixel; FontSet *set; } XFont;
+// 1 つのファイル + ドットの大きさ (+ 字の絵の大きさ) ごとに 1 組。足りない字は いつもの組と同じフォントから探す
+// 戻り値: 組の番号 / FONT_ERR_READ (読めない) / FONT_ERR_MISSING (ファイルが無い) / FONT_ERR_LIMIT (組が多すぎる)
+typedef struct { char path[1024]; int pixel, base; FontSet *set; } XFont;
 static XFont xfonts[MAX_XFONTS]; static int xfCount = 0;
-int font_load_file(const char *path, int pixel) {
-    for (int i = 0; i < xfCount; i++) if (xfonts[i].pixel == pixel && strcmp(xfonts[i].path, path) == 0) return xfonts[i].set ? i : -1;
-    if (xfCount >= MAX_XFONTS || !path || !FileExists(path)) return -2;
+int font_load_file(const char *path, int pixel, int base) {
+    if (pixel > 0 || base < 16 || base > 256) base = 0;   // ドットフォントは pixel の大きさで作るので base は使わない
+    if (!path) return FONT_ERR_MISSING;
+    for (int i = 0; i < xfCount; i++) if (xfonts[i].pixel == pixel && xfonts[i].base == base && strcmp(xfonts[i].path, path) == 0) return xfonts[i].set ? i : FONT_ERR_READ;
+    if (!FileExists(path)) return FONT_ERR_MISSING;
+    if (xfCount >= MAX_XFONTS) return FONT_ERR_LIMIT;
     XFont *x = &xfonts[xfCount];
-    snprintf(x->path, sizeof x->path, "%s", path); x->pixel = pixel; x->set = NULL;
+    snprintf(x->path, sizeof x->path, "%s", path); x->pixel = pixel; x->base = base; x->set = NULL;
     FontSet *keep = S;
     FontSet *fs = calloc(1, sizeof(FontSet));
-    if (!fs) return -2;
+    if (!fs) return FONT_ERR_READ;
     // 足りない字の予備: いつもの組と同じフォント
     S = &sets[0];
     int nb = srcCount; static char basePaths[MAX_FONTS][1024];
     for (int i = 0; i < nb; i++) memcpy(basePaths[i], srcs[i].path, sizeof basePaths[i]);
     S = fs;
-    baseSz = pixel > 0 ? pixel : 48; emFix = 1; baseFix = 0.88f; pixelPx = pixel;
+    baseSz = pixel > 0 ? pixel : base > 0 ? base : 48; emFix = 1; baseFix = 0.88f; pixelPx = pixel;
     addSrc(path);
     for (int i = 0; i < nb; i++) addSrc(basePaths[i]);
     fontIsCustom = srcCount > 0 && loadSrc(0);
@@ -466,7 +469,7 @@ int font_load_file(const char *path, int pixel) {
     if (!ok) { font_free(); free(fs); fs = NULL; }
     S = keep;
     x->set = fs; xfCount++;
-    return ok ? xfCount - 1 : -1;
+    return ok ? xfCount - 1 : FONT_ERR_READ;
 }
 // 番号の組で描く・測る (-1 でいつもの組に戻す)
 void font_use(int idx) { S = (idx >= 0 && idx < xfCount && xfonts[idx].set) ? xfonts[idx].set : &sets[0]; }

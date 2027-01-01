@@ -45,6 +45,8 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/three_view_test.py build/linux/hopla
       - name: ドットフォントと、フォントを選ぶテスト
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/font_test.py build/linux/hopla
+      - name: フォントの上限・font_base・model の軸ごとの大きさのテスト
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/kyoei_feedback_test.py build/linux/hopla
       - name: 言語 (tr・言語の切りかえ) のテスト
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/lang_test.py build/linux/hopla
       - name: 見本ゲームの訳の抜けを調べる

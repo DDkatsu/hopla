@@ -18,6 +18,7 @@ if __file_exists("project.lua") then
     title = __project.title, background = __project.background,
     touch_pad = __project.touch_pad, antialias = __project.antialias,
     font_pixel = __project.font_pixel,
+    font_base = __project.font_base,
   }
 end
 

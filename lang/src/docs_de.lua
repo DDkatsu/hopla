@@ -453,6 +453,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Ist font.ttf eine Pixelschrift, schreibe font_pixel = 32 (die Höhe eines Buchstabens in Punkten) in project.lua. Bei Größen 32, 64, 96… (Vielfachen) wird scharf ohne Verwischen vergrößert. Zeichen, die der Schrift fehlen (z. B. Japanisch), werden glatt gezeichnet
 - Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene wähle sie im Feld „Schrift“ des Inspektors (in der Szenendatei steht dann font = "fonts/Tile.ttf")
 - Ist fonts/Tile.ttf auch eine Pixelschrift, schreibe es pro Datei: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
+- Wenn große Überschriften in einer glatten Schrift (Serif, Mincho …) unscharf wirken, schreibe font_base = { ["fonts/Mincho.otf"] = 160 } (die Größe, in der die Buchstabenbilder erzeugt werden, 16–256; normal 48). Sie bleibt glatt, nicht pixelig, nur schärfer
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"
 ## Ich möchte mein Spiel weitergeben
@@ -557,7 +558,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["net_players"] = "Gibt die Nummern aller im Raum zurück, die kleinste zuerst. Du bist dabei.",
     ["net_is_host"] = "true, wenn deine Nummer im Raum die kleinste ist. Für Dinge, die nur einer tun soll, etwa Gegner bewegen.",
     ["json_encode"] = "Macht aus einer Tabelle JSON-Text. json_decode macht das Umgekehrte und gibt nil zurück, wenn der Text nicht lesbar ist.",
-    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite. light ist die Richtung, aus der das Licht kommt {x, y, z} (wo die Sonne steht), ambient die Helligkeit der unbeleuchteten Seiten (0 bis 1, normal 0.58), light_color die Lichtfarbe. Für Nacht oder Sonnenuntergang. ortho = 38 schaltet auf Parallelprojektion (Fernes bleibt gleich groß; die Zahl ist, wie viele Meter in die Bildschirmhöhe passen). flat = true malt die Farben ohne Lichtschattierung, und outline = 3 zieht gleich dicke Linien (Bildschirmpunkte) um Objekte und an Kisten-Kanten (Farbe outline_color, standardmäßig \"#161616\").",
+    ["begin_3d"] = "Beginnt die 3D-Welt. x, y, z ist die Kameraposition, yaw ist links/rechts (0 schaut nach vorn, mehr dreht nach rechts), pitch oben/unten, roll die Neigung (Grad). sky sind die Himmelsfarben {oben, Horizont, Boden}, fog ist Nebel {Farbe, Anfang, Ende}, fov die Sichtbreite, far die Sichtweite. light ist die Richtung, aus der das Licht kommt {x, y, z} (wo die Sonne steht), ambient die Helligkeit der unbeleuchteten Seiten (0 bis 1, normal 0.58), light_color die Lichtfarbe. Für Nacht oder Sonnenuntergang. ortho = 38 schaltet auf Parallelprojektion (Fernes bleibt gleich groß; die Zahl ist, wie viele Meter in die Bildschirmhöhe passen). flat = true malt die Farben ohne Lichtschattierung, und outline = 3 zieht gleich dicke Linien (Bildschirmpunkte) um Objekte und an Kisten-Kanten (Farbe outline_color, standardmäßig \"#161616\"). Mit look_x, look_y, look_z schaut die Kamera auf diesen Punkt statt yaw und pitch zu nutzen. near ist, ab welcher Nähe etwas sichtbar ist (Standard 0.1). Größer schneidet nahe Dinge ab, kann aber das Flimmern des fernen Bodens verringern.",
     ["end_3d"] = "Beendet das Zeichnen der 3D-Welt. Immer zusammen mit begin_3d.",
     ["cube"] = "Zeichnet eine Kiste. x, y, z ist die Mitte; w, h, d sind Breite, Höhe und Tiefe. yaw dreht sie. Jede Seite hat eine eigene Helligkeit und wirkt dadurch räumlich. pitch kippt sie nach vorn/hinten, roll zur Seite (Dachschrägen, Umfallen). Die Reihenfolge ist wie bei model.",
     ["cube_line"] = "Zeichnet den Umriss einer Kiste.",
@@ -567,7 +568,7 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["triangle_3d"] = "Zeichnet ein 3D-Dreieck. Für Straßen, Hügel, Flugzeuge und jede Form.",
     ["line_3d"] = "Zeichnet eine 3D-Linie. Gut für Geschossspuren.",
     ["billboard"] = "Zeichnet ein Bild, das immer zur Kamera schaut (Gegner, Bäume, Gegenstände). size ist die Höhe. frame, frame_w, frame_h wählen ein Feld.",
-    ["model"] = "Zeichnet eine 3D-Modelldatei (.obj / .glb / .gltf). Lege sie in den Ordner models. scale ist die Größe; yaw, pitch, roll drehen sie (Grad).",
+    ["model"] = "Zeichnet eine 3D-Modelldatei (.obj / .glb / .gltf). Lege sie in den Ordner models. scale ist die Größe; yaw, pitch, roll drehen sie (Grad). Gib scale als Tabelle wie {1, 4, 1} an, um Breite, Höhe und Tiefe getrennt zu strecken (gestreckt wird in den Achsen des Modells vor dem Drehen, beim Drehen bleibt die Dicke also gleich).",
     ["forward_3d"] = "Gibt die Vorwärtsrichtung zu yaw und pitch als dx, dy, dz zurück (Länge 1). Zum Bewegen und Schießen.",
     ["right_3d"] = "Gibt die Richtung nach rechts zu yaw als rx, rz zurück. Für Seitschritte.",
     ["angle_3d"] = "Gibt yaw und pitch (Grad) zurück, um von Punkt 1 zu Punkt 2 zu schauen. Zum Drehen von Gegnern zum Spieler oder für Zielsuchraketen.",
@@ -597,6 +598,8 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["touch_count"] = "Gibt zurück, wie viele Finger den Bildschirm berühren.",
     ["touch_x"] = "Gibt die Position von Finger i in Koordinaten des Spielbildschirms zurück.",
     ["touch_y"] = "Gibt die y-Position von Finger i zurück.",
+    ["touch_id"] = "Gibt die Nummer von Finger i zurück. Derselbe Finger behält seine Nummer, bis er losgelassen wird (die Reihenfolge i ändert sich, wenn andere Finger loslassen). Zum Unterscheiden von Fingern, z. B. mit einem bewegen und mit einem anderen springen.",
+    ["touch_pressed"] = "Gibt nur in dem Frame true zurück, in dem Finger i zu berühren begann. Ein gehaltener, verschobener Finger zählt nicht.",
     ["find"] = "Sucht ein Objekt nach Namen. Gibt nil zurück, wenn es keins gibt.",
     ["find_all"] = "Gibt eine Tabelle mit allen Objekten dieses Namens zurück.",
     ["find_group"] = "Gibt eine Tabelle aller Objekte dieser Gruppe zurück. So behandelst du Objekte mit verschiedenen Namen (Fledermaus und Pilz) gemeinsam.",
@@ -611,6 +614,9 @@ Lege neben hopla.exe einen Ordner lang an und lege eine Sprachdatei hinein (zum 
     ["sound"] = "Spielt einen Soundeffekt ab. volume geht von 0 bis 1 (ohne Angabe 1). pitch ist die Tonhöhe (1 normal, 2 eine Oktave höher, 0.5 tiefer). Spielt man denselben Sound erneut, bricht der vorige nicht ab, sie überlagern sich (bis zu 9).",
     ["music"] = "Spielt Musik in Schleife ab.",
     ["stop_music"] = "Stoppt die Musik.",
+    ["pause_music"] = "Pausiert die Musik an der aktuellen Stelle. resume_music() setzt dort fort. Ändert man währenddessen mit music die Lautstärke desselben Stücks, bleibt sie pausiert.",
+    ["resume_music"] = "Setzt die mit pause_music() pausierte Musik an der Stelle fort, an der sie angehalten wurde.",
+    ["music_time"] = "Gibt zurück, wie viele Sekunden im aktuellen Stück vergangen sind (0 ohne Stück). Zum Abstimmen von Rhythmusspielen oder Effekten auf die Musik.",
     ["width"] = "Gibt Breite und Höhe des Spielbildschirms zurück.",
     ["height"] = "Gibt die Höhe des Spielbildschirms zurück.",
     ["time"] = "Gibt die Sekunden seit dem Spielstart zurück.",

@@ -453,6 +453,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - If font.ttf is a pixel font, write font_pixel = 32 (the height of one letter in dots) in project.lua. Sizes of 32, 64, 96… (its multiples) are scaled up sharply with no blur. Letters the font lacks (such as Japanese) are drawn smooth
 - Put other fonts in a folder such as fonts and pass them 7th to text, like "fonts/Tile.ttf". For text objects in a scene, pick it in the inspector's "Font" field (the scene file gets font = "fonts/Tile.ttf")
 - If fonts/Tile.ttf is a pixel font too, write it per file: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
+- If big headings in a smooth font (like a Mincho/serif font) look blurry, write font_base = { ["fonts/Mincho.otf"] = 160 } (the size the letter images are made at, 16–256; normally 48). It stays smooth, not pixelated, just sharper
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"
 ## I want to give my game to someone
@@ -557,7 +558,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["net_players"] = "Returns the numbers of everyone in the room, smallest first. You are included.",
     ["net_is_host"] = "true if your number is the smallest in the room. Use it for things only one player should do, like moving enemies.",
     ["json_encode"] = "Turns a table into JSON text. json_decode does the reverse and returns nil if the text can't be read.",
-    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see. light is the direction the light comes from {x, y, z} (where the sun is), ambient is how bright the unlit sides are (0 to 1, normally 0.58), light_color is the light's color. Use them for night or sunsets. ortho = 38 switches to orthographic view (far things stay the same size; the number is how many meters fit the screen height). flat = true paints colors as they are with no light shading, and outline = 3 draws lines of the same width (screen pixels) around objects and on box corners (color outline_color, \"#161616\" by default).",
+    ["begin_3d"] = "Starts drawing the 3D world. x, y, z is where the camera is, yaw is left/right (0 looks ahead, more turns right), pitch is up/down, roll is tilt (degrees). sky is the sky colors {top, horizon, ground}, fog is {color, start distance, end distance}, fov is how wide you see, far is how far you see. light is the direction the light comes from {x, y, z} (where the sun is), ambient is how bright the unlit sides are (0 to 1, normally 0.58), light_color is the light's color. Use them for night or sunsets. ortho = 38 switches to orthographic view (far things stay the same size; the number is how many meters fit the screen height). flat = true paints colors as they are with no light shading, and outline = 3 draws lines of the same width (screen pixels) around objects and on box corners (color outline_color, \"#161616\" by default). Give look_x, look_y, look_z to look at that point instead of using yaw and pitch. near is how close things start to show (default 0.1). A bigger near cuts off close things but can reduce flicker on far ground.",
     ["end_3d"] = "Finishes drawing the 3D world. Use it as a pair with begin_3d.",
     ["cube"] = "Draws a box. x, y, z is the center; w, h, d are width, height and depth. yaw turns it. Each side gets its own brightness so it looks solid. pitch tilts it forward/back and roll tilts it sideways (roof slopes, falling over). The order is the same as model.",
     ["cube_line"] = "Draws the outline of a box.",
@@ -567,7 +568,7 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["triangle_3d"] = "Draws a 3D triangle. Use it for roads, hills, plane bodies and any shape you like.",
     ["line_3d"] = "Draws a 3D line. Good for bullet trails.",
     ["billboard"] = "Draws a picture that always faces the camera (enemies, trees, items). size is its height. frame, frame_w, frame_h pick one frame.",
-    ["model"] = "Draws a 3D model file (.obj / .glb / .gltf). Put it in the models folder. scale is the size; yaw, pitch, roll turn it (degrees).",
+    ["model"] = "Draws a 3D model file (.obj / .glb / .gltf). Put it in the models folder. scale is the size; yaw, pitch, roll turn it (degrees). Give scale as a table like {1, 4, 1} to stretch width, height and depth separately (it stretches in the model's own axes before turning, so turning keeps the thickness).",
     ["forward_3d"] = "Returns the forward direction for yaw and pitch as dx, dy, dz (length 1). Use it for moving and shooting.",
     ["right_3d"] = "Returns the right direction for yaw as rx, rz. Use it for side steps.",
     ["angle_3d"] = "Returns the yaw and pitch (degrees) for looking from point 1 to point 2. Use it to turn enemies toward the player or for homing missiles.",
@@ -597,6 +598,8 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["touch_count"] = "Returns how many fingers are touching the screen.",
     ["touch_x"] = "Returns the position of finger i in game-screen coordinates.",
     ["touch_y"] = "Returns the y position of finger i.",
+    ["touch_id"] = "Returns the number of finger i. The same finger keeps the same number until it is lifted (the order i changes when other fingers lift). Use it to tell fingers apart, e.g. move with one finger and jump with another.",
+    ["touch_pressed"] = "Returns true only on the frame finger i started touching. A finger that slides while held does not count.",
     ["find"] = "Finds an object by name. Returns nil if there is none.",
     ["find_all"] = "Returns a table of all objects with that name.",
     ["find_group"] = "Returns a table of all objects in that group. Lets you handle objects with different names (a bat and a mushroom) together.",
@@ -611,6 +614,9 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["sound"] = "Plays a sound effect. volume is 0 to 1 (1 if omitted). pitch is how high it sounds (1 is normal, 2 is an octave up, 0.5 down). Playing the same sound again does not cut the earlier one; they overlap (up to 9).",
     ["music"] = "Plays music on a loop.",
     ["stop_music"] = "Stops the music.",
+    ["pause_music"] = "Pauses the music at its current position. resume_music() continues from there. Changing the same song's volume with music while paused keeps it paused.",
+    ["resume_music"] = "Continues the music paused with pause_music() from where it stopped.",
+    ["music_time"] = "Returns how many seconds into the current song it is (0 if there is no song). Use it to sync rhythm games or effects to the music.",
     ["width"] = "Returns the width and height of the game screen.",
     ["height"] = "Returns the height of the game screen.",
     ["time"] = "Returns the seconds since the game started.",

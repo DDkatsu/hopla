@@ -718,11 +718,25 @@ static int l_model(lua_State *l) {
         m = &models[modelCount++].m;
     }
     Vector3 p = { num(l,2), num(l,3), num(l,4) };
-    float s = (float)luaL_optnumber(l, 5, 1);
+    // 5 番目: 数 (縦・横・奥行きとも同じ) か {横, 縦, 奥行き} (モデルの向きのまま伸ばしてから回す)
+    float sx = 1, sy = 1, sz = 1;
+    if (lua_istable(l, 5)) {
+        float *v[3] = { &sx, &sy, &sz }; const char *k[3] = { "x", "y", "z" };
+        for (int i = 0; i < 3; i++) {
+            lua_rawgeti(l, 5, i + 1);
+            if (lua_isnil(l, -1)) { lua_pop(l, 1); lua_getfield(l, 5, k[i]); }
+            if (!lua_isnil(l, -1)) {
+                if (!lua_isnumber(l, -1)) luaL_error(l, T("model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"));
+                *v[i] = (float)lua_tonumber(l, -1);
+            }
+            lua_pop(l, 1);
+        }
+    } else sx = sy = sz = (float)luaL_optnumber(l, 5, 1);
     float yaw = (float)luaL_optnumber(l, 6, 0) * DEG2RAD, pitch = (float)luaL_optnumber(l, 7, 0) * DEG2RAD, roll = (float)luaL_optnumber(l, 8, 0) * DEG2RAD;
     Color c = g_color(l, 9, WHITE);
-    // yaw は右回り (begin_3d と同じ向き)
-    m->transform = MatrixMultiply(MatrixMultiply(MatrixRotateZ(-roll), MatrixRotateX(pitch)), MatrixRotateY(-yaw));
+    // yaw は右回り (begin_3d と同じ向き)。大きさはモデルの向きのまま掛けてから回す (陰の向きは raylib が matNormal で直す)
+    m->transform = MatrixMultiply(MatrixScale(sx, sy, sz), MatrixMultiply(MatrixMultiply(MatrixRotateZ(-roll), MatrixRotateX(pitch)), MatrixRotateY(-yaw)));
+    float s = 1;
     if (useLit()) {
         Vector3 L = Vector3Normalize(LIGHT);
         Vector4 fc = ColorNormalize(fogColor);
