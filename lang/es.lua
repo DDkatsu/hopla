@@ -457,6 +457,11 @@ return {
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "En begin_3d, escribe light como la dirección de donde viene la luz, { x, y, z } (p. ej. light = { 1, 1, 0 })",
     ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "No se encuentra el archivo de fuente: %s (escríbelo como ruta desde la carpeta del juego, p. ej. \"fonts/title.ttf\")",
     ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "No se pudo leer la fuente: %s (comprueba que sea un archivo .ttf u .otf)",
+    ["フォント"] = "Fuente",
+    ["(ゲームのいつもの字)"] = "(fuente normal del juego)",
+    ["手で書いた項目が多すぎて、フォントを書きこめませんでした"] = "Hay demasiados campos escritos a mano; no se pudo escribir la fuente",
+    ["プロジェクトの fonts フォルダの .ttf・.otf から選べます (ゲームの text の 7 番目と同じ)"] = "Elige entre los .ttf / .otf de la carpeta fonts del proyecto (igual que el 7.º valor de text en el juego)",
+    ["プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"] = "Crea una carpeta fonts en el proyecto y pon ahí archivos .ttf / .otf para elegirlos aquí",
   },
   help = {
     start = [==[
@@ -911,7 +916,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Puede que tu ordenador no tenga una fuente para ese idioma. Pon una fuente llamada font.ttf en la carpeta del proyecto y el juego la usará para el texto
 ## Las fuentes de píxeles se ven borrosas / quiero otra fuente para los títulos
 - Si font.ttf es una fuente de píxeles, escribe font_pixel = 32 (la altura de una letra en puntos) en project.lua. Con tamaños 32, 64, 96… (sus múltiplos) se amplía nítida, sin desenfoque. Las letras que la fuente no tiene (como el japonés) se dibujan suaves
-- Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, escribe font = "fonts/Tile.ttf" en el archivo de la escena
+- Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, elígela en el campo "Fuente" del inspector (en el archivo de la escena queda font = "fonts/Tile.ttf")
 - Si fonts/Tile.ttf también es de píxeles, escríbelo por archivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## El editor es demasiado pequeño o grande
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"

@@ -451,7 +451,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Puede que tu ordenador no tenga una fuente para ese idioma. Pon una fuente llamada font.ttf en la carpeta del proyecto y el juego la usará para el texto
 ## Las fuentes de píxeles se ven borrosas / quiero otra fuente para los títulos
 - Si font.ttf es una fuente de píxeles, escribe font_pixel = 32 (la altura de una letra en puntos) en project.lua. Con tamaños 32, 64, 96… (sus múltiplos) se amplía nítida, sin desenfoque. Las letras que la fuente no tiene (como el japonés) se dibujan suaves
-- Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, escribe font = "fonts/Tile.ttf" en el archivo de la escena
+- Pon otras fuentes en una carpeta como fonts y pásalas en 7.º lugar a text, como "fonts/Tile.ttf". Para los objetos de texto de una escena, elígela en el campo "Fuente" del inspector (en el archivo de la escena queda font = "fonts/Tile.ttf")
 - Si fonts/Tile.ttf también es de píxeles, escríbelo por archivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## El editor es demasiado pequeño o grande
 - Cambia "Tamaño de la interfaz" y "Tamaño del texto" en "Opciones"

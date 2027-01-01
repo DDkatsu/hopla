@@ -451,7 +451,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Vielleicht hat dein Computer keine Schrift für diese Sprache. Lege eine Schrift mit dem Namen font.ttf in den Projektordner, dann nutzt das Spiel sie für Text
 ## Pixelschriften sind verschwommen / Titel sollen eine andere Schrift haben
 - Ist font.ttf eine Pixelschrift, schreibe font_pixel = 32 (die Höhe eines Buchstabens in Punkten) in project.lua. Bei Größen 32, 64, 96… (Vielfachen) wird scharf ohne Verwischen vergrößert. Zeichen, die der Schrift fehlen (z. B. Japanisch), werden glatt gezeichnet
-- Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene schreibe font = "fonts/Tile.ttf" in die Szenendatei
+- Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene wähle sie im Feld „Schrift“ des Inspektors (in der Szenendatei steht dann font = "fonts/Tile.ttf")
 - Ist fonts/Tile.ttf auch eine Pixelschrift, schreibe es pro Datei: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"

@@ -457,6 +457,11 @@ return {
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "Em begin_3d, escreva light como a direção de onde vem a luz, { x, y, z } (ex.: light = { 1, 1, 0 })",
     ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "Arquivo de fonte não encontrado: %s (escreva o caminho a partir da pasta do jogo, ex.: \"fonts/title.ttf\")",
     ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "Não foi possível ler a fonte: %s (confira se é um arquivo .ttf ou .otf)",
+    ["フォント"] = "Fonte",
+    ["(ゲームのいつもの字)"] = "(fonte padrão do jogo)",
+    ["手で書いた項目が多すぎて、フォントを書きこめませんでした"] = "Há campos escritos à mão demais; não foi possível gravar a fonte",
+    ["プロジェクトの fonts フォルダの .ttf・.otf から選べます (ゲームの text の 7 番目と同じ)"] = "Escolha entre os .ttf / .otf da pasta fonts do projeto (igual ao 7º valor de text no jogo)",
+    ["プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"] = "Crie uma pasta fonts no projeto e coloque arquivos .ttf / .otf nela para escolhê-los aqui",
   },
   help = {
     start = [==[
@@ -911,7 +916,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Talvez o seu computador não tenha uma fonte para esse idioma. Coloque uma fonte chamada font.ttf na pasta do projeto e o jogo vai usá-la no texto
 ## Fontes de pixel ficam borradas / quero outra fonte para os títulos
 - Se font.ttf for uma fonte de pixel, escreva font_pixel = 32 (a altura de uma letra em pontos) no project.lua. Nos tamanhos 32, 64, 96… (seus múltiplos) ela é ampliada nítida, sem borrar. Letras que a fonte não tem (como japonês) são desenhadas suaves
-- Coloque outras fontes numa pasta como fonts e passe-as em 7.º para text, como "fonts/Tile.ttf". Para objetos de texto de uma cena, escreva font = "fonts/Tile.ttf" no arquivo da cena
+- Coloque outras fontes numa pasta como fonts e passe-as em 7.º para text, como "fonts/Tile.ttf". Para objetos de texto de uma cena, escolha-a no campo "Fonte" do inspetor (o arquivo da cena recebe font = "fonts/Tile.ttf")
 - Se fonts/Tile.ttf também for de pixel, escreva por arquivo: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## O editor está pequeno ou grande demais
 - Mude "Tamanho da interface" e "Tamanho do texto" em "Opções"

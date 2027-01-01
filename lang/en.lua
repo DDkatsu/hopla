@@ -457,6 +457,11 @@ return {
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "In begin_3d, write light as the direction the light comes from, { x, y, z } (e.g. light = { 1, 1, 0 })",
     ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "Font file not found: %s (write it as a path from the game folder, e.g. \"fonts/title.ttf\")",
     ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "Could not read the font: %s (check that it is a .ttf or .otf file)",
+    ["フォント"] = "Font",
+    ["(ゲームのいつもの字)"] = "(game default font)",
+    ["手で書いた項目が多すぎて、フォントを書きこめませんでした"] = "Too many hand-written fields; could not write the font",
+    ["プロジェクトの fonts フォルダの .ttf・.otf から選べます (ゲームの text の 7 番目と同じ)"] = "Choose from the .ttf / .otf files in the project's fonts folder (same as the 7th value of text in the game)",
+    ["プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"] = "Make a fonts folder in the project and put .ttf / .otf files in it to choose them here",
   },
   help = {
     start = [==[
@@ -911,7 +916,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Your computer may not have a font for that language. Put a font named font.ttf in the project folder and the game will use it for text
 ## Pixel fonts look blurry / I want a different font for titles
 - If font.ttf is a pixel font, write font_pixel = 32 (the height of one letter in dots) in project.lua. Sizes of 32, 64, 96… (its multiples) are scaled up sharply with no blur. Letters the font lacks (such as Japanese) are drawn smooth
-- Put other fonts in a folder such as fonts and pass them 7th to text, like "fonts/Tile.ttf". For text objects in a scene, write font = "fonts/Tile.ttf" in the scene file
+- Put other fonts in a folder such as fonts and pass them 7th to text, like "fonts/Tile.ttf". For text objects in a scene, pick it in the inspector's "Font" field (the scene file gets font = "fonts/Tile.ttf")
 - If fonts/Tile.ttf is a pixel font too, write it per file: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"

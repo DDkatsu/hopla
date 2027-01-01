@@ -143,6 +143,7 @@ static bool dirty = false;
 static char **sceneList = NULL; static int sceneCount = 0;
 static char **imageList = NULL; static int imageCount = 0;
 static char **soundList = NULL; static int soundCount = 0;
+static char **fontList = NULL; static int fontCount = 0;   // fonts/ の .ttf・.otf (文字の物のフォント欄)
 static char **scriptList = NULL; static int scriptCount = 0;
 
 // 画像キャッシュ
@@ -229,6 +230,7 @@ static void scanAssets(void) {
     scanFolder("images", ".png;.jpg;.jpeg;.bmp", &imageList, &imageCount, false);
     scanFolder("sounds", ".wav;.ogg;.mp3", &soundList, &soundCount, false);
     scanFolder("scripts", ".lua", &scriptList, &scriptCount, false);
+    scanFolder("fonts", ".ttf;.otf", &fontList, &fontCount, false);
 }
 
 // 小さな絵 (ドット絵) は、ゲームと同じく拡大してもぼやけないように。大きな写真は縮めた時にきれいなように
@@ -591,6 +593,20 @@ static void objFont(const Obj *o, int on) {
         if (idx >= 0) { font_use(idx); return; }
     }
     font_use_game(1);
+}
+// 文字の物の font = "..." を書きかえる (rel が空なら消す)。入りきらない時は false
+static bool setObjFont(Obj *o, const char *rel) {
+    char buf[sizeof o->extra]; int n = 0;
+    const char *p = strstr(o->extra, ", font = \"");
+    if (p) {
+        const char *q = strchr(p + 11, '"');
+        if (!q) return false;
+        n = snprintf(buf, sizeof buf, "%.*s%s", (int)(p - o->extra), o->extra, q + 1);
+    } else n = snprintf(buf, sizeof buf, "%s", o->extra);
+    if (rel[0]) n += snprintf(buf + n, n < (int)sizeof buf ? sizeof buf - n : 0, ", font = \"%s\"", rel);
+    if (n >= (int)sizeof buf) return false;
+    memcpy(o->extra, buf, n + 1);
+    return true;
 }
 static Rectangle objSrc(const Obj *o, const Texture2D *t) {
     Rectangle src = { 0, 0, (float)t->width, (float)t->height };
@@ -2942,6 +2958,33 @@ static void drawInspectorBody(Rectangle P, float *yp) {
             }
             tip(fit, T("クリックや当たりの範囲 (幅・高さ) を、今の文字の大きさに戻します"));
             y += 40;
+        }
+        {   // フォント: fonts/ の .ttf・.otf から選ぶ (ゲームの text の 7 番目と同じ。シーンには font = "fonts/xx.ttf" と書く)
+            char cur[512] = ""; const char *p = strstr(o->extra, ", font = \"");
+            if (p) { int n = 0; p += 10; while (*p && *p != '"' && n < (int)sizeof cur - 1) cur[n++] = *p++; cur[n] = 0; }
+            const char *items[257]; int n = 0;
+            items[n++] = T("(ゲームのいつもの字)");
+            for (int i = 0; i < fontCount && n < 257; i++) items[n++] = fontList[i];
+            fieldLabel(T("フォント"), x, y);
+            Rectangle fr = { fx, y, fw, 34 };
+            int ch;
+            if (dropdown(ID(54), fr, cur[0] ? cur : items[0], items, n, &ch) && ch >= 0 && ch < n) {
+                const char *rel = ch == 0 ? "" : items[ch];
+                if (strcmp(rel, cur) != 0) {
+                    // 今の w・h が前のフォントの文字の大きさのまま (手で広げていない) なら、新しいフォントで合わせ直す
+                    objFont(o, 1);
+                    Vector2 m = font_measure(o->text[0] ? o->text : " ", o->size);
+                    objFont(o, 0);
+                    bool fitted = fabsf(o->w - roundf(m.x)) < 1.5f && fabsf(o->h - roundf(m.y)) < 1.5f;
+                    Obj keep = *o;
+                    checkpoint();
+                    if (setObjFont(o, rel)) { if (fitted) o->fitHash = 0; }
+                    else { *o = keep; setStatus(T("手で書いた項目が多すぎて、フォントを書きこめませんでした")); }
+                }
+            }
+            tip(fr, fontCount ? T("プロジェクトの fonts フォルダの .ttf・.otf から選べます (ゲームの text の 7 番目と同じ)")
+                              : T("プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"));
+            y += 44;
         }
     }
     if (o->type == OT_IMAGE) {

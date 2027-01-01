@@ -451,7 +451,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Your computer may not have a font for that language. Put a font named font.ttf in the project folder and the game will use it for text
 ## Pixel fonts look blurry / I want a different font for titles
 - If font.ttf is a pixel font, write font_pixel = 32 (the height of one letter in dots) in project.lua. Sizes of 32, 64, 96… (its multiples) are scaled up sharply with no blur. Letters the font lacks (such as Japanese) are drawn smooth
-- Put other fonts in a folder such as fonts and pass them 7th to text, like "fonts/Tile.ttf". For text objects in a scene, write font = "fonts/Tile.ttf" in the scene file
+- Put other fonts in a folder such as fonts and pass them 7th to text, like "fonts/Tile.ttf". For text objects in a scene, pick it in the inspector's "Font" field (the scene file gets font = "fonts/Tile.ttf")
 - If fonts/Tile.ttf is a pixel font too, write it per file: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## The editor is too small or too large
 - Change "Interface size" and "Text size" in "Options"

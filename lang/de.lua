@@ -457,6 +457,11 @@ return {
     ["begin_3d の light には 光が来る向きを { x, y, z } で書きます (例: light = { 1, 1, 0 })"] = "In begin_3d wird light als Richtung geschrieben, aus der das Licht kommt: { x, y, z } (z. B. light = { 1, 1, 0 })",
     ["フォントのファイルが見つかりません: %s (ゲームのフォルダからの場所で書きます。例: \"fonts/title.ttf\")"] = "Schriftdatei nicht gefunden: %s (als Pfad ab dem Spielordner schreiben, z. B. \"fonts/title.ttf\")",
     ["フォントを読めませんでした: %s (.ttf か .otf のファイルか確かめてください)"] = "Schrift konnte nicht gelesen werden: %s (prüfe, ob es eine .ttf- oder .otf-Datei ist)",
+    ["フォント"] = "Schrift",
+    ["(ゲームのいつもの字)"] = "(normale Schrift des Spiels)",
+    ["手で書いた項目が多すぎて、フォントを書きこめませんでした"] = "Zu viele handgeschriebene Felder; die Schrift konnte nicht eingetragen werden",
+    ["プロジェクトの fonts フォルダの .ttf・.otf から選べます (ゲームの text の 7 番目と同じ)"] = "Wähle aus den .ttf-/.otf-Dateien im Ordner fonts des Projekts (wie der 7. Wert von text im Spiel)",
+    ["プロジェクトに fonts フォルダを作って .ttf・.otf を入れると、ここで選べます"] = "Lege im Projekt einen Ordner fonts an und lege .ttf-/.otf-Dateien hinein, um sie hier zu wählen",
   },
   help = {
     start = [==[
@@ -911,7 +916,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Vielleicht hat dein Computer keine Schrift für diese Sprache. Lege eine Schrift mit dem Namen font.ttf in den Projektordner, dann nutzt das Spiel sie für Text
 ## Pixelschriften sind verschwommen / Titel sollen eine andere Schrift haben
 - Ist font.ttf eine Pixelschrift, schreibe font_pixel = 32 (die Höhe eines Buchstabens in Punkten) in project.lua. Bei Größen 32, 64, 96… (Vielfachen) wird scharf ohne Verwischen vergrößert. Zeichen, die der Schrift fehlen (z. B. Japanisch), werden glatt gezeichnet
-- Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene schreibe font = "fonts/Tile.ttf" in die Szenendatei
+- Lege andere Schriften in einen Ordner wie fonts und gib sie text als 7. Wert, z. B. "fonts/Tile.ttf". Für Textobjekte einer Szene wähle sie im Feld „Schrift“ des Inspektors (in der Szenendatei steht dann font = "fonts/Tile.ttf")
 - Ist fonts/Tile.ttf auch eine Pixelschrift, schreibe es pro Datei: font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## Der Editor ist zu klein oder zu groß
 - Ändere in "Optionen" die "Oberflächengröße" und die "Textgröße"

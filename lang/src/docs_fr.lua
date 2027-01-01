@@ -451,7 +451,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Votre ordinateur n'a peut-être pas de police pour cette langue. Placez une police nommée font.ttf dans le dossier du projet et le jeu l'utilisera pour le texte
 ## Les polices pixel sont floues / je veux une autre police pour les titres
 - Si font.ttf est une police pixel, écrivez font_pixel = 32 (la hauteur d'une lettre en points) dans project.lua. Aux tailles 32, 64, 96… (ses multiples), elle est agrandie nette, sans flou. Les lettres absentes de la police (comme le japonais) sont dessinées lisses
-- Mettez les autres polices dans un dossier comme fonts et passez-les en 7e à text, comme "fonts/Tile.ttf". Pour les objets texte d'une scène, écrivez font = "fonts/Tile.ttf" dans le fichier de la scène
+- Mettez les autres polices dans un dossier comme fonts et passez-les en 7e à text, comme "fonts/Tile.ttf". Pour les objets texte d'une scène, choisissez-la dans le champ « Police » de l'inspecteur (le fichier de la scène reçoit font = "fonts/Tile.ttf")
 - Si fonts/Tile.ttf est aussi une police pixel, écrivez-le par fichier : font_pixel = { ["font.ttf"] = 32, ["fonts/Tile.ttf"] = 16 }
 ## L'éditeur est trop petit ou trop grand
 - Modifiez « Taille de l'interface » et « Taille du texte » dans « Options »
