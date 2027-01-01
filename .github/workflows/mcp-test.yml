@@ -6,12 +6,13 @@ name: mcp-test
 # tests/errhelp_test.py は、よくあるエラーを起こして、エラー解説の見出しが合っているか確かめる。
 # tests/bom_test.py は、BOM 付き・CRLF の Lua ファイル (メモ帳の「UTF-8 (BOM 付き)」) でも動くか確かめる。
 # tests/shake3d_test.py は、3D を描くゲームで shake を重ねても draw_ui がずれないか確かめる。
+# tests/lang_test.py は、tr と言語の切りかえが動くか、tools/game_lang.py は見本ゲームの訳に抜けがないか確かめる。
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["src/**", "tests/**", "build.sh", ".github/workflows/mcp-test.yml"]
+    paths: ["src/**", "tests/**", "games/**", "tools/game_lang.py", "build.sh", ".github/workflows/mcp-test.yml"]
   pull_request:
-    paths: ["src/**", "tests/**", "build.sh", ".github/workflows/mcp-test.yml"]
+    paths: ["src/**", "tests/**", "games/**", "tools/game_lang.py", "build.sh", ".github/workflows/mcp-test.yml"]
   workflow_dispatch:
 
 jobs:
@@ -35,6 +36,10 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/bom_test.py build/linux/hopla
       - name: 3D と揺れで draw_ui がずれないかのテスト
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/shake3d_test.py build/linux/hopla
+      - name: 言語 (tr・言語の切りかえ) のテスト
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/lang_test.py build/linux/hopla
+      - name: 見本ゲームの訳の抜けを調べる
+        run: for g in games/*/; do python3 tools/game_lang.py "$g" || exit 1; done
       - name: Windows 版をビルド
         run: ./build.sh windows
       - uses: actions/upload-artifact@v4

@@ -449,6 +449,11 @@ return {
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Note: in %s, \"%s\" is never called. Did you mean \"%s\"?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Note: %s seems to be saved in an encoding other than UTF-8 (such as Shift-JIS), so non-English letters show as \"?\". In Notepad, use \"Save As\" and set Encoding to \"UTF-8\".",
     ["ループが終わらず、ゲームが止まっています"] = "The loop never ends, so the game is frozen",
+    ["言語のファイル lang/%s.lua が読めません: %s"] = "Cannot read the language file lang/%s.lua: %s",
+    ["language_name には言語の名前 (例: \"en\") を渡します"] = "Pass a language code to language_name (example: \"en\")",
+    ["set_language には言語の名前を渡します (例: set_language(\"en\"))"] = "Pass a language code to set_language (example: set_language(\"en\"))",
+    ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "There is no translation for \"%s\". Make lang/%s.lua in the game folder (languages now: %s)",
+    ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua has no translation for \"%s\"",
   },
   help = {
     start = [==[
@@ -699,6 +704,14 @@ Saved data stays after the game is closed. It goes to "Documents/Hopla/saves/<ga
 > if score > best then save("best", score) end
 > delete_save()                             -- delete everything
 ! You can save numbers, text, true/false and tables.
+## Languages (play in other languages)
+Make lang/en.lua (and so on) in the game folder and list "original = translation". Wrap text in tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score goes into {1}
+> if language_button(20, 20) then return end  -- click for the next language
+! The game starts in the OS language, else English, else the original language. The choice is saved. Text objects are translated without tr.
 ]==],
     physics = [==[
 # 2D physics
@@ -924,6 +937,11 @@ Create a lang folder next to hopla.exe and put a language file (for example en.l
     ["save"] = "Saves a value. It stays after the game is closed. You can save numbers, text, true/false and tables. Saves go to Documents/Hopla/saves.",
     ["load_save"] = "Reads a saved value. Returns default if nothing has been saved yet.",
     ["delete_save"] = "Deletes a saved value. Leave out the name to delete everything. has_save returns true if the value is saved.",
+    ["tr"] = "Returns the text in the current language. If lang/<code>.lua has no translation, the original text is used (the gap is logged once). {1} {2} are filled with the extra values.",
+    ["language"] = "Returns the current game language (\"ja\", \"en\", ...). set_language switches it (saved), next_language goes to the next one.",
+    ["languages"] = "Returns the list of languages you can choose (the original language and the ones in lang/). language_name returns a name like \"English\".",
+    ["language_button"] = "Draws a button that switches language. When clicked it goes to the next language and returns true, so do nothing else with that click.",
+    ["system_language"] = "Returns the language of the OS (browser, phone), like \"ja\" or \"en-US\". Usually use language instead.",
     ["start"] = "Called once when the scene starts. Use it to set the starting position and values.",
     ["update"] = "Called every frame (about 60 times a second). dt is the seconds since the last frame. Write movement here.",
     ["draw"] = "Called every frame after objects are drawn. Use it to draw your own pictures or text, like a score.",

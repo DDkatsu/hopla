@@ -247,6 +247,14 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 > if score > best then save("best", score) end
 > delete_save()                             -- 全部删除
 ! 能保存的是 数字・文字・true/false・表。
+## 语言 (用外语也能玩)
+在游戏文件夹里建 lang/en.lua 等文件，写上「原文 = 译文」。文字用 tr 包起来。
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- {1} 处放入 score
+> if language_button(20, 20) then return end  -- 按下切换到下一种语言
+! 开始时用系统语言，没有就用英语，再没有就用原文的语言。选择的语言会保存。文字对象不写 tr 也会翻译。
 ]==],
     physics = [==[
 # 2D 物理
@@ -472,6 +480,11 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     ["save"] = "保存值。关掉游戏也会保留。能保存数字・文字・true/false・表。保存在 文档/Hopla/saves。",
     ["load_save"] = "读取保存的值。还没保存时返回 default。",
     ["delete_save"] = "删除保存的值。省略名字就全部删除。has_save 在已保存时返回 true。",
+    ["tr"] = "把文字翻译成当前语言后返回。lang/<语言>.lua 里没有译文时返回原文（缺少的会在日志里提示一次）。{1} {2} 处放入后面的值。",
+    ["language"] = "返回当前游戏语言（\"ja\" \"en\" 等）。set_language 切换（会保存），next_language 切到下一种。",
+    ["languages"] = "返回可选语言的列表（原文语言和 lang/ 里的语言）。language_name 返回 \"English\" 这样的名字。",
+    ["language_button"] = "画一个切换语言的按钮。按下后切到下一种语言并返回 true，这次点击就不要再做别的操作。",
+    ["system_language"] = "返回系统（浏览器、手机）的显示语言（\"ja\" \"en-US\" 等）。一般用 language。",
     ["start"] = "场景开始时调用一次。用来设定初始位置和数值。",
     ["update"] = "每帧调用（约每秒 60 次）。dt 是距上一帧的秒数。动作写在这里。",
     ["draw"] = "每帧在绘制对象之后调用。想自己画图或写字（比如分数）时使用。",

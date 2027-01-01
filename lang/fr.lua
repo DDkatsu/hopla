@@ -449,6 +449,11 @@ return {
     ["注意: %s の「%s」は呼ばれません。「%s」のことですか?"] = "Attention : dans %s, « %s » n'est jamais appelée. Vouliez-vous dire « %s » ?",
     ["注意: %s は UTF-8 でない文字コード (Shift-JIS など) で保存されているようです。日本語の文字が「?」に化けます。メモ帳なら「名前を付けて保存」で文字コードを「UTF-8」にして保存し直してください"] = "Attention : %s semble enregistré dans un encodage autre que UTF-8 (ANSI, Shift-JIS…), donc les lettres accentuées s'affichent en « ? ». Dans le Bloc-notes, utilisez « Enregistrer sous » et choisissez l'encodage « UTF-8 ».",
     ["ループが終わらず、ゲームが止まっています"] = "La boucle ne se termine jamais, le jeu est donc figé",
+    ["言語のファイル lang/%s.lua が読めません: %s"] = "Impossible de lire le fichier de langue lang/%s.lua : %s",
+    ["language_name には言語の名前 (例: \"en\") を渡します"] = "Passez un code de langue à language_name (exemple : \"en\")",
+    ["set_language には言語の名前を渡します (例: set_language(\"en\"))"] = "Passez un code de langue à set_language (exemple : set_language(\"en\"))",
+    ["言語「%s」の訳がありません。ゲームのフォルダに lang/%s.lua を作ってください (今ある言語: %s)"] = "Aucune traduction pour « %s ». Créez lang/%s.lua dans le dossier du jeu (langues actuelles : %s)",
+    ["lang/%s.lua に「%s」の訳がありません"] = "lang/%s.lua n'a pas de traduction pour « %s »",
   },
   help = {
     start = [==[
@@ -699,6 +704,14 @@ Les données restent après la fermeture du jeu. Elles vont dans « Documents/Ho
 > if score > best then save("best", score) end
 > delete_save()                             -- tout effacer
 ! On peut sauvegarder des nombres, du texte, true/false et des tables.
+## Langues (jouer dans d'autres langues)
+Créez lang/en.lua (etc.) dans le dossier du jeu et écrivez « original = traduction ». Entourez le texte avec tr.
+> -- lang/en.lua
+> return { ["はじめる"] = "Start", ["スコア {1}"] = "Score {1}" }
+> text(tr("はじめる"), 100, 100, 32)
+> text(tr("スコア {1}", score), 10, 10, 24)   -- score va dans {1}
+> if language_button(20, 20) then return end  -- un clic : langue suivante
+! Le jeu démarre dans la langue du système, sinon en anglais, sinon dans la langue d'origine. Le choix est sauvegardé. Les objets texte sont traduits sans tr.
 ]==],
     physics = [==[
 # Physique 2D
@@ -924,6 +937,11 @@ Créez un dossier lang à côté de hopla.exe et placez-y un fichier de langue (
     ["save"] = "Sauvegarde une valeur. Elle reste après la fermeture du jeu. On peut sauvegarder nombres, texte, true/false et tables. Les données vont dans Documents/Hopla/saves.",
     ["load_save"] = "Lit une valeur sauvegardée. Renvoie default si rien n'a encore été sauvegardé.",
     ["delete_save"] = "Efface une valeur sauvegardée. Sans nom, tout est effacé. has_save renvoie true si la valeur est sauvegardée.",
+    ["tr"] = "Renvoie le texte dans la langue actuelle. Sans traduction dans lang/<code>.lua, le texte d'origine est gardé (le manque est noté une fois dans le journal). {1} {2} reçoivent les valeurs suivantes.",
+    ["language"] = "Renvoie la langue actuelle du jeu (\"ja\", \"en\"...). set_language la change (sauvegardée), next_language passe à la suivante.",
+    ["languages"] = "Renvoie la liste des langues disponibles (la langue d'origine et celles de lang/). language_name renvoie un nom comme \"English\".",
+    ["language_button"] = "Dessine un bouton qui change de langue. Au clic, il passe à la langue suivante et renvoie true : n'utilisez pas ce clic pour autre chose.",
+    ["system_language"] = "Renvoie la langue du système (navigateur, téléphone), comme \"ja\" ou \"en-US\". En général, utilisez language.",
     ["start"] = "Appelée une fois au début de la scène. Sert à fixer la position et les valeurs de départ.",
     ["update"] = "Appelée à chaque image (environ 60 fois par seconde). dt = secondes depuis l'image précédente. Écrivez le mouvement ici.",
     ["draw"] = "Appelée à chaque image après le dessin des objets. Sert à dessiner vos propres formes ou textes, comme le score.",
