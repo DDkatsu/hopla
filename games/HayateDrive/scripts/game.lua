@@ -328,7 +328,18 @@ local function dashboard()
   ellipse(W / 2, 760, 820, 240, "#26262E")
   ellipse(W / 2, 770, 800, 222, "#30303A")
   rect(0, 640, W, 80, "#30303A")
-  ellipse_line(W / 2, 772, 790, 214, "#44444F", 3)   -- ダッシュボードのふちの縫い目
+  -- 奥へ向かって 2px ずつ段になった陰 (のっぺりしないように)
+  local steps = { "#2C2C36", "#292932", "#26262E" }
+  for k, c in ipairs(steps) do ellipse(W / 2, 770 + k * 16, 800 - k * 10, 222 - k * 16, c) end
+  -- 上のふち: 明るい線と、そのすぐ下の暗い線で角を立てる
+  ellipse_line(W / 2, 760, 820, 240, "#4A4658", 2)
+  ellipse_line(W / 2, 763, 816, 236, "#141218", 2)
+  -- 縫い目の点線
+  for k = 0, 90 do
+    local a = math.pi + k / 90 * math.pi
+    local px, py = W / 2 + math.cos(a) * 790, 774 + math.sin(a) * 212
+    if py < 720 and k % 2 == 0 then rect(px - 3, py - 1, 6, 2, "#56526A") end
+  end
   -- 速度計
   local kmh = math.floor(G.speed / MAX * 260)
   local cx, cy = 300, 640
@@ -445,18 +456,31 @@ function draw()
     local sl = 26
     polygon({ lx - 60 + sl, 104, lx + lw + 40 + sl, 104, lx + lw + 40, 210, lx - 60, 210 }, "#C0392B")
     polygon({ lx - 40 + sl, 112, lx + lw + 20 + sl, 112, lx + lw + 20, 202, lx - 40, 202 }, "#E8573A")
+    -- 帯の下に濃い赤の板をもう1枚 (厚み) と、上のふちの明るい線
+    polygon({ lx - 60 + sl + 8, 210, lx + lw + 40 + 8, 210, lx + lw + 40 + 2, 222, lx - 60 + 2, 222 }, "#7A1A14")
+    line(lx - 40 + sl, 113, lx + lw + 20 + sl, 113, "#FF9A70", 3)
+    -- 速さの線: 帯の左右のはしから出る、先細りの3本 (長さをそろえて流れる)
     for k = 0, 2 do
-      local yy = 128 + k * 24
-      local ox = (time() * 600 + k * 170) % 260
-      rect(lx - 200 - ox, yy, 120, 6, "#FFD54F"); rect(lx + lw + 80 + ox, yy, 120, 6, "#FFD54F")
+      local yy = 132 + k * 26
+      local ox = (time() * 500 + k * 90) % 180
+      local L = 150 - ox * 0.5
+      local ax = lx - 60 + sl * (1 - (yy - 104) / 106) - 12 - ox
+      polygon({ ax, yy - 3, ax, yy + 3, ax - L, yy }, "#FFD54F")
+      local bx = lx + lw + 40 + sl * (1 - (yy - 104) / 106) + 12 + ox
+      polygon({ bx, yy - 3, bx, yy + 3, bx + L, yy }, "#FFD54F")
     end
     text("ハヤテドライブ", W / 2 - lw / 2 + 6, 102, 110, "#5A1410")
     ctext("ハヤテドライブ", 96, 110, "#FFE45C", "#7A1A10")
     -- 説明の 2 行は うす暗い板の上に (2 行目が奥の車に重なって読みにくかった)
-    local bw = math.max(text_width("運転席から見る、ゆうやけ海岸線の3周レース", 30), text_width("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 24)) + 56
-    rect(W / 2 - bw / 2, 218, bw, 94, { 20, 16, 34, 170 })
-    ctext("運転席から見る、ゆうやけ海岸線の3周レース", 228, 30, "white")
-    ctext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 272, 24, "#F0E6FF")
+    -- 説明の 2 行は板を置かず、太めの暗いふちで背景の上に直接
+    local function otext(s, y, size, col)
+      local x = W / 2 - text_width(s, size) / 2
+      for dx = -2, 2, 2 do for dy = -2, 2, 2 do if dx ~= 0 or dy ~= 0 then text(s, x + dx, y + dy, size, "#1A1030") end end end
+      text(s, x + 1, y + 3, size, "#1A1030")
+      text(s, x, y, size, col)
+    end
+    otext("運転席から見る、ゆうやけ海岸線の3周レース", 236, 30, "white")
+    otext("8台中いちばん後ろからスタート。全員ぬいて1位をめざそう", 280, 24, "#FFE6C8")
     -- 下の帯: 道の絵が終わる所を夕焼け色のふちでしめて、操作の説明をまとめる
     for i = 0, 7 do rect(0, 572 + i * 3, W, 3, { 20, 16, 34, 30 + i * 28 }) end
     rect(0, 596, W, H - 596, "#141022")
@@ -466,21 +490,47 @@ function draw()
     ctext("↑ / Z / A アクセル   ↓ / X / B ブレーキ   ← → ハンドル   P 一時停止", 660, 20, "#D8D8EC")
     local s = "ベストラップ " .. fmt(G.best_lap) .. "    ベストタイム " .. fmt(G.best_total)
     ctext(s, 688, 20, "#FFD9A0")
-    text("ver 1.1", W - text_width("ver 1.1", 18) - 16, H - 18 - 12, 18, "#9A90B8")   -- このゲームの版 (project.lua の version と同じにする)
+    text("ver 1.2", W - text_width("ver 1.2", 18) - 16, H - 18 - 12, 18, "#9A90B8")   -- このゲームの版 (project.lua の version と同じにする)
     return
   end
   dashboard()
+  -- スタートの信号: 3, 2, 1 で赤が1つずつともり、GO! で3つとも緑に
+  local lit, green = 0, false
+  if G.state == "count" then lit = 4 - math.ceil(G.count) end
+  if G.go_t then lit, green = 3, true end
+  if lit > 0 then
+    local W = width()
+    local bx, by = W / 2 - 96, 104
+    rect(W / 2 - 4, 88, 8, 18, "#14141C")
+    rect(bx + 4, by + 4, 192, 64, "#00000060")
+    rect(bx, by, 192, 64, "#1A1A22"); rect_line(bx, by, 192, 64, "#44444F", 2)
+    for k = 1, 3 do
+      local cx, cy = bx + 36 + (k - 1) * 60, by + 32
+      local on = k <= lit
+      local col = on and (green and "#5CFF7A" or "#FF3B30") or "#3A1A1E"
+      circle(cx, cy, 22, "#0C0C10")
+      if on then set_alpha(0.3); circle(cx, cy, 21, col); set_alpha(1) end
+      circle(cx, cy, 18, col)
+      if on then set_alpha(0.5); circle(cx - 6, cy - 6, 6, "white"); set_alpha(1) end
+    end
+  end
   if G.state == "count" then
     local n = math.ceil(G.count)
     if n >= 1 and n <= 3 then
       local f = G.count - math.floor(G.count)
-      local size = 120 + f * 80
-      ctext(tostring(n), 200 - size / 2, size, "#FFFFFF", "#E53935")
+      -- 出た瞬間に 1.3 倍から 1.0 倍へ。黒い太ぶちと、下にずらした濃い赤の影
+      local pop = 1 + math.max(0, f - 0.75) * 1.2
+      local size = math.floor(170 * pop)
+      local s = tostring(n)
+      local x, y = width() / 2 - text_width(s, size) / 2, 250 - size / 2
+      text(s, x + 2, y + 8, size, "#5A0E0A")
+      for dx = -4, 4, 2 do for dy = -4, 4, 2 do if dx * dx + dy * dy >= 8 then text(s, x + dx, y + dy, size, "#120A0A") end end end
+      text(s, x, y, size, "#FFFFFF", "#E53935")
     end
   end
   if G.go_t then
     set_alpha(math.min(1, G.go_t * 2))
-    ctext("GO!", 120, 170, "#FFE45C", "#E53935")
+    ctext("GO!", 185, 150, "#FFE45C", "#E53935")
     set_alpha(1)
   end
   if G.msg and G.msg_t > 0 and G.state == "race" then ctext(G.msg, 150, 44, "white", "#1E3A8A") end

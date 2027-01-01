@@ -114,8 +114,8 @@ end
 M.colors = {
   fog = { 236, 150, 120 },
   -- 夕方の色: 芝は少し暗く黄みに、道は紫寄りに、縁石の白は夕日の色を帯びる
-  light = { road = { 103, 93, 110 }, grass = { 93, 135, 72 }, rumble = { 244, 230, 220 }, lane = { 240, 226, 214 } },
-  dark  = { road = { 94, 85, 102 },  grass = { 79, 122, 69 },  rumble = { 208, 70, 74 } },
+  light = { road = { 106, 96, 113 }, grass = { 93, 135, 72 }, rumble = { 244, 230, 220 }, lane = { 240, 226, 214 }, edge = { 236, 222, 210 }, track = { 96, 86, 104 }, verge = { 200, 168, 118 } },
+  dark  = { road = { 92, 83, 100 },  grass = { 79, 122, 69 },  rumble = { 208, 70, 74 }, edge = { 236, 222, 210 }, track = { 84, 75, 92 }, verge = { 184, 150, 104 } },
 }
 
 -- 道と道ばたの物、CPU の車を描く。
@@ -146,7 +146,10 @@ function M.draw(pos, px, cars)
       local road = mix(pal.road, C.fog, fog)
       local rumble = mix(pal.rumble, C.fog, fog)
       local lane = pal.lane and mix(pal.lane, C.fog, fog)
-      if seg.start then road = seg.index % 2 == 0 and { 30, 30, 30 } or { 240, 240, 240 }; lane = nil end
+      local edge = mix(pal.edge, C.fog, fog)
+      local verge = mix(pal.verge, C.fog, fog)      -- 道のふちの白い線 (縁石の内側)
+      local track = mix(pal.track, C.fog, fog)    -- 車が通って少し黒ずんだ2本のわだち
+      if seg.start then road = seg.index % 2 == 0 and { 30, 30, 30 } or { 240, 240, 240 }; lane = nil; track = nil end
       local y1, y2 = math.min(p1.sy, maxy), p2.sy
       rect(0, y2, W, y1 - y2 + 1, grass)
       local h = p1.sy - p2.sy
@@ -156,8 +159,21 @@ function M.draw(pos, px, cars)
         local cx = p1.sx + (p2.sx - p1.sx) * t
         local w = p1.sw + (p2.sw - p1.sw) * t
         local rh = math.min(M.ROW, y1 - r) + 1
+        rect(cx - w * 1.34, r, w * 2.68, rh, verge)   -- 縁石の外の砂の路肩 (海ぞいの道)
         rect(cx - w * 1.12, r, w * 2.24, rh, rumble)
         rect(cx - w, r, w * 2, rh, road)
+        if track then
+          -- 3つの車線それぞれに、タイヤの通る2本のうすいわだち
+          local tw = w / 14
+          for k = -1, 1 do
+            local lc = cx + k * w * 2 / 3
+            rect(lc - w / 7 - tw / 2, r, tw, rh, track)
+            rect(lc + w / 7 - tw / 2, r, tw, rh, track)
+          end
+        end
+        local ew = w / 40
+        rect(cx - w + ew, r, ew, rh, edge)
+        rect(cx + w - ew * 2, r, ew, rh, edge)
         if lane then
           local lw = w / 36
           rect(cx - w / 3 - lw / 2, r, lw, rh, lane)
@@ -183,7 +199,17 @@ function M.draw(pos, px, cars)
         local sc = sw / iw
         local sx = p.sx + p.scale * s.offset * M.ROAD_W * W / 2 - sw / 2
         local sy = p.sy - ih * sc
-        if sy < seg.clip and sw > 1 then image(s.src, sx, sy, sc, 0, col) end
+        if sy < seg.clip and sw > 1 then
+          image(s.src, sx, sy, sc, 0, col)
+          if s.src == "images/lamp.png" and sw > 3 then
+            -- 夕方なので街灯がともる: 電球のまわりにあたたかい光のにじみ
+            local gx, gy = sx + sw / 2, sy + 13 * sc
+            for k = 1, 5 do
+              set_alpha(0.045 * (1 - seg.fog)); circle(gx, gy, (17 - k * 2.6) * sc, k < 4 and "#FFC878" or "#FFF1C2")
+            end
+            set_alpha(1)
+          end
+        end
       end
       for _, c in ipairs(seg.cars) do
         -- 区間の中の位置に合わせて少し近づける
