@@ -19,7 +19,7 @@ function update(dt)
     self.frame = 2
     self.light = 230
     self.light_flicker = true
-    emitter({ x = self.x + 24, y = self.y + 18 }, "fire", 6, "#FFC860")
+    emitter({ x = self.x + 24, y = self.y + 14 }, "magic", 3, { "#FFE08A", "#FFB458" })   -- 丸い炎のかたまりに見えたので、少ない小さな火の粉に
     local run = _G.run
     run.checkpoint = { x = self.x + 9, y = self.y + 4 }
     run.hearts = math.min(3, run.hearts + 1)

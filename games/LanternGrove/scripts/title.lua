@@ -35,7 +35,27 @@ local function scenery()
   for i = 0, 22 do pine(i * 62 + 10, 520 - (i * 37 % 5) * 6, 170 + (i * 53 % 7) * 14, "#162038") end
   for i = 0, 15 do pine(i * 92 - 30, 520, 220 + (i * 71 % 5) * 22, "#0F172B") end
   -- 地面
-  rect(0, 486, W, H - 486, "#0A1020"); rect(0, 486, W, 3, "#24324F")
+  -- 土は深い所ほど暗い3段、上に夜の草のふちと草の葉
+  rect(0, 486, W, H - 486, "#0E1424")
+  rect(0, 560, W, 80, "#0B101D"); rect(0, 640, W, H - 640, "#080C16")
+  for i = 0, 40 do
+    local sx, sy = (i * 137) % W, 510 + (i * 53) % 190
+    rect(sx, sy, 6, 4, "#182036"); rect(sx + 1, sy, 4, 1, "#243050")   -- 土の中の小石
+  end
+  rect(0, 486, W, 8, "#1C3328"); rect(0, 486, W, 2, "#2E5240")
+  for i = 0, 90 do
+    local gx = i * 14 + (i * 7 % 5)
+    local gh = 6 + (i * 31 % 4) * 3
+    triangle(gx, 488, gx + 6, 488, gx + 2 + (i % 3), 488 - gh, i % 2 == 0 and "#1C3328" or "#24402F")
+  end
+  -- ランタンの光が地面にも落ちる
+  for k = 1, 6 do set_alpha(0.05); ellipse(W / 2 + 70, 500, 60 + k * 40, 5 + k * 4, "#FFB45A") end
+  set_alpha(1)
+  -- 手前のしげみ (左右のすみを暗くしめる)
+  for k = 0, 4 do
+    circle(40 + k * 50, 700 - (k % 2) * 20, 60 - k * 6, "#060910")
+    circle(W - 40 - k * 50, 700 - (k % 2) * 20, 60 - k * 6, "#060910")
+  end
   -- ランタンのあたたかい光
   for k = 1, 24 do set_alpha(0.018); circle(width() / 2 + 70, 412, 20 + k * 7, "#FFB45A") end
   set_alpha(1)
@@ -60,7 +80,11 @@ function draw()
   image("images/hero_stand.png", cx - 150, 358, 8)
   image("images/lantern_lit.png", cx + 22, 358, 8)
   s = "← → 走る   スペース / ↑ / Z ジャンプ   敵は上からふむ"
-  text(s, cx - text_width(s, 22) / 2, 520, 22, "#AAB6D6")
+  -- 操作の説明は、うすい夜色の札の上に
+  local bw = text_width(s, 22) + 48
+  set_alpha(0.55); rect(cx - bw / 2 + 8, 510, bw - 16, 40, "#05070F"); rect(cx - bw / 2, 518, bw, 24, "#05070F"); set_alpha(1)
+  circle(cx - bw / 2 + 8, 518, 0.1, "#05070F")
+  text(s, cx - text_width(s, 22) / 2, 517, 22, "#AAB6D6")
   if best then
     s = string.format("ベストタイム %d:%04.1f", math.floor(best / 60), best % 60)
     text(s, cx - text_width(s, 24) / 2, 560, 24, "#FFC0D0")
@@ -69,5 +93,5 @@ function draw()
     s = "Enter で はじめる"
     text(s, cx - text_width(s, 32) / 2, 620, 32, "white")
   end
-  text("ver 1.1", width() - text_width("ver 1.1", 18) - 16, height() - 18 - 12, 18, "#7884A8")   -- このゲームの版 (project.lua の version と同じにする)
+  text("ver 1.2", width() - text_width("ver 1.2", 18) - 16, height() - 18 - 12, 18, "#7884A8")   -- このゲームの版 (project.lua の version と同じにする)
 end

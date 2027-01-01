@@ -30,7 +30,7 @@ function update(dt)
       dying = true
       self.light = 0
       sound("sounds/stomp.wav", 0.5)
-      particles(self.x + 24, self.y + 30, "smoke")
+      particles(self.x + 24, self.y + 30, "hit"); particles(self.x + 24, self.y + 30, "magic", nil, 14)   -- 灰色の煙は夜の森で灰色の円に見えたので、光の粒に
       stop_animate(self)
       tween(self, { h = 12, y = self.y + 36 }, 0.12)
       dissolve(self, 0.5)
