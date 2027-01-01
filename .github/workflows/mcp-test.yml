@@ -5,6 +5,7 @@ name: mcp-test
 # Linux では tests/api_test.py が Lua の命令をおかしな値で総当たりして、分かりにくい止まり方がないか確かめる。
 # tests/errhelp_test.py は、よくあるエラーを起こして、エラー解説の見出しが合っているか確かめる。
 # tests/bom_test.py は、BOM 付き・CRLF の Lua ファイル (メモ帳の「UTF-8 (BOM 付き)」) でも動くか確かめる。
+# tests/shake3d_test.py は、3D を描くゲームで shake を重ねても draw_ui がずれないか確かめる。
 on:
   push:
     branches: [main, "claude/**"]
@@ -32,6 +33,8 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/errhelp_test.py build/linux/hopla
       - name: BOM 付きの Lua ファイルのテスト
         run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/bom_test.py build/linux/hopla
+      - name: 3D と揺れで draw_ui がずれないかのテスト
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" python3 tests/shake3d_test.py build/linux/hopla
       - name: Windows 版をビルド
         run: ./build.sh windows
       - uses: actions/upload-artifact@v4
