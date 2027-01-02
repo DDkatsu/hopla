@@ -465,10 +465,29 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     #undef ID
     #undef HAS
 
-    // つづり間違いの候補
+    // つづり間違いの候補。ほかの言語の名前 (this・len・console.log・t.push など) は、似た綴りではなく Lua の書き方を出す
     if (e->name[0] && (strcmp(e->id, "call_nil_global") == 0 || strcmp(e->id, "index_nil") == 0 || strcmp(e->id, "arith_nil") == 0 || strcmp(e->id, "call_nil_field") == 0)) {
-        const char *s = api_similar_in(e->name, srcText);
-        if (s) snprintf(e->suggest, sizeof e->suggest, "%s", s);
+        bool isField = strstr(e->message, "(field '") || strstr(e->message, "(method '");
+        static const struct { const char *name, *lua; bool field; } FOREIGN[] = {
+            { "this", "self", false }, { "len", "#list", false }, { "str", "tostring(x)", false }, { "int", "math.floor(x)", false },
+            { "float", "tonumber(x)", false }, { "parseInt", "tonumber(s)", false }, { "parseFloat", "tonumber(s)", false },
+            { "console", "print(x)", false }, { "echo", "print(x)", false }, { "puts", "print(x)", false }, { "alert", "print(x)", false },
+            { "printf", "print(string.format(\"%d\", n))", false }, { "Math", "math", false }, { "abs", "math.abs(x)", false },
+            { "floor", "math.floor(x)", false }, { "ceil", "math.ceil(x)", false }, { "sqrt", "math.sqrt(x)", false },
+            { "max", "math.max(a, b)", false }, { "min", "math.min(a, b)", false }, { "round", "math.floor(x + 0.5)", false },
+            { "push", "table.insert(list, v)", true }, { "append", "table.insert(list, v)", true },
+            { "pop", "table.remove(list)", true }, { "length", "#list", true },
+            { "toUpperCase", "s:upper()", true }, { "toLowerCase", "s:lower()", true }, { "toString", "tostring(x)", true },
+            { "join", "table.concat(list, \", \")", true }, { "indexOf", "s:find(\"abc\", 1, true)", true },
+            { "substring", "s:sub(i, j)", true }, { "charAt", "s:sub(i, i)", true }, { "trim", "s:match(\"^%s*(.-)%s*$\")", true },
+        };
+        bool done = false;
+        for (size_t i = 0; i < sizeof FOREIGN / sizeof FOREIGN[0]; i++)
+            if (FOREIGN[i].field == isField && strcmp(e->name, FOREIGN[i].name) == 0) { snprintf(e->suggest, sizeof e->suggest, "%s", FOREIGN[i].lua); done = true; break; }
+        if (!done) {
+            const char *s = api_similar_in(e->name, srcText);
+            if (s) snprintf(e->suggest, sizeof e->suggest, "%s", s);
+        }
     }
     if (loaded) UnloadFileText(loaded);
 }

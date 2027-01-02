@@ -44,6 +44,12 @@ CASES = [
     ("function update() return 1 x = 2 end", "written after return"),
     ("function update() if x > 1 x = 0 end end", "then is missing"),
     ("function update() x += 1 end", "Lua has no +="),
+    ("function update() this.x = 1 end", 'Did you mean "self"'),
+    ("function update() local n = len({}) end", 'Did you mean "#list"'),
+    ("function update() local t = {} t.push(1) end", 'Did you mean "table.insert(list, v)"'),
+    ("function update() console.log(1) end", 'Did you mean "print(x)"'),
+    ("function update() local s = ('a'):toUpperCase() end", 'Did you mean "s:upper()"'),
+    ("function update() local o = {} local n = o.count + 1 end", "math with an empty (nil) value | "),
     ("function update() x = a ? 1 : 2 end", "Lua has no ? :"),
     ("function update() if a === b then end end", '"Equal" is written =='),
     ("function update() print(1, 2,) end", "extra comma before )"),
@@ -83,6 +89,7 @@ def main():
             r = req("tools/call", {"name": "run_game", "arguments": {"project": name, "seconds": 0.3, "include_screenshots": False}})["result"]
             text = "\n".join(c["text"] for c in r["content"] if c["type"] == "text")
             title = next((l for l in text.split("\n") if l.startswith("Explanation for the user")), "(no explanation)")
+            title += " | " + " | ".join(l for l in text.split("\n") if "Did you mean" in l)   # 「もしかして」も比べる
             ok = want in title
             if not ok: fails += 1
             print(("ok   " if ok else "FAIL ") + code.split("\n")[0][:60] + ("" if ok else "\n     want: " + want + "\n     got:  " + title))
