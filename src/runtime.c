@@ -533,12 +533,13 @@ static void encodingCheck(const char *rel, const char *src) {
     printf("%s\n", m); fflush(stdout);
     addLog(m);
 }
-// ほかの言語の言葉 (True・False・null・None・undefined) を Lua のつもりで書くと、何も入っていない nil になるだけで
+// ほかの言語の言葉 (True・False・null・None・undefined) や ture・flase・nill のような打ちまちがいを書くと、何も入っていない nil になるだけで
 // エラーにならない (alive = True が「うそ」になる)。文字列とコメントを除いて探し、1 ファイル 1 語 1 回だけ知らせる。
 // 自分で作った名前 (local None = 0、x.True、{ null = 1 } など) には何も言わない
 static void otherLangWords(const char *rel, const char *src) {
     static const char *const W[][2] = { { "True", "true" }, { "False", "false" }, { "TRUE", "true" }, { "FALSE", "false" },
-        { "null", "nil" }, { "NULL", "nil" }, { "None", "nil" }, { "undefined", "nil" }, { "nullptr", "nil" } };
+        { "null", "nil" }, { "NULL", "nil" }, { "None", "nil" }, { "undefined", "nil" }, { "nullptr", "nil" },
+        { "Nil", "nil" }, { "NIL", "nil" }, { "nill", "nil" }, { "ture", "true" }, { "treu", "true" }, { "flase", "false" }, { "fasle", "false" } };
     enum { NW = (int)(sizeof W / sizeof W[0]) };
     if (!src) return;
     static char warned[64][300]; static int nwarn = 0;

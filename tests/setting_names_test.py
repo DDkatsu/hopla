@@ -49,10 +49,10 @@ def main():
         # ほかの言語の True・False・null など (nil になるだけでエラーにならない)
         src = ('-- True in a comment\nlocal s = "None in a string"\nlocal t = { null = 1 }\nlocal function f(this, None) return None end\n'
                'alive = True\nif x == null then y = t.null end\nlocal undefined = 3\nprint([[False]], undefined, s)\n'
-               'scripts_ok = true\nfunction update() if alive == False then end end\n')
+               'scripts_ok = true\nfunction update() if alive == False then end end\nready = ture\n')
         log = run(tmp, "words", {"main.lua": src})
         print(log.strip())
-        for word, line, good in (("True", 5, "true"), ("null", 6, "nil"), ("False", 10, "false")):
+        for word, line, good in (("True", 5, "true"), ("null", 6, "nil"), ("False", 10, "false"), ("ture", 11, "true")):
             if not any(("「%s」" % word in l or '"%s"' % word in l) and str(line) in l and ("「%s」" % good in l or '"%s"' % good in l) for l in log.splitlines()):
                 fails.append("main.lua の %d 行目の %s で案内が出ない" % (line, word))
         for mine in ("None", "undefined"):
