@@ -48,6 +48,8 @@ CASES = [
     ("function update() local n = len({}) end", 'Did you mean "#list"'),
     ("function update() local t = {} t.push(1) end", 'Did you mean "table.insert(list, v)"'),
     ("function update() console.log(1) end", 'Did you mean "print(x)"'),
+    ("function update() wait(1) end", 'Did you mean "after(1, function() ... end)"'),
+    ("function update() for i in range(10) do end end", 'Did you mean "for i = 1, 10 do"'),
     ("function update() local s = ('a'):toUpperCase() end", 'Did you mean "s:upper()"'),
     ("function update() local o = {} local n = o.count + 1 end", "math with an empty (nil) value | "),
     ("function update() x = a ? 1 : 2 end", "Lua has no ? :"),

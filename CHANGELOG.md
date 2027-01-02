@@ -4,7 +4,7 @@
 
 ## 次の版 (まだ出していない)
 
-- エラー解説の「もしかして」: ほかの言語の名前 (`this`・`len`・`str`・`int`・`console.log`・`printf`・`t.push`・`t.length`・`s:toUpperCase()` など) を使った時は、似た綴りの命令 (`this` → `hit`、`str` → `tr` のような的外れ) ではなく、Lua の書き方 (`self`・`#list`・`tostring(x)`・`table.insert(list, v)`・`s:upper()` など) を出すように。`tests/errhelp_test.py` に 6 件追加 (「もしかして」も比べるように)
+- エラー解説の「もしかして」: ほかの言語の名前 (`this`・`len`・`str`・`int`・`console.log`・`printf`・`t.push`・`t.length`・`s:toUpperCase()` など) を使った時は、似た綴りの命令 (`this` → `hit`、`str` → `tr` のような的外れ) ではなく、Lua の書き方 (`self`・`#list`・`tostring(x)`・`table.insert(list, v)`・`s:upper()` など) を出すように。`sleep`・`wait`・`setTimeout` には `after(1, function() ... end)`、`range` には `for i = 1, 10 do`、`randint` には `random(1, 6)` を出します。`tests/errhelp_test.py` に 8 件追加 (「もしかして」も比べるように)
 - ほかの言語のくせで `alive = True`・`if x == null then` のように `True`・`False`・`null`・`None`・`undefined` と書くと、Lua では何も入っていない nil になるだけでエラーにならず、気づけませんでした (True が「うそ」になる)。今はゲームを始めた時に「注意: main.lua の 5 行目の「True」は Lua にはありません…「true」のことですか?」と画面の下に出します (8 言語)。文字列・コメント・自分で作った同じ名前 (`local None = 0`・`t.null`・引数) には何も言いません。見本 8 本とサンプル 10 本では 1 つも出ないことを確認。`tests/setting_names_test.py` に追加
 - 書き出しの画面に「アイコン」の枠を足しました。画像をそこへドラッグすると、images に取り込んでそのままゲームのアイコンになります (右の「プロジェクト設定」の「アイコン」欄へのドラッグも同じ)。「画像を選ぶ」で images から選ぶことも、Hopla のアイコンに戻すこともできます。ほかの場所へのドラッグは今までどおり素材の取り込みだけ。元に戻す可 (8 言語)
 - 書き出したゲームのアイコンを選べるように: 右の「プロジェクト設定」に「アイコン」欄を足しました。images の画像を選ぶと、Android のホーム画面 (apk)・ブラウザのタブとホーム画面 (Web)・パソコン版の窓とタスクバーのアイコンがその画像になります (project.lua の `icon = "images/my_icon.png"`、main.lua だけなら config に同じく)。正方形でない画像も縦横の比を保って収めます。書き出しの画面にも今のアイコンを出し、画像が見つからない時はゲームの始めに知らせます。前は `images/icon.png` という名前の時だけ Android に効き、どこにも書いていませんでした (その名前は今も使えます)。元に戻す・やり直す可 (8 言語)。自動テスト `tests/icon_test.py`
