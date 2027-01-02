@@ -459,7 +459,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 ## Quiero dar mi juego a alguien
 - Pulsa "Exportar" → "Para PC". Aparecen un exe y los recursos en la carpeta export. Da esa carpeta entera (comprimida en zip)
 - Un juego exportado muestra el icono de Hopla y «Made with Hopla» durante unos 2 segundos al empezar (haz clic, pulsa una tecla o toca para saltarlo; no aparece al pulsar F5 en el editor)
-- El icono del juego (pantalla de inicio de Android, pestaña del navegador, ventana de PC) es el de Hopla si no eliges otro. Elige una imagen de images en "Icono" de "Ajustes del proyecto", a la derecha (igual que icon = "images/my_icon.png" en project.lua; una imagen cuadrada como 512×512 queda mejor)
+- El icono del juego (pantalla de inicio de Android, pestaña del navegador, ventana de PC) es el de Hopla si no eliges otro. Elige una imagen de images en "Icono" de "Ajustes del proyecto", a la derecha, o arrastra una imagen al recuadro del icono en la pantalla "Exportar" (igual que icon = "images/my_icon.png" en project.lua; una imagen cuadrada como 512×512 queda mejor)
 ## Quiero que lo jueguen en el móvil
 - Pulsa "Exportar" → "Para móviles y navegadores". En la carpeta export aparecen una carpeta "nombre-web" y un "nombre-web.zip"
 - Haz doble clic en index.html de esa carpeta para probarlo en el navegador del PC

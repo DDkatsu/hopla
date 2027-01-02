@@ -467,10 +467,13 @@ return {
     ["注意: %s の「%s」は使われません。「%s」のことですか?"] = "Note: in %s, \"%s\" is not used. Did you mean \"%s\"?",
     ["アイコン"] = "Icon",
     ["Hopla のアイコン"] = "Hopla icon",
-    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"] = "The icon of your exported game (Android home screen, browser tab, PC window). A square image (e.g. 512×512) looks best",
-    ["アイコン: %s (「プロジェクト設定」で変えられます)"] = "Icon: %s (change it in \"Project settings\")",
-    ["アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"] = "Icon: still the Hopla icon (pick an image under \"Icon\" in \"Project settings\")",
     ["注意: アイコンの画像「%s」が見つかりません (設定の icon)"] = "Note: icon image \"%s\" was not found (the icon setting)",
+    ["アイコン: %s"] = "Icon: %s",
+    ["アイコン: Hopla のアイコン"] = "Icon: the Hopla icon",
+    ["画像をここにドラッグすると、そのゲームのアイコンになります"] = "Drag an image here to make it the game's icon",
+    ["画像を選ぶ"] = "Choose image",
+    ["アイコンを %s にしました (元に戻すで戻せます)"] = "Set the icon to %s (Undo brings it back)",
+    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。画像をここにドラッグしても変えられます。正方形の画像 (512×512 など) がきれいです"] = "The icon of your exported game (Android home screen, browser tab, PC window). You can also drag an image here. A square image (e.g. 512×512) looks best",
   },
   help = {
     start = [==[
@@ -933,7 +936,7 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 ## I want to give my game to someone
 - Press "Export" → "For PC". An exe and the assets appear in the export folder. Give that whole folder (zip it)
 - An exported game shows the Hopla icon and "Made with Hopla" for about 2 seconds when it starts (click, press a key or tap to skip; it does not appear when you press F5 in the editor)
-- The game icon (Android home screen, browser tab, PC window) is the Hopla icon unless you choose one. Pick an image from images under "Icon" in "Project settings" on the right (same as icon = "images/my_icon.png" in project.lua; a square image such as 512×512 looks best)
+- The game icon (Android home screen, browser tab, PC window) is the Hopla icon unless you choose one. Pick an image from images under "Icon" in "Project settings" on the right, or drag an image onto the icon box in the "Export" screen (same as icon = "images/my_icon.png" in project.lua; a square image such as 512×512 looks best)
 ## I want people to play on their phones
 - Press "Export" → "For phones and browsers". A "name-web" folder and a "name-web.zip" appear in the export folder
 - Double-click index.html in that folder to try it in a PC browser

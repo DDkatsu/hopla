@@ -467,10 +467,13 @@ return {
     ["注意: %s の「%s」は使われません。「%s」のことですか?"] = "Aviso: em %s, \"%s\" não é usado. Você quis dizer \"%s\"?",
     ["アイコン"] = "Ícone",
     ["Hopla のアイコン"] = "Ícone do Hopla",
-    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"] = "O ícone do jogo exportado (tela inicial do Android, aba do navegador, janela do PC). Uma imagem quadrada (ex.: 512×512) fica melhor",
-    ["アイコン: %s (「プロジェクト設定」で変えられます)"] = "Ícone: %s (mude em \"Configurações do projeto\")",
-    ["アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"] = "Ícone: ainda o do Hopla (escolha uma imagem em \"Ícone\" nas \"Configurações do projeto\")",
     ["注意: アイコンの画像「%s」が見つかりません (設定の icon)"] = "Aviso: imagem do ícone \"%s\" não encontrada (configuração icon)",
+    ["アイコン: %s"] = "Ícone: %s",
+    ["アイコン: Hopla のアイコン"] = "Ícone: o do Hopla",
+    ["画像をここにドラッグすると、そのゲームのアイコンになります"] = "Arraste uma imagem para cá para ela virar o ícone do jogo",
+    ["画像を選ぶ"] = "Escolher imagem",
+    ["アイコンを %s にしました (元に戻すで戻せます)"] = "Ícone definido como %s (Desfazer volta)",
+    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。画像をここにドラッグしても変えられます。正方形の画像 (512×512 など) がきれいです"] = "O ícone do jogo exportado (tela inicial do Android, aba do navegador, janela do PC). Você também pode arrastar uma imagem para cá. Uma imagem quadrada (ex.: 512×512) fica melhor",
   },
   help = {
     start = [==[
@@ -933,7 +936,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 ## Quero dar meu jogo para alguém
 - Clique em "Exportar" → "Para PC". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
 - Um jogo exportado mostra o ícone do Hopla e "Made with Hopla" por cerca de 2 segundos ao iniciar (clique, aperte uma tecla ou toque para pular; não aparece ao apertar F5 no editor)
-- O ícone do jogo (tela inicial do Android, aba do navegador, janela do PC) é o do Hopla se você não escolher outro. Escolha uma imagem de images em "Ícone" nas "Configurações do projeto", à direita (igual a icon = "images/my_icon.png" no project.lua; uma imagem quadrada como 512×512 fica melhor)
+- O ícone do jogo (tela inicial do Android, aba do navegador, janela do PC) é o do Hopla se você não escolher outro. Escolha uma imagem de images em "Ícone" nas "Configurações do projeto", à direita, ou arraste uma imagem para a caixa do ícone na tela "Exportar" (igual a icon = "images/my_icon.png" no project.lua; uma imagem quadrada como 512×512 fica melhor)
 ## Quero que joguem no celular
 - Clique em "Exportar" → "Para celular e navegador". Na pasta export aparecem uma pasta "nome-web" e um "nome-web.zip"
 - Clique duas vezes em index.html dessa pasta para testar no navegador do PC

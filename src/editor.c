@@ -1989,6 +1989,24 @@ static bool iconImage(const char *path, int px, Image *out) {
     return true;
 }
 
+// アイコンの見本を r に描く (選んだ画像、無ければ Hopla のアイコン)
+static void drawIconPreview(Rectangle r) {
+    DrawRectangleRounded(r, 0.2f, 6, C_WHITE);
+    char icp[2300]; bool has = projIconFile(icp, sizeof icp);
+    Texture2D *it = has ? getTex(proj.icon[0] && FileExists(pj(proj.icon)) ? proj.icon : "images/icon.png") : NULL;
+    float in = r.width - 4;
+    if (it && it->width > 0 && it->height > 0) {
+        float sc = in / (it->width > it->height ? it->width : it->height);
+        float iw = it->width * sc, ih = it->height * sc;
+        DrawTexturePro(*it, (Rectangle){ 0, 0, (float)it->width, (float)it->height }, (Rectangle){ r.x + (r.width - iw) / 2, r.y + (r.height - ih) / 2, iw, ih }, (Vector2){ 0, 0 }, 0, WHITE);
+    } else if (logoTex.id) { float ls = floorf(in / 16) * 16; if (ls < 16) ls = in; drawLogo(r.x + (r.width - ls) / 2, r.y + (r.height - ls) / 2, ls); }
+    DrawRectangleRoundedLinesEx(r, 0.2f, 6, 1, C_BORDER);
+}
+// アイコンの欄 (プロジェクト設定と書き出しの画面) の場所。ここに画像をドロップするとアイコンになる
+static Rectangle iconDropRect; static double iconDropT = -1;
+static void noteIconDrop(Rectangle r) { iconDropRect = r; iconDropT = GetTime(); }
+static bool overIconDrop(void) { return GetTime() - iconDropT < 0.25 && CheckCollisionPointRec(GetMousePosition(), iconDropRect); }
+
 // スマホ・ブラウザ用: index.html を開くと遊べるフォルダと、Web に上げる用の zip を作る
 static void exportWeb(void) {
     saveScene();
@@ -2458,7 +2476,7 @@ static void drawModal(void) {
     float w = 440, h = 210;
     if (modal == MD_OPTIONS) { w = 640; h = 632; }
     if (modal == MD_WELCOME) { w = 640; h = 430; }
-    if (modal == MD_EXPORT) { w = 600; h = 520; }
+    if (modal == MD_EXPORT) { w = 600; h = 580; }
     if (modal == MD_NEW_SCENE || modal == MD_NEW_SCRIPT) h = 250;
     if (modal == MD_RENAME_REFS) { w = 560; h = 260; }   // まちがいの知らせが 2 行になっても ボタンに重ならない
     if (h > scrH - 20) h = scrH - 20;
@@ -2527,10 +2545,27 @@ static void drawModal(void) {
             }
         }
         {
+            // アイコン: 見本と、画像のドロップ・選ぶ欄 (プロジェクト設定の「アイコン」と同じ)
+            Rectangle ib = { x, y + 380, cw, 80 };
+            bool over = CheckCollisionPointRec(GetMousePosition(), ib);
+            DrawRectangleRounded(ib, 0.12f, 8, over ? C_CYAN_LIGHT : C_PANEL);
+            DrawRectangleRoundedLinesEx(ib, 0.12f, 8, over ? 2 : 1, over ? C_CYAN : C_BORDER);
+            noteIconDrop(ib);
+            drawIconPreview((Rectangle){ ib.x + 10, ib.y + 10, 60, 60 });
             char icp[2300], m[600];
-            if (projIconFile(icp, sizeof icp)) snprintf(m, sizeof m, T("アイコン: %s (「プロジェクト設定」で変えられます)"), proj.icon[0] ? proj.icon : "images/icon.png");
-            else snprintf(m, sizeof m, "%s", T("アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"));
-            font_draw_wrapped(m, x, y + 384, cw - 130, 14 * uiMul, 19 * uiMul, C_SUB, true);
+            if (projIconFile(icp, sizeof icp)) snprintf(m, sizeof m, T("アイコン: %s"), proj.icon[0] ? proj.icon : "images/icon.png");
+            else snprintf(m, sizeof m, "%s", T("アイコン: Hopla のアイコン"));
+            float ddw = 170, tx = ib.x + 84, tw2 = ib.width - 84 - ddw - 20;
+            txtFit(m, tx, ib.y + 14, 16, C_TEXT, tw2);
+            font_draw_wrapped(T("画像をここにドラッグすると、そのゲームのアイコンになります"), tx, ib.y + 40, tw2, 13 * uiMul, 17 * uiMul, C_SUB, true);
+            const char *items[257]; int n = 0;
+            items[n++] = T("Hopla のアイコン");
+            for (int i = 0; i < imageCount && n < 257; i++) items[n++] = imageList[i];
+            int ch;
+            if (dropdown(ID(6), (Rectangle){ ib.x + ib.width - ddw - 10, ib.y + 23, ddw, 34 }, T("画像を選ぶ"), items, n, &ch) && ch >= 0) {
+                if (ch == 0) proj.icon[0] = 0; else snprintf(proj.icon, sizeof proj.icon, "%s", imageList[ch - 1]);
+                projectEdited();
+            }
         }
         if (button(ID(5), (Rectangle){ box.x + box.width - 24 - 110, box.y + box.height - 24 - 38, 110, 38 }, T("やめる"), BS_NORMAL) || IsKeyPressed(KEY_ESCAPE)) modal = MD_NONE;
     } else if (modal == MD_RENAME_REFS) {
@@ -2952,15 +2987,9 @@ static void drawInspectorBody(Rectangle P, float *yp) {
                 if (ch == 0) proj.icon[0] = 0; else snprintf(proj.icon, sizeof proj.icon, "%s", imageList[ch - 1]);
                 projectEdited();
             }
-            DrawRectangleRounded(pv, 0.2f, 6, C_WHITE);
-            Texture2D *it = has ? getTex(proj.icon[0] ? proj.icon : "images/icon.png") : NULL;
-            if (it && it->width > 0 && it->height > 0) {
-                float sc = 30.0f / (it->width > it->height ? it->width : it->height);
-                float iw = it->width * sc, ih = it->height * sc;
-                DrawTexturePro(*it, (Rectangle){ 0, 0, (float)it->width, (float)it->height }, (Rectangle){ pv.x + (34 - iw) / 2, pv.y + (34 - ih) / 2, iw, ih }, (Vector2){ 0, 0 }, 0, WHITE);
-            } else if (logoTex.id) drawLogo(pv.x + 3, pv.y + 3, 28);
-            DrawRectangleRoundedLinesEx(pv, 0.2f, 6, 1, C_BORDER);
-            tip(fr, T("書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"));
+            drawIconPreview(pv);
+            noteIconDrop((Rectangle){ fx, y, fw, 34 });
+            tip(fr, T("書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。画像をここにドラッグしても変えられます。正方形の画像 (512×512 など) がきれいです"));
         }
         y += 48;
         txt(T("ゲームを始めたときのシーン:"), x, y, 14, C_SUB);
@@ -3959,13 +3988,23 @@ static int keepBeforeDrop(const char *src, const char *dst, char *kept, size_t k
 
 static void handleDropList(FilePathList fl);
 static void handleDrops(void) {
+    // 試験用: 環境変数 HOPLA_TEST_DROP にファイルの場所を入れて F9 を押すと、そのファイルをマウスの場所にドロップしたことにする
+    // (Xvfb+xdotool ではファイルのドラッグができないため)
+    const char *td = getenv("HOPLA_TEST_DROP");
+    if (td && td[0] && IsKeyPressed(KEY_F9)) {
+        char one[2048]; snprintf(one, sizeof one, "%s", td);
+        char *paths[1] = { one };
+        FilePathList tl = { .capacity = 1, .count = 1, .paths = paths };
+        handleDropList(tl);
+        return;
+    }
     if (!IsFileDropped()) return;
     FilePathList fl = LoadDroppedFiles();
     handleDropList(fl);
     UnloadDroppedFiles(fl);
 }
 static void handleDropList(FilePathList fl) {
-    int added = 0, replaced = 0, failed = 0; char lastKept[1600] = "";
+    int added = 0, replaced = 0, failed = 0; char lastKept[1600] = ""; bool iconSet = false;
     for (unsigned i = 0; i < fl.count; i++) {
         const char *p = fl.paths[i];
         if (!IsPathFile(p)) {
@@ -3998,9 +4037,18 @@ static void handleDropList(FilePathList fl) {
         if (k < 0 || !copyFile(p, dst)) { failed++; continue; }
         if (k > 0) { replaced++; snprintf(lastKept, sizeof lastKept, "%s", kept); }
         added++;
+        // アイコンの欄 (書き出しの画面・プロジェクト設定) に落とした画像は、そのままアイコンにする
+        if (strcmp(sub, "images") == 0 && !iconSet && (modal == MD_EXPORT || overIconDrop())) {
+            snprintf(proj.icon, sizeof proj.icon, "images/%s", GetFileName(p));
+            iconSet = true;
+        }
         if (strcmp(sub, "images") == 0) assetTab = 0; else if (strcmp(sub, "sounds") == 0) assetTab = 1; else assetTab = 2;
     }
     if (added) scanAssets();
+    if (iconSet) {
+        projectEdited();   // 元に戻すで前のアイコンに戻せる
+        if (!failed && !replaced) { char m[600]; snprintf(m, sizeof m, T("アイコンを %s にしました (元に戻すで戻せます)"), proj.icon); setStatus(m); return; }
+    }
     if (failed) { char m[300]; snprintf(m, sizeof m, T("%d 個のファイルを取り込めませんでした。プロジェクトのフォルダに書きこめるか確かめてください"), failed); setStatus(m); }
     else if (replaced) { char m[2000]; snprintf(m, sizeof m, T("同じ名前の %d 個を入れかえました。前の中身は %s に残してあります"), replaced, lastKept); setStatus(m); }
     else if (added) { char m[128]; snprintf(m, sizeof m, T("%d 個のファイルを取り込みました"), added); setStatus(m); }

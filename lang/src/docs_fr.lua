@@ -459,7 +459,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 ## Je veux donner mon jeu à quelqu'un
 - Cliquez sur « Exporter » → « Pour PC ». Un exe et les ressources apparaissent dans le dossier export. Donnez ce dossier en entier (compressé en zip)
 - Un jeu exporté affiche l'icône de Hopla et « Made with Hopla » pendant environ 2 secondes au démarrage (cliquez, appuyez sur une touche ou touchez l'écran pour passer ; il n'apparaît pas avec F5 dans l'éditeur)
-- L'icône du jeu (écran d'accueil Android, onglet du navigateur, fenêtre PC) est celle de Hopla si vous n'en choisissez pas. Choisissez une image de images dans « Icône » des « Paramètres du projet », à droite (comme icon = "images/my_icon.png" dans project.lua ; une image carrée de 512×512 par exemple rend le mieux)
+- L'icône du jeu (écran d'accueil Android, onglet du navigateur, fenêtre PC) est celle de Hopla si vous n'en choisissez pas. Choisissez une image de images dans « Icône » des « Paramètres du projet », à droite, ou glissez une image dans le cadre de l'icône de l'écran « Exporter » (comme icon = "images/my_icon.png" dans project.lua ; une image carrée de 512×512 par exemple rend le mieux)
 ## Je veux qu'on y joue sur téléphone
 - Cliquez sur « Exporter » → « Pour téléphones et navigateurs ». Un dossier « nom-web » et un « nom-web.zip » apparaissent dans le dossier export
 - Double-cliquez sur index.html dans ce dossier pour l'essayer dans le navigateur du PC
