@@ -944,6 +944,13 @@ Errors are nothing to worry about. Hopla shows which file and line had the probl
 - Upload the zip to a site such as itch.io as an HTML game, then open that page on a phone. The on-screen buttons (◀ ▶ A B) appear when touched
 ! A tap on a phone arrives as a left click, so on_click and mouse_pressed() work as they are
 - For two or more fingers (move with the left hand, jump with the right, etc.), touch_count() gives the number of fingers, touch_x(i) / touch_y(i) the position, touch_id(i) the finger's number (same until lifted), touch_pressed(i) when it started touching and touch_released(number) when it was lifted
+## Coming from Python or JavaScript
+- "Not equal" is ~=, and "and / or / not" are the words and, or, not (!= && || ! do not work)
+- if a then … elseif b then … else … end (not elif or { }, but then and end). To count, write for i = 1, 10 do … end
+- Tables (lists) are { 1, 2, 3 } and start at 1. The length is #list; add with table.insert(list, v)
+- Join text with .. ("Score: " .. score). There is no x += 1, so write x = x + 1
+- "Nothing" is nil; true and false are lowercase (null, None and True do not work). Inside an object, the object itself is self
+- Instead of waiting (sleep), use after(1, function() … end); to repeat, use every(1, function() … end)
 ## Getting back something you deleted or overwrote
 - If Undo (Ctrl+Z) can't bring it back, look in the Documents/Hopla/rescue folder. It keeps deleted scenes, images and sounds replaced by dragging, files from before Claude (MCP) changed them, and anything that couldn't be saved
 - Each file name starts with the project name. Copy the file you want back to its original place in the project folder

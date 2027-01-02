@@ -471,6 +471,13 @@ draw の中で begin_3d と end_3d ではさむと、その間は 3D の世界�
 - zip を itch.io などのゲーム投稿サイトに HTML のゲームとして上げると、そのページをスマホで開いて遊べます。画面ボタン (◀ ▶ A B) は、さわると出ます
 ! スマホのタップは左クリックとして届くので、on_click や mouse_pressed() もそのまま使えます
 - 指を 2 本以上使う (左手で移動・右手でジャンプなど) 時は、touch_count() で指の数、touch_x(i)・touch_y(i) で位置、touch_id(i) で指の番号 (離すまで同じ)、touch_pressed(i) で触れ始め、touch_released(番号) で離れた時が分かります
+## Python や JavaScript の書き方とちがう
+- 「等しくない」は ~=、「かつ・または・ではない」は and・or・not です (!= && || ! は使えません)
+- if a then … elseif b then … else … end (elif や { } ではなく then と end)。数を数えるのは for i = 1, 10 do … end
+- 表 (リスト) は { 1, 2, 3 } で、1 番目から数えます。長さは #list、足すのは table.insert(list, v)
+- 文字をつなぐのは .. です ("点: " .. score)。x += 1 は無いので x = x + 1
+- 「何も無い」は nil、本当・うそは true・false (null・None・True は使えません)。オブジェクトの中の自分は self
+- 待つ (sleep) 代わりに after(1, function() … end)、くり返しは every(1, function() … end)
 ## 消したもの・上書きしたものを取り戻したい
 - 「元に戻す」(Ctrl+Z) で戻せない時は、ドキュメント/Hopla/rescue フォルダを見てください。削除したシーン、ドラッグで上書きした画像や音、Claude (MCP) が書きかえる前のファイル、保存できなかった時の中身が残っています
 - ファイル名の頭にはプロジェクトの名前が付いています。取り出したいファイルを、プロジェクトのフォルダの元の場所にコピーしてください

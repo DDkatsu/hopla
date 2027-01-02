@@ -944,6 +944,13 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 - Envie o zip para um site como o itch.io como jogo HTML e abra essa página no celular. Os botões na tela (◀ ▶ A B) aparecem ao tocar
 ! Um toque no celular chega como clique esquerdo, então on_click e mouse_pressed() funcionam do mesmo jeito
 - Para dois ou mais dedos (mover com a esquerda, pular com a direita etc.): touch_count() dá o número de dedos, touch_x(i) / touch_y(i) a posição, touch_id(i) o número do dedo (igual até levantar), touch_pressed(i) quando começou a tocar e touch_released(número) quando foi levantado
+## Se você vem de Python ou JavaScript
+- "Diferente" é ~=, e "e / ou / não" são as palavras and, or, not (!= && || ! não funcionam)
+- if a then … elseif b then … else … end (não elif nem { }, mas then e end). Para contar: for i = 1, 10 do … end
+- Tabelas (listas) são { 1, 2, 3 } e começam em 1. O tamanho é #list; para adicionar, table.insert(list, v)
+- Texto se junta com .. ("Pontos: " .. score). Não existe x += 1: escreva x = x + 1
+- "Nada" é nil; verdadeiro e falso são true e false em minúsculas (null, None e True não funcionam). Dentro de um objeto, o próprio objeto é self
+- Em vez de esperar (sleep), use after(1, function() … end); para repetir, every(1, function() … end)
 ## Recuperar algo que você apagou ou sobrescreveu
 - Se Desfazer (Ctrl+Z) não resolver, veja a pasta Documentos/Hopla/rescue. Ela guarda cenas apagadas, imagens e sons substituídos ao arrastar, arquivos de antes de o Claude (MCP) mudá-los e o que não pôde ser salvo
 - Cada nome de arquivo começa com o nome do projeto. Copie o arquivo desejado para o lugar original na pasta do projeto

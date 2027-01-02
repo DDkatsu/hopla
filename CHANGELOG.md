@@ -4,6 +4,7 @@
 
 ## 次の版 (まだ出していない)
 
+- F1 ヘルプ「困ったとき」に「Python や JavaScript の書き方とちがう」を足しました: `~=`・`and/or/not`・`elseif … end`・`for i = 1, 10 do`・1 から数える表と `#list`・`..`・`nil`/`true`/`self`・sleep の代わりの `after` を 6 行で (8 言語)
 - パソコン版の窓のアイコンも、`icon` を書いていない時は `images/icon.png` を使うように (Android・Web の書き出しと同じ決まりにそろえた)
 - エラー解説の「もしかして」: ほかの言語の名前 (`this`・`len`・`str`・`int`・`console.log`・`printf`・`t.push`・`t.length`・`s:toUpperCase()` など) を使った時は、似た綴りの命令 (`this` → `hit`、`str` → `tr` のような的外れ) ではなく、Lua の書き方 (`self`・`#list`・`tostring(x)`・`table.insert(list, v)`・`s:upper()` など) を出すように。`sleep`・`wait`・`setTimeout` には `after(1, function() ... end)`、`range` には `for i = 1, 10 do`、`randint` には `random(1, 6)` を出します。`tests/errhelp_test.py` に 8 件追加 (「もしかして」も比べるように)
 - ほかの言語のくせで `alive = True`・`if x == null then` のように `True`・`False`・`null`・`None`・`undefined` と書いたり、`ture`・`flase`・`nill` と打ちまちがえたりすると、Lua では何も入っていない nil になるだけでエラーにならず、気づけませんでした (True が「うそ」になる)。今はゲームを始めた時に「注意: main.lua の 5 行目の「True」は Lua にはありません…「true」のことですか?」と画面の下に出します (8 言語)。文字列・コメント・自分で作った同じ名前 (`local None = 0`・`t.null`・引数) には何も言いません。見本 8 本とサンプル 10 本では 1 つも出ないことを確認。`tests/setting_names_test.py` に追加

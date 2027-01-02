@@ -466,6 +466,13 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 - Envoyez le zip sur un site comme itch.io en tant que jeu HTML, puis ouvrez la page sur le téléphone. Les boutons à l'écran (◀ ▶ A B) apparaissent au toucher
 ! Un appui sur le téléphone arrive comme un clic gauche : on_click et mouse_pressed() marchent tels quels
 - Pour deux doigts ou plus (bouger à gauche, sauter à droite, etc.) : touch_count() donne le nombre de doigts, touch_x(i) / touch_y(i) la position, touch_id(i) le numéro du doigt (le même jusqu'à ce qu'il soit levé), touch_pressed(i) le début du toucher et touch_released(numéro) le moment où il est levé
+## Si vous venez de Python ou JavaScript
+- « Différent » s'écrit ~=, et « et / ou / non » sont les mots and, or, not (!= && || ! ne marchent pas)
+- if a then … elseif b then … else … end (pas elif ni { }, mais then et end). Pour compter : for i = 1, 10 do … end
+- Les tables (listes) s'écrivent { 1, 2, 3 } et commencent à 1. La longueur est #list ; pour ajouter, table.insert(list, v)
+- On colle du texte avec .. ("Score : " .. score). x += 1 n'existe pas : écrivez x = x + 1
+- « Rien » est nil ; vrai et faux sont true et false en minuscules (null, None et True ne marchent pas). Dans un objet, l'objet lui-même est self
+- Au lieu d'attendre (sleep), utilisez after(1, function() … end) ; pour répéter, every(1, function() … end)
 ## Récupérer ce que vous avez supprimé ou écrasé
 - Si Annuler (Ctrl+Z) ne suffit pas, regardez le dossier Documents/Hopla/rescue. Il garde les scènes supprimées, les images et sons remplacés par glisser-déposer, les fichiers d’avant les modifications de Claude (MCP) et ce qui n’a pas pu être enregistré
 - Chaque nom de fichier commence par le nom du projet. Copiez le fichier voulu à sa place d’origine dans le dossier du projet

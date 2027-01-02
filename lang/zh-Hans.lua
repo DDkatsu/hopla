@@ -944,6 +944,13 @@ ui = true 的对象和在 draw_ui 中画的东西，不受镜头影响，固定�
 - 把 zip 作为 HTML 游戏上传到 itch.io 等游戏发布网站，再用手机打开那个页面即可。屏幕按钮（◀ ▶ A B）触摸后会出现
 ! 手机上的点按会被当作鼠标左键，所以 on_click 和 mouse_pressed() 可以直接使用
 - 使用两根以上手指时（左手移动、右手跳跃等），touch_count() 是手指数，touch_x(i)・touch_y(i) 是位置，touch_id(i) 是手指编号（抬起前不变），touch_pressed(i) 表示刚开始触摸，touch_released(编号) 表示已抬起
+## 与 Python 或 JavaScript 的写法不同
+- “不等于”写作 ~=，“且・或・非”写作 and・or・not（不能用 != && || !）
+- if a then … elseif b then … else … end（不是 elif 或 { }，而是 then 和 end）。计数用 for i = 1, 10 do … end
+- 表（列表）写作 { 1, 2, 3 }，从第 1 个开始数。长度是 #list，添加用 table.insert(list, v)
+- 连接文字用 ..（"分数: " .. score）。没有 x += 1，要写 x = x + 1
+- “什么都没有”是 nil，真・假是 true・false（不能用 null・None・True）。对象里的自己是 self
+- 不用等待（sleep），改用 after(1, function() … end)；重复用 every(1, function() … end)
 ## 想找回删掉或覆盖的东西
 - 如果「撤销」(Ctrl+Z) 无法恢复，请查看 文档/Hopla/rescue 文件夹。里面保留了删除的场景、拖入时被覆盖的图片和声音、Claude (MCP) 修改前的文件，以及无法保存时的内容
 - 文件名开头是项目名。把要找回的文件复制回项目文件夹中的原位置

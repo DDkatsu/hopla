@@ -944,6 +944,13 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 - Lade die zip als HTML-Spiel auf eine Seite wie itch.io hoch und öffne die Seite auf dem Handy. Die Bildschirmtasten (◀ ▶ A B) erscheinen bei Berührung
 ! Ein Tippen auf dem Handy kommt als Linksklick an, on_click und mouse_pressed() funktionieren also unverändert
 - Für zwei oder mehr Finger (links bewegen, rechts springen usw.): touch_count() gibt die Anzahl der Finger, touch_x(i) / touch_y(i) die Position, touch_id(i) die Nummer des Fingers (bleibt bis zum Loslassen), touch_pressed(i) den Beginn der Berührung und touch_released(Nummer) das Loslassen
+## Wenn du von Python oder JavaScript kommst
+- „Ungleich“ ist ~=, und „und / oder / nicht“ sind die Wörter and, or, not (!= && || ! funktionieren nicht)
+- if a then … elseif b then … else … end (kein elif und keine { }, sondern then und end). Zum Zählen: for i = 1, 10 do … end
+- Tabellen (Listen) sind { 1, 2, 3 } und beginnen bei 1. Die Länge ist #list; hinzufügen mit table.insert(list, v)
+- Text verbindet man mit .. ("Punkte: " .. score). x += 1 gibt es nicht, also x = x + 1
+- „Nichts“ ist nil; wahr und falsch sind klein geschrieben true und false (null, None und True funktionieren nicht). In einem Objekt ist das Objekt selbst self
+- Statt zu warten (sleep) nimm after(1, function() … end); zum Wiederholen every(1, function() … end)
 ## Gelöschtes oder Überschriebenes zurückholen
 - Wenn Rückgängig (Strg+Z) nicht hilft, schau in den Ordner Dokumente/Hopla/rescue. Dort liegen gelöschte Szenen, per Ziehen ersetzte Bilder und Sounds, Dateien vor Änderungen durch Claude (MCP) und alles, was nicht gespeichert werden konnte
 - Jeder Dateiname beginnt mit dem Projektnamen. Kopiere die gewünschte Datei an ihren ursprünglichen Platz im Projektordner

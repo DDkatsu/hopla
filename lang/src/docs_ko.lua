@@ -466,6 +466,13 @@ draw 안에서 begin_3d 와 end_3d 사이는 3D 세계입니다. y 가 위이고
 - zip을 itch.io 같은 게임 투고 사이트에 HTML 게임으로 올리고, 그 페이지를 스마트폰에서 열면 됩니다. 화면 버튼(◀ ▶ A B)은 터치하면 나타납니다
 ! 스마트폰의 탭은 왼쪽 클릭으로 전달되므로 on_click과 mouse_pressed()도 그대로 쓸 수 있습니다
 - 손가락을 2개 이상 쓸 때 (왼손으로 이동·오른손으로 점프 등) 는 touch_count() 로 손가락 수, touch_x(i)·touch_y(i) 로 위치, touch_id(i) 로 손가락 번호 (뗄 때까지 같음), touch_pressed(i) 로 닿기 시작, touch_released(번호) 로 뗀 것을 알 수 있습니다
+## Python이나 JavaScript와 쓰는 법이 다릅니다
+- "같지 않다"는 ~=, "그리고・또는・아니다"는 and・or・not 입니다 (!= && || ! 는 쓸 수 없습니다)
+- if a then … elseif b then … else … end (elif나 { }가 아니라 then과 end). 숫자를 셀 때는 for i = 1, 10 do … end
+- 표 (리스트)는 { 1, 2, 3 }이고 1번째부터 셉니다. 길이는 #list, 추가는 table.insert(list, v)
+- 문자를 잇는 것은 .. 입니다 ("점수: " .. score). x += 1은 없으므로 x = x + 1
+- "아무것도 없음"은 nil, 참・거짓은 true・false (null・None・True는 쓸 수 없습니다). 오브젝트 안의 자신은 self
+- 기다리기 (sleep) 대신 after(1, function() … end), 반복은 every(1, function() … end)
 ## 지우거나 덮어쓴 것을 되찾고 싶다
 - 「되돌리기」(Ctrl+Z)로 안 될 때는 문서/Hopla/rescue 폴더를 보세요. 삭제한 씬, 드래그로 덮어쓴 이미지와 소리, Claude (MCP)가 고치기 전의 파일, 저장하지 못했을 때의 내용이 남아 있습니다
 - 파일 이름 앞에 프로젝트 이름이 붙어 있습니다. 되찾을 파일을 프로젝트 폴더의 원래 자리에 복사하세요

@@ -466,6 +466,13 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 - Sube el zip a un sitio como itch.io como juego HTML y abre esa página en el móvil. Los botones en pantalla (◀ ▶ A B) aparecen al tocar
 ! Un toque en el móvil llega como clic izquierdo, así que on_click y mouse_pressed() funcionan igual
 - Para dos o más dedos (moverse con la izquierda, saltar con la derecha, etc.): touch_count() da el número de dedos, touch_x(i) / touch_y(i) la posición, touch_id(i) el número del dedo (igual hasta levantarlo), touch_pressed(i) cuándo empezó a tocar y touch_released(número) cuándo se levantó
+## Si vienes de Python o JavaScript
+- "Distinto" es ~=, y "y / o / no" son las palabras and, or, not (!= && || ! no funcionan)
+- if a then … elseif b then … else … end (no elif ni { }, sino then y end). Para contar: for i = 1, 10 do … end
+- Las tablas (listas) son { 1, 2, 3 } y empiezan en 1. La longitud es #list; para añadir, table.insert(list, v)
+- El texto se une con .. ("Puntos: " .. score). No existe x += 1: escribe x = x + 1
+- "Nada" es nil; verdadero y falso son true y false en minúsculas (null, None y True no funcionan). Dentro de un objeto, el propio objeto es self
+- En vez de esperar (sleep), usa after(1, function() … end); para repetir, every(1, function() … end)
 ## Recuperar algo que borraste o sobrescribiste
 - Si Deshacer (Ctrl+Z) no lo recupera, mira la carpeta Documentos/Hopla/rescue. Guarda escenas borradas, imágenes y sonidos reemplazados al arrastrar, archivos de antes de que Claude (MCP) los cambiara y lo que no se pudo guardar
 - Cada nombre de archivo empieza con el nombre del proyecto. Copia el archivo que quieras a su lugar original en la carpeta del proyecto
