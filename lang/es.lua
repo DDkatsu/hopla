@@ -465,6 +465,12 @@ return {
     ["フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"] = "Se pueden usar hasta %d fuentes: %s (una por archivo y tamaño de font_pixel / font_base. La misma se puede reutilizar cuantas veces quieras)",
     ["model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"] = "El 5.º valor de model como tabla son números {ancho, alto, fondo} (p. ej. {1, 4, 1})",
     ["注意: %s の「%s」は使われません。「%s」のことですか?"] = "Aviso: en %s, \"%s\" no se usa. ¿Querías decir \"%s\"?",
+    ["アイコン"] = "Icono",
+    ["Hopla のアイコン"] = "Icono de Hopla",
+    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"] = "El icono del juego exportado (pantalla de inicio de Android, pestaña del navegador, ventana de PC). Una imagen cuadrada (p. ej. 512×512) queda mejor",
+    ["アイコン: %s (「プロジェクト設定」で変えられます)"] = "Icono: %s (cámbialo en \"Ajustes del proyecto\")",
+    ["アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"] = "Icono: sigue el de Hopla (elige una imagen en \"Icono\" de \"Ajustes del proyecto\")",
+    ["注意: アイコンの画像「%s」が見つかりません (設定の icon)"] = "Aviso: no se encontró la imagen del icono \"%s\" (ajuste icon)",
   },
   help = {
     start = [==[
@@ -927,6 +933,7 @@ Los errores no son nada grave. Hopla te dice en qué archivo y línea estuvo el 
 ## Quiero dar mi juego a alguien
 - Pulsa "Exportar" → "Para PC". Aparecen un exe y los recursos en la carpeta export. Da esa carpeta entera (comprimida en zip)
 - Un juego exportado muestra el icono de Hopla y «Made with Hopla» durante unos 2 segundos al empezar (haz clic, pulsa una tecla o toca para saltarlo; no aparece al pulsar F5 en el editor)
+- El icono del juego (pantalla de inicio de Android, pestaña del navegador, ventana de PC) es el de Hopla si no eliges otro. Elige una imagen de images en "Icono" de "Ajustes del proyecto", a la derecha (igual que icon = "images/my_icon.png" en project.lua; una imagen cuadrada como 512×512 queda mejor)
 ## Quiero que lo jueguen en el móvil
 - Pulsa "Exportar" → "Para móviles y navegadores". En la carpeta export aparecen una carpeta "nombre-web" y un "nombre-web.zip"
 - Haz doble clic en index.html de esa carpeta para probarlo en el navegador del PC

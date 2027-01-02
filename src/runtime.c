@@ -1301,7 +1301,7 @@ static void loadGame(int firstTime) {
 
     // config = { width, height, title, background, fps }
     int w = 800, h = 600, fps = 60; char title[256] = "Hopla Game";
-    int wantAA = 0;
+    int wantAA = 0; char iconRel[256] = "";
     fpx.def = fpx.count = 0; fbase.def = fbase.count = 0;
     bgColor = (Color){ 20, 20, 30, 255 };
     lua_getglobal(L, "config");
@@ -1320,6 +1320,9 @@ static void loadGame(int firstTime) {
         lua_getfield(L, -1, "title");
         if (lua_isstring(L, -1)) snprintf(title, sizeof title, "%s", lua_tostring(L, -1));
         lua_pop(L, 1);
+        lua_getfield(L, -1, "icon");   // 窓とタスクバーのアイコン (Android・Web は書き出す時にエディタが入れる)
+        if (lua_type(L, -1) == LUA_TSTRING) snprintf(iconRel, sizeof iconRel, "%s", lua_tostring(L, -1));
+        lua_pop(L, 1);
         lua_getfield(L, -1, "background");
         if (!lua_isnil(L, -1)) {
             lua_pushcfunction(L, l_parse_color);
@@ -1330,6 +1333,8 @@ static void loadGame(int firstTime) {
     }
     lua_settop(L, 0);
     if (w < 64) w = 64; if (h < 64) h = 64; if (fps < 1) fps = 60;
+    if (iconRel[0] && firstTime && !FileExists(gamePath(iconRel)))
+        addLog(TextFormat(T("注意: アイコンの画像「%s」が見つかりません (設定の icon)"), iconRel));
     // font_pixel: ゲームのフォント (font.ttf) をドットフォントとして読む (にじませない)
     font_free_files(); gameFontIdx = -1;
     for (int i = 0; i < 2 && gameFontIdx < 0; i++) {
@@ -1356,6 +1361,10 @@ static void loadGame(int firstTime) {
     if (!embedded) {
 #endif
         SetWindowTitle(title);
+        if (iconRel[0] && firstTime && FileExists(gamePath(iconRel))) {
+            Image ic = LoadImage(gamePath(iconRel));
+            if (ic.data) { ImageFormat(&ic, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8); SetWindowIcon(ic); UnloadImage(ic); }
+        }
         // 画面の表示倍率 (Windows の 150% など) に合わせて窓を大きくする。画面からはみ出さないようにする
         int m = GetCurrentMonitor(), mw = GetMonitorWidth(m), mh = GetMonitorHeight(m);
         float sc = plat_dpi_scale(); if (sc < 1) sc = 1;

@@ -465,6 +465,12 @@ return {
     ["フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"] = "Até %d fontes: %s (uma por arquivo e tamanho de font_pixel / font_base. A mesma pode ser reutilizada quantas vezes quiser)",
     ["model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"] = "O 5º valor de model como tabela são números {largura, altura, profundidade} (ex.: {1, 4, 1})",
     ["注意: %s の「%s」は使われません。「%s」のことですか?"] = "Aviso: em %s, \"%s\" não é usado. Você quis dizer \"%s\"?",
+    ["アイコン"] = "Ícone",
+    ["Hopla のアイコン"] = "Ícone do Hopla",
+    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"] = "O ícone do jogo exportado (tela inicial do Android, aba do navegador, janela do PC). Uma imagem quadrada (ex.: 512×512) fica melhor",
+    ["アイコン: %s (「プロジェクト設定」で変えられます)"] = "Ícone: %s (mude em \"Configurações do projeto\")",
+    ["アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"] = "Ícone: ainda o do Hopla (escolha uma imagem em \"Ícone\" nas \"Configurações do projeto\")",
+    ["注意: アイコンの画像「%s」が見つかりません (設定の icon)"] = "Aviso: imagem do ícone \"%s\" não encontrada (configuração icon)",
   },
   help = {
     start = [==[
@@ -927,6 +933,7 @@ Erros não são motivo de preocupação. O Hopla mostra em que arquivo e linha e
 ## Quero dar meu jogo para alguém
 - Clique em "Exportar" → "Para PC". Um exe e os recursos aparecem na pasta export. Entregue a pasta inteira (compactada em zip)
 - Um jogo exportado mostra o ícone do Hopla e "Made with Hopla" por cerca de 2 segundos ao iniciar (clique, aperte uma tecla ou toque para pular; não aparece ao apertar F5 no editor)
+- O ícone do jogo (tela inicial do Android, aba do navegador, janela do PC) é o do Hopla se você não escolher outro. Escolha uma imagem de images em "Ícone" nas "Configurações do projeto", à direita (igual a icon = "images/my_icon.png" no project.lua; uma imagem quadrada como 512×512 fica melhor)
 ## Quero que joguem no celular
 - Clique em "Exportar" → "Para celular e navegador". Na pasta export aparecem uma pasta "nome-web" e um "nome-web.zip"
 - Clique duas vezes em index.html dessa pasta para testar no navegador do PC

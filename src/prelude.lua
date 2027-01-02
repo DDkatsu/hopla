@@ -18,7 +18,7 @@ if __file_exists("project.lua") then
     title = __project.title, background = __project.background,
     touch_pad = __project.touch_pad, antialias = __project.antialias,
     font_pixel = __project.font_pixel,
-    font_base = __project.font_base,
+    font_base = __project.font_base, icon = __project.icon,
   }
 end
 
@@ -1992,7 +1992,7 @@ end
 -- config・project.lua の設定の名前。font_pixcel・Width・touchpad のように少し違う名前で書くと、
 -- 何も言われずに効かないままになるので、近い名前を見つけたら print で知らせる (手書きの自分の項目は近くなければ黙る)
 local SETTINGS = { "width", "height", "title", "background", "fps", "touch_pad", "antialias", "font_pixel", "font_base",
-  "online_server", "start", "language", "version" }
+  "online_server", "start", "language", "version", "icon" }
 local SETTING_SET = {}
 for _, n in ipairs(SETTINGS) do SETTING_SET[n] = true end
 local function edit_distance(a, b)   -- 入れかえ (widht) も 1 と数える

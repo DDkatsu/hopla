@@ -465,6 +465,12 @@ return {
     ["フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"] = "Jusqu'à %d polices : %s (une par fichier et taille font_pixel / font_base. La même peut être réutilisée autant de fois que voulu)",
     ["model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"] = "La 5e valeur de model en table s'écrit {largeur, hauteur, profondeur} en nombres (ex. {1, 4, 1})",
     ["注意: %s の「%s」は使われません。「%s」のことですか?"] = "Attention : dans %s, « %s » n'est pas utilisé. Vouliez-vous dire « %s » ?",
+    ["アイコン"] = "Icône",
+    ["Hopla のアイコン"] = "Icône de Hopla",
+    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"] = "L'icône du jeu exporté (écran d'accueil Android, onglet du navigateur, fenêtre PC). Une image carrée (ex. 512×512) rend le mieux",
+    ["アイコン: %s (「プロジェクト設定」で変えられます)"] = "Icône : %s (modifiable dans « Paramètres du projet »)",
+    ["アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"] = "Icône : toujours celle de Hopla (choisissez une image dans « Icône » des « Paramètres du projet »)",
+    ["注意: アイコンの画像「%s」が見つかりません (設定の icon)"] = "Attention : image d'icône « %s » introuvable (réglage icon)",
   },
   help = {
     start = [==[
@@ -927,6 +933,7 @@ Les erreurs n'ont rien d'inquiétant. Hopla indique le fichier et la ligne du pr
 ## Je veux donner mon jeu à quelqu'un
 - Cliquez sur « Exporter » → « Pour PC ». Un exe et les ressources apparaissent dans le dossier export. Donnez ce dossier en entier (compressé en zip)
 - Un jeu exporté affiche l'icône de Hopla et « Made with Hopla » pendant environ 2 secondes au démarrage (cliquez, appuyez sur une touche ou touchez l'écran pour passer ; il n'apparaît pas avec F5 dans l'éditeur)
+- L'icône du jeu (écran d'accueil Android, onglet du navigateur, fenêtre PC) est celle de Hopla si vous n'en choisissez pas. Choisissez une image de images dans « Icône » des « Paramètres du projet », à droite (comme icon = "images/my_icon.png" dans project.lua ; une image carrée de 512×512 par exemple rend le mieux)
 ## Je veux qu'on y joue sur téléphone
 - Cliquez sur « Exporter » → « Pour téléphones et navigateurs ». Un dossier « nom-web » et un « nom-web.zip » apparaissent dans le dossier export
 - Double-cliquez sur index.html dans ce dossier pour l'essayer dans le navigateur du PC

@@ -117,6 +117,7 @@ typedef struct {
     Color bg;
     char start[64];
     int touchPad;   // 0 自動 1 いつも 2 出さない
+    char icon[256]; // 書き出したゲームのアイコン (images/… 空なら images/icon.png、それも無ければ Hopla のアイコン)
 } Project;
 
 static char projDir[1024] = "";
@@ -409,6 +410,7 @@ static char *serializeProject(void) {
     sbAdd(&b, ",\n  width = %d,\n  height = %d,\n  background = \"%s\",\n  start = ", proj.width, proj.height, hex);
     sbStr(&b, proj.start);
     sbAdd(&b, ",\n  touch_pad = \"%s\",\n", proj.touchPad == 1 ? "on" : proj.touchPad == 2 ? "off" : "auto");
+    if (proj.icon[0]) { sbAdd(&b, "  icon = "); sbStr(&b, proj.icon); sbAdd(&b, ",\n"); }
     if (projExtra) sbAdd(&b, "%s", projExtra);   // 手で書いた項目 (online_server など) を消さない
     sbAdd(&b, "}\n");
     return b.buf;
@@ -724,7 +726,7 @@ static void parseSceneText(const char *text) {
     }
 }
 
-static const char *PROJECT_KEYS[] = { "title", "width", "height", "background", "start", "touch_pad" };
+static const char *PROJECT_KEYS[] = { "title", "width", "height", "background", "start", "touch_pad", "icon" };
 // 表 (スタックの一番上) の中で、エディタが扱わない項目を名前順に書き出す (["my key"] や [1] の項目も消さない)
 static char *collectProjectExtra(lua_State *l) {
     int t = lua_gettop(l);
@@ -788,6 +790,7 @@ static void loadProjectFile(void) {
         snprintf(proj.start, sizeof proj.start, "%s", getStrField(l, "start", "main"));
         const char *tp = getStrField(l, "touch_pad", "auto");
         proj.touchPad = strcmp(tp, "on") == 0 ? 1 : strcmp(tp, "off") == 0 ? 2 : 0;
+        snprintf(proj.icon, sizeof proj.icon, "%s", getStrField(l, "icon", ""));
         readEdFontMap(l, "font_pixel", &projFpx);
         readEdFontMap(l, "font_base", &projFbase);
     }
@@ -1966,6 +1969,26 @@ static bool writeZip(const char *zipPath, const char *dir, const char **names, i
     return ok;
 }
 
+// 書き出したゲームのアイコンの画像: project.lua の icon、無ければ images/icon.png。どちらも無ければ false (Hopla のアイコン)
+static bool projIconFile(char *out, size_t n) {
+    if (proj.icon[0]) { snprintf(out, n, "%s/%s", projDir, proj.icon); if (FileExists(out)) return true; }
+    snprintf(out, n, "%s/images/icon.png", projDir);
+    return FileExists(out);
+}
+// アイコンを px 四方に: 縦横の比はそのままで収め、余りは透明にする。小さいドット絵は にじませずに拡大
+static bool iconImage(const char *path, int px, Image *out) {
+    Image src = LoadImage(path);
+    if (!src.data || src.width <= 0 || src.height <= 0) { if (src.data) UnloadImage(src); return false; }
+    ImageFormat(&src, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    int big = src.width > src.height ? src.width : src.height;
+    int w = src.width * px / big, h = src.height * px / big;
+    if (w < 1) w = 1; if (h < 1) h = 1;
+    if (big <= 64) ImageResizeNN(&src, w, h); else ImageResize(&src, w, h);
+    if (w != px || h != px) ImageResizeCanvas(&src, px, px, (px - w) / 2, (px - h) / 2, BLANK);
+    *out = src;
+    return true;
+}
+
 // スマホ・ブラウザ用: index.html を開くと遊べるフォルダと、Web に上げる用の zip を作る
 static void exportWeb(void) {
     saveScene();
@@ -1995,6 +2018,30 @@ static void exportWeb(void) {
         bufPut(&hb, at + strlen(mark), strlen(at + strlen(mark)));
     } else bufPut(&hb, html, strlen(html));
     UnloadFileText(html);
+    // アイコンがあれば、ブラウザのタブとホーム画面に置いた時の絵にする (</head> の前に入れる)
+    char icp[2300]; Image ic;
+    if (projIconFile(icp, sizeof icp) && iconImage(icp, 192, &ic)) {
+        int psz = 0; unsigned char *png = ExportImageToMemory(ic, ".png", &psz);
+        UnloadImage(ic);
+        int bl = 0; char *b64 = png ? EncodeDataBase64(png, psz, &bl) : NULL;
+        if (png) MemFree(png);
+        size_t off = hb.len;   // hb は 0 で終わらないので strstr は使わない
+        for (size_t k = 0; b64 && k + 7 <= hb.len; k++) if (memcmp(hb.d + k, "</head>", 7) == 0) { off = k; break; }
+        if (b64 && off < hb.len) {
+            Buf nb = { 0 };
+            bufPut(&nb, hb.d, off);
+            static const char *const rels[2] = { "icon", "apple-touch-icon" };
+            for (int k = 0; k < 2; k++) {
+                char tagA[64]; snprintf(tagA, sizeof tagA, "<link rel=\"%s\" href=\"data:image/png;base64,", rels[k]);
+                bufPut(&nb, tagA, strlen(tagA));
+                bufPut(&nb, b64, strlen(b64));
+                bufPut(&nb, "\">\n", 3);
+            }
+            bufPut(&nb, hb.d + off, hb.len - off);
+            free(hb.d); hb = nb;
+        }
+        if (b64) MemFree(b64);
+    }
     // 書けなかったファイルを数える (古い書き出しが残ったまま「できました」と出さないように)
     int failed = 0;
     snprintf(d, sizeof d, "%s/index.html", out);
@@ -2071,28 +2118,23 @@ static void exportAndroid(void) {
     int tl = 0; unsigned char *tmpl = FileExists(tp) ? LoadFileData(tp, &tl) : NULL;
     if (!tmpl) { setStatus(T("hopla.exe の横に android フォルダがありません。Hopla の zip を展開し直してください")); return; }
     Buf pack = packProject();
-    // アイコン: プロジェクトに images/icon.png があれば それを使う (無ければ Hopla のアイコン)
+    // アイコン: project.lua の icon (無ければ images/icon.png、それも無ければ Hopla のアイコン)
     static const char *ICON_DIRS[5] = { "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi" };
     static const int ICON_PX[5] = { 48, 72, 96, 144, 192 };
     ApkFile add[8]; int an = 0;
     char iconNames[5][64]; unsigned char *iconData[5] = { 0 };
     add[an++] = (ApkFile){ "assets/game.hpak", pack.d, pack.len };
-    char ip[2300]; snprintf(ip, sizeof ip, "%s/images/icon.png", projDir);
-    if (FileExists(ip)) {
-        Image src = LoadImage(ip);
-        if (src.data) {
-            ImageFormat(&src, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-            for (int i = 0; i < 5; i++) {
-                Image im = ImageCopy(src);
-                if (src.width <= 64) ImageResizeNN(&im, ICON_PX[i], ICON_PX[i]); else ImageResize(&im, ICON_PX[i], ICON_PX[i]);
-                int sz = 0; iconData[i] = ExportImageToMemory(im, ".png", &sz);
-                UnloadImage(im);
-                if (iconData[i]) {
-                    snprintf(iconNames[i], sizeof iconNames[i], "res/mipmap-%s-v4/ic_launcher.png", ICON_DIRS[i]);
-                    add[an++] = (ApkFile){ iconNames[i], iconData[i], (size_t)sz };
-                }
+    char ip[2300];
+    if (projIconFile(ip, sizeof ip)) {
+        for (int i = 0; i < 5; i++) {
+            Image im;
+            if (!iconImage(ip, ICON_PX[i], &im)) break;
+            int sz = 0; iconData[i] = ExportImageToMemory(im, ".png", &sz);
+            UnloadImage(im);
+            if (iconData[i]) {
+                snprintf(iconNames[i], sizeof iconNames[i], "res/mipmap-%s-v4/ic_launcher.png", ICON_DIRS[i]);
+                add[an++] = (ApkFile){ iconNames[i], iconData[i], (size_t)sz };
             }
-            UnloadImage(src);
         }
     }
     char pkg[128]; apk_package_from_title(proj.title[0] ? proj.title : sceneName, pkg, sizeof pkg);
@@ -2416,7 +2458,7 @@ static void drawModal(void) {
     float w = 440, h = 210;
     if (modal == MD_OPTIONS) { w = 640; h = 632; }
     if (modal == MD_WELCOME) { w = 640; h = 430; }
-    if (modal == MD_EXPORT) { w = 600; h = 470; }
+    if (modal == MD_EXPORT) { w = 600; h = 520; }
     if (modal == MD_NEW_SCENE || modal == MD_NEW_SCRIPT) h = 250;
     if (modal == MD_RENAME_REFS) { w = 560; h = 260; }   // まちがいの知らせが 2 行になっても ボタンに重ならない
     if (h > scrH - 20) h = scrH - 20;
@@ -2483,6 +2525,12 @@ static void drawModal(void) {
                 if (i == 0) exportGame(); else if (i == 1) exportWeb(); else exportAndroid();
                 return;
             }
+        }
+        {
+            char icp[2300], m[600];
+            if (projIconFile(icp, sizeof icp)) snprintf(m, sizeof m, T("アイコン: %s (「プロジェクト設定」で変えられます)"), proj.icon[0] ? proj.icon : "images/icon.png");
+            else snprintf(m, sizeof m, "%s", T("アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"));
+            font_draw_wrapped(m, x, y + 384, cw - 130, 14 * uiMul, 19 * uiMul, C_SUB, true);
         }
         if (button(ID(5), (Rectangle){ box.x + box.width - 24 - 110, box.y + box.height - 24 - 38, 110, 38 }, T("やめる"), BS_NORMAL) || IsKeyPressed(KEY_ESCAPE)) modal = MD_NONE;
     } else if (modal == MD_RENAME_REFS) {
@@ -2887,6 +2935,32 @@ static void drawInspectorBody(Rectangle P, float *yp) {
             int ch;
             if (dropdown(ID(14), (Rectangle){ fx, y, fw, 34 }, opts[proj.touchPad], opts, 3, &ch) && ch >= 0) { proj.touchPad = ch; projectEdited(); }
             tip((Rectangle){ fx, y, fw, 34 }, T("iPad などで遊ぶ時に、画面に矢印とA・Bボタンを出します (A=スペース、B=エンター)"));
+        }
+        y += 48;
+        fieldLabel(T("アイコン"), x, y);
+        {
+            // 書き出したゲームのアイコン (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。images の画像から選ぶ
+            const char *items[257]; int n = 0;
+            items[n++] = T("Hopla のアイコン");
+            for (int i = 0; i < imageCount && n < 257; i++) items[n++] = imageList[i];
+            char icp[2300]; bool has = projIconFile(icp, sizeof icp);
+            const char *cur = proj.icon[0] ? GetFileName(proj.icon) : has ? "icon.png" : T("Hopla のアイコン");
+            Rectangle pv = { fx, y, 34, 34 };
+            Rectangle fr = { fx + 42, y, fw - 42, 34 };
+            int ch;
+            if (dropdown(ID(15), fr, cur, items, n, &ch) && ch >= 0) {
+                if (ch == 0) proj.icon[0] = 0; else snprintf(proj.icon, sizeof proj.icon, "%s", imageList[ch - 1]);
+                projectEdited();
+            }
+            DrawRectangleRounded(pv, 0.2f, 6, C_WHITE);
+            Texture2D *it = has ? getTex(proj.icon[0] ? proj.icon : "images/icon.png") : NULL;
+            if (it && it->width > 0 && it->height > 0) {
+                float sc = 30.0f / (it->width > it->height ? it->width : it->height);
+                float iw = it->width * sc, ih = it->height * sc;
+                DrawTexturePro(*it, (Rectangle){ 0, 0, (float)it->width, (float)it->height }, (Rectangle){ pv.x + (34 - iw) / 2, pv.y + (34 - ih) / 2, iw, ih }, (Vector2){ 0, 0 }, 0, WHITE);
+            } else if (logoTex.id) drawLogo(pv.x + 3, pv.y + 3, 28);
+            DrawRectangleRoundedLinesEx(pv, 0.2f, 6, 1, C_BORDER);
+            tip(fr, T("書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"));
         }
         y += 48;
         txt(T("ゲームを始めたときのシーン:"), x, y, 14, C_SUB);

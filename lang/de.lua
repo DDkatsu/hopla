@@ -465,6 +465,12 @@ return {
     ["フォントは %d 組までです: %s (ファイルと font_pixel・font_base の大きさの組ごとに 1 組。同じ組は何度でも使えます)"] = "Bis zu %d Schriften möglich: %s (eine pro Datei und font_pixel-/font_base-Größe. Dieselbe kann beliebig oft wiederverwendet werden)",
     ["model の 5 番目の表は {横, 縦, 奥行き} の数で書きます (例: {1, 4, 1})"] = "Der 5. Wert von model als Tabelle sind Zahlen {Breite, Höhe, Tiefe} (z. B. {1, 4, 1})",
     ["注意: %s の「%s」は使われません。「%s」のことですか?"] = "Hinweis: In %s wird \"%s\" nicht verwendet. Meintest du \"%s\"?",
+    ["アイコン"] = "Symbol",
+    ["Hopla のアイコン"] = "Hopla-Symbol",
+    ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。正方形の画像 (512×512 など) がきれいです"] = "Das Symbol des exportierten Spiels (Android-Startbildschirm, Browser-Tab, PC-Fenster). Ein quadratisches Bild (z. B. 512×512) sieht am besten aus",
+    ["アイコン: %s (「プロジェクト設定」で変えられます)"] = "Symbol: %s (änderbar in „Projekteinstellungen“)",
+    ["アイコン: Hopla のアイコンのまま (「プロジェクト設定」の「アイコン」で画像を選べます)"] = "Symbol: noch das Hopla-Symbol (wähle ein Bild unter „Symbol“ in „Projekteinstellungen“)",
+    ["注意: アイコンの画像「%s」が見つかりません (設定の icon)"] = "Hinweis: Symbolbild „%s“ nicht gefunden (Einstellung icon)",
   },
   help = {
     start = [==[
@@ -927,6 +933,7 @@ Fehler sind kein Grund zur Sorge. Hopla zeigt dir, in welcher Datei und Zeile da
 ## Ich möchte mein Spiel weitergeben
 - Klicke auf "Exportieren" → "Für PC". Im Ordner export erscheinen eine exe und die Medien. Gib den ganzen Ordner weiter (als zip gepackt)
 - Ein exportiertes Spiel zeigt beim Start etwa 2 Sekunden lang das Hopla-Symbol und „Made with Hopla“ (mit Klick, Taste oder Tippen überspringen; bei F5 im Editor erscheint es nicht)
+- Das Spielsymbol (Android-Startbildschirm, Browser-Tab, PC-Fenster) ist das Hopla-Symbol, solange du keins wählst. Wähle rechts in „Projekteinstellungen“ unter „Symbol“ ein Bild aus images (wie icon = "images/my_icon.png" in project.lua; ein quadratisches Bild wie 512×512 sieht am besten aus)
 ## Andere sollen es auf dem Handy spielen
 - Klicke auf "Exportieren" → "Für Handy und Browser". Im Ordner export erscheinen ein Ordner "Name-web" und eine "Name-web.zip"
 - Doppelklicke index.html in diesem Ordner, um es im Browser am PC zu testen
