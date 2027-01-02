@@ -109,10 +109,15 @@ static const char *otherLangOp(const char *msg, const char *code, char *op, size
     c[w] = 0;
     static const struct { const char *op, *id; } T_[] = {
         { "+=", "op_assign" }, { "-=", "op_assign" }, { "*=", "op_assign" }, { "/=", "op_assign" },
-        { "++", "op_incr" }, { "!=", "op_neq" }, { "&&", "op_and" }, { "||", "op_or" }, { "!", "op_not" },
+        { "++", "op_incr" }, { "===", "op_eq3" }, { "!=", "op_neq" }, { "?", "op_ternary" }, { "&&", "op_and" }, { "||", "op_or" }, { "!", "op_not" },
     };
     for (size_t i = 0; i < sizeof T_ / sizeof T_[0]; i++)
         if (strstr(c, T_[i].op)) { snprintf(op, n, "%s", T_[i].op); return T_[i].id; }
+    // f(a, b,) のように、カッコを閉じる前に余ったカンマ (ほかの言語では書ける)
+    for (size_t i = 0; i < w; i++) if (c[i] == ',') {
+        size_t j = i + 1; while (j < w && (c[j] == ' ' || c[j] == '\t')) j++;
+        if (j < w && c[j] == ')') { snprintf(op, n, "%s", ",)"); return "trailing_comma"; }
+    }
     // { } でかこむ書き方 (function f() { や if a then { / } など)。Lua の表 { } とまちがえないよう、行の終わりの { と } だけの行を見る
     size_t e = w; while (e > 0 && (c[e - 1] == ' ' || c[e - 1] == '\t' || c[e - 1] == '\r')) e--;
     size_t b = 0; while (b < e && (c[b] == ' ' || c[b] == '\t')) b++;
@@ -377,6 +382,8 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
     else if ((HAS("'for' limit") || HAS("'for' initial value")) && HAS("got table")) ID("for_count");   // for i = 1, find_all("…") do (# を忘れた)
     else if (HAS("'for' initial value") || HAS("'for' limit") || HAS("'for' step")) ID("for_number");
     else if (strstr(msg, "hopla:") == msg || (file[0] && !userFile(file))) ID("engine");
+    // 上のどれにも当てはまらない Lua の書き方のエラー (「<name> or '...' expected」など) を、ゲームの命令のせいにしない
+    else if (HAS(" expected near ") || HAS(" expected (to close")) ID("unexpected_symbol");
     else if (calledErrorFromUser(msg)) ID("user_error");   // スクリプトに書いた error("…") / assert(…) で止めた
     else ID("engine");   // エンジンが出す、もともと分かりやすいメッセージ
     // obj:remove() のように、ふつうの命令をオブジェクトの : で呼んだ時 (remove(obj) と書く)
