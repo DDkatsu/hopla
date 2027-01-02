@@ -533,6 +533,78 @@ static void encodingCheck(const char *rel, const char *src) {
     printf("%s\n", m); fflush(stdout);
     addLog(m);
 }
+// ほかの言語の言葉 (True・False・null・None・undefined) を Lua のつもりで書くと、何も入っていない nil になるだけで
+// エラーにならない (alive = True が「うそ」になる)。文字列とコメントを除いて探し、1 ファイル 1 語 1 回だけ知らせる。
+// 自分で作った名前 (local None = 0、x.True、{ null = 1 } など) には何も言わない
+static void otherLangWords(const char *rel, const char *src) {
+    static const char *const W[][2] = { { "True", "true" }, { "False", "false" }, { "TRUE", "true" }, { "FALSE", "false" },
+        { "null", "nil" }, { "NULL", "nil" }, { "None", "nil" }, { "undefined", "nil" }, { "nullptr", "nil" } };
+    enum { NW = (int)(sizeof W / sizeof W[0]) };
+    if (!src) return;
+    static char warned[64][300]; static int nwarn = 0;
+    int firstLine[NW] = { 0 }; bool defined[NW] = { false };
+    int line = 1; const char *p = src; char prevTok[16] = "";
+    bool fnPending = false, inParams = false;   // function f(a, b) の a・b は自分で作った名前
+    while (*p) {
+        char c = *p;
+        if (c == '\n') { line++; p++; continue; }
+        if (c == '-' && p[1] == '-') {   // コメント (--[[ ]] も)
+            p += 2;
+            if (*p == '[') { const char *q = p + 1; int eq = 0; while (*q == '=') { eq++; q++; }
+                if (*q == '[') { char end[16] = "]"; for (int i = 0; i < eq && i < 12; i++) strcat(end, "="); strcat(end, "]");
+                    const char *e = strstr(q + 1, end); const char *stop = e ? e + strlen(end) : q + strlen(q);
+                    for (const char *r = p; r < stop; r++) if (*r == '\n') line++;
+                    p = stop; continue; } }
+            while (*p && *p != '\n') p++;
+            continue;
+        }
+        if (c == '"' || c == '\'') {
+            p++; while (*p && *p != c && *p != '\n') { if (*p == '\\' && p[1]) { if (p[1] == '\n') line++; p++; } p++; }
+            if (*p == c) p++;
+            prevTok[0] = 0; continue;
+        }
+        if (c == '[' && (p[1] == '[' || p[1] == '=')) {   // [[ 長い文字列 ]]
+            const char *q = p + 1; int eq = 0; while (*q == '=') { eq++; q++; }
+            if (*q == '[') { char end[16] = "]"; for (int i = 0; i < eq && i < 12; i++) strcat(end, "="); strcat(end, "]");
+                const char *e = strstr(q + 1, end); const char *stop = e ? e + strlen(end) : q + strlen(q);
+                for (const char *r = p; r < stop; r++) if (*r == '\n') line++;
+                p = stop; prevTok[0] = 0; continue; }
+        }
+        if (isalpha((unsigned char)c) || c == '_') {
+            const char *b = p; while (isalnum((unsigned char)*p) || *p == '_') p++;
+            int len = (int)(p - b);
+            const char *a = p; while (*a == ' ' || *a == '\t') a++;
+            bool assign = *a == '=' && a[1] != '=';
+            bool field = prevTok[0] == '.' || prevTok[0] == ':' || (b > src && (b[-1] == '.' || b[-1] == ':'));
+            for (int i = 0; i < NW; i++) if ((int)strlen(W[i][0]) == len && memcmp(b, W[i][0], len) == 0) {
+                if (field) break;
+                if (assign && (prevTok[0] == '{' || prevTok[0] == ',') && !prevTok[1]) break;   // { null = 1 } の鍵
+                if (assign || strcmp(prevTok, "local") == 0 || strcmp(prevTok, "function") == 0 || strcmp(prevTok, "for") == 0 || inParams) defined[i] = true;
+                else if (!firstLine[i]) firstLine[i] = line;
+                break;
+            }
+            if (len == 8 && memcmp(b, "function", 8) == 0) fnPending = true;
+            snprintf(prevTok, sizeof prevTok, "%.*s", len < 15 ? len : 15, b);
+            continue;
+        }
+        if (c == '(' && fnPending) { inParams = true; fnPending = false; }
+        else if (c == ')') inParams = false;
+        else if (c != '.' && c != ':' && c != ' ' && c != '\t' && c != '\r' && c != '(') fnPending = false;
+        if (c != ' ' && c != '\t' && c != '\r') { prevTok[0] = c; prevTok[1] = 0; }
+        p++;
+    }
+    for (int i = 0; i < NW; i++) {
+        if (!firstLine[i] || defined[i]) continue;
+        char key[300]; snprintf(key, sizeof key, "%s|%s", rel, W[i][0]);
+        bool seen = false; for (int k = 0; k < nwarn; k++) if (strcmp(warned[k], key) == 0) seen = true;
+        if (seen) continue;
+        if (nwarn < 64) snprintf(warned[nwarn++], sizeof warned[0], "%s", key);
+        char m[700];
+        snprintf(m, sizeof m, T("注意: %s の %d 行目の「%s」は Lua にはありません (何も入っていない nil になります)。「%s」のことですか?"), rel, firstLine[i], W[i][0], W[i][1]);
+        printf("%s\n", m); fflush(stdout);
+        addLog(m);
+    }
+}
 // __load_chunk(relpath [, env]) : ゲームフォルダのファイルを "@relpath" という名前で読み込む
 static int l_load_chunk(lua_State *l) {
     const char *rel = luaL_checkstring(l, 1);
@@ -541,6 +613,7 @@ static int l_load_chunk(lua_State *l) {
     char *src = hopla_load_text(full);
     char name[1100]; snprintf(name, sizeof name, "@%s", rel);
     encodingCheck(rel, src);
+    otherLangWords(rel, src);
     int st = luaL_loadbufferx(l, src ? src : "", src ? strlen(src) : 0, name, "t");
     if (src) UnloadFileText(src);
     if (st != LUA_OK) return lua_error(l);
@@ -1292,6 +1365,7 @@ static void loadGame(int firstTime) {
         lua_pushcfunction(L, traceback);
         char *src = hopla_load_text(mainPath);
         encodingCheck("main.lua", src);
+        otherLangWords("main.lua", src);
         int st = luaL_loadbufferx(L, src ? src : "", src ? strlen(src) : 0, "@main.lua", "t");
         if (src) UnloadFileText(src);
         if (st == LUA_OK) { watchBegin(10); st = lua_pcall(L, 0, 0, 1); watchEnd(); }

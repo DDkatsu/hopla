@@ -474,6 +474,7 @@ return {
     ["画像を選ぶ"] = "Elegir imagen",
     ["アイコンを %s にしました (元に戻すで戻せます)"] = "El icono ahora es %s (Deshacer lo revierte)",
     ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。画像をここにドラッグしても変えられます。正方形の画像 (512×512 など) がきれいです"] = "El icono del juego exportado (pantalla de inicio de Android, pestaña del navegador, ventana de PC). También puedes arrastrar una imagen aquí. Una imagen cuadrada (p. ej. 512×512) queda mejor",
+    ["注意: %s の %d 行目の「%s」は Lua にはありません (何も入っていない nil になります)。「%s」のことですか?"] = "Aviso: en %s, línea %d, \"%s\" no existe en Lua (se vuelve nil, un valor vacío). ¿Querías decir \"%s\"?",
   },
   help = {
     start = [==[

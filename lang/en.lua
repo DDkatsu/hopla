@@ -474,6 +474,7 @@ return {
     ["画像を選ぶ"] = "Choose image",
     ["アイコンを %s にしました (元に戻すで戻せます)"] = "Set the icon to %s (Undo brings it back)",
     ["書き出したゲームのアイコンです (Android のホーム画面・ブラウザのタブ・パソコン版の窓)。画像をここにドラッグしても変えられます。正方形の画像 (512×512 など) がきれいです"] = "The icon of your exported game (Android home screen, browser tab, PC window). You can also drag an image here. A square image (e.g. 512×512) looks best",
+    ["注意: %s の %d 行目の「%s」は Lua にはありません (何も入っていない nil になります)。「%s」のことですか?"] = "Note: in %s, line %d, \"%s\" does not exist in Lua (it becomes nil, an empty value). Did you mean \"%s\"?",
   },
   help = {
     start = [==[

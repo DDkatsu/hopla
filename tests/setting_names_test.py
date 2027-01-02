@@ -46,6 +46,17 @@ def main():
         if "level_max" in log: fails.append("project.lua の自分の項目 level_max に注意が出た")
         log = run(tmp, "ok", {"main.lua": 'config = { width = 400, height = 300, title = "ok", font_pixel = 8, font_base = { ["a.ttf"] = 64 } }\nfunction draw() end\n'})
         if log.strip(): fails.append("正しい名前だけなのに注意が出た: " + log[:200])
+        # ほかの言語の True・False・null など (nil になるだけでエラーにならない)
+        src = ('-- True in a comment\nlocal s = "None in a string"\nlocal t = { null = 1 }\nlocal function f(this, None) return None end\n'
+               'alive = True\nif x == null then y = t.null end\nlocal undefined = 3\nprint([[False]], undefined, s)\n'
+               'scripts_ok = true\nfunction update() if alive == False then end end\n')
+        log = run(tmp, "words", {"main.lua": src})
+        print(log.strip())
+        for word, line, good in (("True", 5, "true"), ("null", 6, "nil"), ("False", 10, "false")):
+            if not any(("「%s」" % word in l or '"%s"' % word in l) and str(line) in l and ("「%s」" % good in l or '"%s"' % good in l) for l in log.splitlines()):
+                fails.append("main.lua の %d 行目の %s で案内が出ない" % (line, word))
+        for mine in ("None", "undefined"):
+            if ("「%s」" % mine in log) or ('"%s"' % mine in log): fails.append("自分で作った名前 %s に注意が出た" % mine)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     for f in fails: print("FAIL", f)
