@@ -1435,8 +1435,10 @@ static void loadGame(int firstTime) {
     if (!embedded) {
 #endif
         SetWindowTitle(title);
-        if (iconRel[0] && firstTime && FileExists(gamePath(iconRel))) {
-            Image ic = LoadImage(gamePath(iconRel));
+        // 書き出しと同じく、icon が無ければ images/icon.png を使う (Android と Web はもともとそう)
+        const char *icRel = iconRel[0] && FileExists(gamePath(iconRel)) ? iconRel : !iconRel[0] && FileExists(gamePath("images/icon.png")) ? "images/icon.png" : NULL;
+        if (icRel && firstTime) {
+            Image ic = LoadImage(gamePath(icRel));
             if (ic.data) { ImageFormat(&ic, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8); SetWindowIcon(ic); UnloadImage(ic); }
         }
         // 画面の表示倍率 (Windows の 150% など) に合わせて窓を大きくする。画面からはみ出さないようにする
