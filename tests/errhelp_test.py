@@ -44,6 +44,11 @@ CASES = [
     ("function update() return 1 x = 2 end", "written after return"),
     ("function update() if x > 1 x = 0 end end", "then is missing"),
     ("function update() x += 1 end", "Lua has no +="),
+    ("function update() for i = 1 to 10 do end end", "This for is written the wrong way"),
+    ("function update() for i = 0; i < 10 do end end", "This for is written the wrong way"),
+    ("function update() for (i = 1, 10) do end end", "This for is written the wrong way"),
+    ("function update() for i = 1..10 do end end", "This for is written the wrong way"),
+    ("function update() for i in 10 do end end", "This for is written the wrong way"),
     ("x = 0\nfunction update() while x < 10 do end end", "This loop never ends"),
 ]
 

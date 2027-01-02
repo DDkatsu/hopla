@@ -754,6 +754,7 @@ Hopla 是一个轻量的游戏引擎，目标是让初学者也能轻松制作 2
     bad_arg = { "传给「{name}」的值类型不对", "给 {name}(...) 传了错误类型的值，比如在需要数字的地方传了文字。", "在「命令列表」中查看 {name} 的写法。" },
     bad_arg_range = { "传给「{name}」的值超出了范围", "传给 {name}(...) 的第 {arg} 个值种类（比如数字）是对的，但超出了能用的范围（负数或太大的数等）。", "用 print 看一下这个值是多少，让它落在能用的范围里。" },
     for_number = { "for 的数字不正确", "for i = a, b do 中的 a 或 b 不是数字（比如 nil）。", "确认 for 中使用的值是数字。" },
+    for_syntax = { "for 的写法不对", "Lua 的 for 不能像其他语言那样写成 for i = 1 to 10、for (i = 0; i < 10; i++)、1..10 或 for i in 10。", "计数时写 for i = 1, 10 do … end（开始和结束用逗号分开）。依次使用表的内容时写 for i, v in ipairs(list) do … end。" },
     for_table = { "in 后面直接写了表", "像 for _, o in find_all(\"Coin\") do 这样，把表（find_all 或 find_group 的结果等）直接写在 in 后面，Lua 无法逐个取出内容。", "用 ipairs( ) 包起来：for _, o in ipairs(find_all(\"Coin\")) do。按顺序使用表的内容时，总是加上 ipairs。" },
     for_nil = { "for 的 in 后面的表是 nil", "for _, v in ipairs(list) do（pairs 也一样）中的 list 还什么都没有（nil）。常见原因是忘了创建表，或变量名写错了。", "使用前先创建表：local list = {} 。使用 find_all(\"名字\") 的结果时，也请检查名字的拼写。" },
     local_fn_self = { "local 函数无法调用自己", "写成 local {name} = function() ... end 时，{name} 这个名字要到 end 之后才能用。所以在函数里调用 {name}() 时，调用的是还什么都没有的 (nil) {name}。", "请改写成 local function {name}() ... end 。这样在函数里面也能调用 {name}。" },

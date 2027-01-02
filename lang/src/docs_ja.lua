@@ -754,6 +754,7 @@ hopla.exe と同じフォルダに lang フォルダを作り、言語ファイ�
     bad_arg = { "「{name}」に渡す値の種類が違います", "{name}(...) に、数のはずの所に文字を渡すなど、違う種類の値を渡しています。", "「命令の一覧」で {name} の書き方を確かめてください。" },
     bad_arg_range = { "「{name}」に渡した値が範囲の外です", "{name}(...) の {arg} 番目に渡した値は、種類 (数など) は合っていますが、使える大きさの範囲を外れています (マイナスの数や、大きすぎる数など)。", "その値がいくつになっているかを print で確かめて、使える範囲に収めてください。" },
     for_number = { "for の数が正しくありません", "for i = a, b do の a や b が数ではありません (nil など)。", "for に使う値に数が入っているか確かめてください。" },
+    for_syntax = { "for の書き方がちがいます", "Lua の for は、ほかの言語の for i = 1 to 10 や for (i = 0; i < 10; i++)、1..10、for i in 10 とは書き方がちがいます。", "数を数える時は for i = 1, 10 do … end (始め, 終わり をカンマで)。表の中身を順に使う時は for i, v in ipairs(list) do … end と書きます。" },
     for_table = { "for の in の後ろに表をそのまま書きました", "for _, o in find_all(\"コイン\") do のように、表 (find_all や find_group の結果など) を in の後ろにそのまま書くと、Lua は中身を1つずつ取り出せません。", "ipairs( ) で囲みます: for _, o in ipairs(find_all(\"コイン\")) do 。表の中身を順に使う時は、いつも ipairs を付けます。" },
     for_nil = { "for の in の後ろの表が nil です", "for _, v in ipairs(list) do の list (pairs でも同じ) に、まだ何も入っていません (nil)。表を作り忘れたか、変数の名前がちがうことがよくある原因です。", "使う前に表を作っておきます: local list = {} 。find_all(\"名前\") の結果を使う時は、名前のつづりも確かめてください。" },
     local_fn_self = { "local の関数が自分を呼べません", "local {name} = function() ... end と書くと、{name} という名前は end のあとから使えるようになります。そのため関数の中で {name}() を呼ぶと、まだ何も入っていない (nil) {name} を呼んでしまいます。", "local function {name}() ... end と書きかえてください。こう書くと、関数の中からも {name} を呼べます。" },

@@ -754,6 +754,7 @@ hopla.exe 옆에 lang 폴더를 만들고 언어 파일(예: ko.lua)을 넣으�
     bad_arg = { "\"{name}\" 에 넘긴 값의 종류가 다릅니다", "{name}(...)에 숫자가 와야 할 곳에 문자가 오는 등 종류가 다른 값이 왔습니다.", "명령 목록에서 {name} 쓰는 법을 확인하세요." },
     bad_arg_range = { "\"{name}\" 에 넘긴 값이 범위를 벗어났습니다", "{name}(...) 에 넘긴 {arg}번째 값은 종류(숫자 등)는 맞지만, 쓸 수 있는 크기의 범위를 벗어났습니다 (음수나 너무 큰 수 등).", "print 로 그 값이 얼마인지 확인하고, 쓸 수 있는 범위 안에 들어가게 하세요." },
     for_number = { "for의 숫자가 이상합니다", "for i = a, b do 에서 a나 b가 숫자가 아닙니다(nil 등).", "for에 쓰는 값이 숫자인지 확인하세요." },
+    for_syntax = { "for를 쓰는 방법이 다릅니다", "Lua의 for는 다른 언어의 for i = 1 to 10, for (i = 0; i < 10; i++), 1..10, for i in 10 처럼 쓰지 않습니다.", "숫자를 셀 때는 for i = 1, 10 do … end (시작, 끝을 쉼표로). 표의 내용을 차례로 쓸 때는 for i, v in ipairs(list) do … end 라고 씁니다." },
     for_table = { "in 뒤에 표를 그대로 썼습니다", "for _, o in find_all(\"Coin\") do 처럼 표 (find_all 이나 find_group 의 결과 등) 를 in 뒤에 그대로 쓰면, Lua 는 내용을 하나씩 꺼낼 수 없습니다.", "ipairs( ) 로 감쌉니다: for _, o in ipairs(find_all(\"Coin\")) do 。표의 내용을 차례로 쓸 때는 항상 ipairs 를 붙입니다." },
     for_nil = { "for 의 in 뒤의 표가 nil 입니다", "for _, v in ipairs(list) do (pairs 도 같음) 의 list 에 아직 아무것도 없습니다 (nil). 표를 만드는 것을 잊었거나 변수 이름이 다른 경우가 많습니다.", "쓰기 전에 표를 만들어 두세요: local list = {} . find_all(\"이름\") 의 결과를 쓸 때는 이름의 철자도 확인하세요." },
     local_fn_self = { "local 함수가 자기 자신을 부를 수 없습니다", "local {name} = function() ... end 라고 쓰면 {name} 이라는 이름은 end 뒤부터 쓸 수 있습니다. 그래서 함수 안에서 {name}() 을 부르면 아직 아무것도 없는 (nil) {name} 을 부르게 됩니다.", "local function {name}() ... end 로 바꿔 쓰세요. 이렇게 쓰면 함수 안에서도 {name} 을 부를 수 있습니다." },

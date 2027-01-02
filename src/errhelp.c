@@ -302,6 +302,11 @@ static void analyze(const char *msg, const char *rootDir, const char *srcText, E
         else if (quoted(m, "(method", nm, sizeof nm) || quoted(m, "(field", nm, sizeof nm)) { ID("call_nil_field"); snprintf(e->name, sizeof e->name, "%s", nm); }
         else ID("call_nil");
     }
+    // for i = 1 to 10 do / for (i = 0; i < 10; i++) / for i = 1..10 / for i in 10 など、ほかの言語の for の書き方
+    else if (e->code[0] && codeHasWord(e->code, "for") &&
+             (HAS("',' expected near 'to'") || HAS("',' expected near ';'") || HAS("'=' or 'in' expected") ||
+              HAS("<name> expected near '('") || (HAS("malformed number near") && HAS("..")) ||
+              HAS("attempt to call a number value (for iterator"))) ID("for_syntax");
     else if (HAS("attempt to call a table value (for iterator")) ID("for_table");   // for _, o in find_all("…") do (ipairs を忘れた)
     // for _, o in ipairs(enemies) do の enemies が nil (作り忘れ・名前ちがい)。pairs は「bad argument #1 to 'for iterator'」、
     // ipairs は場所のない「attempt to index a nil value」と traceback の「in for iterator」になる
